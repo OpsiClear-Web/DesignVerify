@@ -394,3 +394,13 @@
       <div class="ui-panel ui-row" style="margin-top:8px"><span class="ui-sub">Top-right toast:</span><b>Removed · Undo</b></div>
     </div>
   risk: "When the only Undo sits in a distant corner toast, zoomed-in users cannot see or reach it before it expires."
+
+- id: state-agent-action-gate
+  title: "Require confirmation before an agent refunds"
+  lead: "A store assistant drafts a bulk $480 refund action for delayed orders."
+  do: |-
+    <div class="sample ui"><div class="ui-box"><b>Proposed action: Refund 10 orders ($480)</b><br><span>Status: Waiting approval · Audit log ready · Halt available</span></div></div>
+  why: "Explicit human approval, traceable parameters and a stop switch gate irreversible external actions."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box"><b>Agent issued 10 refunds ($480)</b><br><span>No prior approval · No undo</span></div></div>
+  risk: "Unapproved bulk execution can drain store funds before staff notice a wrong filter."

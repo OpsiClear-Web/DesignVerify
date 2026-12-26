@@ -551,3 +551,43 @@
       </div>
     </div>
   risk: "Reversing with flex-direction flips the spoken sequence to route, dose, then drug."
+
+- id: space-sticky-occlusion
+  title: "Clear the pinned patient banner on anchor jump"
+  lead: "A nurse clicks “Jump to allergies” beneath a 64 px pinned patient banner."
+  do: |-
+    <div class="sample ui"><div class="ui-bar">Pinned banner · Mira Bell · 64 px</div><div class="ui-box" style="margin-top:8px"><b>Allergies (scroll-margin-top: 76px)</b><br><span>Penicillin · Severe</span></div></div>
+  why: "Enough scroll margin lands the Allergies heading cleanly below the patient banner."
+  avoid: |-
+    <div class="sample ui"><div class="ui-bar">Pinned banner · hides “Allergies”</div><div class="ui-box"><span>Penicillin · Severe</span></div></div>
+  risk: "Without scroll margin, the sticky header masks the section title and looks like a generic note."
+
+- id: space-print-pagination
+  title: "Keep printed discharge summaries intact"
+  lead: "A nurse prints a 3-page discharge packet with medication tables and emergency warnings."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>@media print</b><span class="ui-tag">break-inside: avoid</span></div><div class="ui-row"><span>Fixed chrome</span><b>Hidden in print</b></div><div class="ui-row"><span>Table headers</span><b>Repeated per page</b></div></div>
+  why: "Hiding sticky bars and protecting rows prevents cut-off columns and split dosage warnings."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>@media print</b><span class="ui-tag">Screen CSS reused</span></div><div class="ui-row"><span>Fixed chrome</span><b>Stamps over text</b></div><div class="ui-row"><span>Table headers</span><b>Lost on page 2</b></div></div>
+  risk: "Printing screen-only fixed bars obscures medication instructions across every sheet."
+
+- id: space-safe-area
+  title: "Keep the bedside Save bar above the gesture pill"
+  lead: "A nurse records vitals on a notched phone with a bottom home indicator."
+  do: |-
+    <div class="sample ui"><div class="ui-bar">Bed 4 · Vitals</div><div class="ui-panel" style="padding-bottom:14px"><b>Save vitals</b><br><span class="ui-mono">padding-bottom: env(safe-area-inset-bottom)</span></div></div>
+  why: "Safe-area insets lift the Save bar above the OS gesture pill so taps never trigger Home."
+  avoid: |-
+    <div class="sample ui"><div class="ui-bar">Bed 4 · Vitals</div><div class="ui-panel" style="border-bottom:4px solid #111"><b>Save vitals</b><br><span>Gesture pill covers button edge</span></div></div>
+  risk: "viewport-fit=cover without safe-area padding puts clinical controls under the system bar."
+
+- id: space-hit-box-congruence
+  title: "Match the Flag icon hit box to its visible ring"
+  lead: "A clerk taps the small Flag icon beside a lab row on a tablet chart."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Flag icon</b><span>Visible 40×40 · Hit 40×40</span></div><div class="ui-row"><span>Offset</span><b>0 px</b></div></div>
+  why: "The visible border matches the active target so taps land reliably on the intended row."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Flag icon</b><span>Visible 16×16 · Hit 48×24</span></div><div class="ui-row"><span>Offset</span><b>Spills into adjacent row</b></div></div>
+  risk: "An invisible oversized box captures taps aimed at the neighbouring patient action."

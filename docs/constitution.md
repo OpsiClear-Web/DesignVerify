@@ -1,6 +1,6 @@
 # Constitution and first principles
 
-[Home](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Live summary](../views/constitution.md) · [Authoring](authoring.md)
+[Home](../README.md) · [Design guide](guide.md) · [Research strategy](research_strategy.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Live summary](../views/constitution.md) · [Authoring](authoring.md)
 
 [Architecture](#three-layer-architecture) · [Epistemic tiers](#epistemic-tiers) · [Tier 0 constitution](#tier-0--formal-constitution) · [Axiom families](#the-seven-axiom-families) · [Admission gates](#rule-admission-gates) · [Self-critique](#self-critique-biases-and-violations-rejected) · [Excluded myths](#tier-3--excluded-biases-myths-and-hazards)
 
@@ -42,7 +42,12 @@ Every adopted entry in [rules.yaml](../graph/rules.yaml) carries one `tier` fiel
 | Parameter family | Empirical basis | Known breakdown boundary |
 | --- | --- | --- |
 | Viewing angle and glyph floors | ISO 9241-306, Legge & Bigelow (2011) | Seated desktop distance differs from phones, wall displays, and low vision. |
-| sRGB relative luminance ratios (4.5:1, 3:1) | WCAG 2.2 SC 1.4.3 / 1.4.11 | Diverges from perceived contrast on some dark-mode and chromatic pairs compared with perceptual models (OKLab, CAM16). |
+| sRGB relative luminance ratios (4.5:1, 3:1) | WCAG 2.2 SC 1.4.3 / 1.4.11 | Diverges from perceived contrast on some dark-mode and chromatic pairs compared with perceptual models (OKLab, CAM16); misses protanopic M-cone luminance loss on red-dominant pairs. |
+| Protanopic M-cone luminance contrast | Smith & Pokorny (1975), Stockman & Sharpe (2000) | Applies to dichromatic protanopia; anomalous protanomaly varies by severity. |
+| Pattern-glare spatial band (1–8 cpd, peak 2–4 cpd) | Wilkins et al. (1984/1995), ITU-R BT.1702-3 | Spatial frequency depends on viewing distance and individual susceptibility varies widely. |
+| Wide-gamut sRGB projection & HDR headroom | W3C CSS Color 4, CSS Color HDR, ITU-R BT.2408 | Browser gamut-mapping algorithms vary; HDR glare requires an HDR display to inspect visually. |
+| Acoustic SNR (20 dB) & asymmetric A/V sync | WCAG 2.2 SC 1.4.7, Bregman (1990), ITU-R BT.1359-1 | Applies to steady-state speech media; brief sound effects and pure music are exempt. |
+| Stereoscopic VAC comfort depth | Hoffman et al. (2008), Shibata et al. (2011), ISO 9241-392 | Depends on headset focal plane and viewing duration; 2D flat displays are unaffected. |
 | Stroke-scale masking band (~1–4 cycles/char) | Campbell & Robson (1968), Solomon & Pelli (1994) | Describes letter masking thresholds, not a global page clutter limit. |
 | Eccentricity-dependent crowding | Bouma (1970), Whitney & Levi (2011), Herzog et al. (2015) | Feature segregation ("uncrowding") relieves crowding without adding empty width. |
 | Script stroke and diacritic complexity | Zhang et al. (2007), Pelli et al. (2006), Alabdulkader & Leat (2017) | No single universal CJK/Arabic multiplier works across all font designs. |
@@ -78,14 +83,14 @@ These seven articles contain zero arbitrary numbers and zero cultural preference
 - A 2×2 conjunction can pass joint distinctness while failing single-feature pop-out; a bracketed value on one ordered channel is not linearly separable.
 - Reversing binary polarity preserves contrast and multi-channel injectivity yet inverts every fixed decoder.
 - Linearly scaling radius squares area ratios; extruding a front slice beyond a value gap reverses order; anisotropic scaling breaks natural aspect ratios.
-- Lean theorems: `projection_collapse_breaks_distinction`, `lossless_roundtrip_injective`, `looks_tell_role_exact`, `shared_look_cost`, `single_feature_implies_joint`, `conjunction_quantifier_gap`, `ordered_channel_bracket_unseparable`, `scale_exact`, `area_scale_exact`, `linear_radius_squares_area`, `extruded_pie_distorts_order`, `aspect_uniform_scale_invariant`, `aspect_axis_stretch_falsifies`, `contrast_ignores_order`, `polarity_flip_keeps_multi_channel`, `polarity_flip_misleads_decoder`.
+- Lean theorems: `projection_collapse_breaks_distinction`, `lossless_roundtrip_injective`, `looks_tell_role_exact`, `shared_look_cost`, `single_feature_implies_joint`, `conjunction_quantifier_gap`, `ordered_channel_bracket_unseparable`, `scale_exact`, `area_scale_exact`, `linear_radius_squares_area`, `extruded_pie_distorts_order`, `aspect_uniform_scale_invariant`, `aspect_axis_stretch_falsifies`, `contrast_ignores_order`, `polarity_flip_keeps_multi_channel`, `polarity_flip_misleads_decoder`, `overplotting_hides_multiplicity`, `mismatched_panel_scale_reverses_order`, `sine_illusion_orthogonal_shrink`, `choropleth_count_inverts_rate`, `mercator_scale_reverses_area_and_density`, `omitted_remainder_inflates_share`, `stacked_rates_exceed_unit`, `ratio_scale_invariant`, `relative_change_scale_invariant`, `uniform_density_unequal_bin_fabricates_peak`, `bezier_midpoint_overshoots_zero`, `bezier_convex_hull_bound`, `exponent_flattening_collides`, `nested_solidus_ambiguous`, `gamut_clamp_collapses_distinct`, `foit_blocks_before_arrival`, `variation_override_collapses_emphasis`, `muted_projection_collapses_audio_only`, `atomic_append_quadratic_speech`.
 
 ### C3 — Scale-invariant and worst-case signal bounds
 
 - Passing mean luminance does not guarantee worst-case local contrast over patterned backgrounds.
 - Peaks or troughs break monotonic ordered scales. Linear sRGB complementary midpoints collapse to neutral grey `(1/2, 1/2, 1/2)`. At equal HSL lightness `50%`, yellow exceeds blue in relative luminance by more than 12×.
 - Under WCAG rational contrast, at most two white-text AA fills differ by 3:1; darker secondary fills invert priority in greyscale; dark-end luminance span compresses by factor `r` relative to white grounds.
-- Lean theorems: `contrast_threshold_monotone`, `aa_white_text_ceiling`, `aa_white_text_fills_cap`, `fill_polarity_escape`, `luminance_hierarchy_inversion`, `wcag_dark_gap_asymmetry`, `pattern_mean_insufficient`, `pattern_amplitude_monotone`, `peak_luminance_collision`, `trough_luminance_collision`, `srgb_complementary_midpoint_grey`, `hsl_equal_lightness_luminance_gap`.
+- Lean theorems: `contrast_threshold_monotone`, `aa_white_text_ceiling`, `aa_white_text_fills_cap`, `fill_polarity_escape`, `luminance_hierarchy_inversion`, `wcag_dark_gap_asymmetry`, `pattern_mean_insufficient`, `pattern_amplitude_monotone`, `peak_luminance_collision`, `trough_luminance_collision`, `srgb_complementary_midpoint_grey`, `hsl_equal_lightness_luminance_gap`, `protan_red_contrast_collapses`, `difference_blend_midpoint_collapses`, `hairline_area_contrast_bound`, `hdr_headroom_inverts_contrast`, `static_grating_escapes_flash_check`, `michelson_monotone_amplitude`, `small_mark_threshold_rises`, `uniform_gain_preserves_snr`, `asymmetric_av_window_witness`.
 
 ### C4 — Geometric disjointness, crowding, and perturbation invariance
 
@@ -94,7 +99,7 @@ These seven articles contain zero arbitrary numbers and zero cultural preference
 - When trigger and feedback sit farther apart than a magnified viewport width, no pan position shows both together.
 - Wider perpendicular gutters resist bounded drift, while wide cards can still reverse edge-gap versus centre-distance order.
 - One failing perturbation transform falsifies perturbation invariance.
-- Lean theorems: `peer_overlap_iff`, `peer_clearance_trichotomy`, `peer_separated_perturbation`, `perturbation_witness_falsifies`, `bouma_scale_invariant`, `bouma_eccentricity_monotone`, `magnified_disjoint_if_far`, `magnified_miss_monotone`, `proper_crossing_exact`, `zero_turns_exact`, `gutter_anisotropy_robust`, `edge_center_conflict`.
+- Lean theorems: `peer_overlap_iff`, `peer_clearance_trichotomy`, `peer_separated_perturbation`, `perturbation_witness_falsifies`, `bouma_scale_invariant`, `bouma_eccentricity_monotone`, `magnified_disjoint_if_far`, `magnified_miss_monotone`, `proper_crossing_exact`, `zero_turns_exact`, `gutter_anisotropy_robust`, `edge_center_conflict`, `sticky_scrollport_reachable_iff`, `safe_area_rotation_breaks_vertical_only`, `hit_box_congruence_iff`, `anchored_overlay_clamps_in_viewport`, `mandatory_snap_hides_interior`, `reflow_raw_scroll_ejects_anchor`, `print_fixed_clip_drops_tail`, `print_fixed_bar_overlaps_page`, `stereo_occlusion_disparity_order`, `head_pose_ownership_exact`, `steering_corridor_narrow_raises_id`.
 
 ### C5 — Focus and input topology
 
@@ -105,7 +110,7 @@ These seven articles contain zero arbitrary numbers and zero cultural preference
 
 - Right-inverse undo preserves state identity; concurrent writes on coupled fields block automatic undo; retries commit at most once; empty views appear only after acknowledged success with zero rows.
 - Change accounting passes only when every changed ID carries a visible marker; silent reordering swaps which item occupies index slot `0`.
-- Lean theorems: `reversible_action_injective`, `undo_exact`, `undo_independent`, `undo_conflict`, `submission_at_most_once`, `committed_result_stable`, `cancel_before_commit`, `successful_empty_only`, `changes_accounted_exact`, `slot_reuse_misaddresses_after_reorder`.
+- Lean theorems: `reversible_action_injective`, `undo_exact`, `undo_independent`, `undo_conflict`, `submission_at_most_once`, `committed_result_stable`, `cancel_before_commit`, `successful_empty_only`, `changes_accounted_exact`, `slot_reuse_misaddresses_after_reorder`, `post_completion_loss_unreachable`, `disabled_native_tooltip_unreachable`, `stream_detached_preserves_scroll`, `stream_stop_preserves_prefix`, `agent_approval_binds_commit`, `agent_halt_blocks_subsequent`, `friction_asymmetry_blocks_parity`.
 
 ### C7 — Normative agency boundary (non-mathematical)
 
@@ -229,7 +234,12 @@ The following claims are excluded as adopted universal rules:
 - **Golden ratio, rule of thirds, mandatory symmetry, and Arnheim's cortical forces.** No empirical task advantage over content-fitted asymmetric layouts.
 - **Weighted visual-mass centroid formulas.** Center-of-mass arithmetic does not measure perceived balance or usability.
 - **Colour-harmony wheels and universal colour–emotion stereotypes.** Refuted across 30 nations by Jonauskaite et al. (2020) and explained by learned ecological valence (Palmer & Schloss, 2010).
-- **Chromostereopsis chroma or `Δu'v'` bans.** False-positive on AAA low-vision pairs (`#FFFF00` / `#0000FF`) and mainstream dark themes; real equiluminance and dark-end red issues are already handled by contrast and polarity checks.
+- **Chromostereopsis chroma or `Δu'v'` bans.** False-positive on AAA low-vision pairs (`#FFFF00` / `#0000FF`) and mainstream dark themes; real equiluminance and dark-end red luminance loss are handled by contrast, polarity and protanopic M-cone (`color-protan-contrast`) checks.
+- **Renaissance book canons (Van de Graaf, Villard, Rosarivo), Trajan 1:10 ratios, mandatory ink traps, and Alexander's 15 Properties of Wholeness.** Style and historical craft conventions without empirical task advantage.
+- **Itten's 7 contrasts, Munsell's area×value×chroma Law of Balance, and *sfumato*/aerial perspective as UI rules.** Composition recipes that fail held-out discrimination or break text contrast.
+- **Tufte zero-chartjunk/data-ink maximization, blanket pie/donut bans, line-chart zero-baseline dogma, Cleveland 45° banking, blanket Mercator bans on navigation maps, fixed bin-count/break formulas, and causal-DAG-blind Simpson disaggregation.** Refuted or over-generalized visual-design dogmas.
+- **Disney decorative animation principles, Eisenstein montage/30° rules, mandatory springs/motion/sounds/haptics/typewriter effects, and universal parallax speed multipliers.** Craft preferences and uncalibrated cutoffs.
+- **Dieter Rams aesthetic slogans, Miller's 7±2, Cowan's 4±1, Sweller redundancy bans, Wickens MRT conflict-matrix arithmetic, and AI slogans ("zero hallucinations", "always show chain-of-thought").** Unfalsifiable ideology, empirically invalid memory limits, or accessibility-harming bans.
 - **Global Feature Congestion clutter scores and fixed Bouma pixel cutoffs.** Fail held-out discrimination on dense professional tools and contradict uncrowding (Herzog et al., 2015).
 - **Strict categorical isoluminance mandates.** Break validated CVD-safe palettes (Okabe-Ito, ColorBrewer Dark2).
 - **Premature APCA `Lc` cutoffs and dark-mode font-weight multipliers.** Unstandardized cutoffs and mixed empirical findings (Palmén et al., 2023) do not support hard mandates.

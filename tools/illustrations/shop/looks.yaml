@@ -143,3 +143,13 @@
       <div class="ui-row"><span>Blocks on the columns</span><b class="ui-bad">0 of 5</b></div>
     </div>
   risk: "No block both starts and ends on a column line. The mug card is nearly half as wide again as its neighbours, so it looks featured when it isn’t."
+
+- id: depth-shading-polarity
+  title: "Keep soft-UI bevel light from one direction"
+  lead: "A product page uses raised soft controls claiming a single upper-left light source."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><span>Play pill</span><b>Light top-left · Shadow bottom-right</b></div><div class="ui-row"><span>Add pill</span><b>Light top-left · Shadow bottom-right</b></div></div>
+  why: "Every raised control agrees on the same light vector, keeping depth cues coherent."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><span>Play pill</span><b>Light top-left · Shadow bottom-right</b></div><div class="ui-row"><span>Add pill</span><b>Light bottom-right · Inverted</b></div></div>
+  risk: "Mixed shadow directions break the soft-depth illusion so raised buttons look sunken."

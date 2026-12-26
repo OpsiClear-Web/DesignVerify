@@ -306,3 +306,13 @@
       </div>
     </div>
   risk: "The glow is the only range marker. When it disappears, Loop on tells the producer that something repeats but not which bars."
+
+- id: depth-stereoscopic-comfort
+  title: "Keep XR mixer panels inside the comfort zone"
+  lead: "A spatial-audio engineer inspects floating EQ panels wearing a stereo headset."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Panel depth</b><b>1.5 m (0.67 D)</b></div><div class="ui-row"><b>Occlusion</b><b>Matches stereo Z</b></div></div>
+  why: "Consistent occlusion and comfortable vergence depth prevent eye strain during mixing."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Panel depth</b><b>0.3 m (3.3 D)</b></div><div class="ui-row"><b>Occlusion</b><b>Background clips front</b></div></div>
+  risk: "Near-plane UI and conflicting occlusion trigger diplopia and rapid visual fatigue."

@@ -544,3 +544,23 @@
       </div>
     </div>
   risk: "Reversing flex direction puts the total first in speech while showing it last."
+
+- id: space-sticky-occlusion
+  title: "Offset review anchors below the sticky buy bar"
+  lead: "A shopper clicks “34 reviews” while a 52 px buy bar stays fixed at the top edge."
+  do: |-
+    <div class="sample ui"><div class="ui-bar">Arc lamp · $68 · Buy bar</div><div class="ui-box" style="margin-top:8px"><b>Customer reviews (34)</b><br><span>scroll-margin-top: 64px</span></div></div>
+  why: "Top scroll margin frames the Reviews heading cleanly beneath the buy bar."
+  avoid: |-
+    <div class="sample ui"><div class="ui-bar">Arc lamp · $68 · Covers heading</div><div class="ui-box"><span>“Warm light and solid base.”</span></div></div>
+  risk: "The heading disappears under the sticky bar on jump, leaving the quote without context."
+
+- id: space-hit-box-congruence
+  title: "Align the wishlist hit box with its icon"
+  lead: "A shopper taps the small heart outline beside Add to bag."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Heart icon</b><span>Visible 40×40 · Hit 40×40</span></div><div class="ui-row"><span>Offset</span><b>0 px</b></div></div>
+  why: "The tactile padding ring matches the active click box so taps never miss or hit the neighbour."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Heart icon</b><span>Visible 16×16 · Hit 48×24</span></div><div class="ui-row"><span>Offset</span><b>Overlaps Add to bag</b></div></div>
+  risk: "An invisible oversized box steals taps meant for the adjacent product control."

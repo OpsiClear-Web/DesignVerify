@@ -501,3 +501,23 @@
       <span class="ui-action">View contact note</span>
     </div>
   risk: "The entire explanation competes with SAVED. A clerk scanning for MESSAGE and SENT can miss the short word NO."
+
+- id: type-font-loading
+  title: "Keep patient IDs visible while fonts fetch"
+  lead: "A clinician opens an emergency chart when the custom monospace font times out."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>MRN D-1042</b><span class="ui-tag">font-display: swap</span></div><div class="ui-row"><span>Initial paint</span><b>Fallback mono shown</b></div></div>
+  why: "Using swap guarantees patient identifiers are readable from frame one."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b style="color:transparent">MRN D-1042</b><span class="ui-tag">font-display: block</span></div><div class="ui-row"><span>Initial paint</span><b>Blank MRN cell</b></div></div>
+  risk: "Invisible text during font loading leaves patient identity blank when seconds matter."
+
+- id: type-font-synthesis
+  title: "Ship an italic cut for organism names"
+  lead: "Microbiology reports italicise bacterial species and bold resistant flags."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><i>Klebsiella</i><span class="ui-tag">True italic file</span></div><div class="ui-row"><span>font-synthesis</span><b class="ui-mono">none</b></div></div>
+  why: "True italics keep species names distinct without slanting and crowding glyphs."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><span style="transform:skewX(-12deg);display:inline-block">Klebsiella</span><span class="ui-tag">Oblique skew</span></div><div class="ui-row"><span>Loaded files</span><b>Roman only</b></div></div>
+  risk: "Faux-italic skewing distorts vertical stems and reduces readability in crowded lab tables."

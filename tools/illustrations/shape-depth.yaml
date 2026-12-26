@@ -471,3 +471,23 @@
       <div class="ui-bad" style="text-align:center">Stretched 3:1 · axial distortion</div>
     </div>
   risk: "Stretching one axis to fill the card width breaks axial uniformity and causes ticket-gate scanners to reject the code."
+
+- id: shape-choropleth-normalization
+  title: "Shade rail delays by rate, not raw count"
+  lead: "A network map compares cancellation severity across dense metro zones and quiet rural lines."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Metro North</b><span>120 / 2,000 = <b>6%</b></span></div><div class="ui-row"><b>Valley Line</b><span>18 / 120 = <b>15%</b> (darker)</span></div><div class="ui-row"><span>Encoding</span><b>Rate per 100 trips</b></div></div>
+  why: "Normalising by scheduled trips highlights where reliability is actually worst."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Metro North</b><span>120 delays (darkest)</span></div><div class="ui-row"><b>Valley Line</b><span>18 delays (palest)</span></div><div class="ui-row"><span>Encoding</span><b>Raw count only</b></div></div>
+  risk: "Raw counts simply redraw station volume, masking severe rural disruption."
+
+- id: shape-map-projection
+  title: "Use an equal-area projection for continental rail"
+  lead: "A planner compares route coverage densities across high-latitude and equatorial corridors."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Projection</b><b class="ui-mono">Equal Earth</b></div><div class="ui-row"><span>60°N vs 0° area</span><b>1.0× true ratio</b></div></div>
+  why: "Equal-area projection preserves land area so shaded corridor densities stay truthful."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Projection</b><b class="ui-mono">Web Mercator</b></div><div class="ui-row"><span>60°N vs 0° area</span><b>4.0× inflated</b></div></div>
+  risk: "Mercator quadruples northern region area, visually exaggerating high-latitude route coverage."

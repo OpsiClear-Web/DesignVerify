@@ -444,3 +444,23 @@
       <span class="ui-sub">Overflow container cannot take keyboard focus.</span>
     </div>
   risk: "Shoppers using keyboard alone miss voltage specs before buying."
+
+- id: state-scroll-fidelity
+  title: "Keep long size-guide carousels free to scroll"
+  lead: "A buyer scrolls horizontally across a wide comparison table on a phone."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Table scroll</b><span class="ui-tag">scroll-snap: proximity</span></div><div class="ui-row"><span>End columns</span><b>Fully reachable</b></div></div>
+  why: "Proximity snapping keeps the rightmost measurement columns reachable on small phones."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Table scroll</b><span class="ui-tag">scroll-snap: mandatory</span></div><div class="ui-row"><span>End columns</span><b>Snaps away mid-read</b></div></div>
+  risk: "Mandatory snapping bounces shoppers away from columns wider than one phone screen."
+
+- id: state-disabled-reason
+  title: "Explain why Place order is waiting"
+  lead: "A buyer enters a card number but skips the delivery postcode before reaching Place order."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-secondary" style="opacity:.65">Place order</span><b>Add postcode to continue</b></div><div class="ui-row"><span>Exposed to AT</span><b>aria-describedby</b></div></div>
+  why: "Putting the missing requirement next to the button clarifies what completes checkout."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-secondary" style="opacity:.45">Place order</span><span>Disabled silently</span></div><div class="ui-row"><span>Exposed to AT</span><b>None</b></div></div>
+  risk: "A silent greyed button abandons buyers without naming the missing postcode."

@@ -1,9 +1,3 @@
-# Formal ontology (TBox) and causal/epistemic ABox.
-# Single source of truth for 16 concrete classes, 19 typed relations,
-# disjoint_groups, property chains, controlled vocabularies, observation caveats,
-# prerequisite entailments, context tensions, and 30 failure mechanisms
-# covering 100% of adopted rules.
-
 vocabularies:
   evidence_kinds:
     empirical: Study
@@ -12,799 +6,1364 @@ vocabularies:
     heuristic: Heuristic
   tiers:
     tier0:
-      label: "Tier 0 · Formal constitution (parameter-free invariant)"
+      label: Tier 0 · Formal constitution (parameter-free invariant)
     tier0-normative:
-      label: "Tier 0-N · Normative agency and disclosure"
+      label: Tier 0-N · Normative agency and disclosure
     tier1:
-      label: "Tier 1 · Bounded physical and biological parameters"
+      label: Tier 1 · Bounded physical and biological parameters
     H1:
-      label: "Tier 2 (H1) · Cultural and locale convention"
-      override_when: "Active locale or domain standard uses another mapping and signs/labels state it clearly."
+      label: Tier 2 (H1) · Cultural and locale convention
+      override_when: Active locale or domain standard uses another mapping and signs/labels state it clearly.
     H2:
-      label: "Tier 2 (H2) · Script-family typography default"
-      override_when: "Rendering non-Latin scripts, technical tables, or tested display typography."
+      label: Tier 2 (H2) · Script-family typography default
+      override_when: Rendering non-Latin scripts, technical tables, or tested display typography.
     H3:
-      label: "Tier 2 (H3) · Architecture and design-system hygiene"
-      override_when: "A raw value or off-grid step causes no visual, reflow, or consistency defect."
+      label: Tier 2 (H3) · Architecture and design-system hygiene
+      override_when: A raw value or off-grid step causes no visual, reflow, or consistency defect.
     H4:
-      label: "Tier 2 (H4) · Local review trigger"
-      override_when: "Human inspection shows clear hierarchy, fast target location, and no confusion."
+      label: Tier 2 (H4) · Local review trigger
+      override_when: Human inspection shows clear hierarchy, fast target location, and no confusion.
     H5:
-      label: "Tier 2 (H5) · Self-declared look contract"
-      override_when: "The brief drops the claim and picks a different style."
+      label: Tier 2 (H5) · Self-declared look contract
+      override_when: The brief drops the claim and picks a different style.
     H6:
-      label: "Tier 2 (H6) · Task, attention and mental-model heuristic"
-      override_when: "Task-matched user trials show no miss-rate or error increase."
+      label: Tier 2 (H6) · Task, attention and mental-model heuristic
+      override_when: Task-matched user trials show no miss-rate or error increase.
   axioms:
-    A1: "A1 · Epistemic and verification logic"
-    A2: "A2 · Multi-channel information theory"
-    A3: "A3 · Optics, acoustics and temporal psychophysics"
-    A4: "A4 · Geometry, topology and structural art foundations"
-    A5: "A5 · Motor physics and input-channel topology"
-    A6: "A6 · Control theory, state integrity and error tolerance"
-    A7: "A7 · Human agency, disclosure and empirical comprehension"
+    A1: A1 · Epistemic and verification logic
+    A2: A2 · Multi-channel information theory
+    A3: A3 · Optics, acoustics and temporal psychophysics
+    A4: A4 · Geometry, topology and structural art foundations
+    A5: A5 · Motor physics and input-channel topology
+    A6: A6 · Control theory, state integrity and error tolerance
+    A7: A7 · Human agency, disclosure and empirical comprehension
   proof_ceilings:
-    A: "Ceiling A · Direct mathematical, geometric, or mechanical"
-    B: "Ceiling B · State-trace, profile, or protocol invariant"
-    C: "Ceiling C · Accounting or checklist wrapper"
-    D: "Ceiling D · Empirical human task or normative judgment"
+    A: Ceiling A · Direct mathematical, geometric, or mechanical
+    B: Ceiling B · State-trace, profile, or protocol invariant
+    C: Ceiling C · Accounting or checklist wrapper
+    D: Ceiling D · Empirical human task or normative judgment
   verification_calculi:
-    deductive_exhaustive: "Deductive exhaustive · Closed finite check (profile, graph, or bounded static scope)"
-    deductive_falsifiable: "Deductive falsifiable · One verified witness proves FAIL; PASS rests on finite coverage"
-    inductive_empirical: "Inductive empirical · Finite-sample user trials or runtime timing distributions"
+    deductive_exhaustive: Deductive exhaustive · Closed finite check (profile, graph, or bounded static scope)
+    deductive_falsifiable: Deductive falsifiable · One verified witness proves FAIL; PASS rests on finite coverage
+    inductive_empirical: Inductive empirical · Finite-sample user trials or runtime timing distributions
   inference_calculi:
-    deduction: "Deduction · Scope closure, 4-valued truth lattice, masking, conflict and prerequisite entailment"
-    induction: "Induction · Finite-sample Wilson/Clopper-Pearson/Beta bounds, coverage closure, and Gate 4 discrimination"
-    abduction: "Abduction · Minimal hitting-set root-cause diagnosis, Kraft-valid MDL ranking, and VoI tests"
-    analogy: "Analogy · Gentner structure-mapping transfer over Lean theorems, mechanisms, and principles"
-
+    deduction: Deduction · Scope closure, 4-valued truth lattice, masking, conflict and prerequisite entailment
+    induction: Induction · Finite-sample Wilson/Clopper-Pearson/Beta bounds, coverage closure, and Gate 4 discrimination
+    abduction: Abduction · Minimal hitting-set root-cause diagnosis, Kraft-valid MDL ranking, and VoI tests
+    analogy: Analogy · Gentner structure-mapping transfer over Lean theorems, mechanisms, and principles
 classes:
-  # Domain constructs
-  - id: Element
-    name: Design element
-    role: domain
-    kind: entity
-    subClassOf: null
-    disjointWith: []
-    definition: "Material interface dimension constrained by rules (type, color, space, shape, depth, time, state)."
-  - id: Principle
-    name: Diagnostic principle
-    role: domain
-    kind: entity
-    subClassOf: null
-    disjointWith: []
-    definition: "Human-facing design question linking rules to a review task or observable diagnostic."
-
-  # Normative specifications
-  - id: Scope
-    name: Applicability scope
-    role: normative
-    kind: entity
-    subClassOf: null
-    disjointWith: []
-    definition: "Selector binding a decision to universal, context, feature, or declared look conditions."
-  - id: Decision
-    name: Design decision
-    role: normative
-    kind: entity
-    subClassOf: null
-    disjointWith: []
-    definition: "Goal-level partition cell grouping rules by priority, user intent, symptom, scope, and remedy."
-  - id: Rule
-    name: Design rule
-    role: normative
-    kind: entity
-    subClassOf: null
-    disjointWith: []
-    definition: "Single falsifiable requirement against measurable user harm, owned by exactly one decision."
-  - id: Look
-    name: Declared look
-    role: normative
-    kind: entity
-    subClassOf: null
-    disjointWith: []
-    definition: "Self-declared style contract tested by a claim rule and paired with a risk watch list."
-
-  # Epistemic axes (closed value partitions)
-  - id: AxiomFamily
-    name: Axiom family
-    role: epistemic
-    kind: value_partition
-    subClassOf: null
-    disjointWith: []
-    definition: "Constitutional foundation (A1-A7) grounding rules in the human-machine control loop."
-  - id: EpistemicTier
-    name: Epistemic tier
-    role: epistemic
-    kind: value_partition
-    subClassOf: null
-    disjointWith: []
-    definition: "Stratification of warrant from parameter-free Tier 0 invariants to Tier 2 heuristics (H1-H6)."
-  - id: ProofCeiling
-    name: Proof ceiling
-    role: epistemic
-    kind: value_partition
-    subClassOf: null
-    disjointWith: []
-    definition: "Honest upper bound (A-D) on what formal mathematics can establish for a rule."
-  - id: VerificationCalculus
-    name: Verification calculus
-    role: epistemic
-    kind: value_partition
-    subClassOf: null
-    disjointWith: []
-    definition: "Popperian verdict structure of a single rule (deductive_exhaustive, deductive_falsifiable, inductive_empirical)."
-
-  # Verification & observation artifacts
-  - id: Caveat
-    name: Observation caveat
-    role: verification
-    kind: entity
-    subClassOf: null
-    disjointWith: []
-    definition: "Measurement limitation from Chrome or static parsing that masks specific rules as UNKNOWN."
-  - id: CheckMethod
-    name: Check method
-    role: verification
-    kind: value_partition
-    subClassOf: null
-    disjointWith: []
-    definition: "Verification route required by a rule (auto, visual, review, user-test)."
-  - id: EvidenceKind
-    name: Evidence kind
-    role: verification
-    kind: value_partition
-    subClassOf: null
-    disjointWith: []
-    definition: "Source category supporting a rule (empirical, principle, standard, heuristic)."
-  - id: EvidenceSource
-    name: Evidence source
-    role: verification
-    kind: entity
-    subClassOf: null
-    disjointWith: []
-    definition: "Cited standard, empirical study, derivation, or heuristic record in graph/evidence.yaml."
-  - id: LeanTheorem
-    name: Lean theorem
-    role: verification
-    kind: entity
-    subClassOf: null
-    disjointWith: []
-    definition: "Machine-checked theorem in DesignVerify.lean audited against approved axioms."
-
-  # Causal constructs
-  - id: FailureMechanism
-    name: Failure mechanism
-    role: causal
-    kind: entity
-    subClassOf: null
-    disjointWith: []
-    definition: "Concrete engineering root-cause hypothesis explaining co-occurring faults for abduction."
-
+- id: Element
+  name: Design element
+  role: domain
+  kind: entity
+  subClassOf: null
+  disjointWith: []
+  definition: Material interface dimension constrained by rules (type, color, space, shape, depth, time, state).
+- id: Principle
+  name: Diagnostic principle
+  role: domain
+  kind: entity
+  subClassOf: null
+  disjointWith: []
+  definition: Human-facing design question linking rules to a review task or observable diagnostic.
+- id: Scope
+  name: Applicability scope
+  role: normative
+  kind: entity
+  subClassOf: null
+  disjointWith: []
+  definition: Selector binding a decision to universal, context, feature, or declared look conditions.
+- id: Decision
+  name: Design decision
+  role: normative
+  kind: entity
+  subClassOf: null
+  disjointWith: []
+  definition: Goal-level partition cell grouping rules by priority, user intent, symptom, scope, and remedy.
+- id: Rule
+  name: Design rule
+  role: normative
+  kind: entity
+  subClassOf: null
+  disjointWith: []
+  definition: Single falsifiable requirement against measurable user harm, owned by exactly one decision.
+- id: Look
+  name: Declared look
+  role: normative
+  kind: entity
+  subClassOf: null
+  disjointWith: []
+  definition: Self-declared style contract tested by a claim rule and paired with a risk watch list.
+- id: AxiomFamily
+  name: Axiom family
+  role: epistemic
+  kind: value_partition
+  subClassOf: null
+  disjointWith: []
+  definition: Constitutional foundation (A1-A7) grounding rules in the human-machine control loop.
+- id: EpistemicTier
+  name: Epistemic tier
+  role: epistemic
+  kind: value_partition
+  subClassOf: null
+  disjointWith: []
+  definition: Stratification of warrant from parameter-free Tier 0 invariants to Tier 2 heuristics (H1-H6).
+- id: ProofCeiling
+  name: Proof ceiling
+  role: epistemic
+  kind: value_partition
+  subClassOf: null
+  disjointWith: []
+  definition: Honest upper bound (A-D) on what formal mathematics can establish for a rule.
+- id: VerificationCalculus
+  name: Verification calculus
+  role: epistemic
+  kind: value_partition
+  subClassOf: null
+  disjointWith: []
+  definition: Popperian verdict structure of a single rule (deductive_exhaustive, deductive_falsifiable, inductive_empirical).
+- id: Caveat
+  name: Observation caveat
+  role: verification
+  kind: entity
+  subClassOf: null
+  disjointWith: []
+  definition: Measurement limitation from Chrome or static parsing that masks specific rules as UNKNOWN.
+- id: CheckMethod
+  name: Check method
+  role: verification
+  kind: value_partition
+  subClassOf: null
+  disjointWith: []
+  definition: Verification route required by a rule (auto, visual, review, user-test).
+- id: EvidenceKind
+  name: Evidence kind
+  role: verification
+  kind: value_partition
+  subClassOf: null
+  disjointWith: []
+  definition: Source category supporting a rule (empirical, principle, standard, heuristic).
+- id: EvidenceSource
+  name: Evidence source
+  role: verification
+  kind: entity
+  subClassOf: null
+  disjointWith: []
+  definition: Cited standard, empirical study, derivation, or heuristic record in graph/evidence.yaml.
+- id: LeanTheorem
+  name: Lean theorem
+  role: verification
+  kind: entity
+  subClassOf: null
+  disjointWith: []
+  definition: Machine-checked theorem in DesignVerify.lean audited against approved axioms.
+- id: FailureMechanism
+  name: Failure mechanism
+  role: causal
+  kind: entity
+  subClassOf: null
+  disjointWith: []
+  definition: Concrete engineering root-cause hypothesis explaining co-occurring faults for abduction.
 relations:
-  - id: constrains
-    domain: Rule
-    range: Element
-    properties: []
-    definition: "Rule constrains observable properties of the target element dimension."
-  - id: serves
-    domain: Rule
-    range: Principle
-    properties: []
-    definition: "Rule supports evaluation of the target diagnostic principle."
-  - id: grounded_in
-    domain: Rule
-    range: AxiomFamily
-    properties: [functional]
-    definition: "Partial functional grounding of a rule in one constitutional axiom family (A1-A7); ungrounded H3/H4 rules omit this edge."
-  - id: stratified_at
-    domain: Rule
-    range: EpistemicTier
-    properties: [functional]
-    definition: "Rule carries one epistemic warrant tier separating math, physics, and heuristics."
-  - id: bounded_by
-    domain: Rule
-    range: ProofCeiling
-    properties: [functional]
-    definition: "Rule declares its honest formal proof ceiling (A-D)."
-  - id: verified_via_calculus
-    domain: Rule
-    range: VerificationCalculus
-    properties: [functional]
-    definition: "Rule is classified by its Popperian verdict calculus."
-  - id: verified_by
-    domain: Rule
-    range: CheckMethod
-    properties: [functional]
-    definition: "Rule requires one verification method."
-  - id: supported_by
-    domain: Rule
-    range: EvidenceKind
-    properties: []
-    definition: "Rule is backed by cited sources or reasoning of the given evidence kind."
-  - id: cited_by
-    domain: Rule
-    range: EvidenceSource
-    properties: []
-    definition: "Rule cites a specific evidence record in graph/evidence.yaml."
-  - id: proved_by
-    domain: Rule
-    range: LeanTheorem
-    properties: []
-    definition: "Rule links its formal model conclusion to machine-checked Lean theorem(s)."
-  - id: owned_by
-    domain: Rule
-    range: Decision
-    properties: [functional]
-    definition: "Every rule belongs to exactly one decision in the partition."
-  - id: scoped_to
-    domain: Decision
-    range: Scope
-    properties: [functional]
-    definition: "Decision activates only when its scope selector matches the brief context."
-  - id: claims
-    domain: Look
-    range: Rule
-    properties: [functional]
-    definition: "Declared look is tested for honesty by its claim rule."
-  - id: risks
-    domain: Look
-    range: Rule
-    properties: []
-    definition: "Declared look frequently breaks each rule in its watch list."
-  - id: implies_scope
-    domain: Scope
-    range: Look
-    properties: []
-    definition: "Certain brief context values (for example theme:dark) activate a look automatically."
-  - id: manifests_as
-    domain: FailureMechanism
-    range: Rule
-    properties: []
-    definition: "Underlying engineering mechanism causally manifests as primary or secondary rule faults."
-  - id: masks
-    domain: Caveat
-    range: Rule
-    properties: []
-    definition: "Active measurement caveat prevents certifying the masked rule (forces UNKNOWN)."
-  - id: entails_prerequisite
-    domain: Rule
-    range: Rule
-    properties: [acyclic, irreflexive, asymmetric]
-    definition: "Failure of the source rule compromises downstream rules that depend on it."
-  - id: tensions_with
-    domain: Scope
-    range: Rule
-    properties: []
-    definition: "Operating in this context puts structural pressure on the listed rules."
-
+- id: constrains
+  domain: Rule
+  range: Element
+  properties: []
+  definition: Rule constrains observable properties of the target element dimension.
+- id: serves
+  domain: Rule
+  range: Principle
+  properties: []
+  definition: Rule supports evaluation of the target diagnostic principle.
+- id: grounded_in
+  domain: Rule
+  range: AxiomFamily
+  properties:
+  - functional
+  definition: Partial functional grounding of a rule in one constitutional axiom family (A1-A7); ungrounded H3/H4 rules omit this edge.
+- id: stratified_at
+  domain: Rule
+  range: EpistemicTier
+  properties:
+  - functional
+  definition: Rule carries one epistemic warrant tier separating math, physics, and heuristics.
+- id: bounded_by
+  domain: Rule
+  range: ProofCeiling
+  properties:
+  - functional
+  definition: Rule declares its honest formal proof ceiling (A-D).
+- id: verified_via_calculus
+  domain: Rule
+  range: VerificationCalculus
+  properties:
+  - functional
+  definition: Rule is classified by its Popperian verdict calculus.
+- id: verified_by
+  domain: Rule
+  range: CheckMethod
+  properties:
+  - functional
+  definition: Rule requires one verification method.
+- id: supported_by
+  domain: Rule
+  range: EvidenceKind
+  properties: []
+  definition: Rule is backed by cited sources or reasoning of the given evidence kind.
+- id: cited_by
+  domain: Rule
+  range: EvidenceSource
+  properties: []
+  definition: Rule cites a specific evidence record in graph/evidence.yaml.
+- id: proved_by
+  domain: Rule
+  range: LeanTheorem
+  properties: []
+  definition: Rule links its formal model conclusion to machine-checked Lean theorem(s).
+- id: owned_by
+  domain: Rule
+  range: Decision
+  properties:
+  - functional
+  definition: Every rule belongs to exactly one decision in the partition.
+- id: scoped_to
+  domain: Decision
+  range: Scope
+  properties:
+  - functional
+  definition: Decision activates only when its scope selector matches the brief context.
+- id: claims
+  domain: Look
+  range: Rule
+  properties:
+  - functional
+  definition: Declared look is tested for honesty by its claim rule.
+- id: risks
+  domain: Look
+  range: Rule
+  properties: []
+  definition: Declared look frequently breaks each rule in its watch list.
+- id: implies_scope
+  domain: Scope
+  range: Look
+  properties: []
+  definition: Certain brief context values (for example theme:dark) activate a look automatically.
+- id: manifests_as
+  domain: FailureMechanism
+  range: Rule
+  properties: []
+  definition: Underlying engineering mechanism causally manifests as primary or secondary rule faults.
+- id: masks
+  domain: Caveat
+  range: Rule
+  properties: []
+  definition: Active measurement caveat prevents certifying the masked rule (forces UNKNOWN).
+- id: entails_prerequisite
+  domain: Rule
+  range: Rule
+  properties:
+  - acyclic
+  - irreflexive
+  - asymmetric
+  definition: Failure of the source rule compromises downstream rules that depend on it.
+- id: tensions_with
+  domain: Scope
+  range: Rule
+  properties: []
+  definition: Operating in this context puts structural pressure on the listed rules.
 property_chains:
-  - id: implied-look-risk-tension
-    first: implies_scope
-    second: risks
-    implies: tensions_with
-    reason: "A brief context that automatically activates a look inherits that look's watch-list tensions."
-  - id: transitive-prerequisite-compromise
-    first: entails_prerequisite
-    second: entails_prerequisite
-    implies: entails_prerequisite
-    reason: "Prerequisite failure propagates transitively along the prerequisite DAG."
-
+- id: implied-look-risk-tension
+  first: implies_scope
+  second: risks
+  implies: tensions_with
+  reason: A brief context that automatically activates a look inherits that look's watch-list tensions.
+- id: transitive-prerequisite-compromise
+  first: entails_prerequisite
+  second: entails_prerequisite
+  implies: entails_prerequisite
+  reason: Prerequisite failure propagates transitively along the prerequisite DAG.
 disjoint_groups:
-  - id: rulebook-class-partition
-    classes:
-      - Element
-      - Principle
-      - Scope
-      - Decision
-      - Rule
-      - Look
-      - AxiomFamily
-      - EpistemicTier
-      - ProofCeiling
-      - VerificationCalculus
-      - Caveat
-      - CheckMethod
-      - EvidenceKind
-      - EvidenceSource
-      - LeanTheorem
-      - FailureMechanism
-    reason: "All 16 concrete meta-ontology classes represent pairwise disjoint entity or value-partition sets."
-
+- id: rulebook-class-partition
+  classes:
+  - Element
+  - Principle
+  - Scope
+  - Decision
+  - Rule
+  - Look
+  - AxiomFamily
+  - EpistemicTier
+  - ProofCeiling
+  - VerificationCalculus
+  - Caveat
+  - CheckMethod
+  - EvidenceKind
+  - EvidenceSource
+  - LeanTheorem
+  - FailureMechanism
+  reason: All 16 concrete meta-ontology classes represent pairwise disjoint entity or value-partition sets.
 caveats:
   styles:
-    description: "One or more linked stylesheets failed to load or were unavailable."
-    masks: [color-contrast, color-polarity, color-value-hierarchy, color-forced-colors, state-target-size, space-no-overlap, type-user-scaling, type-spacing-override, type-optical-centre, shape-media-proportion, space-silent-truncation, space-reading-order, state-scrollable-region-keyboard, time-layout-shift]
-    unmask_action: "Supply missing stylesheets or pass --root SITE_DIR and re-run check."
+    description: One or more linked stylesheets failed to load or were unavailable.
+    masks:
+    - color-contrast
+    - color-polarity
+    - color-value-hierarchy
+    - color-forced-colors
+    - state-target-size
+    - space-no-overlap
+    - type-user-scaling
+    - type-spacing-override
+    - type-optical-centre
+    - shape-media-proportion
+    - space-silent-truncation
+    - space-reading-order
+    - state-scrollable-region-keyboard
+    - time-layout-shift
+    unmask_action: Supply missing stylesheets or pass --root SITE_DIR and re-run check.
   scripts:
-    description: "Page scripts were not executed in the static Chrome check."
-    masks: [state-keyboard, state-focus-visible, state-focus-order, state-modal-focus, state-operational-states, state-error-message, state-hover-content, state-component-states, state-announcements, state-undo-over-confirm, state-duplicate-submission, state-dead-controls]
-    unmask_action: "Re-run with --live (and optional --steps) or save scripted states as HTML snapshots."
+    description: Page scripts were not executed in the static Chrome check.
+    masks:
+    - state-keyboard
+    - state-focus-visible
+    - state-focus-order
+    - state-modal-focus
+    - state-operational-states
+    - state-error-message
+    - state-hover-content
+    - state-component-states
+    - state-announcements
+    - state-undo-over-confirm
+    - state-duplicate-submission
+    - state-dead-controls
+    unmask_action: Re-run with --live (and optional --steps) or save scripted states as HTML snapshots.
   fonts:
-    description: "Webfonts did not settle or were unavailable during sampling."
-    masks: [type-optical-centre, type-box-height, space-no-overlap, type-user-scaling, type-spacing-override, type-scripts]
-    unmask_action: "Serve webfonts locally under --root or ensure fonts settle before checking."
+    description: Webfonts did not settle or were unavailable during sampling.
+    masks:
+    - type-optical-centre
+    - type-box-height
+    - space-no-overlap
+    - type-user-scaling
+    - type-spacing-override
+    - type-scripts
+    unmask_action: Serve webfonts locally under --root or ensure fonts settle before checking.
   resources:
-    description: "One or more external or local resources were blocked or unavailable."
-    masks: [shape-media-proportion, shape-text-alternatives, color-contrast, depth-figure-ground]
-    unmask_action: "Bundle local assets inside --root or confirm blocked remote resources visually."
+    description: One or more external or local resources were blocked or unavailable.
+    masks:
+    - shape-media-proportion
+    - shape-text-alternatives
+    - color-contrast
+    - depth-figure-ground
+    unmask_action: Bundle local assets inside --root or confirm blocked remote resources visually.
   media:
-    description: "Text or controls inside images, video, SVG, or embedded content were not sampled."
-    masks: [color-contrast, shape-text-alternatives, shape-media-proportion, color-not-alone, space-no-overlap]
-    unmask_action: "Inspect rendered media pixels and provide text alternatives for non-text content."
+    description: Text or controls inside images, video, SVG, or embedded content were not sampled.
+    masks:
+    - color-contrast
+    - shape-text-alternatives
+    - shape-media-proportion
+    - color-not-alone
+    - space-no-overlap
+    unmask_action: Inspect rendered media pixels and provide text alternatives for non-text content.
   shadow:
-    description: "Content inside shadow DOM trees was not fully sampled by the static walker."
-    masks: [color-contrast, state-accessible-names, state-forms, state-target-size, state-focus-order, state-label-in-name]
-    unmask_action: "Inspect shadow roots with --live or snapshot composed DOM state."
+    description: Content inside shadow DOM trees was not fully sampled by the static walker.
+    masks:
+    - color-contrast
+    - state-accessible-names
+    - state-forms
+    - state-target-size
+    - state-focus-order
+    - state-label-in-name
+    unmask_action: Inspect shadow roots with --live or snapshot composed DOM state.
   length:
-    description: "Page exceeded the maximum sampled viewport screens."
-    masks: [color-contrast, state-target-size, space-no-overlap, state-accessible-names, shape-media-proportion, state-link-purpose]
-    unmask_action: "Split or capture lower sections separately and inspect them with check."
+    description: Page exceeded the maximum sampled viewport screens.
+    masks:
+    - color-contrast
+    - state-target-size
+    - space-no-overlap
+    - state-accessible-names
+    - shape-media-proportion
+    - state-link-purpose
+    unmask_action: Split or capture lower sections separately and inspect them with check.
   limit:
-    description: "A single screen exceeded the element sampling cap."
-    masks: [color-contrast, state-target-size, space-no-overlap, state-accessible-names]
-    unmask_action: "Inspect dense views with focused component snapshots and --pixels."
+    description: A single screen exceeded the element sampling cap.
+    masks:
+    - color-contrast
+    - state-target-size
+    - space-no-overlap
+    - state-accessible-names
+    unmask_action: Inspect dense views with focused component snapshots and --pixels.
   field:
-    description: "Browser-painted form field text or placeholder ink could not be sampled uniformly."
-    masks: [color-contrast, state-forms, color-polarity]
-    unmask_action: "Re-run with --pixels to inspect rendered field contrast."
+    description: Browser-painted form field text or placeholder ink could not be sampled uniformly.
+    masks:
+    - color-contrast
+    - state-forms
+    - color-polarity
+    unmask_action: Re-run with --pixels to inspect rendered field contrast.
   generated:
-    description: "CSS generated content (::before / ::after) could not be sampled as DOM text."
-    masks: [color-contrast, color-not-alone, shape-signifiers, state-accessible-names]
-    unmask_action: "Re-run with --pixels and inspect visual state markers in Chrome."
+    description: CSS generated content (::before / ::after) could not be sampled as DOM text.
+    masks:
+    - color-contrast
+    - color-not-alone
+    - shape-signifiers
+    - state-accessible-names
+    unmask_action: Re-run with --pixels and inspect visual state markers in Chrome.
   native:
-    description: "Native browser-drawn controls were excluded from custom box sampling."
-    masks: [color-contrast, state-target-size, color-forced-colors]
-    unmask_action: "Check rendered appearance with --pixels and forced-colors emulation."
+    description: Native browser-drawn controls were excluded from custom box sampling.
+    masks:
+    - color-contrast
+    - state-target-size
+    - color-forced-colors
+    unmask_action: Check rendered appearance with --pixels and forced-colors emulation.
   effect:
-    description: "Clipped, transformed, filtered, or composited layers prevented flat colour sampling."
-    masks: [color-contrast, color-glass-backdrops, depth-effects, space-no-overlap, shape-media-proportion]
-    unmask_action: "Re-run with --pixels and inspect composited frames over light and dark backdrops."
+    description: Clipped, transformed, filtered, or composited layers prevented flat colour sampling.
+    masks:
+    - color-contrast
+    - color-glass-backdrops
+    - depth-effects
+    - space-no-overlap
+    - shape-media-proportion
+    unmask_action: Re-run with --pixels and inspect composited frames over light and dark backdrops.
   background:
-    description: "Non-flat backgrounds (gradients, images, or patterns) prevented flat sRGB pairing."
-    masks: [color-contrast, color-polarity, depth-figure-ground]
-    unmask_action: "Re-run with --pixels to sample worst-case composited contrast."
+    description: Non-flat backgrounds (gradients, images, or patterns) prevented flat sRGB pairing.
+    masks:
+    - color-contrast
+    - color-polarity
+    - depth-figure-ground
+    unmask_action: Re-run with --pixels to sample worst-case composited contrast.
   surface:
-    description: "No explicit opaque backing surface was found behind sampled text."
-    masks: [color-contrast, depth-figure-ground, color-dark-paint]
-    unmask_action: "Verify the rendered backdrop colour with --pixels in light and dark schemes."
+    description: No explicit opaque backing surface was found behind sampled text.
+    masks:
+    - color-contrast
+    - depth-figure-ground
+    - color-dark-paint
+    unmask_action: Verify the rendered backdrop colour with --pixels in light and dark schemes.
   covered:
-    description: "Text or controls appeared covered or clipped by another layer."
-    masks: [color-contrast, space-no-overlap, state-target-size, depth-elevation]
-    unmask_action: "Inspect overlapping layers visually and test scroll/zoom states."
+    description: Text or controls appeared covered or clipped by another layer.
+    masks:
+    - color-contrast
+    - space-no-overlap
+    - state-target-size
+    - depth-elevation
+    unmask_action: Inspect overlapping layers visually and test scroll/zoom states.
   overlap:
-    description: "Text overlapped another painted box, preventing isolated background sampling."
-    masks: [color-contrast, space-no-overlap, depth-figure-ground]
-    unmask_action: "Inspect the colliding boxes in Chrome and separate their layout rects."
-
+    description: Text overlapped another painted box, preventing isolated background sampling.
+    masks:
+    - color-contrast
+    - space-no-overlap
+    - depth-figure-ground
+    unmask_action: Inspect the colliding boxes in Chrome and separate their layout rects.
 prerequisites:
-  - source: state-semantic-structure
-    targets: [state-bypass-blocks, state-nonvisual-graph, state-orientation, state-forms]
-    reason: "Missing headings, landmarks, tables, or list roles break skip navigation, non-visual traversal, and form/region semantics."
-  - source: state-accessible-names
-    targets: [state-label-in-name, state-announcements]
-    reason: "Without accessible names and roles, speech label matching and live-region announcements lose identity."
-  - source: state-keyboard
-    targets: [state-focus-order, state-focus-visible, state-focus-recovery, state-modal-focus, state-drag-alternative, state-gesture-alternative]
-    reason: "If a function cannot be operated by keyboard, focus traversal, recovery, modal trapping, and non-pointer alternatives fail downstream."
-  - source: state-focus-visible
-    targets: [state-component-states]
-    reason: "Controls without a visible focus indicator cannot distinguish the focused state from resting states."
-  - source: type-user-scaling
-    targets: [space-no-overlap, space-responsive-priority, space-compare-in-view, state-feedback-proximity]
-    reason: "Reflow failure or blocked zoom causes collisions, buried secondary actions, and out-of-view feedback."
-  - source: type-spacing-override
-    targets: [space-no-overlap, type-box-height, type-error-wrap]
-    reason: "Containers that break under user text spacing clip glyphs, wrap errors poorly, and collide."
-  - source: color-contrast
-    targets: [color-value-hierarchy, depth-figure-ground, color-glass-backdrops]
-    reason: "Insufficient foreground/background luminance destroys value separation, figure-ground distinction, and glass readability."
-  - source: color-forced-colors
-    targets: [shape-soft-edges, depth-dark-edges, state-focus-visible, state-component-states]
-    reason: "When system colours override authored fills and shadows, controls relying on shadow or fill alone lose edges and states."
-  - source: color-not-alone
-    targets: [color-data-encoding, color-tone-series, color-unique-target-cue]
-    reason: "Colour-only cues break chart encoding, series separation, and unique target identification under CVD or monochrome viewing."
-  - source: shape-identity-stability
-    targets: [state-single-selection, shape-groups, shape-aggregation, state-change-visibility]
-    reason: "Unstable object IDs break cross-view selection, group membership, aggregation, and change attribution."
-  - source: state-operational-states
-    targets: [state-empty, state-progressive-failure, state-offline]
-    reason: "Until loading, done, failed, and unknown states are distinct, empty, partial-failure, and offline states are misrepresented."
-  - source: state-error-message
-    targets: [type-error-wrap, state-feedback-proximity]
-    reason: "If errors do not explain what failed and how to fix it, wrapping and proximity cannot complete recovery."
-  - source: state-forms
-    targets: [state-input-preservation, state-redundant-entry]
-    reason: "Unlabelled or unlinked form fields prevent reliable inline error recovery and safe re-editing."
-  - source: state-undo-over-confirm
-    targets: [state-editing-history, state-edit-conflict]
-    reason: "Weak reversibility primitives undermine named undo/redo history and conflict-safe merges."
-  - source: state-duplicate-submission
-    targets: [state-bulk-actions]
-    reason: "Non-idempotent submissions make retrying partial bulk failures unsafe."
-  - source: time-motion
-    targets: [time-choreography]
-    reason: "Motion choreography that ignores reduced-motion preferences fails safe motion constraints."
-  - source: type-language
-    targets: [type-bidirectional, type-local-formats]
-    reason: "Missing or invalid document language breaks assistive pronunciation and locale-dependent formatting context."
-  - source: state-record-identity
-    targets: [state-consequences, state-sensitive-data]
-    reason: "If the active record or account is ambiguous, consequence previews and privacy masking can apply to the wrong entity."
-
+- source: state-semantic-structure
+  targets:
+  - state-bypass-blocks
+  - state-nonvisual-graph
+  - state-orientation
+  - state-forms
+  reason: Missing headings, landmarks, tables, or list roles break skip navigation, non-visual traversal, and form/region semantics.
+- source: state-accessible-names
+  targets:
+  - state-label-in-name
+  - state-announcements
+  reason: Without accessible names and roles, speech label matching and live-region announcements lose identity.
+- source: state-keyboard
+  targets:
+  - state-focus-order
+  - state-focus-visible
+  - state-focus-recovery
+  - state-modal-focus
+  - state-drag-alternative
+  - state-gesture-alternative
+  reason: If a function cannot be operated by keyboard, focus traversal, recovery, modal trapping, and non-pointer alternatives fail downstream.
+- source: state-focus-visible
+  targets:
+  - state-component-states
+  reason: Controls without a visible focus indicator cannot distinguish the focused state from resting states.
+- source: type-user-scaling
+  targets:
+  - space-no-overlap
+  - space-responsive-priority
+  - space-compare-in-view
+  - state-feedback-proximity
+  reason: Reflow failure or blocked zoom causes collisions, buried secondary actions, and out-of-view feedback.
+- source: type-spacing-override
+  targets:
+  - space-no-overlap
+  - type-box-height
+  - type-error-wrap
+  reason: Containers that break under user text spacing clip glyphs, wrap errors poorly, and collide.
+- source: color-contrast
+  targets:
+  - color-value-hierarchy
+  - depth-figure-ground
+  - color-glass-backdrops
+  reason: Insufficient foreground/background luminance destroys value separation, figure-ground distinction, and glass readability.
+- source: color-forced-colors
+  targets:
+  - shape-soft-edges
+  - depth-dark-edges
+  - state-focus-visible
+  - state-component-states
+  reason: When system colours override authored fills and shadows, controls relying on shadow or fill alone lose edges and states.
+- source: color-not-alone
+  targets:
+  - color-data-encoding
+  - color-tone-series
+  - color-unique-target-cue
+  reason: Colour-only cues break chart encoding, series separation, and unique target identification under CVD or monochrome viewing.
+- source: shape-identity-stability
+  targets:
+  - state-single-selection
+  - shape-groups
+  - shape-aggregation
+  - state-change-visibility
+  reason: Unstable object IDs break cross-view selection, group membership, aggregation, and change attribution.
+- source: state-operational-states
+  targets:
+  - state-empty
+  - state-progressive-failure
+  - state-offline
+  reason: Until loading, done, failed, and unknown states are distinct, empty, partial-failure, and offline states are misrepresented.
+- source: state-error-message
+  targets:
+  - type-error-wrap
+  - state-feedback-proximity
+  reason: If errors do not explain what failed and how to fix it, wrapping and proximity cannot complete recovery.
+- source: state-forms
+  targets:
+  - state-input-preservation
+  - state-redundant-entry
+  reason: Unlabelled or unlinked form fields prevent reliable inline error recovery and safe re-editing.
+- source: state-undo-over-confirm
+  targets:
+  - state-editing-history
+  - state-edit-conflict
+  reason: Weak reversibility primitives undermine named undo/redo history and conflict-safe merges.
+- source: state-duplicate-submission
+  targets:
+  - state-bulk-actions
+  reason: Non-idempotent submissions make retrying partial bulk failures unsafe.
+- source: time-motion
+  targets:
+  - time-choreography
+  reason: Motion choreography that ignores reduced-motion preferences fails safe motion constraints.
+- source: type-language
+  targets:
+  - type-bidirectional
+  - type-local-formats
+  reason: Missing or invalid document language breaks assistive pronunciation and locale-dependent formatting context.
+- source: state-record-identity
+  targets:
+  - state-consequences
+  - state-sensitive-data
+  reason: If the active record or account is ambiguous, consequence previews and privacy masking can apply to the wrong entity.
+- source: color-contrast
+  targets:
+  - color-protan-contrast
+  reason: Protanopic luminance contrast cannot succeed when trichromatic contrast already fails.
+- source: shape-text-alternatives
+  targets:
+  - time-caption-fidelity
+  reason: Caption readability, attribution and sync require captions to exist first.
+- source: state-announcements
+  targets:
+  - state-live-region-pacing
+  reason: Live-region pacing governs how announced updates avoid flooding speech queues.
 tensions:
-  - scope: "density:high"
-    rules: [state-target-size, space-no-overlap, space-cue-isolation, type-card-tiers, color-accent-budget, time-first-glance]
-    reason: "Packing high information density into fixed space raises collision, flanker-crowding, and small-target risks."
-  - scope: "platform:mobile"
-    rules: [state-target-size, space-soft-keyboard, space-device-orientation, type-user-scaling, space-responsive-priority, state-gesture-alternative]
-    reason: "Touch viewports, software keyboards, and narrow portrait widths compress hit targets and visible working space."
-  - scope: "theme:dark"
-    rules: [color-contrast, color-polarity, depth-elevation, depth-dark-edges, depth-figure-ground, color-light-theme]
-    reason: "Dark grounds compress shadow contrast and amplify bright-text halation unless luminance roles are bounded."
-  - scope: "style:utility"
-    rules: [type-role-count, type-card-tiers, color-accent-budget, space-alignment-axes, state-primary-actions]
-    reason: "Utility tools accumulate ad-hoc text roles, card levels, and accents unless governed by clear structural hierarchy."
-
+- scope: density:high
+  rules:
+  - state-target-size
+  - space-no-overlap
+  - space-cue-isolation
+  - type-card-tiers
+  - color-accent-budget
+  - time-first-glance
+  reason: Packing high information density into fixed space raises collision, flanker-crowding, and small-target risks.
+- scope: platform:mobile
+  rules:
+  - state-target-size
+  - space-soft-keyboard
+  - space-device-orientation
+  - type-user-scaling
+  - space-responsive-priority
+  - state-gesture-alternative
+  reason: Touch viewports, software keyboards, and narrow portrait widths compress hit targets and visible working space.
+- scope: theme:dark
+  rules:
+  - color-contrast
+  - color-polarity
+  - depth-elevation
+  - depth-dark-edges
+  - depth-figure-ground
+  - color-light-theme
+  reason: Dark grounds compress shadow contrast and amplify bright-text halation unless luminance roles are bounded.
+- scope: style:utility
+  rules:
+  - type-role-count
+  - type-card-tiers
+  - color-accent-budget
+  - space-alignment-axes
+  - state-primary-actions
+  reason: Utility tools accumulate ad-hoc text roles, card levels, and accents unless governed by clear structural hierarchy.
 mechanisms:
-  - id: low-contrast-palette
-    name: Low-contrast ink or surface palette
-    summary: "Authored muted grays or faint secondary fills fall below sRGB luminance thresholds against light or tinted surfaces."
-    elements: [color, type]
-    axioms: [A3]
-    primary: [color-contrast, color-value-hierarchy]
-    secondary: [depth-figure-ground, color-palette, color-tokens]
-    necessary: [color-contrast]
-    shared_element_signal: true
-    discriminating_test: "Check computed luminance ratios across resting, hover, selected, and disabled text runs in both light and dark schemes."
-    remedy: "Darken text ink or lighten backing tokens until all ordinary text meets >= 4.5:1 and large/UI cues meet >= 3:1."
-
-  - id: dark-surface-collapse
-    name: Dark-theme luminance and edge collapse
-    summary: "Dark surfaces rely on black shadows or overly bright #FFF ink without distinct elevation steps or non-shadow edges."
-    elements: [color, depth]
-    axioms: [A3, A4]
-    primary: [color-polarity, color-dark-paint, depth-dark-edges]
-    secondary: [depth-elevation, depth-figure-ground, color-contrast, color-light-theme]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Inspect dark-mode menus, cards, and body text with shadows removed; check body ink luminance stays in 0.7-0.9."
-    remedy: "Use distinct elevated surface lightness steps, subtle hairline borders on dark menus, and softened off-white body ink."
-
-  - id: forced-colors-erasure
-    name: Forced-colors edge and state erasure
-    summary: "Controls and indicators depend on background fills, gradients, or box-shadows that Windows High Contrast strips."
-    elements: [color, shape, state]
-    axioms: [A2, A4]
-    primary: [color-forced-colors, shape-soft-edges]
-    secondary: [state-focus-visible, state-component-states, depth-dark-edges]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Emulate forced-colors: active and verify every control, divider, and focus indicator keeps a visible border or outline."
-    remedy: "Add transparent CSS borders or standard outlines that remain visible when forced colours replace background fills."
-
-  - id: colour-only-state-encoding
-    name: Colour-only status or link encoding
-    summary: "Errors, statuses, links, or chart series are distinguished solely by hue without text, shape, underline, or pattern cues."
-    elements: [color, shape]
-    axioms: [A2]
-    primary: [color-not-alone]
-    secondary: [color-data-encoding, color-tone-series, color-unique-target-cue, color-semantic-polarity]
-    necessary: [color-not-alone]
-    shared_element_signal: true
-    discriminating_test: "Render the page in greyscale and deuteranopia simulation; confirm every status, link, and series stays distinct."
-    remedy: "Pair every hue cue with a visible text label, underline, icon shape, or stroke pattern."
-
-  - id: unlabelled-icon-controls
-    name: Unlabelled icon controls and weak link text
-    summary: "Icon-only buttons, links, or vague labels ('OK', 'Click here') lack explicit accessible names or visible labels."
-    elements: [state, shape]
-    axioms: [A2, A7]
-    primary: [state-accessible-names, state-link-purpose]
-    secondary: [shape-icons, state-label-in-name, state-action-labels, shape-text-alternatives]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Inspect the accessibility tree for unnamed buttons/links and check whether each visible label matches its spoken name."
-    remedy: "Give every icon control a concise visible or aria-label name describing its action or destination."
-
-  - id: crowded-pointer-targets
-    name: Undersized or crowded pointer targets
-    summary: "Interactive buttons, icons, or links fall below touch/pointer size floors or sit too tightly beside destructive actions."
-    elements: [space, state]
-    axioms: [A5]
-    primary: [state-target-size, state-target-placement]
-    secondary: [space-no-overlap, space-cue-isolation, space-proximity-ratio, type-pill-labels]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Measure hit-box widths/heights and edge-to-edge gaps in pointer and touch modes, especially near destructive buttons."
-    remedy: "Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls."
-
-  - id: rigid-box-geometry
-    name: Rigid layout dimensions and blocked reflow
-    summary: "Fixed pixel widths/heights, disabled viewport zoom, or overflow clipping prevent content from reflowing cleanly."
-    elements: [space, type]
-    axioms: [A4]
-    primary: [type-user-scaling, space-no-overlap, space-silent-truncation]
-    secondary: [type-spacing-override, type-box-height, type-error-wrap, space-responsive-priority, space-soft-keyboard]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Test at 320 px width, 200% zoom, and WCAG text-spacing override; look for horizontal scroll, overlap, or clipped text."
-    remedy: "Replace fixed container widths/heights with flexible grids, allow wrapping, and remove viewport zoom restrictions."
-
-  - id: div-soup-semantics
-    name: Non-semantic markup (missing landmarks and roles)
-    summary: "Interactive elements, headings, lists, and tables use generic divs/spans instead of native HTML semantics."
-    elements: [state]
-    axioms: [A2]
-    primary: [state-semantic-structure]
-    secondary: [state-bypass-blocks, state-accessible-names, state-orientation, state-forms]
-    necessary: [state-semantic-structure]
-    shared_element_signal: false
-    discriminating_test: "Run a screen-reader landmark and heading outline check; verify main, headings, lists, tables, and skip links exist."
-    remedy: "Replace generic containers with semantic HTML (<main>, <nav>, <h1>-<h6>, <button>, <ul>, <table>, <label>)."
-
-  - id: missing-focus-model
-    name: Broken keyboard focus graph and indicator
-    summary: "Custom widgets omit tabindex/focus outlines, break DOM order, trap focus, or steal focus on live updates."
-    elements: [state]
-    axioms: [A5]
-    primary: [state-focus-visible, state-focus-order, state-keyboard, state-scrollable-region-keyboard]
-    secondary: [state-modal-focus, state-focus-recovery, state-no-focus-stealing, state-bypass-blocks]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Navigate every flow using Tab, Shift+Tab, Enter, Space, and Esc only; verify focus stays visible and returns on close."
-    remedy: "Keep native focus order, render a high-contrast :focus-visible outline, trap focus in modals, and restore focus on close."
-
-  - id: hover-and-pointer-lockin
-    name: Hover-only or pointer-only interaction
-    summary: "Critical menus, tooltips, drag operations, or signifiers require hover, dragging, or custom gestures with no alternative."
-    elements: [state, shape]
-    axioms: [A2, A5]
-    primary: [shape-signifiers, state-hover-content, state-dead-controls]
-    secondary: [state-click-not-hover, state-drag-alternative, state-gesture-alternative, state-pointer-cancellation]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Disable hover and try completing all tasks via keyboard and single-tap touch controls."
-    remedy: "Show persistent visual signifiers without hover, make hover pop-ups dismissible/reachable, and add click/button alternatives."
-
-  - id: missing-document-metadata
-    name: Missing document language, title, or orientation
-    summary: "Pages omit lang, valid BCP 47 codes, descriptive <title>, or clear breadcrumbs/current-location cues."
-    elements: [type, state]
-    axioms: [A2, A6]
-    primary: [type-language, state-orientation]
-    secondary: [type-bidirectional, type-local-formats, state-consistent-help, state-language-switch]
-    necessary: []
-    shared_element_signal: false
-    discriminating_test: "Check html[lang], document.title, language switcher labels, and current-page navigation indicators."
-    remedy: "Set a valid BCP 47 lang attribute on <html>, write a unique descriptive <title>, and mark active navigation items."
-
-  - id: distorted-media-framing
-    name: Distorted aspect ratios and missing media text
-    summary: "Images, SVGs, or codes are stretched anisotropically, poorly centred, or missing alt/caption alternatives."
-    elements: [shape, type]
-    axioms: [A2, A4]
-    primary: [shape-media-proportion, shape-text-alternatives]
-    secondary: [type-optical-centre, color-barcode-polarity, shape-data-integrity]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Compare rendered vs natural aspect ratios on photos/SVGs/barcodes and verify alt/captions exist."
-    remedy: "Apply object-fit: cover/contain with intrinsic aspect ratios and supply concise text alternatives."
-
-  - id: unstructured-form-recovery
-    name: Unlabelled fields and destructive error handling
-    summary: "Inputs rely on placeholders instead of labels, clear user input on errors, or fail to describe how to fix invalid entries."
-    elements: [state, type]
-    axioms: [A6, A7]
-    primary: [state-forms, state-error-message]
-    secondary: [state-input-preservation, type-error-wrap, state-feedback-proximity, state-redundant-entry]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Submit invalid and boundary values; confirm labels remain visible, errors link to fields, and valid inputs persist."
-    remedy: "Pair every input with a visible <label>, preserve valid entries on failure, and place inline fix guidance beside the field."
-
-  - id: destructive-without-safeguard
-    name: Unguarded irreversible or duplicate actions
-    summary: "Commit buttons allow double-submission, hide consequences, omit Undo/confirmation, or risk losing unsaved edits."
-    elements: [state]
-    axioms: [A6, A7]
-    primary: [state-undo-over-confirm, state-duplicate-submission, state-consequences]
-    secondary: [state-unsaved-work, state-bulk-actions, state-editing-history, state-edit-conflict]
-    necessary: []
-    shared_element_signal: false
-    discriminating_test: "Double-click submit, delete an item, and navigate away from a dirty form; verify single commit and recovery."
-    remedy: "Make commits idempotent, show cost/effects before final actions, provide Undo for reversible edits, and protect dirty drafts."
-
-  - id: opaque-async-state
-    name: Opaque loading, empty, offline, and error states
-    summary: "Async flows omit status indicators, confuse empty with loading/error, or overwrite fresh state with late replies."
-    elements: [state, time]
-    axioms: [A6]
-    primary: [state-operational-states, state-empty, state-progressive-failure]
-    secondary: [time-response-tiers, time-indicator-delay, time-interruption, state-offline, state-announcements]
-    necessary: []
-    shared_element_signal: false
-    discriminating_test: "Throttle network, force partial failure, and trigger rapid requests; confirm accurate status and safe recovery."
-    remedy: "Distinguish loading, done, failed, offline, and unknown explicitly; ignore stale replies and offer inline retry."
-
-  - id: unbounded-motion-and-timing
-    name: Unbounded motion, flashing, or forced timeouts
-    summary: "Pages auto-reload, impose non-extendable timers, ignore prefers-reduced-motion, or flash/animate without pause controls."
-    elements: [time]
-    axioms: [A3, A6]
-    primary: [time-limits, time-motion, time-pause, time-layout-shift]
-    secondary: [time-flashing, time-choreography, time-session-expiry]
-    necessary: []
-    shared_element_signal: false
-    discriminating_test: "Enable prefers-reduced-motion, check meta-refresh/session timers, and confirm moving media can be paused."
-    remedy: "Remove meta-refresh, allow extending limits, honour prefers-reduced-motion, and provide pause controls."
-
-  - id: shortcut-and-input-conflict
-    name: Conflicting shortcuts or hijacked platform keys
-    summary: "Duplicate accesskeys, bare character shortcuts, or custom handlers override browser/OS shortcuts and IME composition."
-    elements: [state]
-    axioms: [A5]
-    primary: [state-platform-conventions, state-character-shortcuts]
-    secondary: [state-ime-composition, state-accelerators]
-    necessary: []
-    shared_element_signal: false
-    discriminating_test: "Check for duplicate accesskeys, bare single-key triggers, and test IME input alongside browser shortcuts."
-    remedy: "Use modifier-qualified non-conflicting shortcuts, allow remapping/disabling single-key commands, and guard IME events."
-
-  - id: glass-and-effect-bleed
-    name: Translucent glass or visual-effect bleed
-    summary: "Blurred or semi-transparent layers pass arbitrary imagery through behind text and ignore reduced-transparency settings."
-    elements: [depth, color]
-    axioms: [A3, A4]
-    primary: [color-glass-backdrops, depth-glass-solid, depth-effects]
-    secondary: [color-contrast, depth-figure-ground, color-forced-colors]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Test glass surfaces over solid #000, solid #FFF, and busy imagery, plus prefers-reduced-transparency: reduce."
-    remedy: "Increase scrim opacity to guarantee worst-case contrast and swap translucent layers to solid surfaces when transparency is reduced."
-
-  # 12 additional mechanisms achieving 100% (196/196) adopted-rule coverage
-  - id: unverifiable-look-claim
-    name: Unverifiable or contradicted look claim
-    summary: "A brief declares monochrome, flat, grid, dense, or minimal while the rendered page breaks that claim."
-    elements: [color, depth, space, state]
-    axioms: [A1, A2]
-    primary: [color-one-hue, depth-flat-claim, space-column-claim, space-dense-claim, space-minimal-account]
-    secondary: [state-quiet-disabled]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Run lookcheck on the declared look and inspect exceptions, shadows, columns, and element justifications."
-    remedy: "Either bring the rendered design into alignment with the claimed look or remove the claim from the brief."
-
-  - id: graph-topology-clutter
-    name: Graph routing, grouping, and layer breakdown
-    summary: "Node-link diagrams cross paths ambiguously, hide continuations, lose identity on collapse, or invert z-order."
-    elements: [shape, space, state, depth]
-    axioms: [A2, A4, A5]
-    primary: [shape-edge-crossings, shape-edge-continuity, shape-edge-direction, shape-groups, shape-aggregation, shape-identity-stability]
-    secondary: [shape-anchor-inset, shape-dense-graph, shape-hidden-continuation, space-mental-map, state-nonvisual-graph, state-reversible-canvas, depth-z-order]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Trace a key route through crossings and collapsed groups, check arrow directionality, and test keyboard/text export."
-    remedy: "Track nodes by stable ID, layer nodes above edges, space anchors clear of corners, and show collapsed-group paths honestly."
-
-  - id: under-scaled-or-clipped-type
-    name: Under-scaled, faint-stroke, or clipped typography
-    summary: "Body, caps, zoom-slot, or multi-script text falls below angular acuity or stroke floors or clips glyphs."
-    elements: [type]
-    axioms: [A2, A3, A7]
-    primary: [type-body-size, type-caps-size, type-line-height, type-stem-floor, type-zoom-floor]
-    secondary: [type-script-scale, type-scripts, type-zoom-slots, type-face, type-glyph-distinct]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Check visual-angle floors at intended viewing distance, glyph transcription accuracy, and non-Latin script shaping."
-    remedy: "Increase font size/line-height/weight for viewing distance and test real representative glyphs across supported scripts."
-
-  - id: inconsistent-type-and-scale-system
-    name: Inconsistent type scale, spacing, and role hygiene
-    summary: "Type roles, steps, measure, tracking, case, tabular numerals, or grapheme boundaries drift or degrade scanning."
-    elements: [type]
-    axioms: [A2, A3, A4]
-    primary: [type-scale-step, type-measure, type-tabular-numerals, type-grapheme-integrity]
-    secondary: [type-role-count, type-card-tiers, type-families, type-mono-scale, type-flush-left, type-case, type-tracking]
-    necessary: []
-    shared_element_signal: false
-    discriminating_test: "Inspect the profile type scale, column digits, line lengths, and emoji/combining-mark editing boundaries."
-    remedy: "Use distinct modular roles, tabular digits in tables, moderate prose measure, and grapheme-safe string operations."
-
-  - id: lossy-truncation-and-naming
-    name: Lossy truncation, jargon, and unstable naming
-    summary: "Long paths/titles hide distinguishing segments, abbreviations lack definitions, or nouns shift across screens."
-    elements: [type, state]
-    axioms: [A2, A7]
-    primary: [type-path-truncation, type-title-priority, state-stable-nouns]
-    secondary: [type-qualified-names, type-abbreviations]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Supply long lookalike filenames/names and check whether users distinguish items without expanding every row."
-    remedy: "Show the local name first, middle-truncate long paths, expand jargon/abbreviations, and keep nouns consistent."
-
-  - id: misaligned-spatial-hierarchy
-    name: Misaligned layout, spacing, and container drift
-    summary: "Peers miss scan axes, groups rely on noise instead of space, or grid/accent/divider conventions drift."
-    elements: [space, shape, color]
-    axioms: [A4]
-    primary: [space-alignment-axes, space-common-region, space-compare-in-view, space-balance, space-reading-order]
-    secondary: [space-aspect-ratio, space-card-height, space-control-order, space-device-orientation, space-grid, space-scale, space-zones, shape-label-association, shape-identity-cue, shape-radius-stroke, shape-single-divider, color-accent-budget]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Compare peer row/column edges, label ownership, portrait/landscape views, and single-screen comparison tasks."
-    remedy: "Align peers on shared scan axes, group with whitespace before boxes, and allocate space where content wraps or compares."
-
-  - id: unfaithful-data-and-charts
-    name: Unfaithful chart geometry, scales, or data quality
-    summary: "Charts distort values, conflate zero/missing/estimated, break monotonic scales, or shuffle tied table rows."
-    elements: [shape, color, state]
-    axioms: [A2, A7]
-    primary: [shape-data-integrity, color-ordered-scale, state-data-quality, state-sort-stability]
-    secondary: [shape-line-meaning, state-provenance]
-    necessary: []
-    shared_element_signal: true
-    discriminating_test: "Compare rendered chart marks against source tables, missing-data gaps, tie-breaking sorts, and provenance labels."
-    remedy: "Use true baselines and proportional marks, monotonic lightness scales, explicit missing/estimated labels, and stable tie-breakers."
-
-  - id: lossy-search-filter-and-export
-    name: Lossy search, filter, selection, or export state
-    summary: "Queries, filters, clipboard copies, exports, boundary data, or cross-view selections silently drop or alter items."
-    elements: [state]
-    axioms: [A2, A5, A6]
-    primary: [state-search-semantics, state-active-filters, state-export-fidelity, state-clipboard, state-single-selection]
-    secondary: [state-input-normalization, state-boundary-data, state-persistence, state-consistency, state-change-visibility, state-scroll-containment, state-mode-awareness]
-    necessary: []
-    shared_element_signal: false
-    discriminating_test: "Test empty/extreme queries, export-to-source reconciliation, exact copy/paste, and reload/navigation persistence."
-    remedy: "Expose active filters and search scope, copy/export canonical source records, keep one selection across views, and handle extremes."
-
-  - id: buried-navigation-and-disclosure
-    name: Buried actions, opaque menus, or weak onboarding
-    summary: "Primary actions, continuation cues, help, or first-glance purpose are hidden behind jargon or deep menus."
-    elements: [state, time]
-    axioms: [A2, A6, A7]
-    primary: [state-navigation-shape, state-primary-actions, state-staged-disclosure, time-first-glance]
-    secondary: [state-recognition, state-more-content, state-task-model, state-absorb-complexity, state-contextual-help]
-    necessary: []
-    shared_element_signal: false
-    discriminating_test: "Run first-glance and tree-finding trials with newcomers; verify hidden overflow and help stay discoverable."
-    remedy: "Organize menus around user tasks, surface primary actions with clear continuation cues, and keep optional help contextual."
-
-  - id: deceptive-commercial-or-ai-disclosure
-    name: Hidden prices, ads, seller, or AI disclosure
-    summary: "Mandatory fees, paid rankings, seller contacts, automated agents, or flawed machine advice are obscured."
-    elements: [state]
-    axioms: [A2, A7]
-    primary: [state-total-price, state-paid-placement, state-seller-identity, state-agent-disclosure, state-wrong-advice]
-    secondary: []
-    necessary: []
-    shared_element_signal: false
-    discriminating_test: "Compare first-displayed price vs checkout total, audit paid vs organic markers, and test detection of wrong advice."
-    remedy: "Include mandatory fees up front, label paid placement and automated agents clearly, and show reachable seller identity."
-
-  - id: privacy-auth-and-access-leak
-    name: Privacy exposure, weak auth, or access mismatch
-    summary: "Sensitive data leaks unmasked, deep links skip access checks, record identity drifts, or sign-in demands memory puzzles."
-    elements: [state]
-    axioms: [A2, A7]
-    primary: [state-sensitive-data, state-permissions, state-direct-links, state-accessible-authentication, state-record-identity]
-    secondary: []
-    necessary: []
-    shared_element_signal: false
-    discriminating_test: "Check redaction across screen/export/copy, test unauthorized direct links, and verify password-manager/passkey sign-in."
-    remedy: "Minimize and redact sensitive fields by default, enforce access checks on links, keep active record identity visible, and support easy auth."
-
-  - id: critical-alert-and-latency-breakdown
-    name: Critical amount, alarm, or runtime latency failure
-    summary: "Dangerous amounts omit leading zeros or checks, alarms disappear unacknowledged, or routine actions/drags lag."
-    elements: [state, type, time]
-    axioms: [A2, A3, A6]
-    primary: [state-critical-limits, type-critical-amounts, state-alarm-persistence, state-alert-priority]
-    secondary: [time-command-speed, time-direct-manipulation]
-    necessary: []
-    shared_element_signal: false
-    discriminating_test: "Test boundary doses/amounts, verify alarm persistence until cleared/seen, and measure command and frame latencies."
-    remedy: "Format critical numbers unambiguously, validate limits, persist active alarms, reserve interruptions for urgent harm, and meet latency budgets."
+- id: low-contrast-palette
+  name: Low-contrast ink or surface palette
+  summary: Authored muted grays or faint secondary fills fall below sRGB luminance thresholds against light or tinted surfaces.
+  elements:
+  - color
+  - type
+  axioms:
+  - A3
+  primary:
+  - color-contrast
+  - color-value-hierarchy
+  secondary:
+  - depth-figure-ground
+  - color-palette
+  - color-tokens
+  - color-protan-contrast
+  - color-hdr-compositing
+  necessary:
+  - color-contrast
+  shared_element_signal: true
+  discriminating_test: Check computed luminance ratios across resting, hover, selected, and disabled text runs in both light and dark schemes.
+  remedy: Darken text ink or lighten backing tokens until all ordinary text meets >= 4.5:1 and large/UI cues meet >= 3:1.
+- id: dark-surface-collapse
+  name: Dark-theme luminance and edge collapse
+  summary: 'Dark surfaces rely on black shadows or overly bright #FFF ink without distinct elevation steps or non-shadow edges.'
+  elements:
+  - color
+  - depth
+  axioms:
+  - A3
+  - A4
+  primary:
+  - color-polarity
+  - color-dark-paint
+  - depth-dark-edges
+  secondary:
+  - depth-elevation
+  - depth-figure-ground
+  - color-contrast
+  - color-light-theme
+  - depth-shading-polarity
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Inspect dark-mode menus, cards, and body text with shadows removed; check body ink luminance stays in 0.7-0.9.
+  remedy: Use distinct elevated surface lightness steps, subtle hairline borders on dark menus, and softened off-white body ink.
+- id: forced-colors-erasure
+  name: Forced-colors edge and state erasure
+  summary: Controls and indicators depend on background fills, gradients, or box-shadows that Windows High Contrast strips.
+  elements:
+  - color
+  - shape
+  - state
+  axioms:
+  - A2
+  - A4
+  primary:
+  - color-forced-colors
+  - shape-soft-edges
+  secondary:
+  - state-focus-visible
+  - state-component-states
+  - depth-dark-edges
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: 'Emulate forced-colors: active and verify every control, divider, and focus indicator keeps a visible border or outline.'
+  remedy: Add transparent CSS borders or standard outlines that remain visible when forced colours replace background fills.
+- id: colour-only-state-encoding
+  name: Colour-only status or link encoding
+  summary: Errors, statuses, links, or chart series are distinguished solely by hue without text, shape, underline, or pattern cues.
+  elements:
+  - color
+  - shape
+  axioms:
+  - A2
+  primary:
+  - color-not-alone
+  secondary:
+  - color-data-encoding
+  - color-tone-series
+  - color-unique-target-cue
+  - color-semantic-polarity
+  necessary:
+  - color-not-alone
+  shared_element_signal: true
+  discriminating_test: Render the page in greyscale and deuteranopia simulation; confirm every status, link, and series stays distinct.
+  remedy: Pair every hue cue with a visible text label, underline, icon shape, or stroke pattern.
+- id: unlabelled-icon-controls
+  name: Unlabelled icon controls and weak link text
+  summary: Icon-only buttons, links, or vague labels ('OK', 'Click here') lack explicit accessible names or visible labels.
+  elements:
+  - state
+  - shape
+  axioms:
+  - A2
+  - A7
+  primary:
+  - state-accessible-names
+  - state-link-purpose
+  secondary:
+  - shape-icons
+  - state-label-in-name
+  - state-action-labels
+  - shape-text-alternatives
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Inspect the accessibility tree for unnamed buttons/links and check whether each visible label matches its spoken name.
+  remedy: Give every icon control a concise visible or aria-label name describing its action or destination.
+- id: crowded-pointer-targets
+  name: Undersized or crowded pointer targets
+  summary: Interactive buttons, icons, or links fall below touch/pointer size floors or sit too tightly beside destructive actions.
+  elements:
+  - space
+  - state
+  axioms:
+  - A5
+  primary:
+  - state-target-size
+  - state-target-placement
+  secondary:
+  - space-no-overlap
+  - space-cue-isolation
+  - space-proximity-ratio
+  - type-pill-labels
+  - space-hit-box-congruence
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Measure hit-box widths/heights and edge-to-edge gaps in pointer and touch modes, especially near destructive buttons.
+  remedy: Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls.
+- id: rigid-box-geometry
+  name: Rigid layout dimensions and blocked reflow
+  summary: Fixed pixel widths/heights, disabled viewport zoom, or overflow clipping prevent content from reflowing cleanly.
+  elements:
+  - space
+  - type
+  axioms:
+  - A4
+  primary:
+  - type-user-scaling
+  - space-no-overlap
+  - space-silent-truncation
+  secondary:
+  - type-spacing-override
+  - type-box-height
+  - type-error-wrap
+  - space-responsive-priority
+  - space-soft-keyboard
+  - space-sticky-occlusion
+  - space-reflow-anchor
+  - state-scroll-fidelity
+  - space-anchored-overlay
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Test at 320 px width, 200% zoom, and WCAG text-spacing override; look for horizontal scroll, overlap, or clipped text.
+  remedy: Replace fixed container widths/heights with flexible grids, allow wrapping, and remove viewport zoom restrictions.
+- id: div-soup-semantics
+  name: Non-semantic markup (missing landmarks and roles)
+  summary: Interactive elements, headings, lists, and tables use generic divs/spans instead of native HTML semantics.
+  elements:
+  - state
+  axioms:
+  - A2
+  primary:
+  - state-semantic-structure
+  secondary:
+  - state-bypass-blocks
+  - state-accessible-names
+  - state-orientation
+  - state-forms
+  necessary:
+  - state-semantic-structure
+  shared_element_signal: false
+  discriminating_test: Run a screen-reader landmark and heading outline check; verify main, headings, lists, tables, and skip links exist.
+  remedy: Replace generic containers with semantic HTML (<main>, <nav>, <h1>-<h6>, <button>, <ul>, <table>, <label>).
+- id: missing-focus-model
+  name: Broken keyboard focus graph and indicator
+  summary: Custom widgets omit tabindex/focus outlines, break DOM order, trap focus, or steal focus on live updates.
+  elements:
+  - state
+  axioms:
+  - A5
+  primary:
+  - state-focus-visible
+  - state-focus-order
+  - state-keyboard
+  - state-scrollable-region-keyboard
+  secondary:
+  - state-modal-focus
+  - state-focus-recovery
+  - state-no-focus-stealing
+  - state-bypass-blocks
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Navigate every flow using Tab, Shift+Tab, Enter, Space, and Esc only; verify focus stays visible and returns on close.
+  remedy: Keep native focus order, render a high-contrast :focus-visible outline, trap focus in modals, and restore focus on close.
+- id: hover-and-pointer-lockin
+  name: Hover-only or pointer-only interaction
+  summary: Critical menus, tooltips, drag operations, or signifiers require hover, dragging, or custom gestures with no alternative.
+  elements:
+  - state
+  - shape
+  axioms:
+  - A2
+  - A5
+  primary:
+  - shape-signifiers
+  - state-hover-content
+  - state-dead-controls
+  secondary:
+  - state-click-not-hover
+  - state-drag-alternative
+  - state-gesture-alternative
+  - state-pointer-cancellation
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Disable hover and try completing all tasks via keyboard and single-tap touch controls.
+  remedy: Show persistent visual signifiers without hover, make hover pop-ups dismissible/reachable, and add click/button alternatives.
+- id: missing-document-metadata
+  name: Missing document language, title, or orientation
+  summary: Pages omit lang, valid BCP 47 codes, descriptive <title>, or clear breadcrumbs/current-location cues.
+  elements:
+  - type
+  - state
+  axioms:
+  - A2
+  - A6
+  primary:
+  - type-language
+  - state-orientation
+  secondary:
+  - type-bidirectional
+  - type-local-formats
+  - state-consistent-help
+  - state-language-switch
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Check html[lang], document.title, language switcher labels, and current-page navigation indicators.
+  remedy: Set a valid BCP 47 lang attribute on <html>, write a unique descriptive <title>, and mark active navigation items.
+- id: distorted-media-framing
+  name: Distorted aspect ratios and missing media text
+  summary: Images, SVGs, or codes are stretched anisotropically, poorly centred, or missing alt/caption alternatives.
+  elements:
+  - shape
+  - type
+  axioms:
+  - A2
+  - A4
+  primary:
+  - shape-media-proportion
+  - shape-text-alternatives
+  secondary:
+  - type-optical-centre
+  - color-barcode-polarity
+  - shape-data-integrity
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Compare rendered vs natural aspect ratios on photos/SVGs/barcodes and verify alt/captions exist.
+  remedy: 'Apply object-fit: cover/contain with intrinsic aspect ratios and supply concise text alternatives.'
+- id: unstructured-form-recovery
+  name: Unlabelled fields and destructive error handling
+  summary: Inputs rely on placeholders instead of labels, clear user input on errors, or fail to describe how to fix invalid entries.
+  elements:
+  - state
+  - type
+  axioms:
+  - A6
+  - A7
+  primary:
+  - state-forms
+  - state-error-message
+  secondary:
+  - state-input-preservation
+  - type-error-wrap
+  - state-feedback-proximity
+  - state-redundant-entry
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Submit invalid and boundary values; confirm labels remain visible, errors link to fields, and valid inputs persist.
+  remedy: Pair every input with a visible <label>, preserve valid entries on failure, and place inline fix guidance beside the field.
+- id: destructive-without-safeguard
+  name: Unguarded irreversible or duplicate actions
+  summary: Commit buttons allow double-submission, hide consequences, omit Undo/confirmation, or risk losing unsaved edits.
+  elements:
+  - state
+  axioms:
+  - A6
+  - A7
+  primary:
+  - state-undo-over-confirm
+  - state-duplicate-submission
+  - state-consequences
+  secondary:
+  - state-unsaved-work
+  - state-bulk-actions
+  - state-editing-history
+  - state-edit-conflict
+  - state-post-completion-guard
+  - state-confirm-order-consistency
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Double-click submit, delete an item, and navigate away from a dirty form; verify single commit and recovery.
+  remedy: Make commits idempotent, show cost/effects before final actions, provide Undo for reversible edits, and protect dirty drafts.
+- id: opaque-async-state
+  name: Opaque loading, empty, offline, and error states
+  summary: Async flows omit status indicators, confuse empty with loading/error, or overwrite fresh state with late replies.
+  elements:
+  - state
+  - time
+  axioms:
+  - A6
+  primary:
+  - state-operational-states
+  - state-empty
+  - state-progressive-failure
+  secondary:
+  - time-response-tiers
+  - time-indicator-delay
+  - time-interruption
+  - state-offline
+  - state-announcements
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Throttle network, force partial failure, and trigger rapid requests; confirm accurate status and safe recovery.
+  remedy: Distinguish loading, done, failed, offline, and unknown explicitly; ignore stale replies and offer inline retry.
+- id: unbounded-motion-and-timing
+  name: Unbounded motion, flashing, or forced timeouts
+  summary: Pages auto-reload, impose non-extendable timers, ignore prefers-reduced-motion, or flash/animate without pause controls.
+  elements:
+  - time
+  axioms:
+  - A3
+  - A6
+  primary:
+  - time-limits
+  - time-motion
+  - time-pause
+  - time-layout-shift
+  secondary:
+  - time-flashing
+  - time-choreography
+  - time-session-expiry
+  - color-pattern-glare
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Enable prefers-reduced-motion, check meta-refresh/session timers, and confirm moving media can be paused.
+  remedy: Remove meta-refresh, allow extending limits, honour prefers-reduced-motion, and provide pause controls.
+- id: shortcut-and-input-conflict
+  name: Conflicting shortcuts or hijacked platform keys
+  summary: Duplicate accesskeys, bare character shortcuts, or custom handlers override browser/OS shortcuts and IME composition.
+  elements:
+  - state
+  axioms:
+  - A5
+  primary:
+  - state-platform-conventions
+  - state-character-shortcuts
+  secondary:
+  - state-ime-composition
+  - state-accelerators
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Check for duplicate accesskeys, bare single-key triggers, and test IME input alongside browser shortcuts.
+  remedy: Use modifier-qualified non-conflicting shortcuts, allow remapping/disabling single-key commands, and guard IME events.
+- id: glass-and-effect-bleed
+  name: Translucent glass or visual-effect bleed
+  summary: Blurred or semi-transparent layers pass arbitrary imagery through behind text and ignore reduced-transparency settings.
+  elements:
+  - depth
+  - color
+  axioms:
+  - A3
+  - A4
+  primary:
+  - color-glass-backdrops
+  - depth-glass-solid
+  - depth-effects
+  secondary:
+  - color-contrast
+  - depth-figure-ground
+  - color-forced-colors
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: 'Test glass surfaces over solid #000, solid #FFF, and busy imagery, plus prefers-reduced-transparency: reduce.'
+  remedy: Increase scrim opacity to guarantee worst-case contrast and swap translucent layers to solid surfaces when transparency is reduced.
+- id: unverifiable-look-claim
+  name: Unverifiable or contradicted look claim
+  summary: A brief declares monochrome, flat, grid, dense, or minimal while the rendered page breaks that claim.
+  elements:
+  - color
+  - depth
+  - space
+  - state
+  axioms:
+  - A1
+  - A2
+  primary:
+  - color-one-hue
+  - depth-flat-claim
+  - space-column-claim
+  - space-dense-claim
+  - space-minimal-account
+  secondary:
+  - state-quiet-disabled
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Run lookcheck on the declared look and inspect exceptions, shadows, columns, and element justifications.
+  remedy: Either bring the rendered design into alignment with the claimed look or remove the claim from the brief.
+- id: graph-topology-clutter
+  name: Graph routing, grouping, and layer breakdown
+  summary: Node-link diagrams cross paths ambiguously, hide continuations, lose identity on collapse, or invert z-order.
+  elements:
+  - shape
+  - space
+  - state
+  - depth
+  axioms:
+  - A2
+  - A4
+  - A5
+  primary:
+  - shape-edge-crossings
+  - shape-edge-continuity
+  - shape-edge-direction
+  - shape-groups
+  - shape-aggregation
+  - shape-identity-stability
+  secondary:
+  - shape-anchor-inset
+  - shape-dense-graph
+  - shape-hidden-continuation
+  - space-mental-map
+  - state-nonvisual-graph
+  - state-reversible-canvas
+  - depth-z-order
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Trace a key route through crossings and collapsed groups, check arrow directionality, and test keyboard/text export.
+  remedy: Track nodes by stable ID, layer nodes above edges, space anchors clear of corners, and show collapsed-group paths honestly.
+- id: under-scaled-or-clipped-type
+  name: Under-scaled, faint-stroke, or clipped typography
+  summary: Body, caps, zoom-slot, or multi-script text falls below angular acuity or stroke floors or clips glyphs.
+  elements:
+  - type
+  axioms:
+  - A2
+  - A3
+  - A7
+  primary:
+  - type-body-size
+  - type-caps-size
+  - type-line-height
+  - type-stem-floor
+  - type-zoom-floor
+  secondary:
+  - type-script-scale
+  - type-scripts
+  - type-zoom-slots
+  - type-face
+  - type-glyph-distinct
+  - type-font-loading
+  - type-font-synthesis
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Check visual-angle floors at intended viewing distance, glyph transcription accuracy, and non-Latin script shaping.
+  remedy: Increase font size/line-height/weight for viewing distance and test real representative glyphs across supported scripts.
+- id: inconsistent-type-and-scale-system
+  name: Inconsistent type scale, spacing, and role hygiene
+  summary: Type roles, steps, measure, tracking, case, tabular numerals, or grapheme boundaries drift or degrade scanning.
+  elements:
+  - type
+  axioms:
+  - A2
+  - A3
+  - A4
+  primary:
+  - type-scale-step
+  - type-measure
+  - type-tabular-numerals
+  - type-grapheme-integrity
+  secondary:
+  - type-role-count
+  - type-card-tiers
+  - type-families
+  - type-mono-scale
+  - type-flush-left
+  - type-case
+  - type-tracking
+  - type-line-breaks
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Inspect the profile type scale, column digits, line lengths, and emoji/combining-mark editing boundaries.
+  remedy: Use distinct modular roles, tabular digits in tables, moderate prose measure, and grapheme-safe string operations.
+- id: lossy-truncation-and-naming
+  name: Lossy truncation, jargon, and unstable naming
+  summary: Long paths/titles hide distinguishing segments, abbreviations lack definitions, or nouns shift across screens.
+  elements:
+  - type
+  - state
+  axioms:
+  - A2
+  - A7
+  primary:
+  - type-path-truncation
+  - type-title-priority
+  - state-stable-nouns
+  secondary:
+  - type-qualified-names
+  - type-abbreviations
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Supply long lookalike filenames/names and check whether users distinguish items without expanding every row.
+  remedy: Show the local name first, middle-truncate long paths, expand jargon/abbreviations, and keep nouns consistent.
+- id: misaligned-spatial-hierarchy
+  name: Misaligned layout, spacing, and container drift
+  summary: Peers miss scan axes, groups rely on noise instead of space, or grid/accent/divider conventions drift.
+  elements:
+  - space
+  - shape
+  - color
+  axioms:
+  - A4
+  primary:
+  - space-alignment-axes
+  - space-common-region
+  - space-compare-in-view
+  - space-balance
+  - space-reading-order
+  secondary:
+  - space-aspect-ratio
+  - space-card-height
+  - space-control-order
+  - space-device-orientation
+  - space-grid
+  - space-scale
+  - space-zones
+  - shape-label-association
+  - shape-identity-cue
+  - shape-radius-stroke
+  - shape-single-divider
+  - color-accent-budget
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Compare peer row/column edges, label ownership, portrait/landscape views, and single-screen comparison tasks.
+  remedy: Align peers on shared scan axes, group with whitespace before boxes, and allocate space where content wraps or compares.
+- id: unfaithful-data-and-charts
+  name: Unfaithful chart geometry, scales, or data quality
+  summary: Charts distort values, conflate zero/missing/estimated, break monotonic scales, or shuffle tied table rows.
+  elements:
+  - shape
+  - color
+  - state
+  axioms:
+  - A2
+  - A7
+  primary:
+  - shape-data-integrity
+  - color-ordered-scale
+  - state-data-quality
+  - state-sort-stability
+  secondary:
+  - shape-line-meaning
+  - state-provenance
+  - type-math-notation
+  - shape-part-to-whole
+  - state-denominator-disclosure
+  - shape-bin-density
+  - shape-interpolation-bounds
+  - color-small-mark-separation
+  - shape-choropleth-normalization
+  - shape-map-projection
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Compare rendered chart marks against source tables, missing-data gaps, tie-breaking sorts, and provenance labels.
+  remedy: Use true baselines and proportional marks, monotonic lightness scales, explicit missing/estimated labels, and stable tie-breakers.
+- id: lossy-search-filter-and-export
+  name: Lossy search, filter, selection, or export state
+  summary: Queries, filters, clipboard copies, exports, boundary data, or cross-view selections silently drop or alter items.
+  elements:
+  - state
+  axioms:
+  - A2
+  - A5
+  - A6
+  primary:
+  - state-search-semantics
+  - state-active-filters
+  - state-export-fidelity
+  - state-clipboard
+  - state-single-selection
+  secondary:
+  - state-input-normalization
+  - state-boundary-data
+  - state-persistence
+  - state-consistency
+  - state-change-visibility
+  - state-scroll-containment
+  - state-mode-awareness
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Test empty/extreme queries, export-to-source reconciliation, exact copy/paste, and reload/navigation persistence.
+  remedy: Expose active filters and search scope, copy/export canonical source records, keep one selection across views, and handle extremes.
+- id: buried-navigation-and-disclosure
+  name: Buried actions, opaque menus, or weak onboarding
+  summary: Primary actions, continuation cues, help, or first-glance purpose are hidden behind jargon or deep menus.
+  elements:
+  - state
+  - time
+  axioms:
+  - A2
+  - A6
+  - A7
+  primary:
+  - state-navigation-shape
+  - state-primary-actions
+  - state-staged-disclosure
+  - time-first-glance
+  secondary:
+  - state-recognition
+  - state-more-content
+  - state-task-model
+  - state-absorb-complexity
+  - state-contextual-help
+  - state-disabled-reason
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Run first-glance and tree-finding trials with newcomers; verify hidden overflow and help stay discoverable.
+  remedy: Organize menus around user tasks, surface primary actions with clear continuation cues, and keep optional help contextual.
+- id: deceptive-commercial-or-ai-disclosure
+  name: Hidden prices, ads, seller, or AI disclosure
+  summary: Mandatory fees, paid rankings, seller contacts, automated agents, or flawed machine advice are obscured.
+  elements:
+  - state
+  axioms:
+  - A2
+  - A7
+  primary:
+  - state-total-price
+  - state-paid-placement
+  - state-seller-identity
+  - state-agent-disclosure
+  - state-wrong-advice
+  secondary:
+  - state-source-grounding
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Compare first-displayed price vs checkout total, audit paid vs organic markers, and test detection of wrong advice.
+  remedy: Include mandatory fees up front, label paid placement and automated agents clearly, and show reachable seller identity.
+- id: privacy-auth-and-access-leak
+  name: Privacy exposure, weak auth, or access mismatch
+  summary: Sensitive data leaks unmasked, deep links skip access checks, record identity drifts, or sign-in demands memory puzzles.
+  elements:
+  - state
+  axioms:
+  - A2
+  - A7
+  primary:
+  - state-sensitive-data
+  - state-permissions
+  - state-direct-links
+  - state-accessible-authentication
+  - state-record-identity
+  secondary: []
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Check redaction across screen/export/copy, test unauthorized direct links, and verify password-manager/passkey sign-in.
+  remedy: Minimize and redact sensitive fields by default, enforce access checks on links, keep active record identity visible, and support easy auth.
+- id: critical-alert-and-latency-breakdown
+  name: Critical amount, alarm, or runtime latency failure
+  summary: Dangerous amounts omit leading zeros or checks, alarms disappear unacknowledged, or routine actions/drags lag.
+  elements:
+  - state
+  - type
+  - time
+  axioms:
+  - A2
+  - A3
+  - A6
+  primary:
+  - state-critical-limits
+  - type-critical-amounts
+  - state-alarm-persistence
+  - state-alert-priority
+  secondary:
+  - time-command-speed
+  - time-direct-manipulation
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Test boundary doses/amounts, verify alarm persistence until cleared/seen, and measure command and frame latencies.
+  remedy: Format critical numbers unambiguously, validate limits, persist active alarms, reserve interruptions for urgent harm, and meet latency budgets.
+- id: acoustic-and-caption-breakdown
+  name: Acoustic masking, silent cues or broken captions
+  summary: Speech is drowned by background sound, cues rely on sound/haptics alone, captions fail contrast/pacing, A/V drifts or live regions flood.
+  elements:
+  - time
+  - state
+  - type
+  axioms:
+  - A2
+  - A3
+  primary:
+  - time-audio-separation
+  - state-sensory-redundancy
+  - time-caption-fidelity
+  - time-av-sync
+  - state-live-region-pacing
+  secondary: []
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: 'Test muted/no-haptic flows, measure speech SNR and A/V offset, inspect caption contrast over #000/#FFF and monitor live-region mutations.'
+  remedy: Ensure >=20 dB SNR, mutual audio exclusion, visible/AX redundancy, readable paced captions, ITU A/V sync and throttled polite live regions.
+- id: streaming-and-agent-overreach
+  name: Uncontrolled streaming or ungated agent actions
+  summary: Streaming output hijacks scroll or destroys selections, or autonomous agents execute external/irreversible actions without approval or halt.
+  elements:
+  - state
+  - time
+  axioms:
+  - A5
+  - A6
+  primary:
+  - state-streaming-control
+  - state-agent-action-gate
+  secondary: []
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Scroll upward and press Stop during streaming; trigger external tool calls and verify parameter-bound approval and mid-run Halt.
+  remedy: Add a detached scroll latch, preserve emitted prefixes on Stop, bind approvals to exact args, log all steps and stop unstarted calls on Halt.
+- id: spatial-xr-and-hardware-clip
+  name: Hardware cutout intrusion or stereoscopic XR discomfort
+  summary: Text or controls intrude into notches/gesture bars/hinges, or XR UI violates stereo disparity order, VAC depth or head-pose ownership.
+  elements:
+  - space
+  - depth
+  - time
+  axioms:
+  - A3
+  - A4
+  primary:
+  - space-safe-area
+  - depth-stereoscopic-comfort
+  - time-spatial-locomotion
+  secondary: []
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Test portrait/landscape cutouts and foldable seams on mobile; inspect stereo depth order, panel distance and head-pose traces in XR.
+  remedy: Apply env(safe-area-inset-*) and segment bounds on mobile; keep XR UI depth-consistent inside comfort depth and preserve head-tracked camera control.
+- id: print-and-gamut-degradation
+  name: Print pagination clipping or wide-gamut sRGB collapse
+  summary: Paginated print drops scrollable content or stamps fixed bars, or out-of-sRGB colours collapse and lose contrast when clamped to sRGB.
+  elements:
+  - space
+  - color
+  axioms:
+  - A2
+  - A4
+  primary:
+  - space-print-pagination
+  - color-gamut-fallback
+  secondary: []
+  necessary: []
+  shared_element_signal: false
+  discriminating_test: Preview A4/Letter @media print output for dropped rows/bar overlaps and compare wide-gamut CSS tokens under sRGB clamping.
+  remedy: 'Clear print height/overflow/fixed locks with break rules and supply tested sRGB fallback tokens before @media (color-gamut: p3).'

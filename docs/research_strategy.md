@@ -1,0 +1,75 @@
+# Research Strategy and Completeness Proof Methodology
+
+[Home](../README.md) · [Constitution](constitution.md) · [Design guide](guide.md) · [Authoring](authoring.md) · [Live summary](../views/constitution.md)
+
+DesignVerify cannot prove completeness by adding ad-hoc checklists. It builds and audits its rule inventory using a **four-stage, primitive-first methodology** verified by both Lean 4 and the **Ontopsy** (`ontopsy-ir/0.1`) ontology engine.
+
+## Stage 1 — Bottom-Up Primitive Decomposition
+
+Every visual, auditory, temporal, typographic, or interactive interface is composed from **13 irreducible material primitives** defined in [graph/art_reference.yaml](../graph/art_reference.yaml):
+
+| Primitive | Physical / Perceptual Domain | Canonical Reference Lineage |
+| --- | --- | --- |
+| `point` | 0D dot, mark, vertex, anchor, cursor, caret | Euclid *Elements*, Kandinsky *Point and Line to Plane*, Bertin |
+| `line` | 1D stroke, hairline, edge, axis, spline, divider | Euclid, Trajan epigraphy, Kandinsky, Bertin, Tufte |
+| `plane` | 2D surface, canvas, panel, page, inset, safe-area | Renaissance picture plane, Mondrian/De Stijl, CSS Box/Paged Media |
+| `shape` | 2D contour, glyph outline, icon, chart mark, polygon | Gestalt, Biederman geons, Gibson invariants, Wilkinson grammar |
+| `value` | Luminance, chiaroscuro, polarity, halation, HDR | Leonardo *Trattato*, Notan, WCAG relative luminance, ITU-R BT.2408 |
+| `color` | Hue, chroma, gamut, CVD projection, surround shift | Chevreul, Goethe, Munsell, Albers, Smith & Pokorny, Szafir |
+| `texture` | Spatial frequency, hatching, masking, pattern glare | Campbell & Robson, Wilkins (1984/1995), ITU-R BT.1702-3 |
+| `space` | Interval, *Ma* (間), proximity, crowding, alignment, reflow | Vitruvius, Palladio, Japanese *Ma*, Swiss grid, Bouma (1970) |
+| `depth` | Z-order, translucency, bevel shading, perspective, stereopsis | Alberti/Brunelleschi, Ramachandran (1988), Shibata et al. (2011) |
+| `time` | Duration, latency, flashing, motion, rhythm, A/V sync | Doherty (1982), Disney functional timing, ITU-R BT.1359-1 |
+| `sound` | Acoustic SNR, stream segregation, earcons, captions, haptics | Bregman (1990), Plomp (1978), WCAG 1.4.7, W3C MAUR |
+| `typography` | Scripts, shaping, line-breaking, font loading, math notation | Carolingian hierarchy, Bringhurst, UAX #14, ISO 80000, CSS Fonts 4 |
+| `state` | Signifiers, focus, observability, reversibility, consent, AI agency | Norman, Reason, Rasmussen, Endsley, Byrne & Bovair, Mathur |
+
+## Stage 2 — Eight Orthogonal Failure Operators (`O1`–`O8`)
+
+Crossing the 13 primitives with **8 exhaustive constitutional failure operators** yields a **13 × 8 = 104 cell matrix** where every realizable failure mode has an explicit address:
+
+| Operator | Constitutional Link | What Breaks |
+| --- | --- | --- |
+| `O1-threshold-floor` | A3.1, A3.2, A5.1 | Signal, stroke, contrast, size, or spacing falls below a physical/biological floor. |
+| `O2-projection-collapse` | A2.1, A2.2, A2.3 | Distinct states/values collide under CVD, forced colours, AX, print, fallback, muted, or copy projections. |
+| `O3-collision-occlusion` | A4.1, A4.2 | Peers overlap, graze, clip, or sit occluded under fixed chrome, cutouts, folds, or captions. |
+| `O4-scale-distortion` | A2.4, A4.4 | Spatial, angular, area, density, axis, or interpolation geometry misrepresents underlying quantity. |
+| `O5-grouping-hierarchy-inversion` | A4.3, A4.5 | Spacing, alignment, enclosure, shading polarity, or value tiers invert intended membership or priority. |
+| `O6-perturbation-instability` | A4.6, A6.4 | Layout, text, focus, anchors, or scroll break under zoom, narrow width, rotation, reflow, print, or long input. |
+| `O7-biological-temporal-hazard` | A3.3, A3.4 | Flashing, pattern glare, vestibular motion, acoustic masking, A/V desync, or latency harms perception or safety. |
+| `O8-control-loop-agency` | A5, A6, A7 | Signifiers, focus graph, reversibility, disclosure, privacy, streaming, or agent autonomy break human control. |
+
+Every cell in `graph/art_reference.yaml` is explicitly classified as one of:
+
+- **`covered`** — backed by at least one adopted rule ID in `graph/rules.yaml`.
+- **`vacuous`** — physically inapplicable (e.g., `sound` × `O3-collision-occlusion` is spatial, whereas temporal/acoustic collision is tracked under `O7`).
+- **`tier3_excluded`** — aesthetic preference or refuted dogma outside DesignVerify's fault-finding mandate.
+
+Zero cells may be omitted or left blank.
+
+## Stage 3 — Historical Lineage Crosswalk & Seven Admission Gates
+
+Twenty-four historical art, design, perception, cartography, acoustics, human-factors, and frontier-UI lineages are recorded in `graph/art_reference.yaml`. Every canonical concept maps cleanly into **one** of five honest dispositions:
+
+1. **`adopted_rule`** — passes all 7 Admission Gates in [constitution.md](constitution.md#rule-admission-gates) and lives in [graph/rules.yaml](../graph/rules.yaml).
+2. **`auditor_defense`** — protects human/LLM reviewers from bias (aesthetic-usability effect, processing fluency).
+3. **`narrow_review`** — narrowly scoped optical review notice (e.g., `< 18 px` saturated red/blue chromostereopsis) without a global ban.
+4. **`generator_preset`** — opt-in composition/scale/harmony target used only by `compose --preset` in [tools/presets.py](../tools/presets.py).
+5. **`tier3_excluded_or_diagnostic`** — documented myth, style dogma, or ungraded descriptive telemetry (`threshold: null`).
+
+This guarantees nothing from art history is silently dropped, and no style myth is smuggled in as a universal pass/fail rule.
+
+## Stage 4 — Machine-Checked Verification (Lean 4 + Ontopsy)
+
+Completeness and consistency are checked on every build:
+
+1. **Lean 4 kernel (`DesignVerify.lean` + `EpistemicKernel.lean`):** parameter-free structural invariants checked with only `propext`, `Classical.choice`, and `Quot.sound`.
+2. **Ontopsy (`ontopsy-ir/0.1` + `.ontopsy` DSL):** [tools/ontopsy_bridge.py](../tools/ontopsy_bridge.py) exports the unified rulebook, Target-UI, and art-reference ontology into `views/ontology.ontopsy.json` and `views/ontology.ontopsy`. When the sibling `../ontopsy` C++20 engine is available, `designverify ontology --completeness` verifies:
+   - TBox consistency and lint cleanliness (`check_tbox_consistency()`, `lint_ontology()`),
+   - Lossless SHA-256 round-trip across `ontopsy-ir/0.1` JSON and `.ontopsy` DSL,
+   - Stratified Datalog and bounded First-Order Logic completeness invariants over the L2 evidence graph (every cell covered/vacuous/excluded, every rule mapped to primitive + operator + mechanism, every principle served by at least one rule),
+   - Differential epistemic/statistical agreement between Ontopsy L3 C++20 and `tools/calculus.py`.
+
+## Known Open Boundaries
+
+This strategy proves **structural completeness relative to the 13 primitives × 8 operators × 24 lineages**. It does *not* certify empirical human comprehension, discover unmodeled future hardware modalities until added to `primitives`, or replace independent user testing (Proof Ceiling D).

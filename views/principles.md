@@ -2,7 +2,7 @@
 
 # Principles
 
-6 diagnostics describe observations. The other 9 principles have review prompts, not scores. Each [rule](rules.md) has its own local measurement plan.
+6 diagnostics describe observations. The other 11 principles have review prompts, not scores. Each [rule](rules.md) has its own local measurement plan.
 
 ## Reading the diagnostics
 
@@ -21,11 +21,11 @@
 | Principle | Measure | Statistic | Input | Grade | Local target | Adopted rules |
 | --- | --- | --- | --- | --- | --- | --- |
 | [Proximity](principles.md#principle-proximity) | nearer peer share | proportion | layout | heuristic | — | 9 |
-| [Contrast](principles.md#principle-contrast) | contrast ratio coverage | proportion | layout | grounded | 1.0 | 21 |
-| [Feedback](principles.md#principle-feedback) | on-time share | proportion; standalone Wilson 95% interval for one kind only | events | heuristic | — | 53 |
-| [Forgiveness](principles.md#principle-forgiveness) | safeguard coverage | proportion | actions | heuristic | 1.0 | 57 |
-| [Legibility](principles.md#principle-legibility) | exact transcription share | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 48 |
-| [Predictability](principles.md#principle-predictability) | prediction agreement | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 53 |
+| [Contrast](principles.md#principle-contrast) | contrast ratio coverage | proportion | layout | grounded | 1.0 | 27 |
+| [Feedback](principles.md#principle-feedback) | on-time share | proportion; standalone Wilson 95% interval for one kind only | events | heuristic | — | 61 |
+| [Forgiveness](principles.md#principle-forgiveness) | safeguard coverage | proportion | actions | heuristic | 1.0 | 61 |
+| [Legibility](principles.md#principle-legibility) | exact transcription share | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 60 |
+| [Predictability](principles.md#principle-predictability) | prediction agreement | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 59 |
 
 ### <a id="principle-proximity"></a>Proximity
 
@@ -109,7 +109,7 @@ Does the cue needed right now stand out from plausible distractions?
 
 Are text, controls and their hit areas sized for their different uses?
 
-**Review prompt** (15 adopted rules): At intended viewing distances and text scales, have people read a passage and record lost lines or clipped words. Separately inspect the actual hit regions and gaps, then activate adjacent controls with each supported pointer and record wrong hits. A glyph is not its hit area; a bounding box cannot establish shape, overlap or an exception.
+**Review prompt** (20 adopted rules): At intended viewing distances and text scales, have people read a passage and record lost lines or clipped words. Separately inspect the actual hit regions and gaps, then activate adjacent controls with each supported pointer and record wrong hits. A glyph is not its hit area; a bounding box cannot establish shape, overlap or an exception.
 
 ### <a id="principle-balance"></a>Balance
 
@@ -121,7 +121,7 @@ Is space allocated where the work needs it?
 
 Does the same role look and behave consistently, and do familiar cues keep their meaning?
 
-**Review prompt** (20 adopted rules): Group uses across screens by role and state. Compare labels, type, cues and available inputs. Then group by appearance and flag conflicting uses, such as a status that looks editable. Replay the same command with equivalent inputs and flag unexplained differences in outcome or side effects.
+**Review prompt** (21 adopted rules): Group uses across screens by role and state. Compare labels, type, cues and available inputs. Then group by appearance and flag conflicting uses, such as a status that looks editable. Replay the same command with equivalent inputs and flag unexplained differences in outcome or side effects.
 
 ### <a id="principle-rhythm"></a>Rhythm
 
@@ -133,10 +133,22 @@ Do repeated intervals make patterns and their breaks easy to follow?
 
 Can people follow the intended path without losing their place?
 
-**Review prompt** (26 adopted rules): List the steps whose order matters. Check programmatic reading order and keyboard traversal separately for lost context, skips and traps. Trace a specified graph route on the actual drawing and record wrong turns or endpoints. For motion, include an unrelated update. Ask which object changed because of the action and which merely changed later. Compare errors and time with an instant update. Interrupt and repeat with reduced motion, checking the result, focus and next available action.
+**Review prompt** (32 adopted rules): List the steps whose order matters. Check programmatic reading order and keyboard traversal separately for lost context, skips and traps. Trace a specified graph route on the actual drawing and record wrong turns or endpoints. For motion, include an unrelated update. Ask which object changed because of the action and which merely changed later. Compare errors and time with an instant update. Interrupt and repeat with reduced motion, checking the result, focus and next available action.
 
 ### <a id="principle-unity"></a>Unity
 
 Do whole screens feel like parts of one system and agree about each object's state?
 
-**Review prompt** (22 adopted rules): Compare representative screens from one workflow. Trace how layout, spacing, type and colour group and rank content. Count unexplained variations per comparable region; note differences justified by task, platform or access needs. Select and edit the same object in two views, checking its ID, label, styling, actions and selection. Keep drafts distinct from saved values and verify that commits in either view appear in the other.
+**Review prompt** (23 adopted rules): Compare representative screens from one workflow. Trace how layout, spacing, type and colour group and rank content. Count unexplained variations per comparable region; note differences justified by task, platform or access needs. Select and edit the same object in two views, checking its ID, label, styling, actions and selection. Keep drafts distinct from saved values and verify that commits in either view appear in the other.
+
+### <a id="principle-fidelity"></a>Fidelity
+
+Does the interface represent values, identities, provenance, costs and obligations truthfully without distortion or hidden deception?
+
+**Review prompt** (33 adopted rules): Compare displayed numbers, scales, citations, prices, states and copied or exported files against their underlying source records. Flag omitted denominators, unlabelled estimates or simulated output, hidden mandatory fees, mismatched chart scales, or flattened notation that changes meaning.
+
+### <a id="principle-equivalence"></a>Equivalence
+
+Can people perceive and operate every function equivalently across assistive technology, keyboard, pointer, touch, audio and viewing modes?
+
+**Review prompt** (36 adopted rules): Exercise each core task with keyboard only, assistive technology, reduced motion, muted audio, forced colours, print and alternate orientations. List any state, cue or control that collapses or becomes unreachable in one supported modality while remaining clear in another.

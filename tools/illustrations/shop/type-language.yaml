@@ -314,3 +314,13 @@
       <div class="ui-stack"><span class="ui-label">18 px · Shelf A</span><div class="ui-box ui-line"><svg aria-hidden="true" width="52" height="52" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b style="font-size:18px">Dune mug</b><span>8 units · $24 each</span></div></div></div>
     </div>
   risk: "The 14 px title falls below the plan’s minimum, and selecting it still leaves the seller guessing what Dune m… means."
+
+- id: type-line-breaks
+  title: "Keep currency amounts and pack units together"
+  lead: "A buyer scans narrow product cards showing unit prices for coffee beans."
+  do: |-
+    <div class="sample ui"><div class="ui-box" style="max-width:170px"><b>House Roast</b><br><span>$18.00 · <b>250&nbsp;g</b> bag</span></div></div>
+  why: "Non-breaking spaces hold the value and gram unit on the same line for quick comparison."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box" style="max-width:170px"><b>House Roast</b><br><span>$18.00 · 250<br>g bag</span></div></div>
+  risk: "Wrapping between 250 and g breaks price-per-weight scanning across a row of cards."

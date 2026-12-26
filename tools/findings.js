@@ -20,6 +20,14 @@ function luminanceOf(rgb) {
     });
     return .2126 * r + .7152 * g + .0722 * b;
 }
+function protanLuminanceOf(rgb) {
+    // Vienot et al. (1999) protanopia projection luminance in linear sRGB.
+    const [r, g, b] = rgb.map(channel => {
+        const c = channel / 255;
+        return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+    });
+    return .0561 * r + .8717 * g + .0722 * b;
+}
 function contrastOf(foreground, layers) {
     const {fg, back} = overLayers(foreground, layers);
     const a = luminanceOf(fg), b = luminanceOf(back);
@@ -37,7 +45,7 @@ function contrastFloor({text_px, weight}, limits) {
 //   reflow       what a narrow viewport cuts off
 //   whole        false for a section on its own, which can't show what only a whole page has
 function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, spacing = {cut: []}, zoom = {cut: [], overflow: 0}, whole = true}, limits) {
-    const findings = [], observations = {text_runs: [], targets: []}, halation = {light: [], dark: []}, chromo = {light: [], dark: []};
+    const findings = [], observations = {text_runs: [], targets: []}, halation = {light: [], dark: []}, chromo = {light: [], dark: []}, protan = {light: [], dark: []};
     // `numbers` are the measurements behind a finding, for a page to put in its own words.
     const add = (status, rule, where, observed, expected, next, numbers) =>
         findings.push({status, rule, where, observed, expected, next, ...numbers});
@@ -134,6 +142,12 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         const isSatBlue = ([r, g, b]) => b >= 200 && r <= 60 && g <= 60;
         if (!review && !unstyled && text_px < 18 && ((isSatRed(fg) && isSatBlue(back)) || (isSatBlue(fg) && isSatRed(back))))
             chromo[scheme].push(where);
+        const isRedDominant = ([r, g, b]) => r > g * 1.4 && r > b * 1.4 && r >= 100;
+        if (!review && !unstyled && ratio >= floor && (isRedDominant(fg) || isRedDominant(back))) {
+            const pFgL = protanLuminanceOf(fg), pBgL = protanLuminanceOf(back);
+            const protanRatio = (Math.max(pFgL, pBgL) + .05) / (Math.min(pFgL, pBgL) + .05);
+            if (protanRatio < floor) protan[scheme].push({where, protanRatio, limit: floor});
+        }
         if (ratio >= floor) return;
         const observed = (scheme === 'dark' ? 'dark scheme: ' : '') + shown(ratio);
         const numbers = {scheme, ratio, limit: floor, foreground, background};
@@ -277,7 +291,22 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         'error-text-clipped': ['type-error-wrap', 'doubt', 'error or alert text disables wrapping and clips horizontally', 'error messages and recovery instructions wrap without truncation', 'Remove white-space: nowrap and overflow clipping on error and alert messages.'],
         'unisolated-bidi': ['type-bidirectional', 'doubt', 'right-to-left text embeds an unisolated Latin identifier, path or URL', 'embedded IDs, paths and URLs isolated with <bdi> or unicode-bidi: isolate', 'Wrap embedded LTR identifiers, paths and URLs in <bdi> or set unicode-bidi: isolate.'],
         'unsafe-amount-format': ['type-critical-amounts', 'doubt', 'amount uses a bare leading decimal, trailing .0, or no space before a unit', 'leading zero before decimals (0.5), no trailing .0 on whole doses (5), and a space before letter units', 'Write 0.5 instead of .5, 5 instead of 5.0, and insert a space before letter units.'],
-        'broken-grapheme': ['type-grapheme-integrity', 'doubt', 'text contains a replacement character, orphaned joiner/combining mark, or split flag emoji', 'text is edited and truncated only at extended grapheme cluster boundaries', 'Use Intl.Segmenter or grapheme-aware slicing so emojis and accented characters are never split.']
+        'broken-grapheme': ['type-grapheme-integrity', 'doubt', 'text contains a replacement character, orphaned joiner/combining mark, or split flag emoji', 'text is edited and truncated only at extended grapheme cluster boundaries', 'Use Intl.Segmenter or grapheme-aware slicing so emojis and accented characters are never split.'],
+        'justified-prose-rivers': ['type-flush-left', 'doubt', 'long left-to-right prose uses full justification without automatic hyphenation', 'flush-left (or hyphenated) prose without distracting word-space rivers', 'Use text-align: start/left for long Latin prose, or enable hyphens: auto.'],
+        'cursive-letter-spacing': ['type-scripts', 'doubt', 'non-zero letter-spacing breaks joining strokes in Arabic, Syriac or Indic script', 'zero letter-spacing on cursive joining scripts', 'Reset letter-spacing: 0 on elements containing joining scripts.'],
+        'fake-unicode-styling': ['state-semantic-structure', 'doubt', 'Unicode mathematical alphanumeric symbols used as faux bold/italic outside <math>', 'real HTML/CSS typography (<strong>, <em>) so screen readers read plain words', 'Replace fake Unicode styled letters with semantic markup and CSS font styles.'],
+        'forced-colors-text-clip': ['color-forced-colors', 'doubt', 'background-clip: text with transparent fill lacks a forced-colors fallback', 'visible text ink restored under @media (forced-colors: active)', 'Restore color: CanvasText and background-clip: border-box inside @media (forced-colors: active).'],
+        'blend-mode-contrast-risk': ['color-contrast', 'doubt', 'text element uses mix-blend-mode: difference or exclusion', 'verifiable foreground/background contrast in every resting and scrolled position', 'Avoid difference/exclusion blend modes on body or label text, or verify worst-case composited pixels.'],
+        'pattern-glare-stripes': ['color-pattern-glare', 'doubt', 'large area uses tight high-contrast repeating stripes (period <= 24 px)', 'wide or low-contrast background textures that avoid grating glare', 'Increase stripe spacing above 24 px or reduce contrast between pattern stops below 3:1.'],
+        'wide-gamut-no-fallback': ['color-gamut-fallback', 'doubt', 'display-p3 colour lacks an explicit sRGB fallback declaration', 'an explicit sRGB value before wide-gamut display-p3 rules or @supports guard', 'Declare an sRGB fallback colour first and gate display-p3 inside @supports (color: color(display-p3 1 0 0)).'],
+        'unsafe-word-break': ['type-line-breaks', 'doubt', 'Latin prose or labels set word-break: break-all', 'normal word boundaries or overflow-wrap: anywhere only on long tokens', 'Remove word-break: break-all from prose and labels so words and value-unit pairs stay intact.'],
+        'sticky-without-scroll-margin': ['space-sticky-occlusion', 'doubt', 'top fixed/sticky bar paired with anchor target lacking scroll-margin-top', 'scroll-margin-top or html scroll-padding-top at least as tall as the sticky bar', 'Set scroll-margin-top on anchored sections or scroll-padding-top on html.'],
+        'viewport-cover-no-safe-area': ['space-safe-area', 'doubt', 'viewport-fit=cover set without safe-area-inset padding in CSS', 'content padded past cutouts and gesture bars using env(safe-area-inset-*)', 'Apply env(safe-area-inset-*) padding to top, side and bottom chrome when using viewport-fit=cover.'],
+        'hit-box-incongruent': ['space-hit-box-congruence', 'doubt', 'transparent control hit rect diverges by more than 12 px from its single painted child', 'visible control frame matching its active hit region', 'Align the visible box/padding with the interactive element hit area.'],
+        'mandatory-snap-oversized': ['state-scroll-fidelity', 'doubt', 'mandatory scroll-snap container holds a child larger than its scrollport', 'proximity snap or items sized within the scrollport so lower content remains reachable', 'Switch scroll-snap-type to proximity or shrink snap items to fit the viewport.'],
+        'assertive-or-atomic-live-region': ['state-live-region-pacing', 'doubt', 'large live region sets aria-atomic="true" or assertive announcement', 'polite, delta-only live announcements (aria-atomic="false")', 'Remove aria-atomic="true" on multi-item regions and announce only the changed status text.'],
+        'ambiguous-math-markup': ['type-math-notation', 'doubt', 'superscript/subscript flattened to baseline or raw ^ inside MathML', 'true vertical displacement for exponents/subscripts or structured <msup>/<msub>', 'Keep sup/sub styled vertically and use proper MathML elements instead of raw ^ characters.'],
+        'disabled-without-reason': ['state-disabled-reason', 'doubt', 'disabled button relies on title tooltip without aria-describedby', 'a visible, programmatically associated reason (aria-describedby) explaining why it is disabled', 'Put the prerequisite text beside the control and link it via aria-describedby.']
     };
     function judgeMarkup() {
         const alike = new Map(), outside = whole ? [] : ['broken-fragment', 'skip-link', 'no-heading'];
@@ -356,6 +385,17 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
             'no unintended optical shimmer on small text pairing saturated red and saturated blue',
             'Check whether the pair shimmers visually at reading size (< 18 px); adjust one colour only if shimmer is present, unless the pairing is intentional.',
             {audit: 'chromostereopsis-pair', scheme, count: elements(places), places});
+    }
+    for (const scheme of ['light', 'dark']) {
+        const hits = protan[scheme];
+        if (!hits.length) continue;
+        const places = hits.map(({where}) => where);
+        const worst = hits.reduce((a, b) => b.protanRatio < a.protanRatio ? b : a);
+        add('REVIEW', 'color-protan-contrast', places[0],
+            `${scheme === 'dark' ? 'dark scheme: ' : ''}red-dominant pair drops to ${Number(worst.protanRatio.toFixed(2))}:1 under protanopia in ${some(elements(places), 'element')}`,
+            `at least ${worst.limit}:1 under protanopia luminance projection as well as standard sRGB`,
+            'Raise luminance separation on red text or dark red badges so protanopic readers retain readable contrast.',
+            {audit: 'protan-contrast-drop', scheme, protan_ratio: Number(worst.protanRatio.toFixed(4)), limit: worst.limit, count: elements(places), places});
     }
     if (day.overlaps.length) {
         const places = [...new Set(day.overlaps.flat())];

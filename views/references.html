@@ -39,7 +39,7 @@
 <label>Search title, claim, citation or ID<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. WCAG, luminance, Fitts"></label>
 <label>Kind<select id="ref-kind" autocomplete="off"><option value="">All entries</option><option value="check">Check methods</option><option value="principle">Principles</option><option value="empirical">Study</option><option value="principle">Derivation</option><option value="standard">Standard</option><option value="heuristic">Heuristic</option></select></label>
 </div>
-<p class="rule-filter-status" id="ref-status" role="status">369 entries</p>
+<p class="rule-filter-status" id="ref-status" role="status">405 entries</p>
 </section>
 <div class="references-list">
 <article class="reference" data-filter-item data-kind="check">
@@ -230,6 +230,18 @@
 <li><a href="#evidence-govuk-benchmark">GOV.UK Service Manual, Usability benchmarking a website or whole service</a></li>
 </ul>
 <p>These sources inform the diagnostic, not the rule’s basis.</p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Principle</span>
+<h2 id="principle-fidelity" tabindex="-1">Fidelity</h2>
+<p class="site-lead">Does the interface represent values, identities, provenance, costs and obligations truthfully without distortion or hidden deception?</p>
+<p><strong>Review:</strong> Compare displayed numbers, scales, citations, prices, states and copied or exported files against their underlying source records. Flag omitted denominators, unlabelled estimates or simulated output, hidden mandatory fees, mismatched chart scales, or flattened notation that changes meaning.</p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Principle</span>
+<h2 id="principle-equivalence" tabindex="-1">Equivalence</h2>
+<p class="site-lead">Can people perceive and operate every function equivalently across assistive technology, keyboard, pointer, touch, audio and viewing modes?</p>
+<p><strong>Review:</strong> Exercise each core task with keyboard only, assistive technology, reduced motion, muted audio, forced colours, print and alternate orientations. List any state, cue or control that collapses or becomes unreachable in one supported modality while remaining clear in another.</p>
 </article>
 <article class="reference" data-filter-item data-kind="principle">
 <span class="kicker site-kicker">Derivation</span>
@@ -2680,6 +2692,244 @@
 <p class="site-lead">Overflowing scrollable containers must contain a keyboard-focusable descendant or receive tabindex=&#x27;0&#x27; so keyboard-only users can scroll them.</p>
 <p><strong>Limits:</strong> Applies to regions with overflow auto or scroll whose content exceeds the visible box; non-overflowing containers are exempt.</p>
 <p><strong>Source:</strong> <span class="citation"><a href="https://dequeuniversity.com/rules/axe/4.10/scrollable-region-focusable" rel="noreferrer">Deque axe-core scrollable-region-focusable</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-wilkins-1995" tabindex="-1">Wilkins et al. (1984), Brain</h2>
+<p class="site-lead">Regular high-contrast periodic stripes and hatches around 1–8 cycles/degree (peak 2–4 cpd) trigger illusions, eye strain, migraine aura and pattern-sensitive seizures even without flashing.</p>
+<p><strong>Limits:</strong> Spatial frequency depends on viewing distance and individual susceptibility varies widely; small localized marks and ordinary prose are outside this hazard.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1093/brain/107.4.989" rel="noreferrer">Wilkins et al. (1984), Brain</a>; Wilkins (1995), Visual Stress (Oxford University Press); <a href="https://www.itu.int/rec/R-REC-BT.1702" rel="noreferrer">ITU-R BT.1702-3</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-smith-pokorny-1975" tabindex="-1">Smith &amp; Pokorny (1975), Vision Research</h2>
+<p class="site-lead">Protanopes lack functional L-cones, so perceived luminance follows M-cone sensitivity with a sharply lower red weight (~0.098 in linear sRGB vs 0.2126 in trichromatic V(λ)).</p>
+<p><strong>Limits:</strong> Dichromatic protanopia; anomalous protanomaly varies by severity. Applying WCAG contrast ratios to protanopic luminance is a local Tier 1 extension.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1016/0042-6989(75)90203-5" rel="noreferrer">Smith &amp; Pokorny (1975), Vision Research</a>; <a href="https://doi.org/10.1016/S0042-6989(00)00021-3" rel="noreferrer">Stockman &amp; Sharpe (2000), Vision Research</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-css-color-4-gamut" tabindex="-1">W3C CSS Color Module Level 4, §13 Gamut Mapping</h2>
+<p class="site-lead">Out-of-sRGB wide-gamut colours (Display P3, Rec. 2020, OKLCH) either clip per channel or chroma-map when rendered on sRGB displays, collapsing distinct shades or shifting relative luminance.</p>
+<p><strong>Limits:</strong> Applies when CSS authors out-of-sRGB colour tokens; browsers differ between legacy clamping and CSS Color 4 gamut mapping.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/css-color-4/#gamut-mapping" rel="noreferrer">W3C CSS Color Module Level 4, §13 Gamut Mapping</a>; IEC 61966-2-1 (sRGB)</span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-small-field-tritanopia" tabindex="-1">Willmer &amp; Wright (1945), Nature</h2>
+<p class="site-lead">Very small marks (&lt;0.5° and especially &lt;0.2°) lose blue–yellow S-cone discrimination and require wider perceptual colour separation than large legend swatches.</p>
+<p><strong>Limits:</strong> Controlled desktop mark-size experiments; exact angular size requires known viewing distance and display pixel density.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1038/156119a0" rel="noreferrer">Willmer &amp; Wright (1945), Nature</a>; <a href="https://doi.org/10.1113/jphysiol.1985.sp015591" rel="noreferrer">Mullen (1985), Journal of Physiology</a>; <a href="https://doi.org/10.1109/TVCG.2017.2744359" rel="noreferrer">Szafir (2018), IEEE TVCG</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-hdr-dynamic-range" tabindex="-1">W3C CSS Color HDR Module Level 1</h2>
+<p class="site-lead">HDR images and video exceed SDR diffuse white (203 cd/m²), which can cause discomfort glare beside dark-mode SDR text and crush contrast under semi-transparent SDR overlays.</p>
+<p><strong>Limits:</strong> Applies to HDR-encoded media (PQ, HLG, ISO 21496-1 gain maps) on HDR-capable displays; cannot be verified from 8-bit SDR screenshots alone.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/css-color-hdr-1/" rel="noreferrer">W3C CSS Color HDR Module Level 1</a>; <a href="https://www.itu.int/rec/R-REC-BT.2408" rel="noreferrer">ITU-R BT.2408</a>; ISO/TS 21496-1</span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-ramachandran-1988" tabindex="-1">Ramachandran (1988), Nature</h2>
+<p class="site-lead">Human vision interprets opposing light/dark bevels using an overhead-light prior, so flipping top/bottom shadow polarity swaps perceived raised versus recessed state.</p>
+<p><strong>Limits:</strong> Applies to dual-shaded bevelled or neumorphic controls; flat UI and single-sided viewport-edge drop shadows are unaffected.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1038/331163a0" rel="noreferrer">Ramachandran (1988), Nature</a>; <a href="https://doi.org/10.1038/630" rel="noreferrer">Sun &amp; Perona (1998), Nature Neuroscience</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-moreland-2009" tabindex="-1">Moreland (2009), Diverging Color Maps for Scientific Visualization</h2>
+<p class="site-lead">Continuous quantitative colormaps with flat lightness plateaus hide real differences while sharp perceptual slope kinks create false contour bands (Mach bands).</p>
+<p><strong>Limits:</strong> Quantitative unbinned continuous ramps; discrete labelled bins and categorical palettes are outside this criterion.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.kennethmoreland.com/color-maps/" rel="noreferrer">Moreland (2009), Diverging Color Maps for Scientific Visualization</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-uax-14-kinsoku" tabindex="-1">Unicode Standard Annex #14</h2>
+<p class="site-lead">Script-aware line breaking prevents mid-word prose splits, CJK start/end-prohibited punctuation breaks (kinsoku) and breaks separating numeric signs or magnitudes from their units.</p>
+<p><strong>Limits:</strong> Ordinary prose, labels, CJK/Thai/Lao runs and value–unit tokens; genuinely unbroken identifiers/URLs may break via overflow-wrap: break-word.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.unicode.org/reports/tr14/" rel="noreferrer">Unicode Standard Annex #14</a>; <a href="https://www.w3.org/TR/css-text-3/" rel="noreferrer">W3C CSS Text Module Level 3</a>; <a href="https://www.w3.org/TR/jlreq/" rel="noreferrer">W3C JLREQ</a>; ISO 80000-1:2022 §7.1.4</span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-iso-80000-math" tabindex="-1">ISO 80000-1:2022 §6.5.5; NIST SP 811</h2>
+<p class="site-lead">Flattened superscripts/subscripts, unspaced mixed fractions and nested solidus units (mg/kg/day) produce ambiguous values across visual, assistive and copy channels.</p>
+<p><strong>Limits:</strong> Quantitative formulas, exponents, subscripts, chemical notation and compound units; trivial prose ordinals (1st, 2nd) are exempt.</p>
+<p><strong>Source:</strong> <span class="citation">ISO 80000-1:2022 §6.5.5; <a href="https://www.nist.gov/pml/special-publication-811" rel="noreferrer">NIST SP 811</a>; <a href="https://www.w3.org/TR/mathml-core/" rel="noreferrer">W3C MathML Core</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-css-fonts-4-synthesis" tabindex="-1">W3C CSS Fonts Module Level 4, §4.4, §6.4–6.5, §7</h2>
+<p class="site-lead">Low-level font-variation-settings overrides and missing variable-font descriptor ranges collapse emphasis or trigger destructive faux bold/oblique synthesis, including shearing Arabic/CJK scripts.</p>
+<p><strong>Limits:</strong> Loaded webfonts, emphasized runs and styled non-Latin text; subtle oblique on large Latin display text is not flagged.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/css-fonts-4/" rel="noreferrer">W3C CSS Fonts Module Level 4, §4.4, §6.4–6.5, §7</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-css-fonts-4-display" tabindex="-1">W3C CSS Fonts Module Level 4, §4.11 font-display</h2>
+<p class="site-lead">Blocking font display hides text during load (FOIT) even with CLS = 0, and Private Use Area icon glyphs (U+E000–U+F8FF) turn into missing-glyph tofu boxes under font failure or override.</p>
+<p><strong>Limits:</strong> Webfonts and icon fonts; system-font-only pages are unaffected. Post-swap layout shift is covered separately by time-layout-shift.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/css-fonts-4/#font-display-desc" rel="noreferrer">W3C CSS Fonts Module Level 4, §4.11 font-display</a>; <a href="https://www.unicode.org/versions/latest/" rel="noreferrer">Unicode Standard §23.5 Private-Use Characters</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-css-paged-media" tabindex="-1">W3C CSS Paged Media Module Level 3</h2>
+<p class="site-lead">Paged print rendering clips scroll containers, repeats fixed bars over page 2+ content, slices atomic blocks and orphans headings unless print rules clear viewport locks and set fragmentation breaks.</p>
+<p><strong>Limits:</strong> Applies strictly when the page or brief invites printing or PDF export.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/css-page-3/" rel="noreferrer">W3C CSS Paged Media Module Level 3</a>; <a href="https://www.w3.org/TR/css-break-3/" rel="noreferrer">W3C CSS Fragmentation Module Level 3</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-css-env-safe-area" tabindex="-1">W3C CSS Environment Variables Level 1</h2>
+<p class="site-lead">Edge-to-edge displays, camera cutouts, rounded corners, OS gesture bars and foldable hinges obstruct content unless interactive elements and text stay inside env(safe-area-inset-*) and segment bounds.</p>
+<p><strong>Limits:</strong> Applies to mobile/tablet edge-to-edge (viewport-fit=cover) and foldable devices; decorative full-bleed backgrounds are exempt.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/css-env-1/" rel="noreferrer">W3C CSS Environment Variables Level 1</a>; <a href="https://www.w3.org/TR/css-viewport-segments-1/" rel="noreferrer">W3C CSS Viewport Segments</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-css-scroll-snap-1" tabindex="-1">W3C CSS Scroll Snap Module Level 1, §2.2</h2>
+<p class="site-lead">Mandatory scroll snapping on items larger than the scrollport traps interior content out of reach; scroll-padding prevents sticky bars from hiding anchor targets.</p>
+<p><strong>Limits:</strong> Applies to scrollable pages and snap containers; explicit 2D pan/zoom canvases are governed separately by state-scroll-containment.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/css-scroll-snap-1/#snap-type" rel="noreferrer">W3C CSS Scroll Snap Module Level 1, §2.2</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-css-anchor-positioning" tabindex="-1">W3C CSS Anchor Positioning Module Level 1</h2>
+<p class="site-lead">Non-modal anchored overlays clip inside overflow ancestors or detach from their trigger during scroll unless positioned in top layer with flip/shift clamping and rigid anchor tracking.</p>
+<p><strong>Limits:</strong> Trigger-anchored dropdowns, popovers, combobox lists, datepickers and tooltips; modal dialogs are covered by state-modal-focus.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/css-anchor-positioning-1/" rel="noreferrer">W3C CSS Anchor Positioning Module Level 1</a>; <a href="https://html.spec.whatwg.org/multipage/popover.html" rel="noreferrer">W3C HTML Popover API</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-css-scroll-anchoring" tabindex="-1">W3C CSS Scroll Anchoring Module Level 1</h2>
+<p class="site-lead">Preserving raw scrollTop pixel offsets across viewport reflow, zoom or pane toggles displaces the user&#x27;s active reading block; scroll anchoring preserves the visible element.</p>
+<p><strong>Limits:</strong> Multi-screen scrollable documents and multi-pane views undergoing resize, rotation or pane toggles.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/css-scroll-anchoring-1/" rel="noreferrer">W3C CSS Scroll Anchoring Module Level 1</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-palmer-rock-1994" tabindex="-1">Palmer &amp; Rock (1994), Psychonomic Bulletin &amp; Review</h2>
+<p class="site-lead">Uniform connectedness (enclosure or connecting lines) acts as a strong early grouping cue that can override proximity when misplaced.</p>
+<p><strong>Limits:</strong> Visual grouping experiments; explains why misplaced dividers or borders bind a label to the wrong group, without prescribing boxes everywhere.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.3758/BF03200760" rel="noreferrer">Palmer &amp; Rock (1994), Psychonomic Bulletin &amp; Review</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="heuristic">
+<span class="kicker site-kicker">Heuristic</span>
+<h2 id="evidence-monmonier-maps" tabindex="-1">Monmonier (1991/2018), How to Lie with Maps (University of Chicago Press); Brewer (2015), Designing Better Maps (Esri Press)</h2>
+<p class="site-lead">Shading unequal-population or unequal-area polygons on a choropleth by raw totals rather than rates or densities systematically turns thematic maps into population maps.</p>
+<p><strong>Limits:</strong> Choropleth polygon fills over unequal regions; equal-area hex/grid tessellations and area-proportional centroid symbols are exempt.</p>
+<p><strong>Source:</strong> <span class="citation">Monmonier (1991/2018), How to Lie with Maps (University of Chicago Press); Brewer (2015), Designing Better Maps (Esri Press)</span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-equal-area-projections" tabindex="-1">Snyder (1987), Map Projections—A Working Manual (USGS PP 1395); Šavrič, Patterson &amp; Jenny (2019), IJGIS</h2>
+<p class="site-lead">Conformal cylindrical projections such as Web Mercator inflate areal scale by sec²(φ) (4× at 60° latitude), distorting relative area and dot density on wide-extent thematic maps.</p>
+<p><strong>Limits:</strong> Continental/global thematic areal and density maps; local/street-level navigation slippy maps benefit from conformality and are exempt.</p>
+<p><strong>Source:</strong> <span class="citation">Snyder (1987), Map Projections—A Working Manual (USGS PP 1395); <a href="https://doi.org/10.1080/13658816.2018.1504949" rel="noreferrer">Šavrič, Patterson &amp; Jenny (2019), IJGIS</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-wilkinson-grammar" tabindex="-1">Wilkinson (2005), The Grammar of Graphics (Springer); Mackinlay (1986), ACM TOG</h2>
+<p class="site-lead">Part-to-whole partitions and additive stacked marks require mutually exclusive categories, additive quantities and explicit accounting for any remainder.</p>
+<p><strong>Limits:</strong> Pies, donuts, waffles, treemaps, stacked bars/areas and 100%-stacked charts; unstacked comparisons are unaffected.</p>
+<p><strong>Source:</strong> <span class="citation">Wilkinson (2005), The Grammar of Graphics (Springer); <a href="https://doi.org/10.1145/22949.22950" rel="noreferrer">Mackinlay (1986), ACM TOG</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-gigerenzer-2007" tabindex="-1">Gigerenzer et al. (2007), Psychological Science in the Public Interest</h2>
+<p class="site-lead">Presenting percentages, rates or relative changes without denominators or absolute baselines systematically inflates perceived risk and hides small-sample instability.</p>
+<p><strong>Limits:</strong> Comparative, clinical, statistical and decision-summary metrics; incidental single-task progress indicators are exempt.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1111/j.1539-6053.2008.00033.x" rel="noreferrer">Gigerenzer et al. (2007), Psychological Science in the Public Interest</a>; <a href="https://doi.org/10.1146/annurev-statistics-010814-020148" rel="noreferrer">Spiegelhalter (2017), Annu. Rev. Stat. Appl.</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-freedman-density" tabindex="-1">Freedman, Pisani &amp; Purves (2007), Statistics, Ch. 3 (W. W. Norton)</h2>
+<p class="site-lead">When continuous variables are partitioned into unequal-width bins, plotting raw bin counts as bar height fabricates false peaks; area (height = count / width) conserves true frequency density.</p>
+<p><strong>Limits:</strong> Histograms and continuous binned bar charts; categorical bar charts are unaffected.</p>
+<p><strong>Source:</strong> <span class="citation">Freedman, Pisani &amp; Purves (2007), Statistics, Ch. 3 (W. W. Norton)</span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-fritsch-carlson-1980" tabindex="-1">Fritsch &amp; Carlson (1980), SIAM J. Numer. Anal.</h2>
+<p class="site-lead">Non-monotone cubic spline interpolation can overshoot local data extrema and produce physically impossible values; monotone piecewise interpolation stays within each segment&#x27;s endpoint bounds.</p>
+<p><strong>Limits:</strong> Discrete ordered point connectors; explicitly labelled statistical or physical model fits are exempt.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1137/0717021" rel="noreferrer">Fritsch &amp; Carlson (1980), SIAM J. Numer. Anal.</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-vanderplas-2015" tabindex="-1">VanderPlas &amp; Hofmann (2015), Journal of Computational and Graphical Statistics</h2>
+<p class="site-lead">On steep parallel curves, the eye gauges perpendicular distance (shrunk by cos θ) rather than vertical difference, creating the Sine Illusion.</p>
+<p><strong>Limits:</strong> Two-curve ribbon and slope-band difference charts; plotting the difference directly eliminates the distortion.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1080/10618600.2014.951547" rel="noreferrer">VanderPlas &amp; Hofmann (2015), Journal of Computational and Graphical Statistics</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-wcag-1.4.7" tabindex="-1">WCAG 2.2 SC 1.4.7</h2>
+<p class="site-lead">Foreground speech requires at least 20 dB separation above continuous background audio (or a toggle to turn background off), and uncoordinated simultaneous speech streams mask intelligibility.</p>
+<p><strong>Limits:</strong> Pre-recorded or authored speech media and concurrent interface audio streams; pure music or brief 1–2 s sound effects are exempt.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/WCAG22/#low-or-no-background-audio" rel="noreferrer">WCAG 2.2 SC 1.4.7</a>; Bregman (1990), Auditory Scene Analysis (MIT Press); <a href="https://doi.org/10.1121/1.381753" rel="noreferrer">Plomp (1978), JASA</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-wcag-maur-captions" tabindex="-1">W3C Media Accessibility User Requirements</h2>
+<p class="site-lead">Timed captions remain usable only when high-contrast against black and white frames, clear of controls, attributed by speaker/sound, synced, displayed long enough and paced to the script.</p>
+<p><strong>Limits:</strong> Synchronized video/audio with captions; caption presence itself is checked by shape-text-alternatives.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/media-accessibility-reqs/" rel="noreferrer">W3C Media Accessibility User Requirements</a>; <a href="https://doi.org/10.1371/journal.pone.0200718" rel="noreferrer">Szarkowska &amp; Gerber-Morón (2018), PLOS ONE</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-itu-bt-1359" tabindex="-1">ITU-R BT.1359-1</h2>
+<p class="site-lead">Human perception tolerates audio lagging video more than audio leading video: detectability window is [-125, +45] ms and acceptability limit is [-185, +90] ms.</p>
+<p><strong>Limits:</strong> Synchronized speech video and audiovisual feedback; transient network drops are tested separately.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.itu.int/rec/R-REC-BT.1359" rel="noreferrer">ITU-R BT.1359-1</a>; <a href="https://doi.org/10.1016/j.neuropsychologia.2006.01.001" rel="noreferrer">van Wassenhove, Grant &amp; Poeppel (2007), Neuropsychologia</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-aria-live-pacing" tabindex="-1">W3C WAI-ARIA 1.2, Live Region Attributes</h2>
+<p class="site-lead">Setting aria-atomic=&#x27;true&#x27; on growing containers causes quadratic re-reading, and assertive/unthrottled per-token live updates drown assistive speech queues.</p>
+<p><strong>Limits:</strong> Live regions receiving incremental updates, streaming replies, logs, timers or progress counters.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/wai-aria-1.2/#attrs_liveregions" rel="noreferrer">W3C WAI-ARIA 1.2, Live Region Attributes</a>; <a href="https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html" rel="noreferrer">WCAG 2.2 SC 4.1.3 Understanding</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-byrne-bovair-1997" tabindex="-1">Byrne &amp; Bovair (1997), Cognitive Science</h2>
+<p class="site-lead">Once users perceive their main goal as achieved, working memory drops trailing obligations, causing post-completion errors unless guarded by ordering or an interlock.</p>
+<p><strong>Limits:</strong> Workflows producing irrecoverable one-time secrets/recovery codes or mandatory post-goal cleanup steps.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1207/s15516709cog2101_2" rel="noreferrer">Byrne &amp; Bovair (1997), Cognitive Science</a>; Reason (1990), Human Error (Cambridge University Press)</span></p>
+</article>
+<article class="reference" data-filter-item data-kind="heuristic">
+<span class="kicker site-kicker">Heuristic</span>
+<h2 id="evidence-nng-disabled-buttons" tabindex="-1">W3C WAI-ARIA APG</h2>
+<p class="site-lead">Conditionally disabled controls with no visible explanation strand users, and native disabled attributes block keyboard focus and hover tooltips needed to learn why.</p>
+<p><strong>Limits:</strong> Conditionally disabled task controls; self-evident structural limits (e.g. Undo with empty history) are exempt.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/WAI/ARIA/apg/" rel="noreferrer">W3C WAI-ARIA APG</a>; <a href="https://www.nngroup.com/articles/disabled-and-buttons-explained/" rel="noreferrer">NN/g Disabled Buttons in UI Design</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-liu-2023-citations" tabindex="-1">Liu et al. (2023), EMNLP</h2>
+<p class="site-lead">Users cannot verify generated claims without inspectable source passages, verbatim-vs-synthesis separation and resolved citations; uncalibrated badges induce misplaced trust.</p>
+<p><strong>Limits:</strong> AI/RAG interfaces showing citations, quotes or grounding cues; structural link checks do not prove semantic entailment.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.18653/v1/2023.emnlp-main.433" rel="noreferrer">Liu et al. (2023), EMNLP</a>; <a href="https://doi.org/10.18653/v1/2023.emnlp-main.398" rel="noreferrer">Gao et al. (2023), EMNLP ALCE</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-parasuraman-2000" tabindex="-1">Parasuraman, Sheridan &amp; Wickens (2000), IEEE TSMC</h2>
+<p class="site-lead">High-autonomy execution without human approval gates, inspectable action logs or immediate halt/handover creates out-of-the-loop failure and unrecoverable external side effects.</p>
+<p><strong>Limits:</strong> Agentic systems executing external or state-changing tool calls; read-only suggestions are covered by state-wrong-advice.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1109/3468.844354" rel="noreferrer">Parasuraman, Sheridan &amp; Wickens (2000), IEEE TSMC</a>; <a href="https://doi.org/10.1518/001872095779064555" rel="noreferrer">Endsley &amp; Kiris (1995), Human Factors</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-shibata-2011-vac" tabindex="-1">Shibata et al. (2011), Journal of Vision</h2>
+<p class="site-lead">Binocular disparity conflicts with monocular occlusion cause diplopia, and sustained stereoscopic UI outside the headset vergence–accommodation comfort band induces visual fatigue.</p>
+<p><strong>Limits:</strong> Stereoscopic 3D, VR and AR displays; 2D flat displays are outside scope.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1167/11.8.11" rel="noreferrer">Shibata et al. (2011), Journal of Vision</a>; <a href="https://doi.org/10.1167/8.3.33" rel="noreferrer">Hoffman et al. (2008), Journal of Vision</a>; ISO 9241-392:2015</span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-iso-9241-394-vims" tabindex="-1">ISO 9241-394:2020</h2>
+<p class="site-lead">Uncommanded camera pitch/roll/acceleration, rigidly head-locked reading HUDs and smooth-only artificial locomotion provoke visually induced motion sickness in head-tracked XR.</p>
+<p><strong>Limits:</strong> Head-tracked spatial 3D/VR/AR interfaces; 2D motion is covered by time-motion.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.iso.org/standard/75852.html" rel="noreferrer">ISO 9241-394:2020</a>; <a href="https://doi.org/10.3389/frvir.2020.00004" rel="noreferrer">Stanney et al. (2020), Frontiers in Virtual Reality</a>; <a href="https://www.w3.org/TR/xaur/" rel="noreferrer">W3C XAUR</a></span></p>
 </article>
 </div>
 <footer><a href="examples.html">Back to examples</a></footer>

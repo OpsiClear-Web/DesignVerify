@@ -398,3 +398,23 @@
       </div>
     </div>
   risk: "The whole notice now looks like the label, and capitals no longer pick out station names. Check how often riders stay in car 2 by mistake."
+
+- id: type-font-loading
+  title: "Show train times before the webfont arrives"
+  lead: "A traveller opens the ticket screen on a tunnel connection where the display font stalls."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>09:12 → Kyoto</b><span class="ui-tag">font-display: swap</span></div><div class="ui-row"><span>At 0.4 s (loading)</span><b>System text visible</b></div><div class="ui-row"><span>At 3.2 s (loaded)</span><b>Webfont swaps in</b></div></div>
+  why: "Swap rendering keeps departure times readable immediately instead of hiding them during download."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b style="color:transparent">09:12 → Kyoto</b><span class="ui-tag">font-display: block</span></div><div class="ui-row"><span>At 0.4 s (loading)</span><b>Blank 3 s gap</b></div><div class="ui-row"><span>Icon fallback</span><b>Private-use box □</b></div></div>
+  risk: "Blocking font display hides departure times for seconds on slow station Wi-Fi."
+
+- id: type-font-synthesis
+  title: "Load the real bold cut for train numbers"
+  lead: "A timetable highlights express numbers using a custom sans font that ships only Regular 400."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Nozomi 21</b><span class="ui-tag">Weight 700 file</span></div><div class="ui-row"><span>font-synthesis</span><b class="ui-mono">none</b></div><div class="ui-row"><span>Glyph counters</span><b>Open &amp; crisp</b></div></div>
+  why: "Providing a true 700 font file keeps digit apertures open at small timetable sizes."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Nozomi 21</b><span class="ui-tag">Faux bold</span></div><div class="ui-row"><span>Loaded files</span><b>400 only</b></div><div class="ui-row"><span>Glyph counters</span><b>Smeared 8/6/9</b></div></div>
+  risk: "Browser-synthesised bold thickens strokes evenly and fills in the holes of compact train numbers."

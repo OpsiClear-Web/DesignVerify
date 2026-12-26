@@ -95,6 +95,19 @@ RULE_SAMPLES = {
     "type-grapheme-integrity": "text_runs",
     "type-optical-centre": None,
     "state-focus-visible": None,
+    "color-protan-contrast": "text_runs",
+    "color-pattern-glare": "text_runs",
+    "color-gamut-fallback": "text_runs",
+    "type-flush-left": "text_runs",
+    "type-scripts": "text_runs",
+    "type-line-breaks": "text_runs",
+    "space-sticky-occlusion": "text_runs",
+    "space-safe-area": "text_runs",
+    "space-hit-box-congruence": "targets",
+    "state-scroll-fidelity": "text_runs",
+    "state-live-region-pacing": "text_runs",
+    "type-math-notation": "text_runs",
+    "state-disabled-reason": "targets",
 }
 RULES = frozenset(RULE_SAMPLES)
 # Each file only defines functions. blueprint.js, pagecheck.js and lookcheck.js read the page; the page can't reach them.

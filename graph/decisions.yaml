@@ -1,638 +1,832 @@
-# Order breaks ties within each priority. Scope selects a decision for attention;
-# the individual rules retain their conditions, exceptions and evidence.
-
 - id: deliberate-commit
   priority: safety
   intent: Apply only the change I approved, once
   symptom: I pressed once and was charged twice.
   remedy: Separate preview from a named commit button. Reuse the operation ID on retry. Ignore key repeats until release, and other presses until half a second after the last.
-  rules: [state-duplicate-submission, state-click-not-hover, state-mode-awareness]
-
+  rules:
+  - state-duplicate-submission
+  - state-click-not-hover
+  - state-mode-awareness
 - id: informed-agreement
   priority: safety
   intent: Know what I agree to and be able to leave
   symptom: I agreed to something I didn’t expect and can’t cancel it.
   remedy: Show costs and renewal terms up front and put a clear refusal beside each optional offer. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
-  rules: [state-consequences]
-
+  rules:
+  - state-consequences
 - id: undo-mistakes
   priority: safety
   intent: Take back a mistake, or be warned before it is final
   symptom: I deleted something by accident and can’t get it back.
   remedy: Offer Undo or confirm irreversible loss before acting.
-  rules: [state-undo-over-confirm]
-
+  rules:
+  - state-undo-over-confirm
 - id: current-outcome
   priority: safety
   intent: Know what actually succeeded and what to fix
   symptom: I can’t tell whether it worked or what to fix.
   remedy: Show current status per item without waiting for animation. Group earlier attempts by operation, apart from alternatives. Ignore superseded replies and callbacks. Show partial work with a specific fix or retry wrapped beside the failure, not an empty pane. If handoff confirmation is lost after acceptance, recover the same case with its owner and next step.
-  rules: [time-interruption, state-operational-states, state-progressive-failure,
-          state-empty, state-error-message, type-error-wrap, state-boundary-data]
-
+  rules:
+  - time-interruption
+  - state-operational-states
+  - state-progressive-failure
+  - state-empty
+  - state-error-message
+  - type-error-wrap
+  - state-boundary-data
 - id: feedback-in-view
   priority: safety
   intent: See action outcomes, errors and Undo where I acted
   symptom: The error message or Undo appeared outside my zoomed view.
   remedy: Render errors, confirmation messages and unique Undo links inline beside the control or acted-on item. Keep corner toasts strictly as redundant copies, paired with a live status announcement.
-  rules: [state-feedback-proximity]
-
+  rules:
+  - state-feedback-proximity
 - id: value-integrity
   priority: safety
   intent: Keep the meaning of entered and copied values
   symptom: What I typed or pasted came out changed.
   remedy: Separate source values from local formatting. Let composition finish, edit whole graphemes, map copies back to source and preview meaning-changing conversions.
-  rules: [state-ime-composition, type-grapheme-integrity, type-local-formats,
-          state-input-normalization, state-clipboard]
-
+  rules:
+  - state-ime-composition
+  - type-grapheme-integrity
+  - type-local-formats
+  - state-input-normalization
+  - state-clipboard
 - id: automatic-content
   priority: safety
   intent: Avoid hazardous flashes and control movement and sound
   symptom: The screen flashes, moves or makes noise by itself.
   remedy: Replace flashing emphasis with a steady marker. Let live feeds queue new items behind a Show updates button rather than moving the page. Start recordings silent, with a visible Play button.
-  rules: [time-flashing, time-pause]
-
+  rules:
+  - time-flashing
+  - time-pause
+  - color-pattern-glare
 - id: recover-edits
   priority: safety
   when: editing
   intent: Recover my work without overwriting another change
   symptom: My edits vanished or replaced someone else’s.
   remedy: Keep safe drafts per account and record named edits against a version. Offer a side-by-side merge if saving or undoing would overwrite a later change.
-  rules: [state-unsaved-work, state-editing-history, state-edit-conflict]
-
+  rules:
+  - state-unsaved-work
+  - state-editing-history
+  - state-edit-conflict
 - id: correct-fields
   priority: safety
   when: forms
   intent: Correct a submission without starting over
   symptom: One mistake in the form made me start again.
   remedy: Link the error summary to each labelled field. Put the fix beside the input and keep safe answers editable. If earlier information is needed again in the same process, prefill it or offer it for selection. Require re-entry only when essential, needed to secure the content or when the earlier information is no longer valid.
-  rules: [state-forms, state-input-preservation, state-redundant-entry]
-
+  rules:
+  - state-forms
+  - state-input-preservation
+  - state-redundant-entry
 - id: graph-integrity
   priority: safety
   when: graph
   intent: Preserve the actual connections and selected objects
   symptom: The diagram shows connections that aren’t really there.
   remedy: Track selection and group members by stable ID. Show a path through a collapsed group only if its actual links connect the entry to the exit.
-  rules: [shape-identity-stability, shape-groups, shape-aggregation, state-single-selection]
-
+  rules:
+  - shape-identity-stability
+  - shape-groups
+  - shape-aggregation
+  - state-single-selection
 - id: faithful-comparison
   priority: safety
   when: data
   intent: Compare values without mistaking gaps or estimates for facts
   symptom: The chart makes missing or estimated figures look real.
   remedy: Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
-  rules: [state-data-quality, state-provenance, shape-data-integrity, shape-line-meaning,
-          color-data-encoding, color-ordered-scale, state-sort-stability]
-
+  rules:
+  - state-data-quality
+  - state-provenance
+  - shape-data-integrity
+  - shape-line-meaning
+  - color-data-encoding
+  - color-ordered-scale
+  - state-sort-stability
+  - type-math-notation
+  - shape-part-to-whole
+  - state-denominator-disclosure
+  - shape-bin-density
+  - shape-interpolation-bounds
+  - color-small-mark-separation
 - id: authorised-destination
   priority: safety
   when: permissions
   intent: Open the intended object only while access is valid
   symptom: A link opened the wrong item or one I shouldn’t see.
   remedy: Resolve links by ID under current rights. Give denied and missing targets a neutral unavailable view with a safe return or access request. Explain withdrawal before seeking EU GDPR consent. Withdraw consent for one purpose with the account open and verify deletion where due.
-  rules: [state-permissions, state-direct-links]
-
+  rules:
+  - state-permissions
+  - state-direct-links
 - id: private-values
   priority: safety
   when: sensitive
   intent: Control where private values appear
   symptom: Private details are showing where others can see them.
   remedy: Collect only what the task needs. Render, announce, export and issue receipts from a redacted view. Limit an authorised reveal to the requested output and remask on exit. At account closure, explain what remains and verify deletion when due.
-  rules: [state-sensitive-data]
-
+  rules:
+  - state-sensitive-data
+  - state-post-completion-guard
 - id: bulk-scope
   priority: safety
   when: bulk
   intent: Act on the intended set and recover partial failures
   symptom: I changed many items at once and caught the wrong ones.
   remedy: Preview this page vs all matches, selected vs affected counts and whether hidden items are included. Freeze the reviewed, authorised IDs; recheck access on commit and retry. Show each result and offer Retry failed without repeating successes.
-  rules: [state-bulk-actions]
-
+  rules:
+  - state-bulk-actions
 - id: faithful-export
   priority: safety
   when: sharing
   intent: Receive the data I chose to share
   symptom: The file I exported doesn’t match the data I chose.
   remedy: Export from the authorised source query, not the visible rows. Include scope and units, then reopen the file and reconcile it with that query.
-  rules: [state-export-fidelity]
-
+  rules:
+  - state-export-fidelity
 - id: interrupted-sync
   priority: safety
   when: offline
   intent: Know what is saved when connectivity changes
   symptom: I went offline and don’t know what was saved.
   remedy: Show offline status and the age of any cached view. If edits are queued, keep them pending until server acknowledgement and let people resolve rejected changes after reconnecting.
-  rules: [state-offline]
-
+  rules:
+  - state-offline
 - id: session-continuity
   priority: safety
   when: timeouts
   intent: Finish a timed task without losing work
   symptom: Time ran out before I could finish.
   remedy: Offer time controls before starting and an Extend action in the warning. After expiry, reopen safe drafts only for the original account after sign-in.
-  rules: [time-limits, time-session-expiry]
-
+  rules:
+  - time-limits
+  - time-session-expiry
 - id: critical-amounts
   priority: safety
   when: amounts
   intent: Read and enter a critical amount without a tenfold slip
   symptom: I missed the decimal point and got ten times too much.
   remedy: Store the number apart from its unit and format both in one place. Let table cells wrap. Keep each limit with the person or item it applies to, its source and its date. Put the usual range and the last value beside the field, and log each override with its reason.
-  rules: [type-critical-amounts, state-critical-limits]
-
+  rules:
+  - type-critical-amounts
+  - state-critical-limits
 - id: right-record
   priority: safety
   when: sensitive
   intent: Change only the record I mean to
   symptom: I changed the wrong person’s record.
   remedy: Fix a slim header with the name and a second identifier above the form, and repeat both in every dialog that saves. Send the form’s own record ID with each save and refuse it if the two differ. After a lookup, show the owner’s name before the next step.
-  rules: [state-record-identity]
-
+  rules:
+  - state-record-identity
 - id: notice-alarms
   priority: safety
   when: alerts
   intent: Notice what needs action and know when it is over
   symptom: I missed the one warning that mattered.
   remedy: Keep one list of open alarms with their priority, action and mute state, built from a log of events rather than the latest value. Put routine messages in the page with a Later button. Compare correct alerts and overrides for each type, then fix or drop the ones people are right to ignore.
-  rules: [state-alert-priority, state-alarm-persistence]
-
+  rules:
+  - state-alert-priority
+  - state-alarm-persistence
 - id: honest-offers
   priority: safety
   when: selling
   intent: Compare offers by their real cost and know who is behind them
   symptom: The price went up when I came to pay.
   remedy: Work out compulsory charges before drawing the first list, or state the rate beside each price. Leave every extra unticked. Carry a paid flag with every item from the ranking system to its label. Keep the seller’s name, address and contact route in a footer that stays on product, checkout and error pages.
-  rules: [state-total-price, state-paid-placement, state-seller-identity]
-
+  rules:
+  - state-total-price
+  - state-paid-placement
+  - state-seller-identity
 - id: check-the-machine
   priority: safety
   when: automation
   intent: Know when a machine is speaking and catch its mistakes
   symptom: I trusted the system’s advice and it was wrong.
   remedy: Open each chat by saying it is automated and announce any handover in the thread. Put the facts behind a suggestion next to it, not behind a link. Plant known mistakes among practice cases and report how many people catch.
-  rules: [state-agent-disclosure, state-wrong-advice]
-
+  rules:
+  - state-agent-disclosure
+  - state-wrong-advice
+  - state-source-grounding
 - id: visible-contrast
   priority: access
   intent: Distinguish text, boundaries and state cues
   symptom: Text and buttons fade into the background.
   remedy: Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
-  rules: [color-contrast, depth-figure-ground, color-not-alone, color-forced-colors, depth-effects]
-
+  rules:
+  - color-contrast
+  - depth-figure-ground
+  - color-not-alone
+  - color-forced-colors
+  - depth-effects
+  - color-protan-contrast
 - id: readable-type
   priority: access
   intent: Read ordinary text and tell similar characters apart
   symptom: The text is too small, or its letters look alike.
   remedy: Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.
-  rules: [type-body-size, type-caps-size, type-stem-floor, type-face, type-glyph-distinct]
-
+  rules:
+  - type-body-size
+  - type-caps-size
+  - type-stem-floor
+  - type-face
+  - type-glyph-distinct
+  - type-font-loading
+  - type-font-synthesis
 - id: distinguish-names
   priority: access
   intent: Identify the right item in any supported language
   symptom: The names look the same, so I can’t tell which item is mine.
   remedy: Mark language changes and isolate mixed-direction IDs. Move metadata below names. Expand shortened paths on focus, hover or tap, keeping private segments masked until deliberate, authorised disclosure.
-  rules: [type-scripts, type-language, type-bidirectional, type-qualified-names,
-          type-title-priority, type-path-truncation]
-
+  rules:
+  - type-scripts
+  - type-language
+  - type-bidirectional
+  - type-qualified-names
+  - type-title-priority
+  - type-path-truncation
+  - type-line-breaks
 - id: resilient-layout
   priority: access
   intent: Keep content and controls usable as text or the viewport changes
   symptom: Text gets cut off or overlaps when I zoom in.
   remedy: Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
-  rules: [type-box-height, type-line-height, type-user-scaling, type-spacing-override,
-          type-pill-labels, space-device-orientation, space-no-overlap]
-
+  rules:
+  - type-box-height
+  - type-line-height
+  - type-user-scaling
+  - type-spacing-override
+  - type-pill-labels
+  - space-device-orientation
+  - space-no-overlap
+  - space-sticky-occlusion
 - id: on-screen-keyboard
   priority: access
   intent: See what I am editing and correct it with the on-screen keyboard open
   symptom: The on-screen keyboard covers the box I’m typing in.
   remedy: Where text entry supports an on-screen keyboard, resize the pane to the visible area or add scroll space for the keyboard. Try correcting the last field in each supported orientation.
-  rules: [space-soft-keyboard]
-
+  rules:
+  - space-soft-keyboard
 - id: pointer-targets
   priority: access
   when: pointer
   intent: Hit the intended control and cancel a slip
   symptom: People tap the wrong button.
   remedy: Fit the required square around the icon inside the unclipped hit area without stealing neighbouring hits. Activate on release inside. Compare time and misses from the same starts per input. If a submenu closes on the way in, widen the safe path or let a click keep it open.
-  rules: [state-target-size, state-target-placement, state-pointer-cancellation]
-
+  rules:
+  - state-target-size
+  - state-target-placement
+  - state-pointer-cancellation
+  - space-hit-box-congruence
 - id: keyboard-focus
   priority: access
   intent: Reach every action and keep track of keyboard focus
   symptom: Using only the keyboard, I get stuck or lose my place.
   remedy: Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
-  rules: [state-keyboard, state-bypass-blocks, state-focus-order, state-focus-visible,
-          state-focus-recovery]
-
+  rules:
+  - state-keyboard
+  - state-bypass-blocks
+  - state-focus-order
+  - state-focus-visible
+  - state-focus-recovery
 - id: steady-page
   priority: access
   intent: Keep my place while the page updates
   symptom: The page jumps while I’m reading.
   remedy: Reserve space for late images, fonts and messages. Queue new items behind a Show updates button, and leave focus where the person put it.
-  rules: [state-no-focus-stealing]
-
+  rules:
+  - state-no-focus-stealing
 - id: accessible-structure
   priority: access
   intent: Understand and operate the view without relying on its appearance
   symptom: My screen reader doesn’t explain what’s on the page.
   remedy: Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Name each link for its destination; where a design repeats a short label, add the row’s subject to its accessible name. Supply equivalent text for graphics and recordings and announce updates in a status region.
-  rules: [state-semantic-structure, state-accessible-names, state-label-in-name, state-link-purpose,
-          shape-text-alternatives, state-announcements]
-
+  rules:
+  - state-semantic-structure
+  - state-accessible-names
+  - state-label-in-name
+  - state-link-purpose
+  - shape-text-alternatives
+  - state-announcements
 - id: safe-shortcuts
   priority: access
   intent: Use shortcuts without disrupting typing or host commands
   symptom: Typing a letter sets off a command.
   remedy: Keep commands visible. Bind printable keys only in a focused, non-editing surface and leave host shortcuts such as browser zoom untouched.
-  rules: [state-character-shortcuts, state-platform-conventions, state-accelerators]
-
+  rules:
+  - state-character-shortcuts
+  - state-platform-conventions
+  - state-accelerators
 - id: overlay-focus
   priority: access
   when: overlay
   intent: Inspect or dismiss a layer without losing my place
   symptom: A pop-up gets in the way and won’t close.
   remedy: For a modal, make the background inert, contain focus and return it to the opener on close.
-  rules: [depth-elevation, state-modal-focus]
-
+  rules:
+  - depth-elevation
+  - state-modal-focus
+  - space-anchored-overlay
+  - state-confirm-order-consistency
 - id: reachable-previews
   priority: access
   when: overlay
   intent: Reach and dismiss what opens on hover or focus
   symptom: A menu or tip vanishes before I can reach it.
   remedy: Keep a clear path from trigger into a dismissible preview. For icon help, try hover and keyboard focus separately. Move the pointer into the help and dismiss it with Escape without activating the button or moving focus.
-  rules: [state-hover-content]
-
+  rules:
+  - state-hover-content
 - id: drag-free-action
   priority: access
   when: drag
   intent: Complete an action without holding a drag
   symptom: The only way to move something is to drag it.
   remedy: Offer pick-up and place by clicking or tapping a source and then a compatible destination. Check for the same result without holding down a pointer or using a keyboard. Keep a keyboard route too. If leaving a track cancels the drag, also test a path-free alternative.
-  rules: [state-drag-alternative]
-
+  rules:
+  - state-drag-alternative
 - id: simple-gestures
   priority: access
   when: gestures
   intent: Work without precise paths, several fingers or moving the device
   symptom: I have to pinch, swipe or shake it, and I can’t.
   remedy: Put discrete controls beside gestural content, such as Zoom in and Zoom out for pinch, Next for swipe or Undo for shake. Offer a setting that turns motion control off.
-  rules: [state-gesture-alternative]
-
+  rules:
+  - state-gesture-alternative
 - id: accessible-sign-in
   priority: access
   when: authentication
   intent: Sign in without a memory or transcription barrier
   symptom: I can’t paste my password or code to sign in.
   remedy: Offer a passkey route and accept password-manager fill or pasted codes, including at later authentication steps.
-  rules: [state-accessible-authentication]
-
+  rules:
+  - state-accessible-authentication
 - id: reduced-motion
   priority: access
   when: motion
   intent: Follow a change without needing to watch animation
   symptom: The animation makes me feel ill or hides what changed.
   remedy: Mark the changed item with a steady cue and provide a reduced-motion path straight to the result. Move related items together rather than delaying each row. Compare how quickly and accurately people find the change with an instant update.
-  rules: [time-motion, time-choreography]
-
+  rules:
+  - time-motion
+  - time-choreography
 - id: graph-overview
   priority: access
   when: graph
   intent: Keep my bearings at any canvas scale
   symptom: I get lost when I zoom or move around the diagram.
   remedy: Keep the zoom anchor steady. Below each label’s size floor, show a summary and let people select or zoom in for detail.
-  rules: [type-zoom-floor, type-zoom-slots, space-aspect-ratio, space-mental-map,
-          state-reversible-canvas, depth-z-order]
-
+  rules:
+  - type-zoom-floor
+  - type-zoom-slots
+  - space-aspect-ratio
+  - space-mental-map
+  - state-reversible-canvas
+  - depth-z-order
 - id: trace-links
   priority: access
   when: graph
   intent: Follow the right connection through a dense graph
   symptom: I can’t follow a line from one box to the next.
   remedy: Separate parallel paths and mark direction and offscreen ends. Offer a keyboard-navigable text list with the same sources, destinations and actions.
-  rules: [shape-label-association, shape-edge-direction, shape-hidden-continuation,
-          shape-dense-graph, shape-anchor-inset, shape-edge-crossings,
-          shape-edge-continuity, state-nonvisual-graph]
-
+  rules:
+  - shape-label-association
+  - shape-edge-direction
+  - shape-hidden-continuation
+  - shape-dense-graph
+  - shape-anchor-inset
+  - shape-edge-crossings
+  - shape-edge-continuity
+  - state-nonvisual-graph
 - id: reading-column
   priority: access
   when: reading
   intent: Find the next line of prose comfortably
   symptom: The lines of text are so long that I lose the next one.
   remedy: Cap wide prose columns in character units. Let lines wrap at zoom.
-  rules: [type-measure]
-
+  rules:
+  - type-measure
+  - space-reflow-anchor
 - id: own-language
   priority: access
   when: languages
   intent: Read and use every step in my own language
   symptom: It opened in a language I can’t read.
   remedy: Put the switch in the same place on every page, with each language written in itself and marked with its language code. Link to the same page, not the home page, and carry the form’s answers across.
-  rules: [state-language-switch]
-
+  rules:
+  - state-language-switch
 - id: script-legibility
   priority: access
   when: languages
   intent: Read each script without crushed strokes or colliding lines
   symptom: Non-Latin characters look cramped or their strokes blur together.
   remedy: Set font size and line height per script with :lang(...) rules or @font-face size-adjust. Open leading so stacked marks, dots and inter-line channels stay separated on real displays.
-  rules: [type-script-scale]
-
+  rules:
+  - type-script-scale
 - id: true-media-proportions
   priority: access
   when: media
   intent: See photos, scans and codes without stretching one axis
   symptom: Photos, scans or QR codes look stretched and fail to read.
   remedy: Size informative media with object-fit contain or cover and preserve natural aspect ratios. Check cropped subjects stay intact and scan codes meet strict square tolerances.
-  rules: [shape-media-proportion]
-
+  rules:
+  - shape-media-proportion
+  - color-hdr-compositing
 - id: polarity-legibility
   priority: access
   intent: Read comfortably in light or dark mode without halation
   symptom: Dark mode text blurs or glows, and there is no light option.
   remedy: Offer a light theme alongside dark mode where reading conditions vary. Keep dark-theme primary ink within the target luminance band and inspect real displays in bright and dim rooms.
-  rules: [color-polarity]
-
+  rules:
+  - color-polarity
 - id: wayfinding
   priority: task
   intent: Find the right workspace and return to my place
   symptom: I can’t find the right page or get back to where I was.
   remedy: Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
-  rules: [state-task-model, state-navigation-shape, state-orientation, state-persistence,
-          state-scroll-containment, space-responsive-priority, space-balance]
-
+  rules:
+  - state-task-model
+  - state-navigation-shape
+  - state-orientation
+  - state-persistence
+  - state-scroll-containment
+  - space-responsive-priority
+  - space-balance
+  - state-scroll-fidelity
 - id: desktop-zones
   priority: task
   when: platform:desktop
   intent: Find familiar workspace regions when I switch items
   symptom: The panels move around when I switch items.
   remedy: Dock an inspector beside the stage in a wide layout or below it in a compact one. Switch items and compare region order within each layout.
-  rules: [space-zones]
-
+  rules:
+  - space-zones
 - id: discover-actions
   priority: task
   intent: Predict what I can do next and to which object
   symptom: I can’t tell what a button does or what it will change.
   remedy: Group controls by task and order each row like the things it changes. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
-  rules: [state-primary-actions, state-recognition, shape-signifiers, state-action-labels,
-          state-stable-nouns, state-consistency, state-absorb-complexity, space-control-order]
-
+  rules:
+  - state-primary-actions
+  - state-recognition
+  - shape-signifiers
+  - state-action-labels
+  - state-stable-nouns
+  - state-consistency
+  - state-absorb-complexity
+  - space-control-order
+  - state-disabled-reason
 - id: prompt-feedback
   priority: task
   intent: Tell that input registered and follow ongoing work
   symptom: I press a button and nothing seems to happen.
   remedy: Paint input feedback first and defer expensive work. Delay only the busy cue; skip it on a quick finish. Show results immediately and keep the space stable rather than prolonging the cue. For an unknown duration show the activity and a safe way to stop.
-  rules: [time-direct-manipulation, time-command-speed, time-response-tiers, time-indicator-delay]
-
+  rules:
+  - time-direct-manipulation
+  - time-command-speed
+  - time-response-tiers
+  - time-indicator-delay
 - id: find-matches
   priority: task
   when: search
   intent: Understand which items matched and reach them
   symptom: I searched, but can’t tell what was found or where it is.
   remedy: Show scope and matching rules beside the query. Count authorised matches by ID, label partial totals and offer Reveal for hidden matches.
-  rules: [state-search-semantics]
-
+  rules:
+  - state-search-semantics
 - id: refine-results
   priority: task
   when: filters
   intent: Narrow or widen results without losing context
   symptom: Results disappear and I can’t see which filters are on.
   remedy: Keep removable filter chips above results even when empty. Let selection open detail without clearing the query, sort or remaining filters.
-  rules: [state-active-filters, state-staged-disclosure]
-
+  rules:
+  - state-active-filters
+  - state-staged-disclosure
 - id: nearby-help
   priority: task
   when: help
   intent: Get help at the point of difficulty
   symptom: I’m stuck and there’s no help where I need it.
   remedy: Offer a short example people can skip, using controls available here. Keep repeated help in the same relative order unless the user moves it. Compare demonstration with hands-on practice. After the same delay, test two trained groups unaided, one on the original task and one on a new case.
-  rules: [state-contextual-help, state-consistent-help]
-
+  rules:
+  - state-contextual-help
+  - state-consistent-help
 - id: compare-together
   priority: task
   intent: Compare things without holding them in my head
   symptom: I have to scroll back and forth to compare them.
   remedy: Put the facts side by side or in one table, and keep its headings in place while it scrolls. Close the gaps between blocks before you shrink the text. On a phone, print the heading beside each value or let people pick two items to compare.
-  rules: [space-compare-in-view]
-
+  rules:
+  - space-compare-in-view
 - id: whole-picture
   priority: task
   intent: Know when there is more than I can see
   symptom: I didn’t realise there was more below.
   remedy: Stop a full-height first section short of the bottom edge by more than the gap beneath it, so that the next block always shows. In a row of cards, let the card width change with the window so that one is always partly cut.
-  rules: [state-more-content]
-
+  rules:
+  - state-more-content
 - id: visible-changes
   priority: task
   when: updates
   intent: Spot remote side effects and live row reorders reliably
   symptom: Something changed or reordered and I didn’t notice.
   remedy: Show a steady highlight, badge or before/after delta beside affected values that works without animation. Pause live reordering while a row is hovered or focused.
-  rules: [state-change-visibility]
-
+  rules:
+  - state-change-visibility
+  - state-live-region-pacing
 - id: spot-priority-targets
   priority: task
   when: style:utility
   intent: Find rare high-priority targets in a single glance
   symptom: Rare critical items blend into routine coloured tags.
   remedy: Reserve one unshared visual cue (colour, shape, size or pinned lane) exclusively for priority targets instead of mixing shared traits across routine rows.
-  rules: [color-unique-target-cue]
-
+  rules:
+  - color-unique-target-cue
 - id: visual-hierarchy
   priority: clarity
   intent: Recognise the task and its most important information
   symptom: I don’t know where to look first.
   remedy: Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Check filled control tiers in greyscale so secondary actions never outweigh primary ones. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.
-  rules: [time-first-glance, type-scale-step, type-case, type-tracking, color-value-hierarchy]
-
+  rules:
+  - time-first-glance
+  - type-scale-step
+  - type-case
+  - type-tracking
+  - color-value-hierarchy
 - id: clear-status-cues
   priority: clarity
   intent: Spot critical status cues without crowding from lookalikes
   symptom: Important status badges vanish inside a wall of pills.
   remedy: Give critical status tags a clear lane or strip boxes and bright fills from routine neighbour metadata so the critical cue stands out even in compact layouts.
-  rules: [space-cue-isolation]
-
+  rules:
+  - space-cue-isolation
 - id: semantic-polarity
   priority: clarity
   intent: Read positive, negative and directional colour cues accurately
   symptom: Red and green mean the opposite of what I expect here.
   remedy: Match destructive versus safe button styling within each flow. For gain and loss figures, follow the active locale or provide a labelled polarity toggle alongside explicit signs.
-  rules: [color-semantic-polarity]
-
+  rules:
+  - color-semantic-polarity
 - id: utility-type
   priority: clarity
   when: style:utility
   intent: Read an identifier in a task label without a jump in apparent size
   symptom: Codes look bigger or smaller than the words beside them.
   remedy: Pair the UI sans with a monospace face of similar proportions. Keep stroke minima and, on a canvas, use slots at or above the role minimum even if lowercase heights differ. Measure the difference and compare rendered identifiers in each supported script and weight.
-  rules: [type-families, type-mono-scale]
-
+  rules:
+  - type-families
+  - type-mono-scale
 - id: utility-hierarchy
   priority: clarity
   when: style:utility
   intent: Spot the next action among repeated cards and controls
   symptom: Every card looks the same, so I miss the next step.
   remedy: Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
-  rules: [type-role-count, type-card-tiers, color-accent-budget]
-
+  rules:
+  - type-role-count
+  - type-card-tiers
+  - color-accent-budget
 - id: plain-words
   priority: clarity
   intent: Understand every term without leaving the page
   symptom: It’s full of abbreviations I don’t know.
   remedy: Write the full form first with the short form in brackets. Keep one shared glossary, so that every page gives the same meaning. In professional notes, leave the original words and add the meaning beside them.
-  rules: [type-abbreviations]
-
+  rules:
+  - type-abbreviations
 - id: clear-icons
   priority: clarity
   intent: Know what an icon does before I press it
   symptom: I don’t know what this icon means.
   remedy: Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available.
-  rules: [shape-icons]
-
+  rules:
+  - shape-icons
 - id: spacing-and-alignment
   priority: consistency
   intent: Scan related items and compare rows
   symptom: Things don’t line up, and I can’t see what goes together.
   remedy: Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
-  rules: [space-grid, space-scale, space-card-height, space-proximity-ratio,
-          space-common-region, space-alignment-axes, type-flush-left, type-tabular-numerals]
-
+  rules:
+  - space-grid
+  - space-scale
+  - space-card-height
+  - space-proximity-ratio
+  - space-common-region
+  - space-alignment-axes
+  - type-flush-left
+  - type-tabular-numerals
 - id: stable-themes
   priority: consistency
   intent: Recognise the same states across themes
   symptom: The same status looks different in dark mode.
   remedy: Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.
-  rules: [color-tokens, color-palette, color-light-theme, state-component-states]
-
+  rules:
+  - color-tokens
+  - color-palette
+  - color-light-theme
+  - state-component-states
+  - color-gamut-fallback
 - id: visual-finish
   priority: expression
   intent: Recognise a coherent family of shapes and symbols
   symptom: The icons and shapes don’t look like one set.
   remedy: Reuse icons, strokes and corners. Centre by visible ink. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
-  rules: [shape-identity-cue, shape-radius-stroke, shape-single-divider,
-          type-optical-centre]
-
-# Looks. A brief claims one, or its theme sets it; graph/looks.yaml says what each word means.
+  rules:
+  - shape-identity-cue
+  - shape-radius-stroke
+  - shape-single-divider
+  - type-optical-centre
 - id: glass-legibility
   priority: access
   when: look:glass
   intent: Read text on glass whatever is behind it
   symptom: The text disappears when something else scrolls behind it.
   remedy: Try the glass over plain black and plain white. If either fails, make it more solid, change the text colour or limit what can pass behind. At 45% opacity or less no tint keeps small text readable over everything.
-  rules: [color-glass-backdrops, depth-glass-solid]
-
+  rules:
+  - color-glass-backdrops
+  - depth-glass-solid
 - id: soft-controls
   priority: access
   when: look:soft
   intent: See each box, switch and button without its shadow
   symptom: I can’t see where the box or switch is.
   remedy: Keep the soft cards, but give every field, switch and slider a border or a fill that still shows with shadows off. Label the buttons.
-  rules: [shape-soft-edges]
-
+  rules:
+  - shape-soft-edges
+  - depth-shading-polarity
 - id: one-hue-cues
   priority: access
   when: look:monochrome
   intent: Tell lines and buttons apart in one colour
   symptom: With one colour, I can’t tell which line or button is which.
   remedy: Label chart lines where they end, or give each its own marker, dash or pattern. Give quiet buttons full-strength text, an underline or a border, so that they don’t look switched off.
-  rules: [color-tone-series, state-quiet-disabled]
-
+  rules:
+  - color-tone-series
+  - state-quiet-disabled
 - id: dark-overlays
   priority: access
   when: look:dark
   intent: See where each menu or dialog ends in the dark
   symptom: In dark mode, I can’t see where the menu ends.
   remedy: Give raised panels a lighter fill than the page, or a border. Leave the shadow as decoration.
-  rules: [depth-dark-edges]
-
+  rules:
+  - depth-dark-edges
 - id: dark-glare
   priority: access
   when: look:dark
   intent: Stay in the dark while a page loads
   symptom: A bright flash hits my eyes in dark mode.
   remedy: Send the dark background with the first response, not from a script. Declare the page’s color-scheme, and give frames, maps and images a dark placeholder until they load.
-  rules: [color-dark-paint]
-
+  rules:
+  - color-dark-paint
 - id: dark-barcodes
   priority: task
   when: look:dark
   intent: Scan the code first time in either theme
   symptom: My ticket’s code won’t scan in dark mode.
   remedy: Put the code on its own light panel with a clear margin, dark on light, and leave that panel out of the theme.
-  rules: [color-barcode-polarity]
-
+  rules:
+  - color-barcode-polarity
 - id: one-hue-claim
   priority: expression
   when: look:monochrome
   intent: Recognise one colour throughout
   symptom: It’s called monochrome, but I can see a second colour.
   remedy: Redraw stray colours as shades of the chosen hue, or name them as exceptions, such as status colours. If too many are left, drop the claim.
-  rules: [color-one-hue]
-
+  rules:
+  - color-one-hue
 - id: minimal-claim
   priority: clarity
   when: look:minimal
   intent: Find everything I need here and nothing I don’t
   symptom: It looks clean, but something I need isn’t here.
   remedy: Ask someone who hasn’t seen the page to list what people need on it. Put back what is missing. Then hide one element at a time and leave out each one that no listed need misses. Check first choices on the page that remains.
-  rules: [space-minimal-account]
-
+  rules:
+  - space-minimal-account
 - id: flat-claim
   priority: expression
   when: look:flat
   intent: See a flat design without raised or shiny parts
   symptom: It’s called flat, but the buttons and cards look raised.
   remedy: Swap shadows and bevels for a solid edge, a fill or more space, and shading for one colour. Dim the page behind a dialog. Keep a cue that sets buttons apart from plain text. Otherwise stop calling the design flat.
-  rules: [depth-flat-claim]
-
+  rules:
+  - depth-flat-claim
 - id: grid-claim
   priority: consistency
   when: look:grid
   intent: Follow one set of columns down the page
   symptom: It’s meant to follow a grid, but the blocks drift off it.
   remedy: Write down the columns, gutter and margin for each layout width and lay them over the page. Move stray edges to a column line. To set a group apart, skip a column, add a line or leave more space above and below it. Check that reading and keyboard order still match what people see.
-  rules: [space-column-claim]
-
+  rules:
+  - space-column-claim
 - id: dense-claim
   priority: task
   when: look:dense
   intent: See enough at once to compare and decide
   symptom: I scroll all day on a screen that’s meant to be dense.
   remedy: Count what the first view of each main screen shows. If it falls short, replace roomy cards with rows, bring in the facts people compare next, or set the density to regular. Keep headings beside their values and highlight few items.
-  rules: [space-dense-claim]
-
+  rules:
+  - space-dense-claim
 - id: visible-full-text
   priority: clarity
   intent: Read the full label or value without guessing what was cut off
   symptom: Text ends in dots or cuts off with no way to read the rest.
   remedy: Let text wrap, expand its container, or add a keyboard-accessible disclosure that shows the full value.
-  rules: [space-silent-truncation]
-
+  rules:
+  - space-silent-truncation
 - id: working-controls
   priority: task
   intent: Every active button or link performs a real action
   symptom: Clicking a button or link does nothing at all.
   remedy: Connect every enabled control to a real route or state change, or remove/disable unfinished controls honestly.
-  rules: [state-dead-controls]
-
+  rules:
+  - state-dead-controls
 - id: steady-layout
   priority: safety
   intent: Keep controls still while the page finishes loading
   symptom: Buttons or links jump away just as I try to click them.
   remedy: Reserve width and height for images, embeds and banners, and match fallback font metrics so nothing jumps after paint.
-  rules: [time-layout-shift]
-
+  rules:
+  - time-layout-shift
 - id: keyboard-scroll
   priority: access
   intent: Reach and scroll overflowing panels using only the keyboard
   symptom: I can’t scroll a wide table or panel with the keyboard.
   remedy: Add tabindex="0" and an accessible label to overflowing scroll regions that hold no focusable controls.
-  rules: [state-scrollable-region-keyboard]
-
+  rules:
+  - state-scrollable-region-keyboard
 - id: honest-reading-order
   priority: access
   intent: Hear and scan items in the same order they appear on screen
   symptom: A screen reader reads items in a different order than shown.
   remedy: Match DOM source order to the intended visual reading order instead of reversing items with CSS order or flex-direction.
-  rules: [space-reading-order]
+  rules:
+  - space-reading-order
+- id: mobile-safe-area
+  priority: access
+  when: platform:mobile
+  intent: Keep edge-to-edge mobile and foldable content unobstructed.
+  symptom: Notches, rounded corners, gesture bars or hinges cover content.
+  remedy: Keep chrome fills full-bleed while insetting text and hit targets with env(safe-area-inset-*) across both orientations and fold segments.
+  rules:
+  - space-safe-area
+- id: faithful-maps
+  priority: safety
+  when: maps
+  intent: Keep thematic maps faithful to rates, density and true area.
+  symptom: Maps look like population density or distort polar regions.
+  remedy: Normalize choropleth polygon fills by population or area and use equal-area projections for wide-extent thematic areal maps.
+  rules:
+  - shape-choropleth-normalization
+  - shape-map-projection
+- id: clear-audio-and-haptics
+  priority: access
+  when: audio
+  intent: Keep spoken audio intelligible and non-visual cues redundant.
+  symptom: Background sound drowns speech, or muted users miss cues.
+  remedy: Separate speech from background audio by 20 dB, pause concurrent players and pair every sound or haptic cue with visible and AX state.
+  rules:
+  - time-audio-separation
+  - state-sensory-redundancy
+- id: accessible-timed-media
+  priority: access
+  when: timed-media
+  intent: Keep captions readable and synchronized with spoken video.
+  symptom: Captions wash out, cover controls, rush or drift from speech.
+  remedy: Back captions for contrast on black and white frames, keep them clear of controls, add speaker/sound cues and keep A/V sync within ITU limits.
+  rules:
+  - time-caption-fidelity
+  - time-av-sync
+- id: clean-print
+  priority: access
+  when: print
+  intent: Preserve full, readable layout when printing or saving PDFs.
+  symptom: Printed pages drop rows, stamp headers or split barcodes.
+  remedy: Reset scroll/height locks and fixed positioning under @media print, fit tables to margins and avoid breaking headings or atomic blocks.
+  rules:
+  - space-print-pagination
+- id: streaming-control
+  priority: task
+  when: streaming
+  intent: Keep users in control of scrolling, selection and halting streams.
+  symptom: Live output yanks scrolling, wipes selections or won’t stop.
+  remedy: Detach auto-scroll on upward scroll, append incrementally without clearing selection and provide an immediate Stop control keeping emitted text.
+  rules:
+  - state-streaming-control
+- id: agent-action-safety
+  priority: safety
+  when: agentic
+  intent: Keep automated agent actions approved, auditable and stoppable.
+  symptom: An automated agent acts externally without approval or a stop.
+  remedy: Gate external or irreversible calls on parameter-bound approval, log every executed step and offer an immediate Halt that stops unstarted calls.
+  rules:
+  - state-agent-action-gate
+- id: spatial-comfort
+  priority: safety
+  when: spatial
+  intent: Prevent diplopia and motion sickness in stereoscopic XR.
+  symptom: 3D UI causes double vision, eye strain or motion sickness.
+  remedy: Match occlusion order to binocular disparity within the headset comfort band, preserve head pose ownership and offer teleport/snap-turn.
+  rules:
+  - depth-stereoscopic-comfort
+  - time-spatial-locomotion

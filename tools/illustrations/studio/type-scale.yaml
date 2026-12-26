@@ -428,3 +428,23 @@
       <span class="ui-action">Turn off solo</span>
     </div>
   risk: "The entire explanation competes with SOLO for attention, and the track names lose their distinctive initial capitals."
+
+- id: type-font-loading
+  title: "Display transport timecode without waiting"
+  lead: "A studio app loads offline where its bundled LCD timecode font fails to parse."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b class="ui-mono">01:12.500</b><span class="ui-tag">font-display: swap</span></div><div class="ui-row"><span>Fallback</span><b>System tabular mono</b></div></div>
+  why: "Immediate fallback rendering keeps playback timecode visible during startup or error."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b style="color:transparent">01:12.500</b><span class="ui-tag">font-display: block</span></div><div class="ui-row"><span>Fallback</span><b>Blank counter</b></div></div>
+  risk: "Blocking font load leaves the playhead clock invisible for up to three seconds."
+
+- id: type-font-synthesis
+  title: "Bundle real bold weights for dB readouts"
+  lead: "A mixer channel highlights peak decibel labels over dark fader strips."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b class="ui-mono">−3.2 dB</b><span class="ui-tag">True 700 cut</span></div><div class="ui-row"><span>Minus sign</span><b>Clear &amp; distinct</b></div></div>
+  why: "A genuine bold font keeps minus signs and decimal points distinct at compact mixer sizes."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b class="ui-mono">−3.2 dB</b><span class="ui-tag">Faux bold</span></div><div class="ui-row"><span>Minus sign</span><b>Thickened blob</b></div></div>
+  risk: "Synthetic bold blurs small negative indicators and decimals on crowded fader banks."

@@ -196,8 +196,9 @@ TOOLS: list[dict] = [
                 "mechanism": {"type": "string"},
                 "brief_path": {"type": "string"},
                 "validate": {"type": "boolean", "default": False},
+                "completeness": {"type": "boolean", "default": False},
                 "umlxx_ir": {"type": "boolean", "default": False},
-                "format": {"type": "string", "enum": ["json", "umlxx-ir", "umlxx-overlay", "jsonld", "turtle", "clif"]},
+                "format": {"type": "string", "enum": ["json", "umlxx-ir", "umlxx-overlay", "jsonld", "turtle", "clif", "ontopsy-ir", "ontopsy-dsl"]},
                 "closure": {"type": "boolean", "default": False},
                 "sample_size": {"type": "object"},
                 "pessimistic_coverage": {"type": "object"},
@@ -509,6 +510,16 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                     ui_model.to_umlxx_ontology_ir(),
                     union_relations=tbox_mod.UMLXX_CONTAINS_UNION,
                 ), False
+
+            if args.get("completeness") or fmt in ("ontopsy-ir", "ontopsy-dsl"):
+                import ontopsy_bridge
+
+                if args.get("completeness"):
+                    return ontopsy_bridge.audit_completeness(state.ontology), False
+                ir_doc = ontopsy_bridge.build_ontopsy_ir(state.ontology)
+                if fmt == "ontopsy-dsl":
+                    return {"format": "ontopsy-dsl", "text": ontopsy_bridge.export_ontopsy_dsl(ir_doc)}, False
+                return ir_doc, False
 
             if args.get("ui"):
                 import ui_model

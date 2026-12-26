@@ -2,7 +2,7 @@
 
 Websites made by humans or AI can look good and still hide small flaws. These flaws are hard to see by eye. Examples include low contrast, small buttons, missing names, broken zoom layout and unclear states.
 
-DesignVerify finds measurable flaws with 201 formal rules. Each rule has a basis and a test. DesignVerify does not choose a style or make a design look good. Use it to audit an existing page, or give the rules to a designer or coding agent first.
+DesignVerify finds measurable flaws with 237 formal rules. Each rule has a basis and a test. DesignVerify does not choose a style or make a design look good. Use it to audit an existing page, or give the rules to a designer or coding agent first.
 
 - **[The full audit](#run-the-full-audit) runs on your computer,** with your coding agent or by hand. It covers every rule that applies to your design, keeps your evidence and gives a verdict.
 - **[The website](#use-the-website) is a quick check.** It tests part of a few rules on a web address or a page.
@@ -57,7 +57,7 @@ Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignV
 | `diagnose PAGE` | Runs deductive, inductive, abductive and analogical diagnosis (`--intents`, `--explore`, `--no-ui`) |
 | `verify-fix PAGE` | Checks that a fix reduces automated FAILs without regressions (`--before PREV.json` or `--before-page OLD.html`) |
 | `ui [PAGE]` | Audits UI logic trees, multi-page folders (`--max-pages N`), state transitions, journeys, backend route links (`--link-code REPO`), or non-web exports (`--explore`, `--from FILE --adapter`, `--export-umlxx`) |
-| `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--format jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay`) |
+| `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--completeness`, `--format jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay\|ontopsy-ir\|ontopsy-dsl`) |
 | `benchmark` | Runs the held-out Gate #4 calibration benchmark across synthetic and realistic pages |
 | `self-verify` | Runs closed-loop self-verification across ontology, public surfaces, live exploration and repair convergence (`--with-benchmark`) |
 | `mcp` | Starts a local Model Context Protocol server exposing DesignVerify checks and lookups to agents |
@@ -99,6 +99,7 @@ This is interface practice, not clinical advice.
 - [Measurements](docs/measurements.md): page checks, layouts and observations
 - **Formal diagnosis & ontology:** run `designverify diagnose page.html` for deductive (verdict, conflicts, caveats, prerequisite chains), inductive (cluster-aware pessimistic coverage bounds), abductive (Kraft-valid MDL root-cause hypotheses & VoI tests), and analogical (advisory structure-mapping probes) reasoning, or `designverify ontology` to inspect the ontology schema, rule neighborhoods, analogies, mechanisms, and sample-size feasibility (`views/constitution.html` in the browser)
 - [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths
+- [Research strategy and art-history atlas](docs/research_strategy.md): bottom-up primitive × failure-operator coverage methodology (13 × 8 matrix, 24 historical lineages) and `ontopsy` completeness verification
 - [Live constitution summary](views/constitution.md) (`views/constitution.html` in the browser): generated tier, axiom, proof-depth and automation tables
 - [Release verification](docs/release.md): optional approval and evidence for a specific build
 - [Change DesignVerify](docs/authoring.md): sources, builds and tests

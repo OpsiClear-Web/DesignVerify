@@ -199,6 +199,8 @@ def _arguments(argv):
     diagnose_cmd.add_argument("--evidence", metavar="FILE.yaml", action="append", default=[],
                               help="include recorded evidence status; repeat for several")
     diagnose_cmd.add_argument("--evidence-dir", metavar="DIR", help="load sorted evidence*.yaml files from DIR")
+    diagnose_cmd.add_argument("--verify-ontopsy", action="store_true",
+                              help="cross-check deduction and abduction against sibling ../ontopsy C++20 engine when available")
     diagnose_cmd.add_argument("--json", action="store_true", help="write JSON diagnosis")
 
     ont_cmd = commands.add_parser(
@@ -207,8 +209,10 @@ def _arguments(argv):
     )
     ont_cmd.add_argument("--ui", action="store_true", help="inspect or validate the Target-UI & Journey ontology (graph/ui_ontology.yaml)")
     ont_cmd.add_argument("--check", action="store_true", help="validate ontology integrity and invariants")
+    ont_cmd.add_argument("--completeness", action="store_true",
+                         help="verify primitive×operator completeness matrix (and ../ontopsy C++20 proofs when available)")
     ont_cmd.add_argument("--umlxx-ir", action="store_true", help="export Unified Ontology IR (umlxx schema_version: 1)")
-    ont_cmd.add_argument("--format", choices=("json", "umlxx-ir", "umlxx-overlay", "jsonld", "turtle", "clif"),
+    ont_cmd.add_argument("--format", choices=("json", "umlxx-ir", "umlxx-overlay", "jsonld", "turtle", "clif", "ontopsy-ir", "ontopsy-dsl"),
                          default=None, help="output format for ontology export")
     ont_cmd.add_argument("--closure", action="store_true", help="compute TBox property-chain fixpoint closure with provenance")
     ont_cmd.add_argument("--rule", metavar="RULE", help="inspect full ontological neighborhood for one rule ID")

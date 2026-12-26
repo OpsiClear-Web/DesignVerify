@@ -404,6 +404,16 @@ def _diagnosis_lines(diag):
                 if p.get("shared_mechanisms"):
                     bridges.append(f"mechs={','.join(p['shared_mechanisms'][:2])}")
                 yield f"  - {p['target_rule']} (from {p['source_failed_rule']} via {'; '.join(bridges) or 'relation'})"
+    if ox := diag.get("ontopsy_crosscheck"):
+        if ox.get("available"):
+            yield (
+                f"Ontopsy cross-check ({ox['engine']}): verdict_agree={ox['verdict_agree']}, "
+                f"failed_rules_agree={ox['failed_rules_agree']}, "
+                f"abduction_nonempty_agree={ox['abduction_nonempty_agree']}, "
+                f"unexplained_agree={ox['unexplained_agree']}."
+            )
+        else:
+            yield "Ontopsy cross-check: sibling ../ontopsy engine unavailable."
 
 
 def _ontology_lines(report):

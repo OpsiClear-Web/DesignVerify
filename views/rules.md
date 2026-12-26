@@ -2,7 +2,7 @@
 
 # Rules
 
-201 adopted, 0 proposed. [Browse by goal](rules.html) or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.
+237 adopted, 0 proposed. [Browse by goal](rules.html) or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.
 
 **Goal and scope.** The rationale gives the intended outcome. A remedy is one option, not another rule. Universal means across platforms and styles. Active means consider the rule’s own conditions. A known mismatch is outside scope; an unconfirmed feature or style is conditional, not waived.
 
@@ -60,6 +60,7 @@ Cards and controls have the colour of the page, and one light and one dark shado
 
 - **In the brief:** `look: [soft]`
 - **Test the claim:** [Don’t let a soft shadow be a control’s only edge](rules.md#rule-shape-soft-edges) (must)
+- **Only for this look:** [Keep bevel light direction consistent across soft controls](rules.md#rule-depth-shading-polarity) (should)
 - **What often fails:** [Keep text readable against its background](rules.md#rule-color-contrast) (must); [Stay usable when the system replaces your colours](rules.md#rule-color-forced-colors) (must); [Show what can be tapped or dragged without hovering](rules.md#rule-shape-signifiers) (must); [Give each control state its own clear look](rules.md#rule-state-component-states) (must); [Always show where keyboard focus is](rules.md#rule-state-focus-visible) (must)
 - **Beware:** Counting shadows proves nothing. Look for a light one and a dark one on opposite sides of a fill that matches its parent’s.
 - **Sources:** [`css-tricks-neumorphism`](evidence.md#evidence-css-tricks-neumorphism), [`soft-ui-critiques`](evidence.md#evidence-soft-ui-critiques)
@@ -323,7 +324,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-type-families"></a>`type-families` · Pair an interface font with a fixed-width font · should
 
-**Requirement:** Choose a primary UI typeface with fallbacks for script coverage. If the design shows code, or IDs that people compare or copy character by character, set those in a monospace family. Use supplied weights, not synthetic bold.
+**Requirement:** Choose a primary UI typeface with fallbacks for script coverage. If the design shows code, or IDs that people compare or copy character by character, set those in a monospace family.
 
 - **Rationale:** Read an identifier in a task label without a jump in apparent size
 - **Applicability:** Style: utility
@@ -355,7 +356,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-type-stem-floor"></a>`type-stem-floor` · Keep letter strokes thick enough for the screen · must
 
-**Requirement:** Check each weight at its smallest size using the case's device pixel ratio: size_px * stem_ratio * dpr &gt;= 1 device pixel. Include the lowest supported ratio.
+**Requirement:** Check each weight at its smallest size using the case's device pixel ratio: size_px * stem_ratio * dpr &gt;= 1 device pixel. Include the lowest supported ratio. For high-modulation text faces, keep thinnest essential horizontal hairlines &gt;= 49/60 (≈0.82) device px for 4.5:1 linear area coverage.
 
 - **Rationale:** Read ordinary text and tell similar characters apart
 - **Applicability:** Universal
@@ -370,7 +371,7 @@ Goal: `readable-type` · Priority: access · Principles: [Contrast](principles.m
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** A passing estimated stem stays above or at the floor as size and pixel ratio increase.
+- **Model conclusion:** A passing estimated stem stays above or at the floor as size and pixel ratio increase. Under linear area sampling of black on white, a sub-pixel stroke reaches 4.5:1 exactly when width &gt;= 49/60 device px.
 - **Input:** Profile settings
 - **Assumptions:** A passing reference size and pixel ratio, both positive, and a fixed nonnegative stem fraction per weight.
 - **Computed by Python:** Multiplies each role size by its stem fraction and the profile minimum pixel ratio, then compares with 1 device pixel.
@@ -379,6 +380,8 @@ Goal: `readable-type` · Priority: access · Principles: [Contrast](principles.m
 **Proved in Lean:**
 
 - [stem_floor_monotone](../DesignVerify.lean#L1422)
+  - Supporting lemmas: none in the public index.
+- [hairline_area_contrast_bound](../DesignVerify.lean#L4454)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -460,7 +463,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A4 · Geometry, topology and structural art foundations
 - **Optional remedy:** Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
-Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
+Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -514,7 +517,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-type-flush-left"></a>`type-flush-left` · Align prose to the reading start and numbers by digit · should
 
-**Requirement:** Align prose to logical start (left in LTR, right in RTL). Centre only short labels and align numeric columns by place value. Equal-width examples can hide a centred column.
+**Requirement:** Align prose to logical start (left in LTR, right in RTL). Centre only short labels and align numeric columns by place value. Equal-width examples can hide a centred column. Avoid full justification (text-align: justify) on spaced Latin prose where word-space rivers form; square-grid CJK is exempt.
 
 - **Rationale:** Scan related items and compare rows
 - **Applicability:** Universal
@@ -930,7 +933,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-type-scripts"></a>`type-scripts` · Display every supported writing system without clipping · must
 
-**Requirement:** Render supported scripts, fallback fonts and long translations. Preserve shaping, marks and access to the full text without clipping or collisions.
+**Requirement:** Render supported scripts, fallback fonts and long translations. Preserve shaping, marks and access to the full text without clipping or collisions. Keep letter-spacing normal on cursive Arabic/Syriac and connected Indic scripts, and avoid underlines that slice through sub-dots or lower diacritics.
 
 - **Rationale:** Identify the right item in any supported language
 - **Applicability:** Universal
@@ -1068,7 +1071,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A4 · Geometry, topology and structural art foundations
 - **Optional remedy:** Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
-Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
+Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -1133,7 +1136,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Store the number apart from its unit and format both in one place. Let table cells wrap. Keep each limit with the person or item it applies to, its source and its date. Put the usual range and the last value beside the field, and log each override with its reason.
 
-Goal: `critical-amounts` · Priority: safety · Principles: [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness)
+Goal: `critical-amounts` · Priority: safety · Principles: [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -1205,13 +1208,139 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
+### <a id="rule-type-line-breaks"></a>`type-line-breaks` · Keep words, punctuation and value-unit pairs intact · must
+
+**Requirement:** Do not apply word-break: break-all or line-break: anywhere to prose, labels or tables; use overflow-wrap: break-word for long URLs/IDs. Keep CJK start/end-prohibited punctuation (kinsoku) intact, set lang for Thai/Lao breaking and bind signs, numbers and units with non-breaking spaces.
+
+- **Rationale:** Identify the right item in any supported language
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count mid-word prose breaks, CJK kinsoku violations, unsegmented Thai/Lao overflows and split sign-number-unit tokens / all wrapped lines and numeric-unit tokens.
+- **Evidence:** Standard · [`uax-14-kinsoku`](evidence.md#evidence-uax-14-kinsoku)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Mark language changes and isolate mixed-direction IDs. Move metadata below names. Expand shortened paths on focus, hover or tap, keeping private segments masked until deliberate, authorised disclosure.
+
+Goal: `distinguish-names` · Priority: access · Principles: [Legibility](principles.md#principle-legibility), [Fidelity](principles.md#principle-fidelity)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Breaking an atomic sign-number-unit token at any strictly interior index splits the sign or magnitude from its unit across lines.
+- **Input:** Abstract inputs only
+- **Assumptions:** Sequential line layout of prose, CJK/Thai/Lao text and atomic numeric-unit tokens.
+- **Still to observe:** Inspect rendered line breaks at 320 CSS px and 200% zoom across every supported script and alert box.
+
+**Proved in Lean:**
+
+- [break_all_splits_atomic_token](../DesignVerify.lean#L4402)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-type-font-loading"></a>`type-font-loading` · Keep text and icons readable before fonts load or fail · must
+
+**Requirement:** Avoid font-display: block and script-gated invisible text on webfonts; render readable fallback text from first paint (swap, fallback or optional). Use inline SVG or standard text for meaningful icons rather than Private Use Area (U+E000–U+F8FF) icon fonts.
+
+- **Rationale:** Read ordinary text and tell similar characters apart
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count text blocks invisible past first paint under stalled webfonts and PUA icon glyphs turning into tofu boxes under font override / all webfonts and icon glyphs.
+- **Evidence:** Standard · [`css-fonts-4-display`](evidence.md#evidence-css-fonts-4-display)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.
+
+Goal: `readable-type` · Priority: access · Principles: [Legibility](principles.md#principle-legibility), [Equivalence](principles.md#principle-equivalence)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Any positive font-display block period hides text prior to load arrival even at CLS = 0, whereas a zero block period keeps fallback text visible from first paint.
+- **Input:** Abstract inputs only
+- **Assumptions:** Non-zero webfont arrival latency and fallback font substitution.
+- **Still to observe:** Throttle and block font requests in a live browser and verify icons survive user font-family overrides.
+
+**Proved in Lean:**
+
+- [foit_blocks_before_arrival](../DesignVerify.lean#L4450)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-type-font-synthesis"></a>`type-font-synthesis` · Avoid faux bold, faux italic and clamped variable axes · should
+
+**Requirement:** Declare accurate weight/slant ranges on variable @font-face rules, use font-weight/font-style rather than pinning wght in font-variation-settings, avoid font-synthesis: none without loaded faces, do not shear cursive Arabic or CJK with faux oblique and keep text scaling isotropic.
+
+- **Rationale:** Read ordinary text and tell similar characters apart
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count collapsed emphasis runs, clamped variable @font-face declarations, sheared Arabic/CJK/Indic italics and anisotropically stretched text runs / all styled runs and @font-face rules.
+- **Evidence:** Standard · [`css-fonts-4-synthesis`](evidence.md#evidence-css-fonts-4-synthesis)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.
+
+Goal: `readable-type` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Pinning wght in font-variation-settings maps distinct semantic font weights onto one constant rendered weight, collapsing emphasis.
+- **Input:** Abstract inputs only
+- **Assumptions:** CSS cascade precedence of low-level variation settings over font-weight and font-style.
+- **Still to observe:** Inspect loaded @font-face ranges, emphasized Latin/Arabic/CJK runs and CSS text transforms.
+
+**Proved in Lean:**
+
+- [variation_override_collapses_emphasis](../DesignVerify.lean#L4446)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-type-math-notation"></a>`type-math-notation` · Preserve exponents, fractions and compound units · must
+
+**Requirement:** Keep superscripts and subscripts visibly shifted without clipping, provide semantic MathML (or equivalent AX semantics with aria-hidden visual spans), avoid unspaced mixed fractions, and replace ambiguous nested slashes (mg/kg/day) with parentheses or negative exponents.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-auto):** Automated: Count flattened/clipped superscripts or subscripts, garbled AX math, concatenated clipboard copies or ambiguous nested-slash units / all formulas, exponents and compound units.
+- **Evidence:** Standard · [`iso-80000-math`](evidence.md#evidence-iso-80000-math)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Equivalence](principles.md#principle-equivalence), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Flattening (base, exp) collides distinct values (10⁶ vs 106), and nested solidus (a/b)/c differs from a/(b/c) whenever c != 1.
+- **Input:** Abstract inputs only
+- **Assumptions:** Quantitative formulas, exponents, subscripts, chemical notation and compound units across visual, AX and copy projections.
+- **Still to observe:** Check screen-reader speech and plain-text clipboard paste of every formula, fraction and compound unit.
+
+**Proved in Lean:**
+
+- [exponent_flattening_collides](../DesignVerify.lean#L4406)
+  - Supporting lemmas: none in the public index.
+- [nested_solidus_ambiguous](../DesignVerify.lean#L4410)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
 ## Colour
 
 Hue, saturation, luminance and opacity of ink, surfaces and cues across themes.
 
 ### <a id="rule-color-contrast"></a>`color-contrast` · Keep text readable against its background · must
 
-**Requirement:** Check composited adjacent colours in each state, including focus. On a gradient check light text at every stop, and dark text between the stops as well. Require 4.5:1 for ordinary text, including applicable canvas labels and images of text. Require 3:1 for large text (at least 18 pt or 14 pt bold) and essential non-text cues for controls, states and graphics. Use each run’s size and weight; count weights from 700 as bold locally. Never round up to pass.
+**Requirement:** Check composited adjacent colours in each state, including focus. On a gradient check light text at every stop, and dark text between the stops as well. Require 4.5:1 for ordinary text, including applicable canvas labels and images of text. Require 3:1 for large text (at least 18 pt or 14 pt bold) and essential non-text cues for controls, states and graphics. Use each run’s size and weight; count weights from 700 as bold locally. Never round up to pass. Avoid mix-blend-mode: difference or exclusion on text over mid-tone backdrops where fg/2 collapses contrast to 1:1.
 
 - **Rationale:** Distinguish text, boundaries and state cues
 - **Applicability:** Universal
@@ -1226,7 +1355,7 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** For ordinary text, a fixed ink passes the band check exactly when it meets contrast at every luminance in that band. Each background admits some ink, but no one ink works across the full range. On a gradient, text lighter than both stops passes between them if it passes at each stop with a tiny margin to spare. Dark text can pass at both stops and fail between them, and evenly spaced samples limit by how much.
+- **Model conclusion:** For ordinary text, a fixed ink passes the band check exactly when it meets contrast at every luminance in that band. Each background admits some ink, but no one ink works across the full range. On a gradient, text lighter than both stops passes between them if it passes at each stop with a tiny margin to spare. Dark text can pass at both stops and fail between them, and evenly spaced samples limit by how much. For mix-blend-mode: difference, a backdrop at half the foreground intensity forces zero separation (1:1).
 - **Input:** Profile settings
 - **Assumptions:** Normalised rational ink and background luminances, an ordered closed band and the ordinary-text contrast criterion. Gradients mix gamma-encoded sRGB, and the curve from colour value to light rises and bends upwards to within one part in 100 million.
 - **Computed by Python:** Converts the two profile palettes from sRGB and checks discrete pairs on each surface: 4.5:1 for ink, 3:1 for borders and focus.
@@ -1244,6 +1373,8 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
   - Supporting lemmas: none in the public index.
 - [gradient_sample_floor](../DesignVerify.lean#L2847)
   - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1115)
+- [difference_blend_midpoint_collapses](../DesignVerify.lean#L4393)
+  - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -1329,7 +1460,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
 
-Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback)
+Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -1361,7 +1492,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
 
-Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Feedback](principles.md#principle-feedback)
+Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Feedback](principles.md#principle-feedback), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -1414,7 +1545,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-color-palette"></a>`color-palette` · Reuse one palette and keep status colours for status · should
 
-**Requirement:** Reuse a named palette across controls, charts and graphs. Reserve warning, error and success colours for those meanings, not unrelated categories. Check identical colour tokens across differing light, dark and coloured surrounds for simultaneous-contrast shifts, and widen separation for thin lines and small marks where perceived difference shrinks. Inspect rendered combinations for indistinguishable pairs under colour-vision-deficiency simulations.
+**Requirement:** Reuse a named palette across controls, charts and graphs. Reserve warning, error and success colours for those meanings, not unrelated categories. Check identical colour tokens across differing light, dark and coloured surrounds for simultaneous-contrast shifts. Inspect rendered combinations for indistinguishable pairs under protanopia, deuteranopia, tritanopia and achromatopsia simulations.
 
 - **Rationale:** Recognise the same states across themes
 - **Applicability:** Universal
@@ -1487,7 +1618,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
-Goal: `faithful-comparison` · Priority: safety · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Repetition](principles.md#principle-repetition)
+Goal: `faithful-comparison` · Priority: safety · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Repetition](principles.md#principle-repetition), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -1706,17 +1837,17 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-color-ordered-scale"></a>`color-ordered-scale` · Use monotonic lightness for ordered and diverging data · should
 
-**Requirement:** For ordinal and continuous data, use lightness that only rises or only falls (avoid rainbow scales, sRGB complementary grey troughs and false-equal-lightness HSL ramps). Give diverging scales a labelled reference value with monotonic lightness on each side and a second cue such as sign or side. Use distinct hues (or labels, markers or patterns in monochrome) for unordered categories. Cyclical scales for periodic data and labelled discrete threshold zones are exempt.
+**Requirement:** For ordinal and continuous data, use lightness that only rises or only falls (avoid rainbow scales, sRGB complementary grey troughs and false-equal-lightness HSL ramps). Give diverging scales a labelled reference value with monotonic lightness on each side and a second cue such as sign or side. Use distinct hues (or labels, markers or patterns in monochrome) for unordered categories. Cyclical scales for periodic data and labelled discrete threshold zones are exempt. On unbinned continuous ramps, avoid flat perceptual plateaus and sharp lightness kinks (Mach bands).
 
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-visual):** Visual: Sample each continuous or ordinal legend at 11 or more evenly spaced points and count lightness reversals, unlabelled diverging midpoints and ambiguous category pairs / scales inspected.
-- **Evidence:** Study + Derivation + Heuristic + Local choice · [`bertin-1967`](evidence.md#evidence-bertin-1967), [`ware-1988`](evidence.md#evidence-ware-1988), [`borland-taylor-2007`](evidence.md#evidence-borland-taylor-2007), [`crameri-2020`](evidence.md#evidence-crameri-2020), [`colorbrewer`](evidence.md#evidence-colorbrewer), [`schloss-2019`](evidence.md#evidence-schloss-2019), [`golebiowska-coltekin-2022`](evidence.md#evidence-golebiowska-coltekin-2022), [`ottosson-2020`](evidence.md#evidence-ottosson-2020), [`szafir-2018`](evidence.md#evidence-szafir-2018)
+- **Evidence:** Study + Derivation + Heuristic + Local choice · [`bertin-1967`](evidence.md#evidence-bertin-1967), [`ware-1988`](evidence.md#evidence-ware-1988), [`borland-taylor-2007`](evidence.md#evidence-borland-taylor-2007), [`crameri-2020`](evidence.md#evidence-crameri-2020), [`colorbrewer`](evidence.md#evidence-colorbrewer), [`schloss-2019`](evidence.md#evidence-schloss-2019), [`golebiowska-coltekin-2022`](evidence.md#evidence-golebiowska-coltekin-2022), [`ottosson-2020`](evidence.md#evidence-ottosson-2020), [`szafir-2018`](evidence.md#evidence-szafir-2018), [`moreland-2009`](evidence.md#evidence-moreland-2009)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
-Goal: `faithful-comparison` · Priority: safety · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+Goal: `faithful-comparison` · Priority: safety · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -1809,6 +1940,165 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
+### <a id="rule-color-pattern-glare"></a>`color-pattern-glare` · Avoid large stark periodic stripes and hatches · must
+
+**Requirement:** Avoid large static or scrollable high-contrast periodic stripes, hatches or checkerboards around 1–8 cycles/degree (peak 2–4 cpd, &gt;=5 cycles, luminance ratio &gt;=3:1) covering &gt;0.006 sr. Lower internal stripe contrast or use spaced shapes/direct labels instead.
+
+- **Rationale:** Avoid hazardous flashes and control movement and sound
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count large (&gt;0.006 sr or &gt;25% of a 10° field) repeating periodic graphic patterns with &gt;=5 cycles in the 1–8 cpd band and &gt;=3:1 luminance contrast / all large repeating graphic patterns.
+- **Evidence:** Study + Local choice · [`wilkins-1995`](evidence.md#evidence-wilkins-1995)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
+- **Optional remedy:** Replace flashing emphasis with a steady marker. Let live feeds queue new items behind a Show updates button rather than moving the page. Start recordings silent, with a visible Play button.
+
+Goal: `automatic-content` · Priority: safety · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** A static 0 Hz periodic grating satisfies the flash-count limit while exceeding spatial pattern-stress bounds; reducing stripe amplitude strictly lowers Michelson contrast.
+- **Input:** Abstract inputs only
+- **Assumptions:** Periodic luminance stripes with cycles per degree computed from viewing distance and stripe period.
+- **Still to observe:** Inspect static and scrollable repeating backgrounds, zebra tables and chart hatch fills at the intended viewing distance.
+
+**Proved in Lean:**
+
+- [static_grating_escapes_flash_check](../DesignVerify.lean#L4349)
+  - Supporting lemmas: none in the public index.
+- [michelson_monotone_amplitude](../DesignVerify.lean#L4353)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-color-protan-contrast"></a>`color-protan-contrast` · Keep red-heavy text and cues readable under protanopia · must
+
+**Requirement:** Ensure text and essential non-text UI cues maintain at least 3:1 contrast under protanopic M-cone luminance (avoid saturated pure-red text on black or black ink on pure red). Lift green/blue slightly or pair with a higher-luminance ground.
+
+- **Rationale:** Distinguish text, boundaries and state cues
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count text runs and essential non-text cues that pass WCAG V(λ) contrast yet drop below 3:1 under protanopic luminance / all checked foreground-background pairs.
+- **Evidence:** Study + Standard + Local choice · [`smith-pokorny-1975`](evidence.md#evidence-smith-pokorny-1975), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
+- **Optional remedy:** Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
+
+Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Equivalence](principles.md#principle-equivalence), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** With protanopic red weight 0.0979 &lt; 0.2126, pure sRGB red (#FF0000) on black passes WCAG AA (5.25:1) yet falls below 3:1 under M-cone luminance.
+- **Input:** Abstract inputs only
+- **Assumptions:** Linear sRGB relative luminance compared against Smith-Pokorny M-cone luminance weights.
+- **Still to observe:** Sample actual composited foreground/background pairs across themes and interactive states for red-dominant ink or fills.
+
+**Proved in Lean:**
+
+- [protan_red_contrast_collapses](../DesignVerify.lean#L4359)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-color-gamut-fallback"></a>`color-gamut-fallback` · Preserve luminance and colour separation in sRGB fallbacks · should
+
+**Requirement:** Provide tested in-gamut sRGB base colours before enhancing inside @media (color-gamut: p3). Ensure sRGB fallback and gamut-mapped colours preserve state distinction, monotonic ramp lightness and contrast.
+
+- **Rationale:** Recognise the same states across themes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count out-of-sRGB colour pairs, states or ramp stops that collapse, reverse lightness or fail contrast after sRGB clamping / all authored out-of-sRGB colour pairs and ramps.
+- **Evidence:** Standard · [`css-color-4-gamut`](evidence.md#evidence-css-color-4-gamut)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.
+
+Goal: `stable-themes` · Priority: consistency · Principles: [Contrast](principles.md#principle-contrast), [Fidelity](principles.md#principle-fidelity), [Equivalence](principles.md#principle-equivalence)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Clamping distinct out-of-gamut channels above 1 collapses them to one sRGB value; clamping negative linear channels upward raises luminance and can lower contrast against light ink.
+- **Input:** Abstract inputs only
+- **Assumptions:** Linear sRGB channel clamping or chroma-reduction projection applied to authored wide-gamut tokens.
+- **Still to observe:** Check authored display-p3, rec2020 and oklch tokens in both wide-gamut and sRGB renders.
+
+**Proved in Lean:**
+
+- [gamut_clamp_collapses_distinct](../DesignVerify.lean#L4364)
+  - Supporting lemmas: none in the public index.
+- [negative_channel_clamp_raises_lum](../DesignVerify.lean#L4368)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-color-small-mark-separation"></a>`color-small-mark-separation` · Widen colour separation on thin lines and small marks · should
+
+**Requirement:** When categorical marks are thinner than ~0.5° (~18–20 CSS px at desktop distance), widen perceptual lightness/chroma separation beyond swatch defaults, thicken marks or add non-colour shapes/labels. Never rely solely on blue–teal–indigo distinctions on thin lines or tiny dots.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-visual):** Visual: Count colour-coded small-mark pairs (&lt;0.5°) failing size-adjusted perceptual separation or differing only in S-cone hue without shape/label cues / all small-mark pairs.
+- **Evidence:** Study + Local choice · [`small-field-tritanopia`](evidence.md#evidence-small-field-tritanopia)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** For any inverse-size discrimination floor α + β/s (β &gt; 0), shrinking from legend swatch s₁ to mark size s₂ &lt; s₁ strictly raises the required perceptual separation.
+- **Input:** Abstract inputs only
+- **Assumptions:** Colour-coded categorical lines, dots or bars thinner than 0.5° visual angle.
+- **Still to observe:** Inspect rendered thin chart lines and scatter dots at actual display size, especially blue-teal-indigo pairs vulnerable to small-field tritanopia.
+
+**Proved in Lean:**
+
+- [small_mark_threshold_rises](../DesignVerify.lean#L4372)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-color-hdr-compositing"></a>`color-hdr-compositing` · Keep HDR media from crushing overlays or blinding feeds · should
+
+**Requirement:** In dark-mode reading feeds, constrain embedded HDR photos/video (dynamic-range-limit: standard or constrained) until expanded fullscreen. Place SDR captions and controls on opaque SDR surfaces or scrims so HDR highlights cannot crush contrast.
+
+- **Rationale:** See photos, scans and codes without stretching one axis
+- **Applicability:** Feature: media
+- **[Verification](rules.md#check-visual):** Visual: Count HDR media containers with unbacked SDR overlays or unconstrained HDR headroom inside dark-mode reading flows / all embedded HDR media items.
+- **Evidence:** Standard · [`hdr-dynamic-range`](evidence.md#evidence-hdr-dynamic-range)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
+- **Optional remedy:** Size informative media with object-fit contain or cover and preserve natural aspect ratios. Check cropped subjects stay intact and scan codes meet strict square tolerances.
+
+Goal: `true-media-proportions` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** When an unrestrained HDR highlight H &gt; 1 sits behind SDR white ink (1), the contrast ratio flips polarity and drops below r whenever H &lt; r*(21/20) - 1/20.
+- **Input:** Abstract inputs only
+- **Assumptions:** HDR image/video luminance normalized to SDR diffuse white = 1.0.
+- **Still to observe:** Inspect PQ/HLG/gain-map assets on an HDR-capable display in dark mode and beneath overlaid SDR captions.
+
+**Proved in Lean:**
+
+- [hdr_headroom_inverts_contrast](../DesignVerify.lean#L4385)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
 ## Space
 
 Position and extent: grids, gaps, padding, hit areas and room for content to grow.
@@ -1883,12 +2173,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-space-common-region"></a>`space-common-region` · Group with space first, then add a heading or box · should
 
-**Requirement:** Start with spacing: put each label and heading nearer its own content than any other. When a 2D layout has an intended row or column scan order (respecting script direction), make between-group gutters clearly wider than within-group gaps; exclude order-independent tile grids and bi-axial tables. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels.
+**Requirement:** Start with spacing: put each label and heading nearer its own content than any other. When a 2D layout has an intended row or column scan order (respecting script direction), make between-group gutters clearly wider than within-group gaps; exclude order-independent tile grids and bi-axial tables. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels. Misplaced dividers or borders can override proximity and attach a label to the wrong group.
 
 - **Rationale:** Scan related items and compare rows
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Keep positions fixed and vary a gap in the outline between groups. Ask which side owns the edge and which control each label describes. Before and after reflow, compare wrong, uncertain or missing matches / assigned matches, errors and seconds per attempt with and without each grouping cue. For each label and heading, compare the visible gap to its own content with the gap to any other and count those not nearer their own. For ordered 2D panel grids, compare row-gutter and column-gutter widths along the script’s scan order.
-- **Evidence:** Study + Heuristic + Local choice · [`gestalt-proximity`](evidence.md#evidence-gestalt-proximity), [`common-region`](evidence.md#evidence-common-region), [`gestalt-organisation`](evidence.md#evidence-gestalt-organisation), [`label-proximity`](evidence.md#evidence-label-proximity), [`cohn-2013`](evidence.md#evidence-cohn-2013)
+- **Evidence:** Study + Heuristic + Local choice · [`gestalt-proximity`](evidence.md#evidence-gestalt-proximity), [`common-region`](evidence.md#evidence-common-region), [`gestalt-organisation`](evidence.md#evidence-gestalt-organisation), [`label-proximity`](evidence.md#evidence-label-proximity), [`cohn-2013`](evidence.md#evidence-cohn-2013), [`palmer-rock-1994`](evidence.md#evidence-palmer-rock-1994)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A4 · Geometry, topology and structural art foundations
 - **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
@@ -2120,7 +2410,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-space-responsive-priority"></a>`space-responsive-priority` · Collapse secondary content first, and keep it reachable · should
 
-**Requirement:** Define the order in which secondary content collapses as space shrinks. Keep the primary task usable and collapsed content reachable at each breakpoint. Do not hide cues needed to resume just to show fewer controls. At each width, hide a main menu item only if it would not fit, unless people come for one full-screen thing, such as a video.
+**Requirement:** Define the order in which secondary content collapses as space shrinks. Keep the primary task usable and collapsed content reachable at each breakpoint. Do not hide cues needed to resume just to show fewer controls. At each width, hide a main menu item only if it would not fit, unless people come for one full-screen thing, such as a video. Verify intermediate split-screen widths (640–960 CSS px) so fixed sidebars never starve the primary pane.
 
 - **Rationale:** Find the right workspace and return to my place
 - **Applicability:** Universal
@@ -2163,7 +2453,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A4 · Geometry, topology and structural art foundations
 - **Optional remedy:** Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
-Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
+Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -2506,6 +2796,194 @@ Goal: `honest-reading-order` · Priority: access · Principles: [Hierarchy](prin
 **Proved in Lean:**
 
 - [reading_order_inversion_witness](../DesignVerify.lean#L4342)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-sticky-occlusion"></a>`space-sticky-occlusion` · Keep anchors and content clear of sticky bars · must
+
+**Requirement:** Set scroll-padding or scroll-margin equal to sticky/fixed bar heights so anchor and error jumps never land behind chrome. Reserve top/bottom scroll clearance so every atomic block and control can scroll completely clear of fixed headers, footers and floating widgets.
+
+- **Rationale:** Keep content and controls usable as text or the viewport changes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count occluded in-page anchor targets plus atomic controls/blocks with zero unobstructed scroll offset / all anchor targets and sampled terminal/atomic items.
+- **Evidence:** Standard · [`css-scroll-snap-1`](evidence.md#evidence-css-scroll-snap-1), [`wcag-2.4.7`](evidence.md#evidence-wcag-2.4.7)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A4 · Geometry, topology and structural art foundations
+- **Optional remedy:** Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+
+Goal: `resilient-layout` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Equivalence](principles.md#principle-equivalence)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** An item of height h at offset a is fully visible inside scrollport [0, H] cleared of top/bottom sticky bars t, b exactly when t + b + h &lt;= H, t &lt;= a and a + h &lt;= S - b.
+- **Input:** Abstract inputs only
+- **Assumptions:** Scrollable document height S &gt;= viewport height H with persistent top/bottom fixed or sticky chrome.
+- **Still to observe:** Test anchor/error jumps and scroll bounds across desktop, mobile and compact landscape viewports.
+
+**Proved in Lean:**
+
+- [sticky_scrollport_reachable_iff](../DesignVerify.lean#L4483)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-safe-area"></a>`space-safe-area` · Keep mobile content clear of cutouts and gesture bars · must
+
+**Requirement:** On edge-to-edge mobile and foldable screens (viewport-fit=cover), keep fills full-bleed but inset all readable text and interactive hit targets with env(safe-area-inset-*) in both portrait and landscape and keep controls clear of foldable hinge creases.
+
+- **Rationale:** Keep edge-to-edge mobile and foldable content unobstructed.
+- **Applicability:** Platform: mobile
+- **[Verification](rules.md#check-auto):** Automated: Count readable text boxes or hit targets overlapping unsafe hardware cutouts, corner masks, OS gesture bars or foldable seams / all visible text and controls per orientation.
+- **Evidence:** Standard · [`css-env-safe-area`](evidence.md#evidence-css-env-safe-area)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A4 · Geometry, topology and structural art foundations
+- **Optional remedy:** Keep chrome fills full-bleed while insetting text and hit targets with env(safe-area-inset-*) across both orientations and fold segments.
+
+Goal: `mobile-safe-area` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Equivalence](principles.md#principle-equivalence)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Vertical-only portrait padding (t, 0, b, 0) leaves horizontal safe-area insets unprotected after 90° rotation whenever t &gt; 0.
+- **Input:** Abstract inputs only
+- **Assumptions:** Non-rectangular device cutouts, rounded corners, OS gesture bars or foldable hinge seams.
+- **Still to observe:** Inspect edge-to-edge pages across portrait, landscape and dual-segment foldable viewports.
+
+**Proved in Lean:**
+
+- [safe_area_rotation_breaks_vertical_only](../DesignVerify.lean#L4492)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-hit-box-congruence"></a>`space-hit-box-congruence` · Match each control’s hit area to its visible frame · must
+
+**Requirement:** Ensure the entire painted frame, padded pill, cursor:pointer row and adjacent text label of a single control activates that control (move padding onto the &lt;a&gt;/&lt;button&gt; and bind checkbox/radio text with &lt;label&gt;), with no overlapping peer hit boxes.
+
+- **Rationale:** Hit the intended control and cancel a slip
+- **Applicability:** Input: pointer
+- **[Verification](rules.md#check-auto):** Automated: Count visibly framed single controls or labelled rows with dead interior padding, unlinked labels or hit-stealing overlap / all framed or labelled single controls.
+- **Evidence:** Study + Heuristic · [`gibson-affordances`](evidence.md#evidence-gibson-affordances), [`fitts`](evidence.md#evidence-fitts)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A5 · Motor physics and input-channel topology
+- **Optional remedy:** Fit the required square around the icon inside the unclipped hit area without stealing neighbouring hits. Activate on release inside. Compare time and misses from the same starts per input. If a submenu closes on the way in, widen the safe path or let a click keep it open.
+
+Goal: `pointer-targets` · Priority: access · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Every point of a visibly framed control V is clickable exactly when H encloses all four edges of V; any overhanging edge creates a dead-click witness.
+- **Input:** Abstract inputs only
+- **Assumptions:** Axis-aligned visible signifier frame V and active hit region H of one single control.
+- **Still to observe:** Probe corners, padded edges and adjacent labels of framed controls, nav pills and checkboxes.
+
+**Proved in Lean:**
+
+- [hit_box_congruence_iff](../DesignVerify.lean#L4496)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-anchored-overlay"></a>`space-anchored-overlay` · Keep popovers inside the viewport and tied to triggers · must
+
+**Requirement:** Render non-modal popovers, menus and comboboxes in the top layer or with flip/shift clamping so options never clip inside overflow ancestors or off-screen. Keep open overlays rigidly tracked to their trigger on scroll/resize, or close them cleanly.
+
+- **Rationale:** Inspect or dismiss a layer without losing my place
+- **Applicability:** Feature: overlay
+- **[Verification](rules.md#check-review):** Review: Count clipped or scroll-detached anchored overlays / all anchored overlays tested on edge triggers and scroll events.
+- **Evidence:** Standard · [`css-anchor-positioning`](evidence.md#evidence-css-anchor-positioning)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A4 · Geometry, topology and structural art foundations
+- **Optional remedy:** For a modal, make the background inert, contain focus and return it to the opener on close.
+
+Goal: `overlay-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Feedback](principles.md#principle-feedback)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Clamping a fitting overlay width w &lt;= W to min(max(0, x_pref), W - w) guarantees both edges stay within [0, W].
+- **Input:** Abstract inputs only
+- **Assumptions:** Non-modal trigger-anchored overlay of extent w &lt;= viewport W.
+- **Still to observe:** Open dropdowns, menus, combobox popups and tooltips from edge rows and scroll their enclosing containers.
+
+**Proved in Lean:**
+
+- [anchored_overlay_clamps_in_viewport](../DesignVerify.lean#L4510)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-reflow-anchor"></a>`space-reflow-anchor` · Keep the reading position anchored on resize or zoom · should
+
+**Requirement:** Preserve the user’s active visible content block across orientation changes, zoom steps, responsive breakpoint swaps and sidebar/inspector toggles via DOM identity preservation and scroll anchoring rather than remounting or pinning raw scrollTop pixels.
+
+- **Rationale:** Find the next line of prose comfortably
+- **Applicability:** Feature: reading
+- **[Verification](rules.md#check-review):** Review: Count layout-perturbation transitions (resize, rotation, zoom, pane toggle) that eject the active scrolled content block outside the viewport / all tested transitions.
+- **Evidence:** Standard · [`css-scroll-anchoring`](evidence.md#evidence-css-scroll-anchoring)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A4 · Geometry, topology and structural art foundations
+- **Optional remedy:** Cap wide prose columns in character units. Let lines wrap at zoom.
+
+Goal: `reading-column` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** When reflow scales prefix height by k &gt; 1 with (k - 1)*a &gt;= H, keeping raw scrollTop y &lt;= a ejects anchor a completely below the viewport.
+- **Input:** Abstract inputs only
+- **Assumptions:** Scrolled multi-screen document undergoing width narrowing, zoom, rotation or pane toggle.
+- **Still to observe:** Scroll halfway down long documents, toggle sidebars or rotate/zoom to 200%, and check whether the active paragraph stays in view.
+
+**Proved in Lean:**
+
+- [reflow_raw_scroll_ejects_anchor](../DesignVerify.lean#L4520)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-print-pagination"></a>`space-print-pagination` · Keep printed pages complete, unclipped and unbroken · must
+
+**Requirement:** In @media print, clear viewport height/overflow locks (height: auto; overflow: visible) and unpin fixed/sticky headers so no content is dropped or stamped over pages &gt;=2. Fit tables to page margins, set break-after: avoid on headings and break-inside: avoid on barcodes, figures and atomic rows.
+
+- **Rationale:** Preserve full, readable layout when printing or saving PDFs.
+- **Applicability:** Feature: print
+- **[Verification](rules.md#check-auto):** Automated: Count clipped scroll regions, overlapping fixed bars on pages &gt;=2, horizontal margin clips, split atomic blocks and orphaned headings / all printable sections and atomic blocks.
+- **Evidence:** Standard · [`css-paged-media`](evidence.md#evidence-css-paged-media)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A4 · Geometry, topology and structural art foundations
+- **Optional remedy:** Reset scroll/height locks and fixed positioning under @media print, fit tables to margins and avoid breaking headings or atomic blocks.
+
+Goal: `clean-print` · Priority: access · Principles: [Equivalence](principles.md#principle-equivalence), [Fidelity](principles.md#principle-fidelity)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Paginating content height H inside a fixed print clip box V &lt; H drops tail height H - V &gt; 0; repeating a fixed bar of height B overlaps page 2+ items inside [0, B).
+- **Input:** Abstract inputs only
+- **Assumptions:** Paginated A4/Letter output rendered under @media print.
+- **Still to observe:** Preview and inspect printed PDF pages for clipped overflow, stamped fixed bars, split barcodes/rows and orphaned headings.
+
+**Proved in Lean:**
+
+- [print_fixed_clip_drops_tail](../DesignVerify.lean#L4474)
+  - Supporting lemmas: none in the public index.
+- [print_fixed_bar_overlaps_page](../DesignVerify.lean#L4478)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2900,7 +3378,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Track selection and group members by stable ID. Show a path through a collapsed group only if its actual links connect the entry to the exit.
 
-Goal: `graph-integrity` · Priority: safety · Principles: [Hierarchy](principles.md#principle-hierarchy), [Feedback](principles.md#principle-feedback), [Unity](principles.md#principle-unity)
+Goal: `graph-integrity` · Priority: safety · Principles: [Hierarchy](principles.md#principle-hierarchy), [Feedback](principles.md#principle-feedback), [Unity](principles.md#principle-unity), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -2964,7 +3442,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Name each link for its destination; where a design repeats a short label, add the row’s subject to its accessible name. Supply equivalent text for graphics and recordings and announce updates in a status region.
 
-Goal: `accessible-structure` · Priority: access · Principles: [Unity](principles.md#principle-unity), [Legibility](principles.md#principle-legibility)
+Goal: `accessible-structure` · Priority: access · Principles: [Unity](principles.md#principle-unity), [Legibility](principles.md#principle-legibility), [Equivalence](principles.md#principle-equivalence)
 
 ### <a id="rule-shape-radius-stroke"></a>`shape-radius-stroke` · Take corner and border sizes from a shared set · should
 
@@ -2999,22 +3477,22 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-shape-data-integrity"></a>`shape-data-integrity` · Draw chart marks in true proportion to their values · should
 
-**Requirement:** Check plotted values against the source and label quantities and units. Start bars at zero when their length represents magnitude; scale 2D bubbles and pictograms by area, never radius (disclose any floor radius or log scale). Keep 1D and 2D quantitative charts flat instead of adding 3D perspective extrusion (genuinely 3D spatial or volumetric data is exempt). Use common scales for direct comparisons. Do not put two series on separate value axes in one chart; a second axis may only repeat the same series in another unit. Give the parts people are asked to compare a common baseline, or print their values.
+**Requirement:** Check plotted values against the source and label quantities and units. Start bars at zero when their length represents magnitude; scale 2D bubbles and pictograms by area, never radius (disclose any floor radius or log scale). Keep 1D and 2D quantitative charts flat instead of adding 3D perspective extrusion (genuinely 3D spatial or volumetric data is exempt). Use common scales for direct comparisons. Do not put two series on separate value axes in one chart; a second axis may only repeat the same series in another unit. Give the parts people are asked to compare a common baseline, or print their values. Do not invert magnitude axes (except depth or rank #1 at top) or leave piecewise/broken axes undisclosed. Avoid gauging differences solely as vertical thickness between steep parallel curves (plot the difference directly). Disclose or jitter identical overplotted points so multiplicity is never hidden.
 
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-review):** Review: Measure maximum plotted value error and bar baseline offset in source units; count missing units, radius-scaled 2D symbols, 3D-extruded 1D/2D charts and mismatched comparison scales. Count charts with separate value axes for different series, and compared parts with neither a common baseline nor printed values.
-- **Evidence:** Study + Heuristic + Local choice · [`heer-bostock-2010`](evidence.md#evidence-heer-bostock-2010), [`correll-2020`](evidence.md#evidence-correll-2020), [`ons-chart-scales`](evidence.md#evidence-ons-chart-scales), [`ons-chart-axes`](evidence.md#evidence-ons-chart-axes), [`dual-axis-charts`](evidence.md#evidence-dual-axis-charts), [`bertin-1967`](evidence.md#evidence-bertin-1967), [`stevens-1957`](evidence.md#evidence-stevens-1957), [`cleveland-mcgill-1984`](evidence.md#evidence-cleveland-mcgill-1984), [`siegrist-1996`](evidence.md#evidence-siegrist-1996)
+- **Evidence:** Study + Heuristic + Local choice · [`heer-bostock-2010`](evidence.md#evidence-heer-bostock-2010), [`correll-2020`](evidence.md#evidence-correll-2020), [`ons-chart-scales`](evidence.md#evidence-ons-chart-scales), [`ons-chart-axes`](evidence.md#evidence-ons-chart-axes), [`dual-axis-charts`](evidence.md#evidence-dual-axis-charts), [`bertin-1967`](evidence.md#evidence-bertin-1967), [`stevens-1957`](evidence.md#evidence-stevens-1957), [`cleveland-mcgill-1984`](evidence.md#evidence-cleveland-mcgill-1984), [`siegrist-1996`](evidence.md#evidence-siegrist-1996), [`vanderplas-2015`](evidence.md#evidence-vanderplas-2015)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
-Goal: `faithful-comparison` · Priority: safety · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
+Goal: `faithful-comparison` · Priority: safety · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** If the scale check passes, reported marks match every source magnitude times one positive factor, including any supplied zero. Scaling radius linearly squares area ratios; area-proportional circles preserve value ratios. Extruding a smaller front slice beyond the value gap distorts order. On two axes that both start at zero, any two positive series can be made to meet at any chosen time.
+- **Model conclusion:** If the scale check passes, reported marks match every source magnitude times one positive factor, including any supplied zero. Scaling radius linearly squares area ratios; area-proportional circles preserve value ratios. Extruding a smaller front slice beyond the value gap distorts order. On two axes that both start at zero, any two positive series can be made to meet at any chosen time. Mismatched panel scales can reverse perceived rank; steep parallel slopes shrink perceived orthogonal distance by 1/(1+m²); and projecting n &gt;= 2 identical points onto one mark hides multiplicity.
 - **Input:** `scale` trace: plan and observations
 - **Assumptions:** Aligned source and mark sequences in declared units, using length or area as encoded. For two axes, a free choice of one scale.
 - **Computed by Python:** Multiplies each source value by the approved factor and compares the full sequence of marks.
@@ -3031,6 +3509,12 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Proportion](prin
 - [area_scale_exact](../DesignVerify.lean#L4293)
   - Supporting lemmas: none in the public index.
 - [extruded_pie_distorts_order](../DesignVerify.lean#L4299)
+  - Supporting lemmas: none in the public index.
+- [mismatched_panel_scale_reverses_order](../DesignVerify.lean#L4529)
+  - Supporting lemmas: none in the public index.
+- [sine_illusion_orthogonal_shrink](../DesignVerify.lean#L4533)
+  - Supporting lemmas: none in the public index.
+- [overplotting_hides_multiplicity](../DesignVerify.lean#L4525)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3049,7 +3533,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
-Goal: `faithful-comparison` · Priority: safety · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
+Goal: `faithful-comparison` · Priority: safety · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -3130,6 +3614,165 @@ Goal: `true-media-proportions` · Priority: access · Principles: [Proportion](p
 - [aspect_uniform_scale_invariant](../DesignVerify.lean#L4059)
   - Supporting lemmas: none in the public index.
 - [aspect_axis_stretch_falsifies](../DesignVerify.lean#L4089)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-shape-part-to-whole"></a>`shape-part-to-whole` · Keep pies, donuts and stacks disjoint and additive · should
+
+**Requirement:** Use pies, donuts, waffles, treemaps and stacked bars/areas only for mutually exclusive categories and additive quantities sharing a denominator. Account for any remainder explicitly rather than letting the subset expand to fill 100%.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-review):** Review: Count part-to-whole or stacked charts encoding overlapping categories, non-additive means/rates/mixed signs or silently omitted remainders / all partition and stacked charts.
+- **Evidence:** Derivation · [`wilkinson-grammar`](evidence.md#evidence-wilkinson-grammar)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Proportion](principles.md#principle-proportion)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Omitting a positive remainder W - S strictly inflates every displayed share v/S &gt; v/W; stacking group rates can exceed 100%.
+- **Input:** Abstract inputs only
+- **Assumptions:** Part-to-whole partition or additive stacked grammar encoding categorical magnitudes.
+- **Still to observe:** Verify category mutual exclusivity, additivity of units and explicit inclusion of remainders in every closed-whole chart.
+
+**Proved in Lean:**
+
+- [omitted_remainder_inflates_share](../DesignVerify.lean#L4562)
+  - Supporting lemmas: none in the public index.
+- [stacked_rates_exceed_unit](../DesignVerify.lean#L4573)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-shape-bin-density"></a>`shape-bin-density` · Use equal bins or density height in histograms · should
+
+**Requirement:** Use equal-width bins for count histograms. If bin widths vary, scale bar width proportionally and encode frequency density (count / width) on the y-axis so area equals count. Separate or clearly annotate open-ended tail bins (such as 65+).
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-review):** Review: Count binned continuous bar charts using unequal bin widths with raw count heights / all histograms and binned continuous charts.
+- **Evidence:** Derivation · [`freedman-density`](evidence.md#evidence-freedman-density)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Proportion](principles.md#principle-proportion)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Under constant density ρ &gt; 0 and unequal widths w₁ &lt; w₂, raw counts satisfy ρ*w₁ &lt; ρ*w₂ (fabricating a peak), whereas density height (ρ*wᵢ)/wᵢ = ρ stays flat.
+- **Input:** Abstract inputs only
+- **Assumptions:** Continuous variable partitioned into contiguous numeric intervals.
+- **Still to observe:** Inspect histogram x-axis interval widths, open-ended tail bins and y-axis count vs density labels.
+
+**Proved in Lean:**
+
+- [uniform_density_unequal_bin_fabricates_peak](../DesignVerify.lean#L4585)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-shape-interpolation-bounds"></a>`shape-interpolation-bounds` · Don’t connect points with overshooting smooth curves · should
+
+**Requirement:** Do not connect discrete data points with unlabelled cubic or Catmull-Rom splines that overshoot local endpoint bounds (for example dipping below zero counts). Use straight segments or monotone cubic interpolation unless showing an explicitly labelled model fit.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-auto):** Automated: Count connecting curve segments whose interior extrema leave [min(yᵢ, yᵢ₊₁), max(yᵢ, yᵢ₊₁)] without being labelled as a statistical model fit / all curved point-connector segments.
+- **Evidence:** Derivation · [`fritsch-carlson-1980`](evidence.md#evidence-fritsch-carlson-1980)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Cubic Bezier control points inside [min(y₀,y₃), max(y₀,y₃)] keep the entire curve inside those bounds by convex-hull convexity; negative exterior control points push B(0.5) below zero.
+- **Input:** Abstract inputs only
+- **Assumptions:** Piecewise cubic curve connecting discrete ordered observations (xᵢ, yᵢ).
+- **Still to observe:** Inspect rendered SVG paths and charting library smoothing settings on spiky and zero-bounded series.
+
+**Proved in Lean:**
+
+- [bezier_midpoint_overshoots_zero](../DesignVerify.lean#L4595)
+  - Supporting lemmas: none in the public index.
+- [bezier_convex_hull_bound](../DesignVerify.lean#L4599)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-shape-choropleth-normalization"></a>`shape-choropleth-normalization` · Shade choropleths by rate or density, never raw totals · should
+
+**Requirement:** On choropleth maps over unequal-population or unequal-area polygons, encode normalized rates, proportions or densities (per capita, per km², share) rather than raw totals. Equal-area hex/grid bins and centroid area-proportional symbols are exempt.
+
+- **Rationale:** Keep thematic maps faithful to rates, density and true area.
+- **Applicability:** Feature: maps
+- **[Verification](rules.md#check-review):** Review: Count choropleth maps shading unequal-area or unequal-population polygons by unnormalized raw counts / all choropleth maps.
+- **Evidence:** Heuristic · [`monmonier-maps`](evidence.md#evidence-monmonier-maps)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Normalize choropleth polygon fills by population or area and use equal-area projections for wide-extent thematic areal maps.
+
+Goal: `faithful-maps` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Proportion](principles.md#principle-proportion)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Given unequal populations (39M vs 580k) and counts (12,000 vs 600), shading by raw count puts the strictly lower-rate region (31 vs 103 per 100k) darker.
+- **Input:** Abstract inputs only
+- **Assumptions:** Unequal-population or unequal-area geographic polygons shaded by fill colour.
+- **Still to observe:** Confirm whether polygon fills encode intensive rates/densities or exempt equal-area hex/grid tessellations.
+
+**Proved in Lean:**
+
+- [choropleth_count_inverts_rate](../DesignVerify.lean#L4553)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-shape-map-projection"></a>`shape-map-projection` · Use equal-area projections for wide thematic maps · should
+
+**Requirement:** Use an equal-area projection (such as Equal Earth, Mollweide or Albers) for continental or global choropleths and dot-density maps so perceived area and density remain faithful. Local conformal street/navigation maps are exempt.
+
+- **Rationale:** Keep thematic maps faithful to rates, density and true area.
+- **Applicability:** Feature: maps
+- **[Verification](rules.md#check-auto):** Automated: Count wide-extent thematic areal or dot-density maps using non-equal-area projections (such as Web Mercator) / all wide-extent thematic areal maps.
+- **Evidence:** Derivation · [`equal-area-projections`](evidence.md#evidence-equal-area-projections)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A4 · Geometry, topology and structural art foundations
+- **Optional remedy:** Normalize choropleth polygon fills by population or area and use equal-area projections for wide-extent thematic areal maps.
+
+Goal: `faithful-maps` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Proportion](principles.md#principle-proportion)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** At 60° latitude, Web Mercator’s 4× areal inflation makes a smaller true region A₁ &lt; A₂ &lt; 4*A₁ appear larger and dilutes point density.
+- **Input:** Abstract inputs only
+- **Assumptions:** Wide-latitude thematic map whose task compares polygon area or spatial dot density.
+- **Still to observe:** Inspect map library projection configuration; local/street-level navigation slippy maps remain exempt.
+
+**Proved in Lean:**
+
+- [mercator_scale_reverses_area_and_density](../DesignVerify.lean#L4558)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3366,6 +4009,68 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
+### <a id="rule-depth-shading-polarity"></a>`depth-shading-polarity` · Keep bevel light direction consistent across soft controls · should
+
+**Requirement:** Where a soft or bevelled look uses opposing light and dark edges to convey depth, keep one consistent overhead light direction on raised controls and invert top/bottom inner-shadow polarity for pressed or recessed states. Flat UI and single-sided edge shadows are exempt.
+
+- **Rationale:** See each box, switch and button without its shadow
+- **Applicability:** Look: soft
+- **[Verification](rules.md#check-visual):** Visual: Count sibling bevelled controls with inconsistent light hemispheres or resting controls shaded as recessed/pressed / all dual-shaded bevelled controls.
+- **Evidence:** Study · [`ramachandran-1988`](evidence.md#evidence-ramachandran-1988)
+- **Tier:** Tier 2 (H5) · Self-declared look contract
+- **Axiom:** A4 · Geometry, topology and structural art foundations
+- **Optional remedy:** Keep the soft cards, but give every field, switch and slider a border or a fill that still shows with shadows off. Label the buttons.
+
+Goal: `soft-controls` · Priority: access · Principles: [Unity](principles.md#principle-unity), [Feedback](principles.md#principle-feedback)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Swapping top and bottom bevel luminance flips the sign of the luminance gradient and inverts the overhead-light convex/concave decoder.
+- **Input:** Abstract inputs only
+- **Assumptions:** Dual-shaded bevelled or neumorphic controls in a soft UI (excluding flat UI and single-sided viewport-edge drop shadows).
+- **Still to observe:** Inspect resting versus pressed controls side by side for matching overhead light direction.
+
+**Proved in Lean:**
+
+- [shading_polarity_flip_inverts](../DesignVerify.lean#L4397)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-depth-stereoscopic-comfort"></a>`depth-stereoscopic-comfort` · Align XR occlusion with stereo depth and comfort zone · must
+
+**Requirement:** Do not draw stereoscopic UI overlays with depthTest disabled behind nearer scene geometry; keep occlusion order consistent with binocular disparity and place sustained readable UI panels inside the headset’s vergence–accommodation comfort depth band.
+
+- **Rationale:** Prevent diplopia and motion sickness in stereoscopic XR.
+- **Applicability:** Feature: spatial
+- **[Verification](rules.md#check-review):** Review: Count stereoscopic UI overlays drawn in front of nearer occluders or sustained panels placed outside the headset comfort depth interval / all visible stereoscopic UI panels.
+- **Evidence:** Study · [`shibata-2011-vac`](evidence.md#evidence-shibata-2011-vac)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A4 · Geometry, topology and structural art foundations
+- **Optional remedy:** Match occlusion order to binocular disparity within the headset comfort band, preserve head pose ownership and offer teleport/snap-turn.
+
+Goal: `spatial-comfort` · Priority: safety · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** When a UI overlay drawn in front satisfies z_UI &lt;= z_occluded, monocular occlusion agrees with binocular disparity ordering.
+- **Input:** Abstract inputs only
+- **Assumptions:** Stereoscopic 3D/VR/AR scene depth values and headset focal-plane comfort interval.
+- **Still to observe:** Inspect world-space labels, reticles and panels in stereo XR hardware for diplopia and eye strain.
+
+**Proved in Lean:**
+
+- [stereo_occlusion_disparity_order](../DesignVerify.lean#L4691)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
 ## Time
 
 When changes happen and how long they take: latency, progress and motion.
@@ -3456,7 +4161,7 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
 - **Optional remedy:** Mark the changed item with a steady cue and provide a reduced-motion path straight to the result. Move related items together rather than delaying each row. Compare how quickly and accurately people find the change with an instant update.
 
-Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Rhythm](principles.md#principle-rhythm), [Forgiveness](principles.md#principle-forgiveness)
+Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Rhythm](principles.md#principle-rhythm), [Forgiveness](principles.md#principle-forgiveness), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -3480,7 +4185,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-time-choreography"></a>`time-choreography` · Animate only to show what changed · should
 
-**Requirement:** Name what each movement helps people notice or track. Show the action's effect on the same object, even if it moves. Let related updates share a beat; stage only real dependencies. Remove unrelated motion and ornamental stagger that distract from the change or delay the next action.
+**Requirement:** Name what each movement helps people notice or track. Show the action's effect on the same object, even if it moves. Let related updates share a beat; stage only real dependencies. Remove unrelated motion and ornamental stagger that distract from the change or delay the next action. Never morph unrelated entities onto the same view-transition-name across navigations.
 
 - **Rationale:** Follow a change without needing to watch animation
 - **Applicability:** Feature: motion
@@ -3554,7 +4259,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
 - **Optional remedy:** Replace flashing emphasis with a steady marker. Let live feeds queue new items behind a Show updates button rather than moving the page. Start recordings silent, with a visible Play button.
 
-Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
+Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -3733,6 +4438,130 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
+### <a id="rule-time-audio-separation"></a>`time-audio-separation` · Separate speech from background audio and overlapping play · should
+
+**Requirement:** Keep background music or ambient sound at least 20 dB below foreground speech (or offer a speech-only toggle). Pause or duck existing audio when another player, audio description or spoken alert starts so speech streams never talk over each other.
+
+- **Rationale:** Keep spoken audio intelligible and non-visual cues redundant.
+- **Applicability:** Feature: audio
+- **[Verification](rules.md#check-auto):** Automated: Count speech segments with &lt;20 dB SNR and no background-off control, plus uncoordinated concurrent playback pairs / all speech segments and audio-pair trials.
+- **Evidence:** Standard · [`wcag-1.4.7`](evidence.md#evidence-wcag-1.4.7)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
+- **Optional remedy:** Separate speech from background audio by 20 dB, pause concurrent players and pair every sound or haptic cue with visible and AX state.
+
+Goal: `clear-audio-and-haptics` · Priority: access · Principles: [Equivalence](principles.md#principle-equivalence), [Contrast](principles.md#principle-contrast)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Adding uniform system gain g leaves signal-to-noise difference (s + g) - (n + g) = s - n unchanged, so turning volume up cannot rescue masked speech.
+- **Input:** Abstract inputs only
+- **Assumptions:** Pre-recorded or authored speech mixed over continuous background sound, or multiple concurrent audio streams.
+- **Still to observe:** Measure speech-to-background separation and test concurrent play buttons, alerts and audio description live.
+
+**Proved in Lean:**
+
+- [uniform_gain_preserves_snr](../DesignVerify.lean#L4631)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-time-caption-fidelity"></a>`time-caption-fidelity` · Keep captions readable, attributed and clear of controls · must
+
+**Requirement:** Render timed captions at &gt;=4.5:1 contrast over both black and white frames, clear of player controls and lower-thirds, with speaker labels and meaning-bearing sound cues. Hold each cue &gt;=1.0 s, keep reading pace manageable for the script and allow user styling/toggle.
+
+- **Rationale:** Keep captions readable and synchronized with spoken video.
+- **Applicability:** Feature: timed-media
+- **[Verification](rules.md#check-review):** Review: Count caption cues failing #000/#FFF contrast, overlapping controls, omitting speaker/sound cues, flashing &lt;1.0 s or exceeding script-adjusted reading speed / all inspected cues.
+- **Evidence:** Standard + Local choice · [`wcag-maur-captions`](evidence.md#evidence-wcag-maur-captions)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
+- **Optional remedy:** Back captions for contrast on black and white frames, keep them clear of controls, add speaker/sound cues and keep A/V sync within ITU limits.
+
+Goal: `accessible-timed-media` · Priority: access · Principles: [Equivalence](principles.md#principle-equivalence), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** A cue remains within its reading-rate budget exactly when character count &lt;= max_cps * duration.
+- **Input:** Abstract inputs only
+- **Assumptions:** Synchronized captions/subtitles rendered over video frames with player controls.
+- **Still to observe:** Verify worst-case contrast over #000/#FFF, non-occlusion of lower-thirds, speaker tags, non-speech cues and script-specific pacing.
+
+**Proved in Lean:**
+
+- [caption_cue_rate_exact](../DesignVerify.lean#L4639)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-time-av-sync"></a>`time-av-sync` · Keep audio and video synced within perceptual limits · should
+
+**Requirement:** Keep steady-state synchronized speech within the asymmetric ITU-R BT.1359-1 window: audio no more than 45 ms ahead of video and no more than 125 ms behind (hard limit: 90 ms lead / 185 ms lag).
+
+- **Rationale:** Keep captions readable and synchronized with spoken video.
+- **Applicability:** Feature: timed-media
+- **[Verification](rules.md#check-review):** Review: Count synchronized speech segments exceeding [-125, +45] ms target (or [-185, +90] ms acceptability limit) / all synchronized audiovisual segments.
+- **Evidence:** Standard · [`itu-bt-1359`](evidence.md#evidence-itu-bt-1359)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
+- **Optional remedy:** Back captions for contrast on black and white frames, keep them clear of controls, add speaker/sound cues and keep A/V sync within ITU limits.
+
+Goal: `accessible-timed-media` · Priority: access · Principles: [Equivalence](principles.md#principle-equivalence), [Feedback](principles.md#principle-feedback)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Audio leading video by +80 ms passes a symmetric ±125 ms check while violating the asymmetric ITU-R BT.1359 detectability bound (+45 ms).
+- **Input:** Abstract inputs only
+- **Assumptions:** Relative audio-minus-video presentation offset in milliseconds for steady-state speech.
+- **Still to observe:** Measure container PTS/DTS skew or WebRTC playout delay deltas on representative media.
+
+**Proved in Lean:**
+
+- [asymmetric_av_window_witness](../DesignVerify.lean#L4643)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-time-spatial-locomotion"></a>`time-spatial-locomotion` · Keep XR camera ownership and offer comfort locomotion · must
+
+**Requirement:** Never override head-tracked pitch, roll or yaw with uncommanded camera glides; use fade cuts instead. Anchor sustained UI in world/body space rather than hard-locking to the lens, and offer discrete teleport and snap-turn alternatives alongside any continuous artificial locomotion.
+
+- **Rationale:** Prevent diplopia and motion sickness in stereoscopic XR.
+- **Applicability:** Feature: spatial
+- **[Verification](rules.md#check-review):** Review: Count uncommanded camera rotations/accelerations, rigidly head-locked reading HUDs and smooth-only locomotion flows / all spatial scenes and transitions.
+- **Evidence:** Standard · [`iso-9241-394-vims`](evidence.md#evidence-iso-9241-394-vims)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
+- **Optional remedy:** Match occlusion order to binocular disparity within the headset comfort band, preserve head pose ownership and offer teleport/snap-turn.
+
+Goal: `spatial-comfort` · Priority: safety · Principles: [Movement](principles.md#principle-movement), [Equivalence](principles.md#principle-equivalence)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Subtracting head pose from rendered camera rotation yields only explicit discrete yaw offsets, preventing uncommanded pitch/roll drift.
+- **Input:** Abstract inputs only
+- **Assumptions:** Head-tracked 3D/VR/AR frame trace comparing head pose to rendered camera pose.
+- **Still to observe:** Test onboarding transitions, UI panels and navigation controls inside a head-tracked headset.
+
+**Proved in Lean:**
+
+- [head_pose_ownership_exact](../DesignVerify.lean#L4695)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
 ## State
 
 Object identity, focus, selection, available actions and transitions such as loading, success, error and recovery.
@@ -3836,7 +4665,7 @@ Goal: `pointer-targets` · Priority: access · Principles: [Proximity](principle
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** Two peer interiors stay disjoint exactly up to their combined uniform expansion budget.
+- **Model conclusion:** Two peer interiors stay disjoint exactly up to their combined uniform expansion budget. Narrowing a constrained steering corridor strictly increases its index of difficulty A/w.
 - **Input:** Browser report (browser cases only)
 - **Assumptions:** Declared nonoverlapping pairs of axis-aligned CSS boxes, with touching edges allowed.
 - **Computed by Python:** Checks the captured boxes of declared peers for overlap. It does not enlarge targets or predict hits.
@@ -3845,6 +4674,8 @@ Goal: `pointer-targets` · Priority: access · Principles: [Proximity](principle
 **Proved in Lean:**
 
 - [peer_enlargement_exact](../DesignVerify.lean#L1912)
+  - Supporting lemmas: none in the public index.
+- [steering_corridor_narrow_raises_id](../DesignVerify.lean#L4703)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4160,7 +4991,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
-Goal: `faithful-comparison` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability)
+Goal: `faithful-comparison` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -4259,7 +5090,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A5 · Motor physics and input-channel topology
 - **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
 
-Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Forgiveness](principles.md#principle-forgiveness)
+Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Forgiveness](principles.md#principle-forgiveness), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -4291,7 +5122,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Separate parallel paths and mark direction and offscreen ends. Offer a keyboard-navigable text list with the same sources, destinations and actions.
 
-Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Unity](principles.md#principle-unity), [Forgiveness](principles.md#principle-forgiveness)
+Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Unity](principles.md#principle-unity), [Forgiveness](principles.md#principle-forgiveness), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -4323,7 +5154,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A5 · Motor physics and input-channel topology
 - **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
 
-Goal: `keyboard-focus` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
+Goal: `keyboard-focus` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -4386,7 +5217,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A5 · Motor physics and input-channel topology
 - **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
 
-Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -4417,7 +5248,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A5 · Motor physics and input-channel topology
 - **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
 
-Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -4448,7 +5279,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A5 · Motor physics and input-channel topology
 - **Optional remedy:** For a modal, make the background inert, contain focus and return it to the opener on close.
 
-Goal: `overlay-focus` · Priority: access · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+Goal: `overlay-focus` · Priority: access · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -4481,7 +5312,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Name each link for its destination; where a design repeats a short label, add the row’s subject to its accessible name. Supply equivalent text for graphics and recordings and announce updates in a status region.
 
-Goal: `accessible-structure` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback)
+Goal: `accessible-structure` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -4515,7 +5346,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Name each link for its destination; where a design repeats a short label, add the row’s subject to its accessible name. Supply equivalent text for graphics and recordings and announce updates in a status region.
 
-Goal: `accessible-structure` · Priority: access · Principles: [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability)
+Goal: `accessible-structure` · Priority: access · Principles: [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -4579,7 +5410,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A5 · Motor physics and input-channel topology
 - **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
 
-Goal: `keyboard-focus` · Priority: access · Principles: [Emphasis](principles.md#principle-emphasis), [Contrast](principles.md#principle-contrast)
+Goal: `keyboard-focus` · Priority: access · Principles: [Emphasis](principles.md#principle-emphasis), [Contrast](principles.md#principle-contrast), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -5011,7 +5842,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
 - **Optional remedy:** Resolve links by ID under current rights. Give denied and missing targets a neutral unavailable view with a safe return or access request. Explain withdrawal before seeking EU GDPR consent. Withdraw consent for one purpose with the account open and verify deletion where due.
 
-Goal: `authorised-destination` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+Goal: `authorised-destination` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -5043,7 +5874,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
-Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Legibility](principles.md#principle-legibility)
+Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Legibility](principles.md#principle-legibility), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -5075,12 +5906,12 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
 - **Optional remedy:** Show costs and renewal terms up front and put a clear refusal beside each optional offer. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
 
-Goal: `informed-agreement` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+Goal: `informed-agreement` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** Cancelling a pending intent leaves it cancelled with zero commits for that key.
+- **Model conclusion:** Cancelling a pending intent leaves it cancelled with zero commits for that key. Whenever refusal or cancellation requires more steps than acceptance or enrolment, friction parity fails.
 - **Input:** Abstract inputs only
 - **Assumptions:** Cancellation precedes commitment and effects are counted only at commit.
 - **Still to observe:** Check the preview, pressure or barriers on each route, correction and cancellation side effects and actual outcomes. Cancelling a pending action does not prove that an existing subscription ended.
@@ -5088,6 +5919,8 @@ Goal: `informed-agreement` · Priority: safety · Principles: [Predictability](p
 **Proved in Lean:**
 
 - [cancel_before_commit](../DesignVerify.lean#L818)
+  - Supporting lemmas: none in the public index.
+- [friction_asymmetry_blocks_parity](../DesignVerify.lean#L4699)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5305,7 +6138,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Separate source values from local formatting. Let composition finish, edit whole graphemes, map copies back to source and preview meaning-changing conversions.
 
-Goal: `value-integrity` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
+Goal: `value-integrity` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -5338,7 +6171,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Export from the authorised source query, not the visible rows. Include scope and units, then reopen the file and reconcile it with that query.
 
-Goal: `faithful-export` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
+Goal: `faithful-export` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -5369,7 +6202,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
 - **Optional remedy:** Collect only what the task needs. Render, announce, export and issue receipts from a redacted view. Limit an authorised reveal to the requested output and remask on exit. At account closure, explain what remains and verify deletion when due.
 
-Goal: `private-values` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
+Goal: `private-values` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -5453,7 +6286,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
 - **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
-Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Contrast](principles.md#principle-contrast)
+Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -5583,7 +6416,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A5 · Motor physics and input-channel topology
 - **Optional remedy:** Put discrete controls beside gestural content, such as Zoom in and Zoom out for pinch, Next for swipe or Undo for shake. Offer a setting that turns motion control off.
 
-Goal: `simple-gestures` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
+Goal: `simple-gestures` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -5615,7 +6448,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A5 · Motor physics and input-channel topology
 - **Optional remedy:** Offer pick-up and place by clicking or tapping a source and then a compatible destination. Check for the same result without holding down a pointer or using a keyboard. Keep a keyboard route too. If leaving a track cancels the drag, also test a path-free alternative.
 
-Goal: `drag-free-action` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
+Goal: `drag-free-action` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -5775,7 +6608,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
 - **Optional remedy:** Offer a passkey route and accept password-manager fill or pasted codes, including at later authentication steps.
 
-Goal: `accessible-sign-in` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
+Goal: `accessible-sign-in` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -5904,7 +6737,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Fix a slim header with the name and a second identifier above the form, and repeat both in every dialog that saves. Send the form’s own record ID with each save and refuse it if the two differ. After a lookup, show the owner’s name before the next step.
 
-Goal: `right-record` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+Goal: `right-record` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -6009,7 +6842,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Work out compulsory charges before drawing the first list, or state the rate beside each price. Leave every extra unticked. Carry a paid flag with every item from the ranking system to its label. Keep the seller’s name, address and contact route in a footer that stays on product, checkout and error pages.
 
-Goal: `honest-offers` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Hierarchy](principles.md#principle-hierarchy)
+Goal: `honest-offers` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -6042,7 +6875,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Work out compulsory charges before drawing the first list, or state the rate beside each price. Leave every extra unticked. Carry a paid flag with every item from the ranking system to its label. Keep the seller’s name, address and contact route in a footer that stays on product, checkout and error pages.
 
-Goal: `honest-offers` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+Goal: `honest-offers` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -6073,7 +6906,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
 - **Optional remedy:** Work out compulsory charges before drawing the first list, or state the rate beside each price. Leave every extra unticked. Carry a paid flag with every item from the ranking system to its label. Keep the seller’s name, address and contact route in a footer that stays on product, checkout and error pages.
 
-Goal: `honest-offers` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+Goal: `honest-offers` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness), [Fidelity](principles.md#principle-fidelity)
 
 ### <a id="rule-state-agent-disclosure"></a>`state-agent-disclosure` · Say when people are dealing with a machine · must
 
@@ -6087,7 +6920,7 @@ Goal: `honest-offers` · Priority: safety · Principles: [Feedback](principles.m
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
 - **Optional remedy:** Open each chat by saying it is automated and announce any handover in the thread. Put the facts behind a suggestion next to it, not behind a link. Plant known mistakes among practice cases and report how many people catch.
 
-Goal: `check-the-machine` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+Goal: `check-the-machine` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability), [Fidelity](principles.md#principle-fidelity)
 
 ### <a id="rule-state-wrong-advice"></a>`state-wrong-advice` · Test whether people catch the system’s wrong advice · should
 
@@ -6101,7 +6934,7 @@ Goal: `check-the-machine` · Priority: safety · Principles: [Feedback](principl
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
 - **Optional remedy:** Open each chat by saying it is automated and announce any handover in the thread. Put the facts behind a suggestion next to it, not behind a link. Plant known mistakes among practice cases and report how many people catch.
 
-Goal: `check-the-machine` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+Goal: `check-the-machine` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness), [Fidelity](principles.md#principle-fidelity)
 
 <details>
 <summary>Model and limits</summary>
@@ -6338,7 +7171,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Axiom:** A5 · Motor physics and input-channel topology
 - **Optional remedy:** Add tabindex="0" and an accessible label to overflowing scroll regions that hold no focusable controls.
 
-Goal: `keyboard-scroll` · Priority: access · Principles: [Predictability](principles.md#principle-predictability), [Legibility](principles.md#principle-legibility)
+Goal: `keyboard-scroll` · Priority: access · Principles: [Predictability](principles.md#principle-predictability), [Legibility](principles.md#principle-legibility), [Equivalence](principles.md#principle-equivalence)
 
 <details>
 <summary>Model and limits</summary>
@@ -6351,6 +7184,325 @@ Goal: `keyboard-scroll` · Priority: access · Principles: [Predictability](prin
 **Proved in Lean:**
 
 - [scroll_region_unreachable_without_focus](../DesignVerify.lean#L4335)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-scroll-fidelity"></a>`state-scroll-fidelity` · Preserve native scroll control and avoid snap traps · must
+
+**Requirement:** Do not invert, stall or hijack native wheel/keyboard scrolling on prose pages. Never apply scroll-snap-type: mandatory to containers whose items can exceed the scrollport at any supported width or 200% zoom; use proximity or disable snapping when content overflows.
+
+- **Rationale:** Find the right workspace and return to my place
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count hijacked scroll inputs plus overflowing mandatory-snap items whose interior cannot rest in view / all tested scroll actions and mandatory-snap items.
+- **Evidence:** Standard · [`css-scroll-snap-1`](evidence.md#evidence-css-scroll-snap-1), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A5 · Motor physics and input-channel topology
+- **Optional remedy:** Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
+
+Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#principle-movement), [Equivalence](principles.md#principle-equivalence), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** If mandatory snap stops lie at 0 and H with H &gt; viewport V, every interior coordinate in [V, H) is absent from every valid resting viewport.
+- **Input:** Abstract inputs only
+- **Assumptions:** One-dimensional snapport of height V containing a snap child of height H &gt; V under mandatory snap.
+- **Still to observe:** Exercise wheel, touch, Space and PageDown scrolling on real content at default and 200% zoom.
+
+**Proved in Lean:**
+
+- [mandatory_snap_hides_interior](../DesignVerify.lean#L4516)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-disabled-reason"></a>`state-disabled-reason` · Explain why a control is disabled in an accessible way · should
+
+**Requirement:** For conditionally disabled actions, show what precondition is unmet visibly or via aria-describedby on a focusable aria-disabled='true' control (or keep the button enabled and explain on submit). Never hide the only explanation inside a title tooltip on a natively disabled button.
+
+- **Rationale:** Predict what I can do next and to which object
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count conditionally disabled task controls lacking a visible or focus/touch-reachable precondition explanation (or trapping it inside title on native disabled) / all conditionally disabled task controls.
+- **Evidence:** Heuristic · [`nng-disabled-buttons`](evidence.md#evidence-nng-disabled-buttons)
+- **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
+- **Axiom:** A6 · Control theory, state integrity and error tolerance
+- **Optional remedy:** Group controls by task and order each row like the things it changes. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+
+Goal: `discover-actions` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability), [Equivalence](principles.md#principle-equivalence)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** A natively disabled HTML control with a hover-only title attribute exposes neither keyboard focus nor touch hover, making the reason unreachable.
+- **Input:** Abstract inputs only
+- **Assumptions:** Conditionally disabled task controls whose unavailability depends on an unmet user-resolvable precondition.
+- **Still to observe:** Inspect conditionally disabled actions with keyboard, touch and screen reader; exempt self-evident limits like Undo with empty history.
+
+**Proved in Lean:**
+
+- [disabled_native_tooltip_unreachable](../DesignVerify.lean#L4663)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-confirm-order-consistency"></a>`state-confirm-order-consistency` · Keep dialog confirm and cancel button order consistent · should
+
+**Requirement:** Keep the relative reading-direction order of cancel and confirm buttons consistent across every dialog in a product, and distinguish terminal irreversible commits visually and spatially from repeated routine Next/Continue steps.
+
+- **Rationale:** Inspect or dismiss a layer without losing my place
+- **Applicability:** Feature: overlay
+- **[Verification](rules.md#check-review):** Review: Count dialogs reversing the product’s established relative (cancel, commit) order or camouflaging terminal commits in a routine Next slot / all dialog pairs and wizard terminal steps.
+- **Evidence:** Study · [`mathur-2019`](evidence.md#evidence-mathur-2019)
+- **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
+- **Axiom:** A6 · Control theory, state integrity and error tolerance
+- **Optional remedy:** For a modal, make the background inert, contain focus and return it to the opener on close.
+
+Goal: `overlay-focus` · Priority: access · Principles: [Repetition](principles.md#principle-repetition), [Forgiveness](principles.md#principle-forgiveness)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** If the order check passes, every dialog preserves the product’s established relative reading-direction order of cancel and confirm actions.
+- **Input:** `order` trace: plan and observations
+- **Assumptions:** Pairs of cancel/dismiss and commit/confirm buttons across dialogs in one product and reading direction.
+- **Computed by Python:** Compares both sequences in order after dropping unshared IDs. At least two IDs must be shared.
+- **Still to observe:** Check multi-step wizards to ensure terminal irreversible commits do not mimic a habitual Next button slot.
+
+**Proved in Lean:**
+
+- [shared_order_exact](../DesignVerify.lean#L2043)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-live-region-pacing"></a>`state-live-region-pacing` · Prevent live-region flooding and full re-reads · must
+
+**Requirement:** Never set aria-atomic='true' on incrementally growing logs or streaming threads. Reserve aria-live='assertive' and role='alert' for urgent harm, never routine progress or timers. Mark active token streams aria-busy='true' and emit paced, complete status summaries.
+
+- **Rationale:** Spot remote side effects and live row reorders reliably
+- **Applicability:** Feature: updates
+- **[Verification](rules.md#check-auto):** Automated: Count growing live regions using aria-atomic='true', routine progress/timers using assertive/alert, or unthrottled per-token mutation bursts / all live-region update episodes.
+- **Evidence:** Standard · [`aria-live-pacing`](evidence.md#evidence-aria-live-pacing)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Show a steady highlight, badge or before/after delta beside affected values that works without animation. Pause live reordering while a row is hovered or focused.
+
+Goal: `visible-changes` · Priority: task · Principles: [Equivalence](principles.md#principle-equivalence), [Feedback](principles.md#principle-feedback)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Appending n &gt;= 2 chunks to an aria-atomic='true' container speaks n*(n+1)/2 units instead of n, strictly growing speech redundancy.
+- **Input:** Abstract inputs only
+- **Assumptions:** Incremental updates appended to an active assistive-technology live region.
+- **Still to observe:** Inspect streaming updates, logs, progress bars and timers with a live MutationObserver and screen reader.
+
+**Proved in Lean:**
+
+- [atomic_append_quadratic_speech](../DesignVerify.lean#L4648)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-post-completion-guard"></a>`state-post-completion-guard` · Guard one-time secrets and trailing steps before exit · must
+
+**Requirement:** Do not announce goal completion and permit one-click exit while an irrecoverable one-time artifact (secret, key, recovery code) or mandatory cleanup step remains uncompleted. Secure/verify it before the completion cue or block exit behind an explicit interlock.
+
+- **Rationale:** Control where private values appear
+- **Applicability:** Feature: sensitive
+- **[Verification](rules.md#check-review):** Review: Count workflows displaying a completion cue before securing an irrecoverable one-time output or mandatory trailing step without an exit interlock / all such workflows.
+- **Evidence:** Study · [`byrne-bovair-1997`](evidence.md#evidence-byrne-bovair-1997)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A6 · Control theory, state integrity and error tolerance
+- **Optional remedy:** Collect only what the task needs. Render, announce, export and issue receipts from a redacted view. Limit an authorised reveal to the requested output and remask on exit. At account closure, explain what remains and verify deletion when due.
+
+Goal: `private-values` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Fidelity](principles.md#principle-fidelity)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** When leaving a completion screen requires either securing the artifact beforehand or explicit discard confirmation, silent permanent loss is unreachable.
+- **Input:** Abstract inputs only
+- **Assumptions:** Workflow states tracking completion cue, artifact capture and explicit exit acknowledgement.
+- **Still to observe:** Walk through API-key creation, 2FA recovery-code setup and mandatory shared-terminal cleanup flows.
+
+**Proved in Lean:**
+
+- [post_completion_loss_unreachable](../DesignVerify.lean#L4656)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-denominator-disclosure"></a>`state-denominator-disclosure` · Show denominators and baselines beside rates and deltas · should
+
+**Requirement:** Pair comparative rates and percentages with their denominator or sample count (n), and pair relative changes (+50%, 2×) with their absolute baseline or difference in the same view. Incidental mechanical progress bars are exempt.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-review):** Review: Count comparative rates/percentages lacking sample size or denominator, plus relative changes lacking absolute baseline / all comparative metrics and KPIs.
+- **Evidence:** Study + Local choice · [`gigerenzer-2007`](evidence.md#evidence-gigerenzer-2007)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Both ratio (k*a)/(k*b) = a/b and relative change (k*b - k*a)/(k*a) = (b - a)/a are invariant under scaling k &gt; 0, destroying sample-size and absolute-magnitude information.
+- **Input:** Abstract inputs only
+- **Assumptions:** Comparative or decision-facing percentages, rates and relative changes.
+- **Still to observe:** Confirm every comparative KPI, chart rate and percentage change displays its n/base or absolute starting value in the same view.
+
+**Proved in Lean:**
+
+- [ratio_scale_invariant](../DesignVerify.lean#L4577)
+  - Supporting lemmas: none in the public index.
+- [relative_change_scale_invariant](../DesignVerify.lean#L4581)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-source-grounding"></a>`state-source-grounding` · Link generated citations to verifiable source excerpts · must
+
+**Requirement:** Resolve every generated citation to a live source with an inspectable supporting excerpt or anchor. Ensure direct quotes are exact substrings of the excerpt, style verbatim quotes distinctly from synthesis and omit uncalibrated numeric confidence percentages.
+
+- **Rationale:** Know when a machine is speaking and catch its mistakes
+- **Applicability:** Feature: automation
+- **[Verification](rules.md#check-review):** Review: Count dead/unanchored citations, non-verbatim text styled as direct quotes, indistinguishable quote vs synthesis spans and uncalibrated confidence badges / all displayed citations, quotes and badges.
+- **Evidence:** Study · [`liu-2023-citations`](evidence.md#evidence-liu-2023-citations)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Open each chat by saying it is automated and announce any handover in the thread. Put the facts behind a suggestion next to it, not behind a link. Plant known mistakes among practice cases and report how many people catch.
+
+Goal: `check-the-machine` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Non-empty retrieved excerpts distinguish grounded quotes from synthesis when distinct visual/semantic channels encode each status.
+- **Input:** Abstract inputs only
+- **Assumptions:** Automated/AI output presenting citations, direct quotes or grounding badges.
+- **Still to observe:** Human reviewers must still verify semantic entailment between the cited passage and the generated claim (Proof Ceiling D).
+
+**Proved in Lean:**
+
+- [citation_quote_substring_injective](../DesignVerify.lean#L4675)
+  - Supporting lemmas: none in the public index.
+- [synthesis_channel_distinct](../DesignVerify.lean#L4679)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-sensory-redundancy"></a>`state-sensory-redundancy` · Pair every sound or haptic cue with visible and AX state · must
+
+**Requirement:** Never rely on sound (earcons, chimes) or haptics alone to convey status, success, errors or alerts. Pair every non-visual cue with a persistent visible and accessibility-tree change, distinguish opposite outcomes across channels and let users disable vibration/sound.
+
+- **Rationale:** Keep spoken audio intelligible and non-visual cues redundant.
+- **Applicability:** Feature: audio
+- **[Verification](rules.md#check-review):** Review: Count sound-only or haptic-only events lacking a distinguishable visible and AX state change, plus identical cues for opposite outcomes / all sound or haptic events.
+- **Evidence:** Standard · [`wcag-1.3.3`](evidence.md#evidence-wcag-1.3.3), [`wcag-1.4.7`](evidence.md#evidence-wcag-1.4.7)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Separate speech from background audio by 20 dB, pause concurrent players and pair every sound or haptic cue with visible and AX state.
+
+Goal: `clear-audio-and-haptics` · Priority: access · Principles: [Equivalence](principles.md#principle-equivalence), [Feedback](principles.md#principle-feedback)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Under a muted or non-haptic projection, distinct states encoded solely by sound or vibration map to identical visible/AX output.
+- **Input:** Abstract inputs only
+- **Assumptions:** Interface events emitting chimes, earcons or haptic impulses.
+- **Still to observe:** Exercise audio/haptic flows muted and with vibration disabled while inspecting DOM and ARIA status updates.
+
+**Proved in Lean:**
+
+- [muted_projection_collapses_audio_only](../DesignVerify.lean#L4635)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-streaming-control"></a>`state-streaming-control` · Let users scroll, select and stop streaming output safely · must
+
+**Requirement:** While streaming output, disengage auto-scroll as soon as the user scrolls up (showing a Jump-to-latest control), append incrementally without collapsing active text selections and provide an immediate Stop control that halts new chunks while preserving emitted partial output.
+
+- **Rationale:** Keep users in control of scrolling, selection and halting streams.
+- **Applicability:** Feature: streaming
+- **[Verification](rules.md#check-review):** Review: Count scroll-fight yanks while detached, collapsed text selections and unstoppable or prefix-erasing halts / all streaming sessions tested.
+- **Evidence:** Study · [`amershi-2019`](evidence.md#evidence-amershi-2019)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A5 · Motor physics and input-channel topology
+- **Optional remedy:** Detach auto-scroll on upward scroll, append incrementally without clearing selection and provide an immediate Stop control keeping emitted text.
+
+Goal: `streaming-control` · Priority: task · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback), [Movement](principles.md#principle-movement)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** In Detached scroll-lock mode, appending chunks leaves scrollTop invariant; activating Stop preserves the emitted prefix length monotonically.
+- **Input:** Abstract inputs only
+- **Assumptions:** Two-state (Pinned, Detached) scroll automaton and incremental append-only streaming output.
+- **Still to observe:** Scroll upward and select text during an active live stream, then press Stop and verify output freezes with prefix intact.
+
+**Proved in Lean:**
+
+- [stream_detached_preserves_scroll](../DesignVerify.lean#L4667)
+  - Supporting lemmas: none in the public index.
+- [stream_stop_preserves_prefix](../DesignVerify.lean#L4671)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-agent-action-gate"></a>`state-agent-action-gate` · Gate external agent actions with approval, logs and halt · must
+
+**Requirement:** Pause strictly before any irreversible or external agent action with an approval prompt binding exact action, target and parameters. Record every executed step in an inspectable log (committed, failed, aborted) and keep an always-reachable Halt control that stops unstarted calls immediately.
+
+- **Rationale:** Keep automated agent actions approved, auditable and stoppable.
+- **Applicability:** Feature: agentic
+- **[Verification](rules.md#check-review):** Review: Count unapproved/drifted external calls, silent unlogged mutations and post-halt dispatches / all agent tool executions and halt trials.
+- **Evidence:** Study · [`parasuraman-2000`](evidence.md#evidence-parasuraman-2000)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A6 · Control theory, state integrity and error tolerance
+- **Optional remedy:** Gate external or irreversible calls on parameter-bound approval, log every executed step and offer an immediate Halt that stops unstarted calls.
+
+Goal: `agent-action-safety` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Fidelity](principles.md#principle-fidelity), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Every irreversible agent commit binds strictly to its approved (action, target, args) tuple; setting halted=true disables subsequent unstarted dispatches.
+- **Input:** Abstract inputs only
+- **Assumptions:** Protocol trace of tool proposals, user approvals, executions, halts and handovers.
+- **Still to observe:** Exercise multi-step tool execution, parameter edits before approval and mid-run Halt in live runs.
+
+**Proved in Lean:**
+
+- [agent_approval_binds_commit](../DesignVerify.lean#L4683)
+  - Supporting lemmas: none in the public index.
+- [agent_halt_blocks_subsequent](../DesignVerify.lean#L4687)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.

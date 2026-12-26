@@ -1,0 +1,1315 @@
+schema_version: art-reference/1
+primitives:
+- id: point
+  name: Point (0D)
+  dimension: 0D
+  definition: Dots, scatter marks, vertices, connection anchors, cursors and carets.
+- id: line
+  name: Line (1D)
+  dimension: 1D
+  definition: Strokes, hairlines, borders, dividers, graph edges, axes and interpolation curves.
+- id: plane
+  name: Plane (2D)
+  dimension: 2D
+  definition: Surfaces, panels, canvases, print pages, viewports and hardware safe-area rects.
+- id: shape
+  name: Shape & Contour
+  dimension: 2D
+  definition: Icons, glyph outlines, chart marks, bars, slices, choropleth polygons and codes.
+- id: value
+  name: Value & Light
+  dimension: optical
+  definition: Luminance, chiaroscuro, polarity, halation, dark mode and HDR headroom.
+- id: color
+  name: Colour & Gamut
+  dimension: optical
+  definition: Hue, chroma, wide gamut, CVD projection, simultaneous contrast and ordered scales.
+- id: texture
+  name: Texture & Pattern
+  dimension: optical
+  definition: Spatial frequency, repeating stripes, hatching, background noise and masking.
+- id: space
+  name: Space & Interval
+  dimension: 2D
+  definition: Ma, negative space, proximity, crowding, alignment, gutters, grid and reflow.
+- id: depth
+  name: Depth & Layering
+  dimension: 3D
+  definition: Z-order, elevation, translucency, bevel shading polarity, perspective and stereopsis.
+- id: time
+  name: Time & Motion
+  dimension: 4D
+  definition: Duration, latency, flashing, animation, choreography, rhythm and A/V sync.
+- id: sound
+  name: Sound & Haptics
+  dimension: acoustic
+  definition: Speech SNR, stream segregation, earcons, alarms, captions and tactile cues.
+- id: typography
+  name: Typography & Script
+  dimension: symbolic
+  definition: Scripts, shaping, line-breaking, font loading, synthesis, scale and math notation.
+- id: state
+  name: State & Agency
+  dimension: control
+  definition: Signifiers, focus, observability, reversibility, privacy, consent, streaming and AI agency.
+operators:
+- id: O1-threshold-floor
+  name: Threshold floor
+  axioms:
+  - A3
+  - A5
+  definition: Signal, stroke, size, contrast, SNR or spacing falls below a physical or biological minimum.
+- id: O2-projection-collapse
+  name: Projection collapse
+  axioms:
+  - A2
+  definition: Distinct states or values collapse under CVD, forced colours, AX, print, fallback, muted or copy projections.
+- id: O3-collision-occlusion
+  name: Collision & occlusion
+  axioms:
+  - A4
+  definition: Peers overlap, graze, clip or sit hidden behind fixed chrome, cutouts, folds or captions.
+- id: O4-scale-distortion
+  name: Scale distortion
+  axioms:
+  - A2
+  - A4
+  definition: Length, area, density, axis, aspect ratio, projection or curve interpolation misrepresents quantity.
+- id: O5-grouping-hierarchy-inversion
+  name: Grouping & hierarchy inversion
+  axioms:
+  - A4
+  definition: Spacing, alignment, enclosure, shading polarity or value tiers invert intended membership or priority.
+- id: O6-perturbation-instability
+  name: Perturbation instability
+  axioms:
+  - A4
+  - A6
+  definition: Layout, text, focus, anchors or scroll break under zoom, narrow width, rotation, reflow, print or extreme input.
+- id: O7-biological-temporal-hazard
+  name: Biological & temporal hazard
+  axioms:
+  - A3
+  definition: Flashing, pattern glare, vestibular motion, acoustic masking, A/V desync or latency harms safety or perception.
+- id: O8-control-loop-agency
+  name: Control-loop & agency break
+  axioms:
+  - A5
+  - A6
+  - A7
+  definition: Signifiers, focus graph, reversibility, disclosure, privacy, streaming or autonomy break human control.
+lineages:
+- id: euclid-geometry
+  name: Euclidean Geometry
+  era: c. 300 BCE
+  primitives:
+  - point
+  - line
+  - plane
+  - shape
+  concepts:
+  - name: Interior disjointness & incidence
+    disposition: adopted_rule
+    rules:
+    - space-no-overlap
+    - shape-edge-crossings
+    - space-hit-box-congruence
+- id: vitruvius-palladio
+  name: Vitruvius & Palladio Architecture
+  era: 1st c. BCE / 16th c.
+  primitives:
+  - space
+  - plane
+  - shape
+  concepts:
+  - name: Axial alignment & proportional aspect
+    disposition: adopted_rule
+    rules:
+    - space-alignment-axes
+    - space-aspect-ratio
+  - name: Venustas, golden/harmonic room ratios
+    disposition: tier3_excluded_or_diagnostic
+    rationale: No empirical task advantage over content-fitted layouts.
+- id: trajan-epigraphy
+  name: Roman / Trajan Epigraphy
+  era: 2nd c. CE
+  primitives:
+  - line
+  - typography
+  - depth
+  concepts:
+  - name: Viewing-distance optical scaling
+    disposition: adopted_rule
+    rules:
+    - type-body-size
+    - type-caps-size
+    - type-optical-centre
+  - name: 1:10 stroke ratio & classical serifs
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Historical carving craft; empirically neutral for reading speed.
+- id: medieval-rubrication
+  name: Medieval Manuscript Hierarchy & Rubrication
+  era: 8th–15th c.
+  primitives:
+  - typography
+  - color
+  - space
+  concepts:
+  - name: Structural hierarchy & non-colour backup
+    disposition: adopted_rule
+    rules:
+    - state-semantic-structure
+    - color-not-alone
+    - type-case
+- id: leonardo-chiaroscuro
+  name: Leonardo Chiaroscuro & Notan
+  era: 15th–16th c.
+  primitives:
+  - value
+  - depth
+  concepts:
+  - name: Value hierarchy & figure-ground
+    disposition: adopted_rule
+    rules:
+    - color-value-hierarchy
+    - depth-figure-ground
+  - name: Sfumato / aerial haze on UI text
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Degrades legibility and contrast.
+- id: renaissance-perspective
+  name: Brunelleschi / Alberti Linear Perspective
+  era: 15th c.
+  primitives:
+  - depth
+  - plane
+  - shape
+  concepts:
+  - name: 3D occlusion vs flat 2D chart fidelity
+    disposition: adopted_rule
+    rules:
+    - shape-data-integrity
+    - depth-z-order
+    - depth-stereoscopic-comfort
+- id: japanese-ma
+  name: Japanese Ma (間) & Negative Space
+  era: Classical–Modern
+  primitives:
+  - space
+  - time
+  concepts:
+  - name: Active spacing to relieve crowding
+    disposition: adopted_rule
+    rules:
+    - space-balance
+    - space-proximity-ratio
+    - time-indicator-delay
+  - name: Fixed whitespace % quota
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Fails on dense monitoring tools.
+- id: chevreul-goethe
+  name: Chevreul & Goethe Colour Relativity
+  era: 19th c.
+  primitives:
+  - color
+  - value
+  concepts:
+  - name: Simultaneous & successive contrast
+    disposition: adopted_rule
+    rules:
+    - color-palette
+  - name: Universal colour-emotion laws
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Refuted cross-culturally by Jonauskaite et al. (2020).
+- id: munsell-itten
+  name: Munsell Solid & Itten Contrasts
+  era: Early 20th c.
+  primitives:
+  - color
+  - value
+  concepts:
+  - name: Perceptual lightness monotonicity
+    disposition: adopted_rule
+    rules:
+    - color-ordered-scale
+    - color-one-hue
+  - name: Area×Value×Chroma balance & harmony wheels
+    disposition: generator_preset
+    rationale: Available only as opt-in compose presets, never fault rules.
+- id: albers-interaction
+  name: Albers Interaction of Color
+  era: '1963'
+  primitives:
+  - color
+  - value
+  - depth
+  concepts:
+  - name: Optical transparency & vibrating edges
+    disposition: adopted_rule
+    rules:
+    - color-glass-backdrops
+    - color-palette
+  - name: Small-text red/blue chromostereopsis
+    disposition: narrow_review
+    rationale: Scoped REVIEW notice below 18 px without global chroma ban.
+- id: kandinsky-point-line
+  name: Kandinsky Point and Line to Plane
+  era: '1926'
+  primitives:
+  - point
+  - line
+  - plane
+  - shape
+  concepts:
+  - name: Primitive element taxonomy
+    disposition: adopted_rule
+    rules:
+    - shape-line-meaning
+    - shape-edge-continuity
+    - space-no-overlap
+  - name: Triangle-yellow / square-red synesthesia
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Empirically falsified.
+- id: bauhaus-swiss-grid
+  name: Bauhaus, Tschichold & Swiss Modular Grid
+  era: 1919–1961
+  primitives:
+  - space
+  - typography
+  - plane
+  concepts:
+  - name: Logical reading alignment & task function
+    disposition: adopted_rule
+    rules:
+    - type-flush-left
+    - state-task-model
+    - space-column-claim
+  - name: Golden-ratio books & strict 4 px dogma
+    disposition: generator_preset
+    rationale: Opt-in modular scale and look:grid contract only.
+- id: gestalt-psychology
+  name: Gestalt Psychology (Wertheimer–Palmer)
+  era: 1912–1994
+  primitives:
+  - space
+  - shape
+  - depth
+  - time
+  concepts:
+  - name: Proximity, common region, connectedness, common fate
+    disposition: adopted_rule
+    rules:
+    - space-common-region
+    - space-proximity-ratio
+    - space-anchored-overlay
+    - state-more-content
+  - name: Prägnanz simplicity score
+    disposition: tier3_excluded_or_diagnostic
+    rationale: No objective metric survives held-out discrimination.
+- id: gibson-ecological
+  name: Gibson Ecological Perception
+  era: '1979'
+  primitives:
+  - shape
+  - space
+  - depth
+  concepts:
+  - name: Affordance-boundary & transform invariants
+    disposition: adopted_rule
+    rules:
+    - shape-signifiers
+    - space-hit-box-congruence
+    - space-reflow-anchor
+- id: arnheim-visual-thinking
+  name: Arnheim Art and Visual Perception
+  era: '1954'
+  primitives:
+  - space
+  - shape
+  - value
+  concepts:
+  - name: Measurable crowding, tangents & value kernels
+    disposition: adopted_rule
+    rules:
+    - space-no-overlap
+    - space-cue-isolation
+    - depth-figure-ground
+  - name: Cortical electric-field forces & centroid math
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Refuted physiology; centroid kept ungraded only.
+- id: bringhurst-unicode
+  name: 'Bringhurst, UAX #14 & Multi-Script Typography'
+  era: 1992–2025
+  primitives:
+  - typography
+  - line
+  - space
+  concepts:
+  - name: Script shaping, line-breaks, font synthesis & loading
+    disposition: adopted_rule
+    rules:
+    - type-scripts
+    - type-script-scale
+    - type-line-breaks
+    - type-font-loading
+    - type-font-synthesis
+    - type-grapheme-integrity
+  - name: Curly quotes & scroll-page widows/runts
+    disposition: tier3_excluded_or_diagnostic
+    rationale: House-style polish or reflow-invalidated print carryover.
+- id: bertin-wilkinson-dataviz
+  name: Bertin, Cleveland, Tufte & Wilkinson
+  era: 1967–2021
+  primitives:
+  - point
+  - line
+  - shape
+  - color
+  - value
+  concepts:
+  - name: Faithful encoding, partitions, bins & curves
+    disposition: adopted_rule
+    rules:
+    - shape-data-integrity
+    - shape-line-meaning
+    - shape-part-to-whole
+    - shape-bin-density
+    - shape-interpolation-bounds
+    - state-denominator-disclosure
+    - color-ordered-scale
+  - name: Zero chartjunk, pie bans & 45° banking
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Over-generalized or empirically refuted dogmas.
+- id: cartography-monmonier
+  name: Thematic Cartography (Snyder, Monmonier, Brewer)
+  era: 1987–2022
+  primitives:
+  - shape
+  - plane
+  - color
+  concepts:
+  - name: Normalization & equal-area projection
+    disposition: adopted_rule
+    rules:
+    - shape-choropleth-normalization
+    - shape-map-projection
+  - name: Blanket Mercator ban on street navigation
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Conformality aids local navigation maps.
+- id: wilkins-vision-science
+  name: Vision Science (Campbell–Robson, Bouma, Wilkins, Smith–Pokorny)
+  era: 1968–2018
+  primitives:
+  - texture
+  - color
+  - value
+  - space
+  concepts:
+  - name: Pattern glare, protanopia, crowding & small marks
+    disposition: adopted_rule
+    rules:
+    - color-pattern-glare
+    - color-protan-contrast
+    - space-cue-isolation
+    - color-small-mark-separation
+    - depth-figure-ground
+  - name: Global Feature Congestion & APCA cutoffs
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Fail held-out discrimination or remain unstandardized.
+- id: bregman-acoustics
+  name: Bregman Auditory Scene Analysis & ITU A/V
+  era: 1978–2024
+  primitives:
+  - sound
+  - time
+  concepts:
+  - name: SNR, stream exclusion, captions & sync
+    disposition: adopted_rule
+    rules:
+    - time-audio-separation
+    - state-sensory-redundancy
+    - time-caption-fidelity
+    - time-av-sync
+- id: disney-cinema
+  name: Cinematography & Functional Animation Timing
+  era: 1930s–2014
+  primitives:
+  - time
+  - space
+  - state
+  concepts:
+  - name: Causal motion, interruption & reduced motion
+    disposition: adopted_rule
+    rules:
+    - time-choreography
+    - time-motion
+    - time-interruption
+    - time-pause
+  - name: Squash/stretch, anticipation & decorative appeal
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Craft preferences; decorative motion can harm latency.
+- id: norman-reason-rasmussen
+  name: Human Factors (Norman, Reason, Rasmussen, Endsley, Byrne–Bovair)
+  era: 1983–2013
+  primitives:
+  - state
+  - space
+  - time
+  concepts:
+  - name: Mental models, slips, post-completion & error recovery
+    disposition: adopted_rule
+    rules:
+    - state-undo-over-confirm
+    - state-post-completion-guard
+    - state-confirm-order-consistency
+    - state-disabled-reason
+    - state-mode-awareness
+    - state-record-identity
+  - name: Miller 7±2 & Hick–Hyman hard caps
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Invalid for externalized scannable interfaces.
+- id: auditor-bias-psychology
+  name: Aesthetic-Usability & Processing Fluency
+  era: 1995–2012
+  primitives:
+  - state
+  - value
+  - space
+  concepts:
+  - name: Polish-only non-evidence & blind verification
+    disposition: auditor_defense
+    rationale: Enforced in ledger.py and SKILL.md; never a pass/fail UI rule.
+- id: frontier-ai-xr
+  name: Standards (W3C/ISO), Deceptive Patterns, AI & Spatial XR
+  era: 2015–2026
+  primitives:
+  - state
+  - plane
+  - depth
+  - time
+  - typography
+  - color
+  concepts:
+  - name: Dark patterns, safe areas, print, gamut, HDR, streaming, agents & XR
+    disposition: adopted_rule
+    rules:
+    - state-consequences
+    - state-total-price
+    - state-paid-placement
+    - space-safe-area
+    - space-print-pagination
+    - color-gamut-fallback
+    - color-hdr-compositing
+    - state-streaming-control
+    - state-source-grounding
+    - state-agent-action-gate
+    - depth-stereoscopic-comfort
+    - time-spatial-locomotion
+    - state-live-region-pacing
+matrix:
+- primitive: point
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - color-small-mark-separation
+  - shape-anchor-inset
+  - state-target-size
+- primitive: point
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - color-small-mark-separation
+  - shape-data-integrity
+  - state-data-quality
+- primitive: point
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - shape-anchor-inset
+  - space-cue-isolation
+  - space-no-overlap
+- primitive: point
+  operator: O4-scale-distortion
+  status: covered
+  rules:
+  - shape-data-integrity
+  - shape-interpolation-bounds
+- primitive: point
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - color-unique-target-cue
+  - space-proximity-ratio
+- primitive: point
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - space-hit-box-congruence
+  - space-mental-map
+  - time-layout-shift
+- primitive: point
+  operator: O7-biological-temporal-hazard
+  status: vacuous
+  reason: A static 0D point carries no intrinsic temporal flashing or spatial grating; movement is covered under time.
+- primitive: point
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - shape-identity-stability
+  - state-focus-visible
+  - state-pointer-cancellation
+- primitive: line
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - color-small-mark-separation
+  - shape-radius-stroke
+  - type-stem-floor
+- primitive: line
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - color-forced-colors
+  - color-not-alone
+  - shape-edge-direction
+- primitive: line
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - shape-edge-crossings
+  - shape-single-divider
+  - space-no-overlap
+- primitive: line
+  operator: O4-scale-distortion
+  status: covered
+  rules:
+  - shape-data-integrity
+  - shape-interpolation-bounds
+  - shape-line-meaning
+- primitive: line
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - shape-dense-graph
+  - shape-edge-continuity
+  - space-common-region
+- primitive: line
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - shape-groups
+  - shape-hidden-continuation
+  - type-line-breaks
+- primitive: line
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - color-pattern-glare
+- primitive: line
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - shape-aggregation
+  - state-nonvisual-graph
+- primitive: plane
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - color-dark-paint
+  - depth-figure-ground
+- primitive: plane
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - color-forced-colors
+  - color-glass-backdrops
+  - space-print-pagination
+- primitive: plane
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - space-anchored-overlay
+  - space-safe-area
+  - space-sticky-occlusion
+- primitive: plane
+  operator: O4-scale-distortion
+  status: covered
+  rules:
+  - shape-map-projection
+  - space-aspect-ratio
+- primitive: plane
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - depth-elevation
+  - space-common-region
+  - space-zones
+- primitive: plane
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - space-device-orientation
+  - space-print-pagination
+  - space-responsive-priority
+- primitive: plane
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - color-dark-paint
+  - time-flashing
+- primitive: plane
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - depth-flat-claim
+  - space-minimal-account
+  - state-empty
+- primitive: shape
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - shape-radius-stroke
+  - shape-soft-edges
+  - state-target-size
+- primitive: shape
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - color-barcode-polarity
+  - shape-icons
+  - shape-identity-cue
+  - shape-text-alternatives
+- primitive: shape
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - shape-label-association
+  - space-no-overlap
+- primitive: shape
+  operator: O4-scale-distortion
+  status: covered
+  rules:
+  - shape-bin-density
+  - shape-choropleth-normalization
+  - shape-data-integrity
+  - shape-map-projection
+  - shape-media-proportion
+  - shape-part-to-whole
+- primitive: shape
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - depth-shading-polarity
+  - shape-identity-cue
+  - shape-signifiers
+- primitive: shape
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - shape-media-proportion
+  - space-card-height
+  - space-print-pagination
+- primitive: shape
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - color-pattern-glare
+- primitive: shape
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - shape-icons
+  - shape-signifiers
+  - state-component-states
+- primitive: value
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - color-contrast
+  - color-hdr-compositing
+  - color-protan-contrast
+- primitive: value
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - color-forced-colors
+  - color-protan-contrast
+  - color-tone-series
+  - color-value-hierarchy
+- primitive: value
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - color-glass-backdrops
+  - color-hdr-compositing
+  - depth-figure-ground
+- primitive: value
+  operator: O4-scale-distortion
+  status: covered
+  rules:
+  - color-ordered-scale
+  - color-value-hierarchy
+- primitive: value
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - color-polarity
+  - color-value-hierarchy
+  - depth-shading-polarity
+- primitive: value
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - color-contrast
+  - color-dark-paint
+  - color-light-theme
+- primitive: value
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - color-dark-paint
+  - color-hdr-compositing
+  - color-polarity
+  - time-flashing
+- primitive: value
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - color-barcode-polarity
+  - state-quiet-disabled
+- primitive: color
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - color-contrast
+  - color-protan-contrast
+  - color-small-mark-separation
+- primitive: color
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - color-forced-colors
+  - color-gamut-fallback
+  - color-not-alone
+  - color-protan-contrast
+  - color-tone-series
+- primitive: color
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - color-glass-backdrops
+  - depth-figure-ground
+- primitive: color
+  operator: O4-scale-distortion
+  status: covered
+  rules:
+  - color-gamut-fallback
+  - color-ordered-scale
+- primitive: color
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - color-accent-budget
+  - color-palette
+  - color-semantic-polarity
+  - color-unique-target-cue
+- primitive: color
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - color-gamut-fallback
+  - color-light-theme
+  - color-tokens
+- primitive: color
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - color-pattern-glare
+  - time-flashing
+- primitive: color
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - color-data-encoding
+  - color-one-hue
+  - color-semantic-polarity
+- primitive: texture
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - depth-effects
+  - depth-figure-ground
+- primitive: texture
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - color-not-alone
+  - color-tone-series
+- primitive: texture
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - color-glass-backdrops
+  - depth-figure-ground
+- primitive: texture
+  operator: O4-scale-distortion
+  status: tier3_excluded
+  reason: Decorative texture density and painterly grain carry no universal quantitative scale metric.
+- primitive: texture
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - color-unique-target-cue
+  - depth-figure-ground
+- primitive: texture
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - depth-effects
+  - depth-glass-solid
+- primitive: texture
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - color-pattern-glare
+- primitive: texture
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - depth-flat-claim
+  - depth-glass-solid
+- primitive: space
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - space-cue-isolation
+  - space-proximity-ratio
+  - state-target-placement
+- primitive: space
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - space-reading-order
+  - space-silent-truncation
+- primitive: space
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - space-no-overlap
+  - space-safe-area
+  - space-soft-keyboard
+  - space-sticky-occlusion
+- primitive: space
+  operator: O4-scale-distortion
+  status: covered
+  rules:
+  - shape-map-projection
+  - space-aspect-ratio
+  - space-column-claim
+- primitive: space
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - space-alignment-axes
+  - space-balance
+  - space-common-region
+  - space-control-order
+- primitive: space
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - space-device-orientation
+  - space-mental-map
+  - space-print-pagination
+  - space-reflow-anchor
+  - space-responsive-priority
+- primitive: space
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - space-cue-isolation
+- primitive: space
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - space-compare-in-view
+  - space-dense-claim
+  - space-grid
+  - space-hit-box-congruence
+  - space-minimal-account
+  - space-scale
+- primitive: depth
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - depth-dark-edges
+  - depth-figure-ground
+  - depth-stereoscopic-comfort
+- primitive: depth
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - color-forced-colors
+  - depth-dark-edges
+  - shape-soft-edges
+- primitive: depth
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - depth-elevation
+  - depth-stereoscopic-comfort
+  - depth-z-order
+  - space-anchored-overlay
+- primitive: depth
+  operator: O4-scale-distortion
+  status: covered
+  rules:
+  - depth-stereoscopic-comfort
+  - shape-data-integrity
+- primitive: depth
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - depth-elevation
+  - depth-shading-polarity
+  - depth-z-order
+- primitive: depth
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - depth-effects
+  - depth-glass-solid
+- primitive: depth
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - depth-stereoscopic-comfort
+- primitive: depth
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - depth-flat-claim
+  - state-modal-focus
+- primitive: time
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - time-caption-fidelity
+  - time-indicator-delay
+  - time-response-tiers
+- primitive: time
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - state-change-visibility
+  - time-choreography
+- primitive: time
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - time-av-sync
+  - time-interruption
+- primitive: time
+  operator: O4-scale-distortion
+  status: covered
+  rules:
+  - shape-line-meaning
+  - time-av-sync
+- primitive: time
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - time-choreography
+  - time-response-tiers
+- primitive: time
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - time-interruption
+  - time-layout-shift
+  - time-session-expiry
+- primitive: time
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - time-command-speed
+  - time-direct-manipulation
+  - time-flashing
+  - time-motion
+  - time-pause
+  - time-spatial-locomotion
+- primitive: time
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - state-streaming-control
+  - time-first-glance
+  - time-limits
+  - time-pause
+  - time-session-expiry
+- primitive: sound
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - time-audio-separation
+- primitive: sound
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - shape-text-alternatives
+  - state-sensory-redundancy
+  - time-caption-fidelity
+- primitive: sound
+  operator: O3-collision-occlusion
+  status: vacuous
+  reason: Sound has no 2D spatial bounding-box collision; acoustic masking and stream overlap are covered under O7.
+- primitive: sound
+  operator: O4-scale-distortion
+  status: vacuous
+  reason: Interface earcons and speech do not encode spatial area/geometry ratios.
+- primitive: sound
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - state-alert-priority
+  - time-audio-separation
+- primitive: sound
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - state-sensory-redundancy
+  - time-av-sync
+- primitive: sound
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - state-live-region-pacing
+  - time-audio-separation
+  - time-av-sync
+  - time-pause
+- primitive: sound
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - state-alarm-persistence
+  - state-sensory-redundancy
+  - time-pause
+- primitive: typography
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - type-body-size
+  - type-caps-size
+  - type-line-height
+  - type-stem-floor
+  - type-zoom-floor
+- primitive: typography
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - type-bidirectional
+  - type-font-loading
+  - type-glyph-distinct
+  - type-grapheme-integrity
+  - type-language
+  - type-math-notation
+- primitive: typography
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - type-box-height
+  - type-error-wrap
+  - type-line-breaks
+  - type-pill-labels
+  - type-scripts
+- primitive: typography
+  operator: O4-scale-distortion
+  status: covered
+  rules:
+  - type-critical-amounts
+  - type-local-formats
+  - type-mono-scale
+  - type-scale-step
+  - type-script-scale
+- primitive: typography
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - type-card-tiers
+  - type-case
+  - type-flush-left
+  - type-font-synthesis
+  - type-qualified-names
+  - type-role-count
+  - type-scale-step
+  - type-title-priority
+- primitive: typography
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - type-line-breaks
+  - type-measure
+  - type-path-truncation
+  - type-spacing-override
+  - type-tabular-numerals
+  - type-tracking
+  - type-user-scaling
+  - type-zoom-slots
+- primitive: typography
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - time-caption-fidelity
+  - type-font-loading
+- primitive: typography
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - type-abbreviations
+  - type-face
+  - type-families
+  - type-math-notation
+  - type-optical-centre
+- primitive: state
+  operator: O1-threshold-floor
+  status: covered
+  rules:
+  - state-alert-priority
+  - state-critical-limits
+  - state-target-size
+- primitive: state
+  operator: O2-projection-collapse
+  status: covered
+  rules:
+  - state-accessible-names
+  - state-clipboard
+  - state-data-quality
+  - state-denominator-disclosure
+  - state-export-fidelity
+  - state-label-in-name
+  - state-provenance
+  - state-source-grounding
+- primitive: state
+  operator: O3-collision-occlusion
+  status: covered
+  rules:
+  - state-feedback-proximity
+  - state-hover-content
+  - state-record-identity
+- primitive: state
+  operator: O4-scale-distortion
+  status: covered
+  rules:
+  - state-data-quality
+  - state-denominator-disclosure
+  - state-total-price
+- primitive: state
+  operator: O5-grouping-hierarchy-inversion
+  status: covered
+  rules:
+  - state-confirm-order-consistency
+  - state-orientation
+  - state-paid-placement
+  - state-primary-actions
+  - state-semantic-structure
+  - state-stable-nouns
+- primitive: state
+  operator: O6-perturbation-instability
+  status: covered
+  rules:
+  - state-boundary-data
+  - state-edit-conflict
+  - state-input-normalization
+  - state-input-preservation
+  - state-offline
+  - state-persistence
+  - state-sort-stability
+  - state-unsaved-work
+- primitive: state
+  operator: O7-biological-temporal-hazard
+  status: covered
+  rules:
+  - state-alarm-persistence
+  - state-live-region-pacing
+  - state-no-focus-stealing
+- primitive: state
+  operator: O8-control-loop-agency
+  status: covered
+  rules:
+  - state-absorb-complexity
+  - state-accelerators
+  - state-accessible-authentication
+  - state-action-labels
+  - state-active-filters
+  - state-agent-action-gate
+  - state-agent-disclosure
+  - state-alarm-persistence
+  - state-alert-priority
+  - state-announcements
+  - state-boundary-data
+  - state-bulk-actions
+  - state-bypass-blocks
+  - state-change-visibility
+  - state-character-shortcuts
+  - state-click-not-hover
+  - state-clipboard
+  - state-component-states
+  - state-consequences
+  - state-consistency
+  - state-consistent-help
+  - state-contextual-help
+  - state-critical-limits
+  - state-data-quality
+  - state-dead-controls
+  - state-direct-links
+  - state-disabled-reason
+  - state-drag-alternative
+  - state-duplicate-submission
+  - state-editing-history
+  - state-empty
+  - state-error-message
+  - state-export-fidelity
+  - state-feedback-proximity
+  - state-focus-order
+  - state-focus-recovery
+  - state-focus-visible
+  - state-forms
+  - state-gesture-alternative
+  - state-hover-content
+  - state-ime-composition
+  - state-input-preservation
+  - state-keyboard
+  - state-language-switch
+  - state-link-purpose
+  - state-modal-focus
+  - state-mode-awareness
+  - state-more-content
+  - state-navigation-shape
+  - state-no-focus-stealing
+  - state-offline
+  - state-operational-states
+  - state-paid-placement
+  - state-permissions
+  - state-platform-conventions
+  - state-post-completion-guard
+  - state-progressive-failure
+  - state-provenance
+  - state-quiet-disabled
+  - state-recognition
+  - state-record-identity
+  - state-redundant-entry
+  - state-reversible-canvas
+  - state-scroll-containment
+  - state-scroll-fidelity
+  - state-scrollable-region-keyboard
+  - state-search-semantics
+  - state-seller-identity
+  - state-sensitive-data
+  - state-single-selection
+  - state-source-grounding
+  - state-staged-disclosure
+  - state-streaming-control
+  - state-task-model
+  - state-total-price
+  - state-undo-over-confirm
+  - state-unsaved-work
+  - state-wrong-advice

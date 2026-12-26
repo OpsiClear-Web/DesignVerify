@@ -319,3 +319,33 @@
       <div class="ui-bad">object-fit: fill · squashed silhouette</div>
     </div>
   risk: "Default fill stretching turns a tall narrow pitcher into a wide squat jug, misleading shoppers about the item."
+
+- id: shape-part-to-whole
+  title: "Keep revenue share slices summing to 100%"
+  lead: "A merchant reviews a category breakdown pie on the monthly sales summary."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><span>Lamps 45% · Mugs 35% · Linens 20%</span><b>= 100%</b></div><div class="ui-row"><span>Categories</span><b>Mutually exclusive</b></div></div>
+  why: "Disjoint categories sum cleanly to the whole, making each share truthful."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><span>Lamps 45% · Mugs 35% · Sale 30%</span><b>= 110%</b></div><div class="ui-row"><span>Categories</span><b>Sale overlaps Lamps</b></div></div>
+  risk: "Mixing overlapping tags inside one pie double-counts orders and misleads inventory planning."
+
+- id: shape-bin-density
+  title: "Plot order values in equal histogram bins"
+  lead: "A seller checks how many orders fall into low, mid and high spend ranges."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><span>Bins</span><b>$0–50 · $50–100 · $100–150</b></div><div class="ui-row"><span>Bar height</span><b>Count per $50 bin</b></div></div>
+  why: "Equal widths allow bar height to represent frequency accurately without distortion."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><span>Bins</span><b>$0–50 · $50–100 · $100–500</b></div><div class="ui-row"><span>Bar height</span><b>Raw count (misleading)</b></div></div>
+  risk: "A wider final bin collects eight times the range and creates a fake spike on the chart."
+
+- id: shape-interpolation-bounds
+  title: "Avoid overshooting smooth curves on stock data"
+  lead: "A seller tracks daily units remaining down to zero before a restock."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Curve fit</b><b class="ui-mono">linear / monotone</b></div><div class="ui-row"><span>Minimum y</span><b>0 units (exact)</b></div></div>
+  why: "Monotone segments stay bounded inside the observed data range with zero phantom dips."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Curve fit</b><b class="ui-mono">unclamped cubic</b></div><div class="ui-row"><span>Minimum y</span><b>−14 units (phantom)</b></div></div>
+  risk: "Unclamped Bezier smoothing dips below zero stock and fabricates values that never happened."

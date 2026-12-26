@@ -397,3 +397,53 @@
       <span class="ui-sub">CLS 0.31 — Stop shifted, leaving Record under cursor.</span>
     </div>
   risk: "Shifting the transport bar turns an intended Stop click into an accidental Record."
+
+- id: time-audio-separation
+  title: "Keep voice guidance clear above preview audio"
+  lead: "A tutorial plays a spoken cue while a background loop previews in the editor."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Speech-to-bed SNR</b><b>+20 dB (auto-ducked)</b></div><div class="ui-row"><span>Preview clips</span><b>Exclusive playback</b></div></div>
+  why: "Ducking music and halting competing clips keeps instructions intelligible without cacophony."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Speech-to-bed SNR</b><b>+2 dB (masked)</b></div><div class="ui-row"><span>Preview clips</span><b>3 loops play at once</b></div></div>
+  risk: "Overlapping unmuted streams drown out spoken narration and confuse active track review."
+
+- id: state-sensory-redundancy
+  title: "Pair metronome clicks with visual and AX cues"
+  lead: "A deaf or muted-speaker editor follows punch-in countdown cues."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Countdown</b><span class="ui-tag">Beat 3 · Visual pulse</span></div><div class="ui-row"><span>AX status</span><b>aria-live="polite"</b></div></div>
+  why: "Visual flash, text counter and polite status convey the cue without requiring sound."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Countdown</b><span class="ui-tag">Beep only</span></div><div class="ui-row"><span>Visual / AX</span><b>None</b></div></div>
+  risk: "Audio-only cues fail completely when speakers are muted or the user cannot hear."
+
+- id: time-caption-fidelity
+  title: "Keep captions clear of the scrub bar"
+  lead: "A viewer watches a mixing tutorial with bottom playback controls visible."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Caption lane</b><b>Raised above controls</b></div><div class="ui-row"><span>Speed &amp; speaker</span><b>15 cps · [Host] labelled</b></div></div>
+  why: "Clear bottom clearance, speaker tags and moderate reading rate keep dialogue easy to follow."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Caption lane</b><b>Covered by scrub bar</b></div><div class="ui-row"><span>Speed &amp; speaker</span><b>28 cps · unattributed</b></div></div>
+  risk: "Overlapped rapid captions drop words and blur who is speaking during multi-guest sessions."
+
+- id: time-av-sync
+  title: "Keep lip-sync inside perceptual tolerance"
+  lead: "An editor previews dialogue video against its synced audio track before export."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>A/V offset</b><b>+12 ms (in window)</b></div><div class="ui-row"><span>Tolerance</span><b>−45 ms to +125 ms</b></div></div>
+  why: "Audio stays within the tight perceptual window where speech feels tightly locked to picture."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>A/V offset</b><b>−160 ms (audio early)</b></div><div class="ui-row"><span>Tolerance</span><b>Out of sync</b></div></div>
+  risk: "Leading audio past 45 ms breaks perceived causality between lip movement and sound."
+
+- id: time-spatial-locomotion
+  title: "Let XR listeners control head rotation"
+  lead: "A spatial-audio user pans through a virtual concert hall in a headset."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Camera</b><b>User-owned 6DoF</b></div><div class="ui-row"><b>Locomotion</b><b>Snap turn + teleport</b></div></div>
+  why: "User-owned camera and comfort locomotion prevent vestibular mismatch and nausea."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Camera</b><b>Forced cinematic roll</b></div><div class="ui-row"><b>Locomotion</b><b>Locked smooth drift</b></div></div>
+  risk: "Unrequested camera motion conflicts with inner-ear balance and causes immediate motion sickness."

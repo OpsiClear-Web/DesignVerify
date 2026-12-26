@@ -529,3 +529,23 @@
       <span class="ui-sub">Scrollable overflow with no focusable stop inside.</span>
     </div>
   risk: "Mouse users drag the scrollbar while keyboard users cannot see Ref 135–145."
+
+- id: state-scroll-fidelity
+  title: "Let tall progress notes scroll freely"
+  lead: "A doctor reads a multi-screen discharge note inside a scroll container."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Note list</b><span class="ui-tag">No mandatory snap</span></div><div class="ui-row"><span>Mid-note stop</span><b>Stays where scrolled</b></div></div>
+  why: "Free vertical scrolling lets clinicians inspect long notes spanning more than one viewport."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Note list</b><span class="ui-tag">snap-type: mandatory</span></div><div class="ui-row"><span>Mid-note stop</span><b>Jumps to next note</b></div></div>
+  risk: "Mandatory snap skips over the lower half of long clinical notes."
+
+- id: state-disabled-reason
+  title: "Explain why Sign order is locked"
+  lead: "A resident finishes dosing but omits the indication field before reviewing Sign order."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-secondary" style="opacity:.65">Sign order</span><b>Enter indication first</b></div><div class="ui-row"><span>Linkage</span><span class="ui-mono">aria-describedby</span></div></div>
+  why: "The unmet requirement sits visibly beside the button and is announced to screen readers."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-secondary" style="opacity:.45">Sign order</span><span>(title tooltip only)</span></div><div class="ui-row"><span>Touch / SR users</span><b>No explanation</b></div></div>
+  risk: "Hiding the missing requirement inside a disabled title tooltip stalls order entry."

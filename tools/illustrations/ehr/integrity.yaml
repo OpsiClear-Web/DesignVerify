@@ -332,3 +332,23 @@
       </div>
     </div>
   risk: "The system credits Mira with a reply she never gave. The next scheduler could skip a needed confirmation call."
+
+- id: state-denominator-disclosure
+  title: "Show sample size next to infection rates"
+  lead: "A quality dashboard compares monthly ward event rates during a staffing review."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Ward B rate</b><b>12.5% (n = 2 / 16)</b></div><div class="ui-row"><span>Baseline</span><b>4.0% (n = 8 / 200)</b></div></div>
+  why: "Disclosing numerators and denominators prevents treating two events as an outbreak."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Ward B rate</b><b>12.5% (▲ +212%)</b></div><div class="ui-row"><span>Denominator</span><b>Not shown</b></div></div>
+  risk: "Relative spikes without denominators distort clinical resource decisions."
+
+- id: state-source-grounding
+  title: "Link generated summary lines to chart notes"
+  lead: "An AI handover draft summarises yesterday's medication change with an inline citation."
+  do: |-
+    <div class="sample ui"><div class="ui-box"><span>“Held warfarin due to INR 3.8”</span><br><b>Source: Progress Note · 14 May 16:20</b></div></div>
+  why: "Each generated claim resolves to a timestamped source excerpt the clinician can verify."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box"><span>“Held warfarin due to INR 3.8”</span><br><span>Citation: AI Summary (no link)</span></div></div>
+  risk: "Unlinked citations force clinicians to trust generated statements or hunt through the whole chart."

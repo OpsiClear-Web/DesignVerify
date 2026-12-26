@@ -1113,7 +1113,8 @@ def view_examples(template, motion_css, first_screen, domains, goals, rows, scre
 
 def view_directories(rules, elements, principles, decisions, evidence, checks, *,
                      reference_profile, looks=(), proof_lines=None, dependencies=None,
-                     directory=Path(__file__).with_name("illustrations"), strict_universal=False, ont_data=None):
+                     directory=Path(__file__).with_name("illustrations"), strict_universal=False,
+                     ont_data=None, art_ref=None, completeness=None):
     """Read the illustrations once. Each directory links to the reader's actual cases and anchors."""
     from decisions import PRIORITIES, owners
 
@@ -1251,7 +1252,8 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         "cases.html": _cases_directory(screens_by, journeys_by, template),
         "references.html": _references_page(checks, principles, evidence),
         "lean.html": _lean_page(proof_lines, lean, rules, primaries),
-        "constitution.html": _constitution_page(rules, ownership, looks, evidence, checks, primaries, ont_data=ont_data),
+        "constitution.html": _constitution_page(rules, ownership, looks, evidence, checks, primaries,
+                                                ont_data=ont_data, art_ref=art_ref, completeness=completeness),
         "rules-index.json": _rules_index_json(rules, ownership, primaries, automation),
     }
 
@@ -1462,7 +1464,7 @@ def view_profile(profile, results, rules, evidence, by_rule):
     return "\n".join(lines) + "\n"
 
 
-def view_constitution(rules, by_rule, looks, evidence, checks):
+def view_constitution(rules, by_rule, looks, evidence, checks, art_ref=None, completeness=None):
     s = _constitution_stats(rules, by_rule, looks, evidence, checks)
     generic_list = ", ".join(f"`{v}`" for v in sorted(GENERIC_TRACE_VIAS))
 
@@ -1571,6 +1573,30 @@ def view_constitution(rules, by_rule, looks, evidence, checks):
         f"| Automated by `livecheck` | {len(s['live_auto'])} | Interactive/keyboard checks in `tools/livecheck.py` |",
         f"| Automated combined (unique) | {len(s['combined_auto'])} | Union of `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES` |",
     ])
+    if art_ref and completeness:
+        ops = art_ref.get("operators") or ()
+        prims = art_ref.get("primitives") or ()
+        matrix = {(c["primitive"], c["operator"]): c for c in (art_ref.get("matrix") or ())}
+        lines.extend([
+            "\n## Art-history completeness atlas (13 × 8)\n",
+            f"Accounted for **{completeness['cells_total'] - len(completeness['uncovered_cells'])}/{completeness['cells_total']}** cells "
+            f"({completeness['cells_covered']} covered, {completeness['cells_vacuous']} vacuous, "
+            f"{completeness['cells_tier3']} Tier 3 excluded, {completeness['lineages_count']} historical lineages, "
+            f"{len(completeness['unmapped_rules'])} unmapped rules).\n",
+            "| Primitive | " + " | ".join(f"`{o['id']}`" for o in ops) + " |",
+            "| --- | " + " | ".join("---:" for _ in ops) + " |",
+        ])
+        for p in prims:
+            row_cells = []
+            for o in ops:
+                c = matrix.get((p["id"], o["id"]))
+                if not c or c["status"] == "vacuous":
+                    row_cells.append("—")
+                elif c["status"] == "covered":
+                    row_cells.append(str(len(c.get("rules") or ())))
+                else:
+                    row_cells.append("T3")
+            lines.append(f"| `{p['id']}` ({p['name']}) | " + " | ".join(row_cells) + " |")
 
     return "\n".join(lines) + "\n"
 
@@ -1647,6 +1673,15 @@ def main():
         ont_errors = ont_mod.validate_ontology(ont_data)
         if ont_errors:
             raise ValueError("ontology validation failed:\n  " + "\n  ".join(ont_errors))
+        import ontopsy_bridge
+        import tbox as tbox_mod
+        import ui_model as ui_model_mod
+
+        art_ref = ontopsy_bridge.load_art_reference()
+        comp = ontopsy_bridge.audit_completeness(ont_data, art_ref, use_engine=False)
+        if not comp["ok"]:
+            raise ValueError("art-reference completeness failed:\n  " + "\n  ".join(comp["errors"]))
+
         if args.check is not None:
             results = check_profile(profile, rules)
             counts = Counter(status for status, _, _ in results)
@@ -1668,7 +1703,7 @@ def main():
                 return 0
             views = view_directories(rules, elements, principles, decisions, evidence, checks, looks=looks,
                                      reference_profile=reference_profile, proof_lines=proof_lines, dependencies=dependencies,
-                                     strict_universal=True)
+                                     strict_universal=True, ont_data=ont_data, art_ref=art_ref, completeness=comp)
             examples_bytes = len(_light(views["examples.html"]).encode())
             headroom = _READER_LIMIT - examples_bytes
             proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")
@@ -1682,13 +1717,13 @@ def main():
             print(formal.verify(rules, decisions, profile, dependencies=dependencies))
         views = view_directories(rules, elements, principles, decisions, evidence, checks, looks=looks,
                                  reference_profile=reference_profile, proof_lines=proof_lines, dependencies=dependencies,
-                                 strict_universal=True, ont_data=ont_data)
+                                 strict_universal=True, ont_data=ont_data, art_ref=art_ref, completeness=comp)
     except (ImportError, OSError, yaml.YAMLError, ValueError) as exc:
         print(f"Input error: {exc}", file=sys.stderr)
         return 1
 
-    import tbox as tbox_mod
-    import ui_model as ui_model_mod
+    ontopsy_ir = ontopsy_bridge.build_ontopsy_ir(ont_data, ui_model_mod.load_ui_ontology(), art_ref)
+    ontopsy_dsl = ontopsy_bridge.export_ontopsy_dsl(ontopsy_ir)
 
     combined_ir = tbox_mod.merge_umlxx_irs(
         ont_mod.to_umlxx_ir(ont_data),
@@ -1703,13 +1738,15 @@ def main():
         "principles.md": view_principles(rules, principles, evidence),
         "evidence.md": evidence_md,
         "profile-report.md": view_profile(profile, results, rules, evidence, by_rule),
-        "constitution.md": view_constitution(rules, by_rule, looks, evidence, checks),
+        "constitution.md": view_constitution(rules, by_rule, looks, evidence, checks, art_ref=art_ref, completeness=comp),
         "ontology.json": json.dumps(ont_mod.export_ontology(ont_data), ensure_ascii=False, separators=(",", ":")) + "\n",
         "ontology-ir.json": json.dumps(combined_ir, ensure_ascii=False, separators=(",", ":")) + "\n",
+        "ontology.ontopsy.json": json.dumps(ontopsy_ir, ensure_ascii=False, separators=(",", ":")) + "\n",
+        "ontology.ontopsy": ontopsy_dsl,
     })
     try:
         for name, content in views.items():
-            if name not in ("examples.html", "rules-index.json", "ontology.json", "ontology-ir.json", "references.html", "lean.html", "constitution.html"):
+            if name not in ("examples.html", "rules-index.json", "ontology.json", "ontology-ir.json", "ontology.ontopsy.json", "ontology.ontopsy", "references.html", "lean.html", "constitution.html"):
                 _filled(content, name)
         _light(views["examples.html"])
     except ValueError as exc:

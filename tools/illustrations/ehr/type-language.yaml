@@ -471,3 +471,23 @@
       </div>
     </div>
   risk: "Uniform tight Latin metrics pack Chinese strokes and Arabic marks together, raising misread risk."
+
+- id: type-line-breaks
+  title: "Bind each medication dose to its unit"
+  lead: "A narrow tablet chart displays a prescription line near the right margin."
+  do: |-
+    <div class="sample ui"><div class="ui-box" style="max-width:200px"><b>Heparin</b><br><span>Give <b>500&nbsp;units/h</b> IV now</span></div><div class="ui-row"><span>Line break</span><b>Dose &amp; unit intact</b></div></div>
+  why: "A non-breaking space keeps 500 and units/h together so the dose is never misread across lines."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box" style="max-width:200px"><b>Heparin</b><br><span>Give 500<br>units/h IV now</span></div><div class="ui-row"><span>Line break</span><b>Orphaned unit</b></div></div>
+  risk: "Separating the figure from its unit forces the eye to re-associate them during handoff."
+
+- id: type-math-notation
+  title: "Preserve superscripts in dosing exponents"
+  lead: "A pharmacist reads body-surface area and renal clearance formulas on a medication calculator."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Dosage rule</b><b>75 mg/m<sup>2</sup></b></div><div class="ui-row"><b>Cell count</b><b>1.2 × 10<sup>9</sup>/L</b></div></div>
+  why: "True superscripts preserve exponent semantics visually and in assistive technology."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Dosage rule</b><b>75 mg/m2</b></div><div class="ui-row"><b>Cell count</b><b>1.2 × 109/L</b></div></div>
+  risk: "Flattened baseline digits turn m² into m2 and 10⁹ into 109, creating severe dosing ambiguity."

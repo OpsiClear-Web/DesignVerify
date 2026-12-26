@@ -691,7 +691,7 @@ async def _extract_async(
 
         page = await context.new_page()
         send = (await context.new_cdp_session(page)).send
-        await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
+        await page.goto(url, wait_until="load" if not live else "domcontentloaded", timeout=30_000)
         if live:
             await page.wait_for_timeout(150)
 
@@ -807,7 +807,7 @@ async def _extract_async(
                 if cur_sid == want_sid:
                     return True
                 try:
-                    await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
+                    await page.goto(url, wait_until="load" if not live else "domcontentloaded", timeout=30_000)
                     await page.wait_for_timeout(120)
                     await page.evaluate(_INSTALL_LIVE_OBSERVER_JS)
                     await run_steps_replay()

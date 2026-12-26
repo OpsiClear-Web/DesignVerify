@@ -132,3 +132,13 @@
     threshold: null
     limits: "Name the study and use trials.predictability with common labels. Match tasks, outcomes, grouping and load per person before comparing rounds. Check timestamps, prior exposure and label fairness. Distinguish what people wanted from what they predicted. Afterwards ask which expectations, if any, went unmet. A correctly predicted failure counts as agreement, not satisfaction."
     evidence: [wilson-interval, govuk-benchmark]
+
+- id: fidelity
+  name: Fidelity
+  definition: "Does the interface represent values, identities, provenance, costs and obligations truthfully without distortion or hidden deception?"
+  review: "Compare displayed numbers, scales, citations, prices, states and copied or exported files against their underlying source records. Flag omitted denominators, unlabelled estimates or simulated output, hidden mandatory fees, mismatched chart scales, or flattened notation that changes meaning."
+
+- id: equivalence
+  name: Equivalence
+  definition: "Can people perceive and operate every function equivalently across assistive technology, keyboard, pointer, touch, audio and viewing modes?"
+  review: "Exercise each core task with keyboard only, assistive technology, reduced motion, muted audio, forced colours, print and alternate orientations. List any state, cue or control that collapses or becomes unreachable in one supported modality while remaining clear in another."

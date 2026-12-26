@@ -798,7 +798,7 @@ class LedgerTests(unittest.TestCase):
         self.write(self.brief, dict(context=BRIEF | dict(input=["keyboard"])))
         document = self.evidence()
         good = self.write(self.folder / "good.yaml", document)
-        self.assertIn("Switched off by the brief: Input: pointer (3 rules)", self.audit("--evidence", good, expected=0))
+        self.assertIn("Switched off by the brief: Input: pointer (4 rules)", self.audit("--evidence", good, expected=0))
         failure = dict(rule="state-target-size", result="fail", where="button", observed="Fourteen pixels tall")
         bad = self.write(self.folder / "bad.yaml", dict(version=document["version"], made_by="ana", checked_by="ben", records=[failure]))
         text = self.audit("--evidence", good, "--evidence", bad, expected=2)
@@ -806,7 +806,7 @@ class LedgerTests(unittest.TestCase):
         self.assertIn("Fourteen pixels tall", text)
         report = self.report(good, bad, expected=2)
         self.assertEqual([row["id"] for row in report["outside_failures"]], ["state-target-size"])
-        self.assertIn(dict(scope="Input: pointer", rules=3), report["outside"])
+        self.assertIn(dict(scope="Input: pointer", rules=4), report["outside"])
         # The same rule can be settled later, like any other earlier failure.
         self.write(bad, dict(version=dict(page="older", rules="same"), records=[failure]))
         document["records"].append(failure | dict(result="not-applicable", observed="Kiosk without any mouse", method="Asked"))
@@ -1056,8 +1056,8 @@ class LedgerTests(unittest.TestCase):
 
     def test_should_only_open_questions_do_not_block_verified(self):
         document = self.evidence()
-        # `media`, `reading`, and `updates` are should-only questions.
-        for name in ("media", "reading", "updates"):
+        # `media`, `reading`, and `maps` are should-only questions.
+        for name in ("media", "reading", "maps"):
             document["absent"].pop(name, None)
         path = self.write(self.folder / "e.yaml", document)
         report = self.report(path, expected=0)

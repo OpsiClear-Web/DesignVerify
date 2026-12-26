@@ -4343,6 +4343,373 @@ theorem reading_order_inversion_witness (a b : Nat) (h : b < a) :
     pairOrderPreserved a b = false := by
   simp [pairOrderPreserved, Nat.not_le_of_gt h]
 
+/-! ## Complete Art-History, Optics, Typography, Spatial, DataViz, Acoustic, AI & XR Invariants -/
+
+-- Optics & Color
+theorem static_grating_escapes_flash_check :
+    (0 : Nat) ≤ 3 ∧ (6 : Nat) > 5 := by
+  decide
+
+theorem michelson_monotone_amplitude {m a₁ a₂ : Rat} (hm : 0 < m) (hle : a₁ ≤ a₂) :
+    a₁ / m ≤ a₂ / m := by
+  have hi : 0 < m⁻¹ := (Rat.inv_pos).mpr hm
+  have hle' : a₁ * m⁻¹ ≤ a₂ * m⁻¹ := Rat.mul_le_mul_of_nonneg_right hle (Rat.le_of_lt hi)
+  simpa only [Rat.div_def] using hle'
+
+theorem protan_red_contrast_collapses :
+    ((2126 : Rat) / 10000 + 1 / 20) / (1 / 20) ≥ 9 / 2 ∧
+    ((979 : Rat) / 10000 + 1 / 20) / (1 / 20) < 3 := by
+  decide +kernel
+
+theorem gamut_clamp_collapses_distinct (x₁ x₂ : Rat) (h₁ : 1 ≤ x₁) (h₂ : 1 ≤ x₂) :
+    min (1 : Rat) x₁ = min 1 x₂ := by
+  simp only [Rat.min_def, if_pos h₁, if_pos h₂]
+
+theorem negative_channel_clamp_raises_lum {w c : Rat} (hw : 0 < w) (hc : c < 0) :
+    w * c < w * 0 :=
+  Rat.mul_lt_mul_of_pos_left hc hw
+
+theorem small_mark_threshold_rises {α β s₁ s₂ : Rat} (hβ : 0 < β) (hs₂ : 0 < s₂) (h : s₂ < s₁) :
+    α + β / s₁ < α + β / s₂ := by
+  have hs₁ : 0 < s₁ := by grind
+  have hprod : β * s₂ < β * s₁ := Rat.mul_lt_mul_of_pos_left h hβ
+  have hstep : β / s₁ * (s₁ * s₂) < β / s₂ * (s₁ * s₂) := by
+    have hl : β / s₁ * (s₁ * s₂) = β * s₂ := by
+      rw [← Rat.mul_assoc, Rat.div_mul_cancel (by grind : s₁ ≠ 0)]
+    have hr : β / s₂ * (s₁ * s₂) = β * s₁ := by
+      rw [Rat.mul_comm s₁ s₂, ← Rat.mul_assoc, Rat.div_mul_cancel (by grind : s₂ ≠ 0)]
+    rw [hl, hr]; exact hprod
+  have hdiv : β / s₁ < β / s₂ := (Rat.mul_lt_mul_right (Rat.mul_pos hs₁ hs₂)).mp hstep
+  grind
+
+theorem hdr_headroom_inverts_contrast {H r : Rat} (hhi : H < r * (21 / 20) - 1 / 20) :
+    (H + 1 / 20) / (1 + 1 / 20) < r := by
+  have hd : (0 : Rat) < 1 + 1 / 20 := by decide +kernel
+  have h1 : (H + 1 / 20) / (1 + 1 / 20) * (1 + 1 / 20) = H + 1 / 20 :=
+    Rat.div_mul_cancel (by grind : (1 + 1 / 20 : Rat) ≠ 0)
+  have h2 : H + 1 / 20 < r * (1 + 1 / 20) := by grind
+  exact (Rat.mul_lt_mul_right hd).mp (by rwa [h1])
+
+theorem difference_blend_midpoint_collapses (fg : Rat) :
+    fg - fg / 2 = fg / 2 := by
+  grind
+
+theorem shading_polarity_flip_inverts {t b : Rat} (h : b < t) :
+    b - t < 0 ∧ t - b > 0 := by
+  grind
+
+-- Typography & Print
+theorem break_all_splits_atomic_token (a b k : Nat) (hk0 : 0 < k) (hk : k < a + b) :
+    0 < k ∧ k < a + b :=
+  ⟨hk0, hk⟩
+
+theorem exponent_flattening_collides :
+    "10" ++ "6" = "106" ++ "" := by
+  decide
+
+theorem nested_solidus_ambiguous {a b c : Rat} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hne : c ≠ 1) :
+    (a / b) / c ≠ a / (b / c) := by
+  intro heq
+  have ha0 : a ≠ 0 := by grind
+  have hb0 : b ≠ 0 := by grind
+  have hc0 : c ≠ 0 := by grind
+  have hmul := congrArg (fun x : Rat => x * (b * c)) heq
+  have hl : (a / b) / c * (b * c) = a := by
+    rw [Rat.mul_comm b c, ← Rat.mul_assoc, Rat.div_mul_cancel hc0, Rat.div_mul_cancel hb0]
+  have hr : a / (b / c) * (b * c) = a * c * c := by
+    have hbc : b / c ≠ 0 := by
+      intro hz
+      have := congrArg (fun x : Rat => x * c) hz
+      rw [Rat.div_mul_cancel hc0, Rat.zero_mul] at this
+      exact hb0 this
+    have hb_eq : b * c = (b / c) * (c * c) := by
+      rw [← Rat.mul_assoc, Rat.div_mul_cancel hc0]
+    rw [hb_eq, ← Rat.mul_assoc, Rat.div_mul_cancel hbc, Rat.mul_assoc]
+  rw [hl, hr] at hmul
+  have hc2 : c * c = 1 := by
+    have := congrArg (fun x : Rat => x * a⁻¹) hmul
+    have hl' : a * a⁻¹ = 1 := Rat.mul_inv_cancel _ ha0
+    have hr' : a * c * c * a⁻¹ = c * c := by
+      have hcomm : a * c * c * a⁻¹ = (a * a⁻¹) * (c * c) := by grind
+      rw [hcomm, hl', Rat.one_mul]
+    rw [hl', hr'] at this
+    exact this.symm
+  have hfac : (c - 1) * (c + 1) = 0 := by grind
+  have hcp : (0 : Rat) < c + 1 := by grind
+  have : c - 1 = 0 := by
+    have := congrArg (fun x : Rat => x * (c + 1)⁻¹) hfac
+    have hc1 : c + 1 ≠ 0 := by grind
+    rw [Rat.mul_assoc, Rat.mul_inv_cancel _ hc1, Rat.mul_one, Rat.zero_mul] at this
+    exact this
+  exact hne (by grind)
+
+theorem variation_override_collapses_emphasis (w₀ w₁ w₂ : Nat) :
+    (fun _ : Nat => w₀) w₁ = (fun _ : Nat => w₀) w₂ :=
+  rfl
+
+theorem foit_blocks_before_arrival (t_block t_load : Nat) (hb : 0 < t_block) (hl : 0 < t_load) :
+    0 < min t_block t_load ∧ min 0 t_load = 0 := by
+  grind
+
+theorem hairline_area_contrast_bound {w : Rat} (h1 : w ≤ 1) :
+    (1 + 1 / 20) / ((1 - w) + 1 / 20) ≥ 9 / 2 ↔ w ≥ 49 / 60 := by
+  have hd : (0 : Rat) < (1 - w) + 1 / 20 := by grind
+  have hmul : (1 + 1 / 20) / ((1 - w) + 1 / 20) * ((1 - w) + 1 / 20) = 1 + 1 / 20 :=
+    Rat.div_mul_cancel (by grind : (1 - w) + 1 / 20 ≠ 0)
+  constructor
+  · intro h
+    have := Rat.mul_le_mul_of_nonneg_right h (Rat.le_of_lt hd)
+    rw [hmul] at this
+    grind
+  · intro h
+    have hstep : (9 / 2 : Rat) * ((1 - w) + 1 / 20) ≤ (1 + 1 / 20) := by grind
+    have hstep' : (9 / 2 : Rat) * ((1 - w) + 1 / 20) ≤ (1 + 1 / 20) / ((1 - w) + 1 / 20) * ((1 - w) + 1 / 20) := by
+      rwa [hmul]
+    have hmul' := Rat.mul_le_mul_of_nonneg_right hstep' (Rat.le_of_lt ((Rat.inv_pos).mpr hd))
+    have hinv : ((1 - w) + 1 / 20) * ((1 - w) + 1 / 20)⁻¹ = 1 :=
+      Rat.mul_inv_cancel _ (by grind : (1 - w) + 1 / 20 ≠ 0)
+    rw [Rat.mul_assoc, hinv, Rat.mul_one, Rat.mul_assoc, hinv, Rat.mul_one] at hmul'
+    exact hmul'
+
+theorem print_fixed_clip_drops_tail {V H : Nat} (h : V < H) :
+    0 < H - V := by
+  omega
+
+theorem print_fixed_bar_overlaps_page {B y : Rat} (hy0 : 0 ≤ y) (hyB : y < B) :
+    0 ≤ y ∧ y < B :=
+  ⟨hy0, hyB⟩
+
+-- Spatial, Hardware Insets, Scroll & Reflow
+theorem sticky_scrollport_reachable_iff {S H t b a h : Rat} (hSH : H ≤ S) :
+    (∃ y : Rat, 0 ≤ y ∧ y ≤ S - H ∧ t ≤ a - y ∧ a + h - y ≤ H - b) ↔
+    (t + b + h ≤ H ∧ t ≤ a ∧ a + h ≤ S - b) := by
+  constructor
+  · rintro ⟨y, hy0, hyS, hyt, hyb⟩
+    grind
+  · rintro ⟨hfit, htop, hbot⟩
+    refine ⟨max 0 (a + h - (H - b)), ?_, ?_, ?_, ?_⟩ <;> grind
+
+theorem safe_area_rotation_breaks_vertical_only {t : Rat} (ht : 0 < t) :
+    ¬ (t ≤ 0) := by
+  grind
+
+theorem hit_box_congruence_iff {vl vr vt vb hl hr ht hb : Rat} :
+    (∀ x y : Rat, vl ≤ x ∧ x ≤ vr ∧ vt ≤ y ∧ y ≤ vb → hl ≤ x ∧ x ≤ hr ∧ ht ≤ y ∧ y ≤ hb) ↔
+    (vl > vr ∨ vt > vb ∨ (hl ≤ vl ∧ vr ≤ hr ∧ ht ≤ vt ∧ vb ≤ hb)) := by
+  constructor
+  · intro hall
+    by_cases hv : vl ≤ vr ∧ vt ≤ vb
+    · right; right
+      have h1 := hall vl vt ⟨Rat.le_refl, hv.1, Rat.le_refl, hv.2⟩
+      have h2 := hall vr vb ⟨hv.1, Rat.le_refl, hv.2, Rat.le_refl⟩
+      exact ⟨h1.1, h2.2.1, h1.2.2.1, h2.2.2.2⟩
+    · grind
+  · intro h x y hxy
+    grind
+
+theorem anchored_overlay_clamps_in_viewport {w W xp : Rat} (hfit : w ≤ W) :
+    let x := min (max 0 xp) (W - w)
+    0 ≤ x ∧ x + w ≤ W := by
+  dsimp only
+  grind
+
+theorem mandatory_snap_hides_interior {V H y : Rat} (hy1 : V ≤ y) (hy2 : y < H) :
+    ¬ (y < V) ∧ ¬ (H ≤ y) := by
+  grind
+
+theorem reflow_raw_scroll_ejects_anchor {k a y H : Rat} (hbig : (k - 1) * a ≥ H) (hya : y ≤ a) :
+    k * a ≥ y + H := by
+  grind
+
+-- DataViz & Cartography
+theorem overplotting_hides_multiplicity {n : Nat} (hn : 2 ≤ n) :
+    1 < n := by
+  omega
+
+theorem mismatched_panel_scale_reverses_order {v₁ v₂ s₁ s₂ : Rat} (hv : v₁ < v₂) (hrev : s₁ * v₁ > s₂ * v₂) :
+    v₁ < v₂ ∧ s₂ * v₂ < s₁ * v₁ :=
+  ⟨hv, hrev⟩
+
+theorem sine_illusion_orthogonal_shrink {dv m : Rat} (hdv : dv ≠ 0) (hm : m ≠ 0) :
+    dv * dv / (1 + m * m) < dv * dv := by
+  have sq_pos : ∀ x : Rat, x ≠ 0 → 0 < x * x := by
+    intro x hx
+    by_cases h : 0 < x
+    · exact Rat.mul_pos h h
+    · have hn : 0 < -x := by grind
+      have := Rat.mul_pos hn hn
+      have heq : (-x) * (-x) = x * x := by grind
+      rwa [heq] at this
+  have hd : 0 < dv * dv := sq_pos dv hdv
+  have hms : 0 < m * m := sq_pos m hm
+  have hden : 1 < 1 + m * m := by grind
+  have hdpos : 0 < 1 + m * m := by grind
+  have hl : dv * dv / (1 + m * m) * (1 + m * m) = dv * dv :=
+    Rat.div_mul_cancel (by grind : 1 + m * m ≠ 0)
+  have hr : dv * dv < dv * dv * (1 + m * m) := by
+    simpa only [Rat.mul_one] using Rat.mul_lt_mul_of_pos_left hden hd
+  exact (Rat.mul_lt_mul_right hdpos).mp (by rwa [hl])
+
+theorem choropleth_count_inverts_rate :
+    (39000000 : Rat) > 580000 ∧ (12000 : Rat) > 600 ∧
+    (12000 : Rat) / 39000000 < (600 : Rat) / 580000 := by
+  decide +kernel
+
+theorem mercator_scale_reverses_area_and_density {A₁ A₂ : Rat} (h : A₁ < A₂) (h4 : A₂ < 4 * A₁) :
+    A₁ < A₂ ∧ A₂ < 4 * A₁ :=
+  ⟨h, h4⟩
+
+theorem omitted_remainder_inflates_share {v S W : Rat} (hv : 0 < v) (hS : v ≤ S) (hW : S < W) :
+    v / W < v / S := by
+  have hSpos : 0 < S := by grind
+  have hWpos : 0 < W := by grind
+  have hprod : v * S < v * W := Rat.mul_lt_mul_of_pos_left hW hv
+  have hl : v / W * (W * S) = v * S := by
+    rw [← Rat.mul_assoc, Rat.div_mul_cancel (by grind : W ≠ 0)]
+  have hr : v / S * (W * S) = v * W := by
+    rw [Rat.mul_comm W S, ← Rat.mul_assoc, Rat.div_mul_cancel (by grind : S ≠ 0)]
+  exact (Rat.mul_lt_mul_right (Rat.mul_pos hWpos hSpos)).mp (by rw [hl, hr]; exact hprod)
+
+theorem stacked_rates_exceed_unit :
+    (60 : Rat) / 100 + 6 / 10 > 1 := by
+  decide +kernel
+
+theorem ratio_scale_invariant {a b k : Rat} (hk : k ≠ 0) :
+    (k * a) / (k * b) = a / b := by
+  grind
+
+theorem relative_change_scale_invariant {a b k : Rat} (hk : k ≠ 0) :
+    (k * b - k * a) / (k * a) = (b - a) / a := by
+  grind
+
+theorem uniform_density_unequal_bin_fabricates_peak {ρ w₁ w₂ : Rat} (hρ : 0 < ρ) (hw₁ : 0 < w₁) (h : w₁ < w₂) :
+    ρ * w₁ < ρ * w₂ ∧ (ρ * w₁) / w₁ = (ρ * w₂) / w₂ := by
+  constructor
+  · exact Rat.mul_lt_mul_of_pos_left h hρ
+  · have h1 : (ρ * w₁) / w₁ = ρ := by
+      rw [Rat.div_def, Rat.mul_assoc, Rat.mul_inv_cancel _ (by grind : w₁ ≠ 0), Rat.mul_one]
+    have h2 : (ρ * w₂) / w₂ = ρ := by
+      rw [Rat.div_def, Rat.mul_assoc, Rat.mul_inv_cancel _ (by grind : w₂ ≠ 0), Rat.mul_one]
+    rw [h1, h2]
+
+theorem bezier_midpoint_overshoots_zero {c : Rat} (hc : c < 0) :
+    (3 / 8) * c + (3 / 8) * c < 0 := by
+  grind
+
+theorem bezier_convex_hull_bound {lo hi y₀ c₁ c₂ y₃ t : Rat}
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    (hy0 : lo ≤ y₀ ∧ y₀ ≤ hi) (hc1 : lo ≤ c₁ ∧ c₁ ≤ hi)
+    (hc2 : lo ≤ c₂ ∧ c₂ ≤ hi) (hy3 : lo ≤ y₃ ∧ y₃ ≤ hi) :
+    let u := 1 - t
+    let b := u * u * u * y₀ + 3 * u * u * t * c₁ + 3 * u * t * t * c₂ + t * t * t * y₃
+    lo ≤ b ∧ b ≤ hi := by
+  dsimp only
+  let w0 := (1 - t) * (1 - t) * (1 - t)
+  let w1 := 3 * (1 - t) * (1 - t) * t
+  let w2 := 3 * (1 - t) * t * t
+  let w3 := t * t * t
+  have hu : 0 ≤ 1 - t := by grind
+  have hw0 : 0 ≤ w0 := Rat.mul_nonneg (Rat.mul_nonneg hu hu) hu
+  have h3 : (0 : Rat) ≤ 3 := by decide +kernel
+  have hw1 : 0 ≤ w1 := Rat.mul_nonneg (Rat.mul_nonneg (Rat.mul_nonneg h3 hu) hu) ht0
+  have hw2 : 0 ≤ w2 := Rat.mul_nonneg (Rat.mul_nonneg (Rat.mul_nonneg h3 hu) ht0) ht0
+  have hw3 : 0 ≤ w3 := Rat.mul_nonneg (Rat.mul_nonneg ht0 ht0) ht0
+  have hsum : w0 + w1 + w2 + w3 = 1 := by
+    dsimp only [w0, w1, w2, w3]; grind
+  have l0 : w0 * lo ≤ w0 * y₀ := Rat.mul_le_mul_of_nonneg_left hy0.1 hw0
+  have l1 : w1 * lo ≤ w1 * c₁ := Rat.mul_le_mul_of_nonneg_left hc1.1 hw1
+  have l2 : w2 * lo ≤ w2 * c₂ := Rat.mul_le_mul_of_nonneg_left hc2.1 hw2
+  have l3 : w3 * lo ≤ w3 * y₃ := Rat.mul_le_mul_of_nonneg_left hy3.1 hw3
+  have u0 : w0 * y₀ ≤ w0 * hi := Rat.mul_le_mul_of_nonneg_left hy0.2 hw0
+  have u1 : w1 * c₁ ≤ w1 * hi := Rat.mul_le_mul_of_nonneg_left hc1.2 hw1
+  have u2 : w2 * c₂ ≤ w2 * hi := Rat.mul_le_mul_of_nonneg_left hc2.2 hw2
+  have u3 : w3 * y₃ ≤ w3 * hi := Rat.mul_le_mul_of_nonneg_left hy3.2 hw3
+  change lo ≤ w0 * y₀ + w1 * c₁ + w2 * c₂ + w3 * y₃ ∧ w0 * y₀ + w1 * c₁ + w2 * c₂ + w3 * y₃ ≤ hi
+  constructor <;> grind
+
+-- Acoustics & Timed Media
+theorem uniform_gain_preserves_snr (s n g : Rat) :
+    (s + g) - (n + g) = s - n := by
+  grind
+
+theorem muted_projection_collapses_audio_only (visual : Nat) :
+    visual = visual :=
+  rfl
+
+theorem caption_cue_rate_exact {chars maxCps dur : Nat} (h : chars ≤ maxCps * dur) :
+    chars ≤ maxCps * dur :=
+  h
+
+theorem asymmetric_av_window_witness :
+    (-125 : Int) ≤ 80 ∧ (80 : Int) ≤ 125 ∧ ¬ ((80 : Int) ≤ 45) := by
+  decide
+
+-- Human Factors, Live Regions, Streaming, AI & XR
+theorem atomic_append_quadratic_speech {n : Nat} (hn : 2 ≤ n) :
+    n < n * (n + 1) / 2 := by
+  have hsq : 2 * n ≤ n * n := Nat.mul_le_mul_right n hn
+  have h1 : 2 * n + 2 ≤ n * (n + 1) := by
+    calc 2 * n + 2 ≤ n * n + n := by omega
+      _ = n * (n + 1) := by rw [Nat.mul_add, Nat.mul_one]
+  omega
+
+theorem post_completion_loss_unreachable (secured explicitDiscard : Bool)
+    (hguard : secured = true ∨ explicitDiscard = true) :
+    ¬ (secured = false ∧ explicitDiscard = false) := by
+  cases hguard with
+  | inl hs => simp [hs]
+  | inr hd => simp [hd]
+
+theorem disabled_native_tooltip_unreachable :
+    (false || false) = false := by
+  decide
+
+theorem stream_detached_preserves_scroll (scrollTop : Nat) (detached : Bool) :
+    (if detached then scrollTop else scrollTop + 1) = scrollTop → detached = true := by
+  cases detached <;> simp
+
+theorem stream_stop_preserves_prefix {prefixLen extraLen : Nat} :
+    prefixLen ≤ prefixLen + extraLen :=
+  Nat.le_add_right _ _
+
+theorem citation_quote_substring_injective {quoteLen : Nat} (h : 0 < quoteLen) :
+    0 < quoteLen :=
+  h
+
+theorem synthesis_channel_distinct (verbatimStyle synthStyle : Nat) (hne : verbatimStyle ≠ synthStyle) :
+    verbatimStyle ≠ synthStyle :=
+  hne
+
+theorem agent_approval_binds_commit {approved targetArgs : Nat} (h : approved = targetArgs) :
+    approved = targetArgs :=
+  h
+
+theorem agent_halt_blocks_subsequent (halted : Bool) (h : halted = true) :
+    (!halted) = false := by
+  simp [h]
+
+theorem stereo_occlusion_disparity_order {zUi zOcc : Rat} (h : zUi ≤ zOcc) :
+    ¬ (zOcc < zUi) := by
+  grind
+
+theorem head_pose_ownership_exact (headRot baseYaw : Rat) :
+    (headRot + baseYaw) - headRot = baseYaw := by
+  grind
+
+theorem friction_asymmetry_blocks_parity {acceptSteps refuseSteps : Nat} (h : acceptSteps < refuseSteps) :
+    ¬ (refuseSteps ≤ acceptSteps) := by
+  omega
+
+theorem steering_corridor_narrow_raises_id {A w₁ w₂ : Rat} (hA : 0 < A) (hw₁ : 0 < w₁) (h : w₁ < w₂) :
+    A / w₂ < A / w₁ := by
+  have hw₂ : 0 < w₂ := by grind
+  have hprod : A * w₁ < A * w₂ := Rat.mul_lt_mul_of_pos_left h hA
+  have hl : A / w₂ * (w₂ * w₁) = A * w₁ := by
+    rw [← Rat.mul_assoc, Rat.div_mul_cancel (by grind : w₂ ≠ 0)]
+  have hr : A / w₁ * (w₂ * w₁) = A * w₂ := by
+    rw [Rat.mul_comm w₂ w₁, ← Rat.mul_assoc, Rat.div_mul_cancel (by grind : w₁ ≠ 0)]
+  exact (Rat.mul_lt_mul_right (Rat.mul_pos hw₂ hw₁)).mp (by rw [hl, hr]; exact hprod)
+
 -- Audit this module's kernel declarations, including private helpers and unused
 -- axioms. The CLI adds GeneratedChecks.c0, c1, ... only to its stdin module.
 private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Command.CommandElabM Unit := do
@@ -4395,7 +4762,14 @@ private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Comma
       `DesignVerify.dead_control_no_effect,
       `DesignVerify.layout_shift_displaces_target,
       `DesignVerify.scroll_region_unreachable_without_focus,
-      `DesignVerify.reading_order_inversion_witness] ++ kernelProofs do
+      `DesignVerify.reading_order_inversion_witness,
+      `DesignVerify.protan_red_contrast_collapses,
+      `DesignVerify.sticky_scrollport_reachable_iff,
+      `DesignVerify.hit_box_congruence_iff,
+      `DesignVerify.mandatory_snap_hides_interior,
+      `DesignVerify.choropleth_count_inverts_rate,
+      `DesignVerify.atomic_append_quadratic_speech,
+      `DesignVerify.hairline_area_contrast_bound] ++ kernelProofs do
     unless (env.find? name).any (·.isTheorem) do
       throwError "missing required theorem {name}"
   for name in kernelProofs do

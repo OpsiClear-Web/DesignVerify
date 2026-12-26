@@ -361,3 +361,33 @@
       </div>
     </div>
   risk: "Green with a tick encourages clicking the irreversible discard action, inverting learned safety polarity."
+
+- id: color-pattern-glare
+  title: "Tone down the quarantine stripe overlay"
+  lead: "A nurse scans allergy rows laid over a tiled pending-lab background pattern."
+  do: |-
+    <div class="sample ui"><div class="ui-box" style="background:repeating-linear-gradient(135deg,#f8fafc 0 20px,#edf2f7 20px 40px)"><b>Penicillin allergy · Confirmed</b></div><div class="ui-row"><span>Pattern</span><b>Soft 40 px · 1.08:1</b></div></div>
+  why: "Subtle wide hatching signals provisional status without fatiguing clinicians reading allergies."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box" style="background:repeating-linear-gradient(135deg,#fff 0 4px,#111 4px 8px)"><span style="background:#fff;padding:2px 4px"><b>Penicillin allergy · Confirmed</b></span></div><div class="ui-row"><span>Pattern</span><b>Harsh 8 px · 18.9:1</b></div></div>
+  risk: "High-contrast fine diagonal stripes cause visual flicker across dense clinical tables."
+
+- id: color-protan-contrast
+  title: "Keep critical lab flags legible in protanopia"
+  lead: "A physician with protanopia reviews potassium alerts on a night-shift dark chart theme."
+  do: |-
+    <div class="sample ui" style="background:#101620;color:#e5e7eb"><div class="ui-row"><b>Potassium 6.4 mmol/L</b><span class="ui-tag" style="background:#fde68a;color:#111">HIGH</span></div><div class="ui-row"><span>Protanopia ratio</span><b>13.7:1</b></div></div>
+  why: "Light amber fill with dark text preserves unmistakable urgency under protanopia."
+  avoid: |-
+    <div class="sample ui" style="background:#101620;color:#e5e7eb"><div class="ui-row"><b>Potassium 6.4 mmol/L</b><span class="ui-tag" style="background:#101620;color:#b91c1c">HIGH</span></div><div class="ui-row"><span>Protanopia ratio</span><b>1.6:1</b></div></div>
+  risk: "Dark crimson text drops into the charcoal background for red-blind clinicians."
+
+- id: color-gamut-fallback
+  title: "Keep severity pills distinct in sRGB charts"
+  lead: "A ward terminal without wide-gamut support renders critical and warning pills."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-tag" style="background:#b91c1c;color:#fff">Critical</span><span class="ui-tag" style="background:#b45309;color:#fff">Warning</span></div><div class="ui-row"><span>sRGB separation</span><b>Both explicit</b></div></div>
+  why: "Explicit sRGB colours ensure critical and warning states stay distinct on every hospital monitor."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-tag" style="background:#e2e8f0;color:#334155">Critical</span><span class="ui-tag" style="background:#e2e8f0;color:#334155">Warning</span></div><div class="ui-row"><span>sRGB fallback</span><b>Omitted (P3 only)</b></div></div>
+  risk: "P3-only tokens lose distinction on standard sRGB clinical workstations."

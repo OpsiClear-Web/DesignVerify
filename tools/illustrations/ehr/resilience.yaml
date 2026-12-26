@@ -345,3 +345,13 @@
       <div class="ui-panel ui-row" style="margin-top:8px"><span class="ui-sub">Bottom-right corner toast:</span><b class="ui-bad">Save failed</b></div>
     </div>
   risk: "Putting the only failure notice in a distant corner toast leaves the clinician believing the note saved."
+
+- id: state-post-completion-guard
+  title: "Guard the one-time portal invite code"
+  lead: "A receptionist generates a single-use patient activation PIN before closing the modal."
+  do: |-
+    <div class="sample ui"><div class="ui-box"><b>One-time PIN: <span class="ui-mono">4829-17</span></b><br><span>Shown once · Print slip · Confirm saved before Done</span></div></div>
+  why: "Requiring acknowledgement ensures the staff member hands over the code before it vanishes."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box"><b>Invite sent</b><br><span>PIN cleared immediately · Auto-closed in 3 s</span></div></div>
+  risk: "Auto-closing destroys the only copy of the activation code and locks the patient out."

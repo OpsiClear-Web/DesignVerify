@@ -250,3 +250,43 @@
       </div>
     </div>
   risk: "Inverted red and green cues nudge people who want to keep the subscription into cancelling it."
+
+- id: color-pattern-glare
+  title: "Keep promotional banner stripes gentle"
+  lead: "A shopper compares delivery prices beneath a site-wide seasonal pattern strip."
+  do: |-
+    <div class="sample ui"><div class="ui-box" style="background:repeating-linear-gradient(90deg,#f5f5f4 0 24px,#ebeae6 24px 48px)"><b>Free returns within 30 days</b></div><div class="ui-row"><span>Contrast</span><b>1.09:1 · 48 px period</b></div></div>
+  why: "Soft wide stripes frame the offer cleanly without interfering with price comparison."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box" style="background:repeating-linear-gradient(90deg,#fff 0 3px,#000 3px 6px)"><span style="background:#fff;padding:2px 4px"><b>Free returns within 30 days</b></span></div><div class="ui-row"><span>Contrast</span><b>21:1 · 6 px period</b></div></div>
+  risk: "Tight black-and-white bars produce harsh shimmer around the checkout copy."
+
+- id: color-protan-contrast
+  title: "Keep out-of-stock tags readable in protanopia"
+  lead: "A buyer with protanopia checks which linen shirts are sold out on a dark catalogue card."
+  do: |-
+    <div class="sample ui" style="background:#18181b;color:#e4e4e7"><div class="ui-row"><b>Linen Shirt · M</b><span class="ui-tag" style="background:#fecaca;color:#1f2937">Sold out</span></div><div class="ui-row"><span>Protanopia ratio</span><b>11.4:1</b></div></div>
+  why: "High-luminance pill tint with dark ink stays sharp even when red sensitivity drops."
+  avoid: |-
+    <div class="sample ui" style="background:#18181b;color:#e4e4e7"><div class="ui-row"><b>Linen Shirt · M</b><span class="ui-tag" style="background:#18181b;color:#dc2626">Sold out</span></div><div class="ui-row"><span>Protanopia ratio</span><b>1.9:1</b></div></div>
+  risk: "Saturated red on dark zinc vanishes under protanopia, letting buyers click dead sizes."
+
+- id: color-gamut-fallback
+  title: "Provide sRGB swatch fallbacks for wool coats"
+  lead: "A shopper inspects a dye swatch labelled “Scarlet” on a standard laptop screen."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Coat swatch</b><span class="ui-tag" style="background:#c81e1e;color:#fff">sRGB + P3</span></div><div class="ui-row"><span>Tone match</span><b>Consistent across displays</b></div></div>
+  why: "Pairing a tuned sRGB fallback with the P3 value keeps product swatches accurate."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Coat swatch</b><span class="ui-tag" style="background:#cbd5e1;color:#334155">No fallback</span></div><div class="ui-row"><span>Tone match</span><b>Drops to grey on sRGB</b></div></div>
+  risk: "Omitting the sRGB colour leaves buyers on older displays viewing blank or wrong swatches."
+
+- id: color-hdr-compositing
+  title: "Cap HDR photo brightness behind price badges"
+  lead: "A product gallery renders an HDR studio photo under white checkout overlay text."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Overlay scrim</b><b>45% dark gradient</b></div><div class="ui-row"><b>HDR ceiling</b><b class="ui-mono">dynamic-range-limit: constrained</b></div></div>
+  why: "Constraining HDR peak luminance and adding a scrim prevents specular highlights from washing out price text."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Overlay scrim</b><b>None</b></div><div class="ui-row"><b>HDR ceiling</b><b>Unbounded 1000 nits</b></div></div>
+  risk: "Unbounded HDR glare blinds shoppers scrolling in dim rooms and hides white price labels."

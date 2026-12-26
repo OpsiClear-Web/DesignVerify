@@ -33,9 +33,11 @@ POINTERS = ("mouse", "touch", "pen")
 _INPUTS = (*POINTERS, "keyboard")
 # What to ask when a brief leaves a feature or the style undecided.
 QUESTIONS = {
+    "agentic": "Can an automated agent execute external or state-changing tool calls on the user's behalf?",
     "alerts": "Does it raise alarms, urgent notices, or show live values that can turn dangerous while nobody is looking?",
     "amounts": "Do people enter or read an amount where a slip of ten times does serious harm, such as a dose, a speed "
                "or a bank transfer?",
+    "audio": "Does it play speech, audio feedback, earcons, alerts or haptics?",
     "authentication": "Do people sign in?",
     "automation": "Does it give advice, predictions or replies made by a machine?",
     "bulk": "Can one action change many items?",
@@ -48,17 +50,22 @@ QUESTIONS = {
     "graph": "Does it show items joined by links, as in a diagram?",
     "help": "Does it offer help or a way to contact someone?",
     "languages": "Is it offered in more than one language?",
+    "maps": "Does it show geographic maps comparing areas, rates or spatial density?",
     "media": "Does it show photos, maps, medical images, icons or scannable codes whose proportions matter?",
-    "motion": "Does anything animate?",
+    "motion": "Does anything animate, including scroll-linked motion or parallax?",
     "offline": "Must it cope when the connection drops?",
     "overlay": "Does it open menus, dialogs, tooltips or pop-ups of its own? A list or date picker that the browser draws doesn't count.",
     "permissions": "Does access differ between people, or can a link open a protected item?",
+    "print": "Does the brief or page invite printing or exporting paginated PDFs, such as receipts, tickets or records?",
     "reading": "Do people read long passages?",
     "search": "Can people search?",
     "selling": "Does it show prices, take orders or carry adverts?",
     "sensitive": "Does it collect or show private details, such as health or payment data?",
     "sharing": "Can people export or share data?",
+    "spatial": "Does it render stereoscopic 3D, VR, AR or head-tracked spatial interfaces?",
+    "streaming": "Does output stream incrementally into the view, such as AI replies, live transcripts or tailing logs?",
     "style": "Is it a dense working tool? If so, set `style: utility`. Otherwise, set `style: editorial`.",
+    "timed-media": "Does it show synchronized video or audio with captions or spoken dialogue?",
     "timeouts": "Can a task or session run out of time?",
     "updates": "Can live updates, reorders or remote side effects change values away from the control someone just used?",
 }

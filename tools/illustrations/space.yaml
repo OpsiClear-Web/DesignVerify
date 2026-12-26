@@ -527,3 +527,43 @@
       </div>
     </div>
   risk: "Visual reversal makes a screen reader read the destination before the origin."
+
+- id: space-sticky-occlusion
+  title: "Keep fare sections clear of the sticky bar"
+  lead: "A rider jumps from the page contents to #baggage while a 56 px sticky booking bar stays on top."
+  do: |-
+    <div class="sample ui"><div class="ui-bar">Sticky bar · 56 px</div><div class="ui-box" style="margin-top:8px"><b>#baggage · Checked bags</b><br><span>scroll-margin-top: 68px</span></div><div class="ui-row"><span>Top gap on jump</span><b>12 px clear</b></div></div>
+  why: "scroll-margin-top pushes the target heading below the fixed bar so the section title stays readable."
+  avoid: |-
+    <div class="sample ui"><div class="ui-bar">Sticky bar · covers heading</div><div class="ui-box"><span>Up to 2 bags included per fare.</span></div><div class="ui-row"><span>scroll-margin-top</span><b>0 px (hidden)</b></div></div>
+  risk: "Jumping to #baggage slides the heading underneath the sticky bar and leaves the rider guessing."
+
+- id: space-safe-area
+  title: "Pad the bottom pass bar past the home indicator"
+  lead: "A commuter shows a mobile rail pass full-screen on a phone with a rounded notch and gesture bar."
+  do: |-
+    <div class="sample ui"><div class="ui-bar">North Line Pass</div><div class="ui-panel" style="padding-bottom:14px"><b>Scan QR at gate</b><br><span class="ui-mono">padding-bottom: env(safe-area-inset-bottom)</span></div></div>
+  why: "Safe-area insets lift the gate barcode and tab bar above the OS gesture bar and corner cutout."
+  avoid: |-
+    <div class="sample ui"><div class="ui-bar">North Line Pass</div><div class="ui-panel" style="border-bottom:4px solid #111"><b>Scan QR at gate</b><br><span>Gesture bar overlaps bottom row</span></div></div>
+  risk: "viewport-fit=cover without safe-area padding puts the bottom action right under the system gesture bar."
+
+- id: space-anchored-overlay
+  title: "Flip the seat popover inside the viewport"
+  lead: "A passenger clicks seat 1F in the right-most column to inspect legroom and power outlets."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><span>Window row</span><b>Seat 1F</b></div><div class="ui-box"><b>Legroom 34 in · Power AC</b><br><span>Popover flipped left · 8 px inside edge</span></div></div>
+  why: "The anchored popover detects the viewport edge and flips left so every detail remains visible."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><span>Window row</span><b>Seat 1F</b></div><div class="ui-box" style="overflow:hidden;white-space:nowrap"><b>Legroom 34 in · Pow…</b><br><span>Clipped past right edge</span></div></div>
+  risk: "Fixed right placement cuts off the seat details and action outside the screen."
+
+- id: space-reflow-anchor
+  title: "Hold the timetable row when rotating"
+  lead: "A traveller rotates a phone to landscape while reading the 18:45 transfer note on a long list."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Before rotate</b><span>18:45 transfer visible</span></div><div class="ui-row"><b>After rotate</b><span>18:45 transfer anchored</span></div><div class="ui-row"><span>Scroll drift</span><b>0 rows</b></div></div>
+  why: "Preserving scroll anchoring keeps the rider on the same departure after layout reflow."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Before rotate</b><span>18:45 transfer visible</span></div><div class="ui-row"><b>After rotate</b><span>Jumped to 06:00 header</span></div><div class="ui-row"><span>Scroll drift</span><b>42 rows lost</b></div></div>
+  risk: "Resetting scroll to top forces the rider to hunt back down through dozens of departures."

@@ -514,3 +514,13 @@
       </div>
     </div>
   risk: "Reversing visual order scrambles the signal chain read aloud."
+
+- id: space-sticky-occlusion
+  title: "Keep track markers clear of the sticky ruler"
+  lead: "An editor jumps to marker #chorus below a 48 px sticky timeline ruler."
+  do: |-
+    <div class="sample ui"><div class="ui-bar">Sticky ruler · 00:00 — 04:00 (48 px)</div><div class="ui-box" style="margin-top:8px"><b>#chorus · Lead entry</b><br><span>scroll-margin-top: 56px</span></div></div>
+  why: "Adding scroll margin clears the ruler so the jumped-to track header sits fully in view."
+  avoid: |-
+    <div class="sample ui"><div class="ui-bar">Sticky ruler · obscures chorus title</div><div class="ui-box"><span>Gain +1.5 dB</span></div></div>
+  risk: "The sticky ruler swallows the jumped-to track name and leaves only anonymous controls."

@@ -6,6 +6,7 @@ import re
 import unittest
 from urllib.parse import urlsplit
 
+import catalog
 import policy
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -613,12 +614,8 @@ class PastedPageTests(Page):
             };
         }""")
         # All must rules precede all should rules.
-        should = {
-            "shape-media-proportion", "color-value-hierarchy", "color-polarity",
-            "state-platform-conventions", "type-optical-centre",
-            "type-line-height", "type-measure", "type-tabular-numerals",
-        }
         order = result["order"]
+        should = {r["id"] for r in catalog.load(catalog.GRAPH / "rules.yaml") if r.get("level") == "should"} & set(order)
         first_should = min(order.index(r) for r in should)
         last_must = max(i for i, r in enumerate(order) if r not in should)
         self.assertLess(last_must, first_should)

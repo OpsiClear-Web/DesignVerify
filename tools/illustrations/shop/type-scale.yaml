@@ -440,3 +440,23 @@
       </div>
     </div>
   risk: "Capitalising the whole paragraph displays ML instead of mL. In metric units, M means mega, not milli. The numbers still add up but the displayed capacities are wrong."
+
+- id: type-font-loading
+  title: "Render cart totals immediately on mobile"
+  lead: "A shopper taps Checkout while cellular reception drops during webfont download."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Order total: $74</b><span class="ui-tag">font-display: swap</span></div><div class="ui-row"><span>Load failure</span><b>Readable system font</b></div></div>
+  why: "Swap display ensures prices and totals never vanish behind a pending font request."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b style="color:transparent">Order total: $74</b><span class="ui-tag">font-display: block</span></div><div class="ui-row"><span>Load failure</span><b>Invisible total</b></div></div>
+  risk: "Blocking font display hides the checkout price right when shoppers decide whether to pay."
+
+- id: type-font-synthesis
+  title: "Use a real semibold for crossed-out discounts"
+  lead: "A sale card bolds the final price beside the regular price."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>$48</b><s>$68</s><span class="ui-tag">Real 600 cut</span></div><div class="ui-row"><span>Digits</span><b>Clean spacing</b></div></div>
+  why: "True semibold keeps decimal points and currency signs crisp beside struck prices."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>$48</b><s>$68</s><span class="ui-tag">Faux bold 400</span></div><div class="ui-row"><span>Digits</span><b>Blurred counters</b></div></div>
+  risk: "Synthetic bold smears small price digits together, especially on low-DPI screens."

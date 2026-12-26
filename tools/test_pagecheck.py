@@ -460,7 +460,7 @@ FINE = [
     "<img src=x alt=''>", "<img src=x alt>", "<img src=x alt=Dog>", "<img src=x role=presentation>", "<img src=x title=Dog>",
     "<img src=x width=1 height=1>", "<figure><img src=x><figcaption>Dog</figcaption></figure>", "<svg><path d='M0 0h9'/></svg>",
     "<svg role=img aria-label=Dog></svg>", "<svg role=img><title>Dog</title></svg>", "<object data=x>Dog</object>",
-    "<video muted autoplay loop src=x></video>", "<video><track src=c.vtt></video>", "<iframe title=Map src=about:blank></iframe>",
+    "<video muted autoplay loop controls src=x></video>", "<video><track src=c.vtt></video>", "<iframe title=Map src=about:blank></iframe>",
     "<iframe src=about:blank style='display:none'></iframe>", "<iframe src=about:blank width=1 height=1></iframe>",
     "<iframe src=about:blank tabindex=-1></iframe>", "<ul><li>One</li><script></script><template></template></ul>",
     "<ul><li>One</li><div></div></ul>", "<menu><li>One</menu>", "<ul role=tablist><li role=tab>One</li></ul>",
@@ -605,6 +605,28 @@ PAGES = {
         "html {background:#fff}",
         '<main><p>Administer .5 mg or 5.0 mg orally.</p>'
         '<p>Truncated text: \uFFFD and split flag \U0001F1EF</p></main>'),
+    "art history, optics and spatial rules": page(
+        "header {position:fixed;top:0;left:0;right:0;height:56px;background:#eee;} "
+        ".glare {width:240px;height:240px;background:repeating-linear-gradient(45deg,#fff 0 4px,#000 4px 8px);} "
+        ".p3 {color:color(display-p3 1 0 0);} "
+        ".snap {height:100px;overflow:auto;scroll-snap-type:y mandatory;}",
+        "<header><a href='#sec'>Jump</a></header>"
+        "<main style='padding-top:70px'>"
+        "<p style='background:#111;color:#ff3838'>Protan</p>"
+        "<div class='glare'></div>"
+        "<p class='p3'>Wide gamut</p>"
+        "<p style='text-align:justify;width:320px'>" + ("Long justified sentence without hyphenation creates distractingly wide spaces between words. " * 4) + "</p>"
+        "<p dir='rtl' style='letter-spacing:2px'>مرحبا بالعالم</p>"
+        "<p style='word-break:break-all'>LongLatinSentenceThatShouldNotBreakMidWordAnywhere</p>"
+        "<section id='sec'><h2>Target</h2></section>"
+        "<button aria-label='Icon' style='display:inline-flex;background:transparent;border:0;box-shadow:none;padding:24px'>"
+        "<span style='display:block;width:20px;height:20px;background:#111'></span></button>"
+        "<div class='snap'><div style='height:220px'>Tall snap</div></div>"
+        "<div aria-live='polite' aria-atomic='true'><p>A</p><p>B</p><p>C</p></div>"
+        "<p>x<sup style='vertical-align:baseline;font-size:1em'>2</sup></p>"
+        "<button disabled title='Explain why'>Save</button>"
+        "</main>",
+        head='<title>Art</title><meta name="viewport" content="width=device-width, viewport-fit=cover">'),
 } | {name: page(*parts) for name, parts in (SHOWN | UNREAD).items() if name not in (
     # The Audit page renames such fields, and drops @counter-style and says so.
     "fields named after the sampler's own calls", "a familiar marker with new words")}
@@ -1641,3 +1663,56 @@ class PageObservationTests(LocalPage):
             huge.write_bytes(b"<!doctype html>" + (b"a" * (pagecheck.HTML_LIMIT + 1024)))
             with self.assertRaises(ValueError):
                 pagecheck._source(str(huge), None)
+
+    def test_art_history_rule_detectors_positive_and_negative(self):
+        # color-protan-contrast: red text on dark background passing sRGB (>=4.5) yet failing protanopia
+        bad_protan = page("body { background:#111; color:#ff3838; }", "<p>Critical alert</p>")
+        rep_p = self.check(bad_protan)
+        p_hits = [f for f in rep_p["findings"] if f.get("audit") == "protan-contrast-drop"]
+        self.assertEqual(len(p_hits), 1)
+        self.assertEqual(p_hits[0]["rule"], "color-protan-contrast")
+        self.assertEqual(p_hits[0]["status"], "REVIEW")
+        self.assertIn("protan_ratio", p_hits[0])
+        self.assertNotIn("ratio", p_hits[0])
+
+        ok_protan = page("body { background:#111; color:#ffe4b5; }", "<p>Clear amber alert</p>")
+        self.assertFalse(any(f.get("audit") == "protan-contrast-drop" for f in self.check(ok_protan)["findings"]))
+
+        # color-pattern-glare, type-line-breaks, space-sticky-occlusion, space-safe-area, state-disabled-reason
+        bad_art = page(
+            "header { position: fixed; top: 0; left: 0; right: 0; height: 56px; background: #eee; }"
+            ".glare { width: 240px; height: 240px; background: repeating-linear-gradient(45deg, #fff 0 4px, #000 4px 8px); }"
+            ".brk { word-break: break-all; }"
+            ".clip-txt { background: linear-gradient(90deg, #000, #555); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }"
+            ".blend { mix-blend-mode: difference; color: #fff; }"
+            "p.just { text-align: justify; width: 320px; }",
+            "<header><a href='#sec'>Jump</a></header>"
+            "<main style='padding-top:70px'>"
+            "<div class='glare'></div>"
+            "<p class='brk'>LongLatinSentenceThatShouldNotBreakMidWordAnywhere</p>"
+            "<p class='just'>" + ("Long justified sentence without hyphenation creates distractingly wide spaces between words. " * 4) + "</p>"
+            "<p dir='rtl' style='letter-spacing:2px'>مرحبا بالعالم</p>"
+            "<p>Fake \U0001D400\U0001D401\U0001D402</p>"
+            "<p class='clip-txt'>Gradient text</p>"
+            "<p class='blend'>Blend text</p>"
+            "<section id='sec'><h2>Target</h2></section>"
+            "<button disabled title='Explain why'>Save</button>"
+            "<audio autoplay></audio>"
+            "</main>",
+            head="<title>Art checks</title><meta name='viewport' content='width=device-width, viewport-fit=cover'>",
+        )
+        audits = {f.get("audit") for f in self.check(bad_art)["findings"]}
+        for expected in (
+            "pattern-glare-stripes",
+            "unsafe-word-break",
+            "sticky-without-scroll-margin",
+            "viewport-cover-no-safe-area",
+            "disabled-without-reason",
+            "justified-prose-rivers",
+            "cursive-letter-spacing",
+            "fake-unicode-styling",
+            "forced-colors-text-clip",
+            "blend-mode-contrast-risk",
+            "unpausable-motion",
+        ):
+            self.assertIn(expected, audits, f"missing {expected} in {sorted(a for a in audits if a)}")

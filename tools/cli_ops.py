@@ -774,6 +774,22 @@ def _report(args):
             )
             return combined, 0
 
+        if getattr(args, "completeness", False) or fmt in ("ontopsy-ir", "ontopsy-dsl"):
+            import ontopsy_bridge
+
+            ont_data = ont_mod.load_ontology(
+                catalog=(profile, elements, principles, evidence, checks, rules),
+                decisions=authored,
+                looks=looks,
+            )
+            if getattr(args, "completeness", False):
+                res = ontopsy_bridge.audit_completeness(ont_data)
+                return res, (0 if res["ok"] else 1)
+            ir_doc = ontopsy_bridge.build_ontopsy_ir(ont_data)
+            if fmt == "ontopsy-dsl":
+                return {"format": "ontopsy-dsl", "text": ontopsy_bridge.export_ontopsy_dsl(ir_doc)}, 0
+            return ir_doc, 0
+
         if args.ui:
             import ui_model
 
@@ -1046,6 +1062,18 @@ def _report(args):
             diag = _run_diagnosis(catalog, authored, looks, inspected, brief=brief_data, live=args.live, ui_report=ui_report)
             diag["counts"] = inspected.get("counts", {})
         diag["target"] = args.target
+        if getattr(args, "verify_ontopsy", False):
+            import ontology as ont_mod
+            import ontopsy_bridge
+
+            diag["ontopsy_crosscheck"] = ontopsy_bridge.cross_check_diagnosis(
+                ont_mod.load_ontology(),
+                diag["deduction"].get("findings") or (),
+                diag["deduction"].get("active_caveats") or (),
+                diag["deduction"].get("clean_unmasked_auto") or (),
+                diag["deduction"],
+                diag["abduction"],
+            )
         exit_code = 1 if diag["deduction"]["verdict"] in ("failed", "conflict") else (
             2 if diag["deduction"]["verdict"] == "unverified" else 0
         )

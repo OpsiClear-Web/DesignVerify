@@ -553,3 +553,43 @@
       <span class="ui-sub">No tabindex or focusable child inside scroll pane.</span>
     </div>
   risk: "Keyboard-only passengers cannot scroll past 11:15 to see 19:20."
+
+- id: state-scroll-fidelity
+  title: "Avoid mandatory snap on tall schedule cards"
+  lead: "A commuter scrolls a mobile itinerary card that is taller than the phone viewport."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Scroll snap</b><b class="ui-mono">y proximity</b></div><div class="ui-box"><b>Transfer itinerary (940 px tall)</b><br><span>Scrolls smoothly to the bottom note</span></div></div>
+  why: "Proximity snapping lets riders pause mid-card to read transfers taller than the screen."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Scroll snap</b><b class="ui-mono">y mandatory</b></div><div class="ui-box"><b>Transfer itinerary (940 px tall)</b><br><span>Snaps back to top before footer</span></div></div>
+  risk: "Mandatory snap locks a tall card to its top edge, making the lower transfer instructions unreachable."
+
+- id: state-disabled-reason
+  title: "Say why Confirm seats is unavailable"
+  lead: "A rider opens the booking summary before choosing seats and tabs to the disabled Confirm action."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-secondary" style="opacity:.65">Confirm seats</span><span class="ui-tag">aria-disabled</span></div><div class="ui-row"><span>Visible reason</span><b>Select 2 seats first</b></div><div class="ui-row"><span>aria-describedby</span><b>Linked to note</b></div></div>
+  why: "Both sighted and screen-reader users can reach the exact prerequisite without relying on hover."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-secondary" style="opacity:.45">Confirm seats</span><span class="ui-tag">disabled + title</span></div><div class="ui-row"><span>Visible reason</span><b>None shown</b></div><div class="ui-row"><span>Keyboard / touch</span><b>Silent</b></div></div>
+  risk: "Native disabled buttons ignore hover tooltips on touch and keyboard, hiding how to proceed."
+
+- id: state-confirm-order-consistency
+  title: "Keep dialog action order identical across flows"
+  lead: "A passenger switches between cancelling a seat hold and discarding a route alert."
+  do: |-
+    <div class="sample ui"><div class="ui-stack"><b>Cancel hold dialog</b><div class="ui-line"><span class="ui-secondary">Keep hold</span><span class="ui-action">Cancel hold</span></div></div><div class="ui-stack"><b>Discard alert dialog</b><div class="ui-line"><span class="ui-secondary">Keep alert</span><span class="ui-action">Discard alert</span></div></div></div>
+  why: "Keeping secondary on the left and primary on the right prevents muscle-memory misclicks."
+  avoid: |-
+    <div class="sample ui"><div class="ui-stack"><b>Cancel hold dialog</b><div class="ui-line"><span class="ui-secondary">Keep hold</span><span class="ui-action">Cancel hold</span></div></div><div class="ui-stack"><b>Discard alert dialog</b><div class="ui-line"><span class="ui-action">Discard alert</span><span class="ui-secondary">Keep alert</span></div></div></div>
+  risk: "Flipping button order between dialogs causes travellers to confirm destructive actions by habit."
+
+- id: state-streaming-control
+  title: "Let riders scroll and stop live trip advice"
+  lead: "An assistant streams multi-step rerouting options while a rider checks step 1 above."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Rerouting reply</b><span class="ui-tag">Streaming</span></div><div class="ui-box"><span>Scroll lock: detached on scroll up</span><br><span>Selection preserved · <b>Stop</b> ready</span></div></div>
+  why: "Manual scrolling pauses auto-follow so riders can read, copy and halt output mid-stream."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Rerouting reply</b><span class="ui-tag">Auto-scrolling</span></div><div class="ui-box"><span>Forced to bottom every 100 ms</span><br><span>No Stop control · text jumps</span></div></div>
+  risk: "Forced auto-scroll rips text out from under the rider's eyes and prevents stopping wrong advice."

@@ -396,3 +396,13 @@
       </div>
     </div>
   risk: "Reusing compact 12 px / 1.15 Latin defaults crushes kanji interiors and crowds Arabic diacritics across rows."
+
+- id: type-line-breaks
+  title: "Keep platform numbers with their labels"
+  lead: "A passenger checks a narrow mobile boarding pass for the departure time and platform."
+  do: |-
+    <div class="sample ui"><div class="ui-box" style="max-width:190px"><b>Boarding closes</b><br><span>Departs <b>09:12</b> · <span>Platform&nbsp;14</span></span></div><div class="ui-row"><span>Value-unit pair</span><b>Kept together</b></div></div>
+  why: "A non-breaking space keeps “Platform 14” on one line so digits never strand on the next row."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box" style="max-width:190px;word-break:break-all"><b>Boarding closes</b><br><span>Departs 09:12 · Platfo<br>rm 14</span></div><div class="ui-row"><span>Value-unit pair</span><b>Broken mid-word</b></div></div>
+  risk: "word-break: break-all splits station labels mid-word and detaches numbers from their labels."

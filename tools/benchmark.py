@@ -432,6 +432,67 @@ CORPUS: tuple[dict[str, Any], ...] = (
         expected_rules=("type-grapheme-integrity",),
         slice_name="realistic",
     ),
+    # --- 4 clean + 4 flawed realistic paired pages covering art-history/optics/spatial static rules ---
+    _page(
+        "clean-protan-and-subtle-pattern", "clean", "High-Contrast Alert and Subtle Texture",
+        "<main><h1>Night Status</h1><div class='stripe'><p class='ok'>Clear amber alert</p></div></main>",
+        extra_css="body { background: #141923; color: #e6eaf0; } .stripe { width: 240px; height: 240px; padding: 16px; background: repeating-linear-gradient(45deg, #1b2230 0 28px, #212a3a 28px 56px); } .ok { color: #ffe4b5; }",
+        slice_name="realistic",
+    ),
+    _page(
+        "clean-sticky-with-scroll-margin", "clean", "Sticky Header With Scroll Margin",
+        "<header><a href='#details'>Details</a></header>"
+        "<main><h1>Guide</h1><section id='details'><h2>Details</h2><p>Ordinary wrapping text keeps value and unit together.</p></section></main>",
+        extra_css="html { scroll-padding-top: 64px; } header { position: fixed; top: 0; left: 0; right: 0; height: 48px; padding: 0 24px; display: flex; align-items: center; background: #f2f5f7; border-bottom: 1px solid #1a1f24; } main { padding-top: 72px; }",
+        slice_name="realistic",
+    ),
+    _page(
+        "clean-proximity-snap-and-math", "clean", "Proximity Snap and Superscript",
+        "<main><h1>Formula</h1><div class='snap' tabindex='0' aria-label='Formula scroll'><div class='item'>Dose: 75 mg/m<sup>2</sup></div></div></main>",
+        extra_css=".snap { height: 100px; overflow: auto; scroll-snap-type: y proximity; } .item { height: 220px; }",
+        slice_name="realistic",
+    ),
+    _page(
+        "clean-live-delta-and-disabled-note", "clean", "Delta Live Region and Linked Reason",
+        "<main><h1>Orders</h1><div aria-live='polite' aria-atomic='false'><p>Ready</p></div>"
+        "<button disabled aria-describedby='why'>Submit order</button>"
+        "<p id='why'>Add a shipping postcode first.</p>"
+        "<p>" + ("Flush-left prose stays easy to scan across lines with even spacing between words. " * 4) + "</p></main>",
+        slice_name="realistic",
+    ),
+    _page(
+        "flawed-protan-and-pattern-glare", "flawed", "Protanopia Drop and Pattern Glare",
+        "<main><h1>Alerts</h1><p class='red'>Critical alert</p><div class='glare'></div></main>",
+        expected_rules=("color-protan-contrast", "color-pattern-glare"),
+        extra_css="body { background: #111111; color: #e6eaf0; } .red { color: #ff3838; } .glare { width: 240px; height: 240px; background: repeating-linear-gradient(45deg, #fff 0 4px, #000 4px 8px); }",
+        slice_name="realistic",
+    ),
+    _page(
+        "flawed-sticky-and-word-break", "flawed", "Sticky Occlusion and Break-All",
+        "<header><a href='#details'>Details</a></header>"
+        "<main><h1>Guide</h1><p class='brk'>LongLatinSentenceThatShouldNotBreakMidWordAnywhere</p>"
+        "<section id='details'><h2>Details</h2><p>Target section lacks scroll margin.</p></section></main>",
+        expected_rules=("space-sticky-occlusion", "type-line-breaks"),
+        extra_css="header { position: fixed; top: 0; left: 0; right: 0; height: 56px; padding: 0 24px; display: flex; align-items: center; background: #f2f5f7; border-bottom: 1px solid #1a1f24; } main { padding-top: 80px; } .brk { word-break: break-all; }",
+        slice_name="realistic",
+    ),
+    _page(
+        "flawed-snap-trap-and-math", "flawed", "Mandatory Snap Trap and Flattened Math",
+        "<main><h1>Formula</h1><div class='snap'><div class='item'>Long card</div></div>"
+        "<p>x<sup class='flat'>2</sup></p></main>",
+        expected_rules=("state-scroll-fidelity", "type-math-notation"),
+        extra_css=".snap { height: 100px; overflow: auto; scroll-snap-type: y mandatory; } .item { height: 220px; } .flat { vertical-align: baseline; font-size: 1em; }",
+        slice_name="realistic",
+    ),
+    _page(
+        "flawed-live-flood-disabled-and-justify", "flawed", "Live Flood, Silent Disabled and Justified Rivers",
+        "<main><h1>Orders</h1><div aria-live='polite' aria-atomic='true'><p>Row 1</p><p>Row 2</p><p>Row 3</p></div>"
+        "<button disabled title='Add postcode first'>Submit order</button>"
+        "<p class='just'>" + ("Long justified sentence without hyphenation creates distractingly wide spaces between words. " * 4) + "</p></main>",
+        expected_rules=("state-live-region-pacing", "state-disabled-reason", "type-flush-left"),
+        extra_css=".just { text-align: justify; width: 320px; }",
+        slice_name="realistic",
+    ),
 )
 
 

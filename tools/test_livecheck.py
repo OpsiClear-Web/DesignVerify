@@ -447,6 +447,61 @@ class LiveCheckTests(unittest.TestCase):
         self.assertNotIn("valid-variant-rejected", ok_audits)
         self.assertNotIn("filter-not-persisted", ok_audits)
 
+    def test_live_print_pagination_and_audio_exclusivity_probes(self):
+        bad_print = self.write("print_bad.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Print Bad</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  @font-face { font-family: 'Slow'; src: local('Arial'); font-display: block; }
+  html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; }
+  nav { position: fixed; top: 0; left: 0; right: 0; height: 48px; background: #eee; }
+</style>
+</head>
+<body>
+  <nav>Fixed nav</nav>
+  <main style="padding-top:60px">
+    <p style="font-family:'Slow';font-weight:700">Synthetic bold</p>
+    <svg width="120" height="80" viewBox="0 0 120 80"><path d="M 10 40 C 30 0, 90 0, 110 40" fill="none" stroke="#111"/></svg>
+  </main>
+  <audio autoplay></audio>
+</body></html>""")
+        ok_print = self.write("print_ok.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Print Ok</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  @font-face { font-family: 'CleanSans'; src: local('Arial'); font-display: swap; font-weight: 400 700; }
+  html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 'CleanSans', Arial; }
+  nav { position: fixed; top: 0; left: 0; right: 0; height: 48px; background: #eee; }
+  @media print { nav { display: none; } }
+</style>
+</head>
+<body>
+  <nav>Fixed nav</nav>
+  <main style="padding-top:60px">
+    <p style="font-weight:700">True bold range</p>
+    <svg width="120" height="80" viewBox="0 0 120 80"><path d="M 10 40 L 60 20 L 110 40" fill="none" stroke="#111"/></svg>
+  </main>
+  <audio controls></audio>
+</body></html>""")
+        bounds = pagecheck.limits(PROFILE["targets"])
+        rep_bad = self.loop.run_until_complete(livecheck._inspect_live_async(str(bad_print), bounds, browser=self.browser))
+        bad_audits = {(f["rule"], f.get("audit")) for f in rep_bad["findings"]}
+        self.assertIn(("space-print-pagination", "print-pagination-risk"), bad_audits)
+        self.assertIn(("time-audio-separation", "unmuted-autoplay-no-controls"), bad_audits)
+        self.assertIn(("type-font-loading", "font-display-block"), bad_audits)
+        self.assertIn(("type-font-synthesis", "faux-font-synthesis"), bad_audits)
+        self.assertIn(("shape-interpolation-bounds", "overshooting-chart-curve"), bad_audits)
+
+        rep_ok = self.loop.run_until_complete(livecheck._inspect_live_async(str(ok_print), bounds, browser=self.browser))
+        ok_audits = {f.get("audit") for f in rep_ok["findings"]}
+        for bad in (
+            "print-pagination-risk", "unmuted-autoplay-no-controls",
+            "font-display-block", "faux-font-synthesis", "overshooting-chart-curve",
+        ):
+            self.assertNotIn(bad, ok_audits)
+
     def test_live_invalid_steps_yaml_rejected(self):
         for idx, body in enumerate((
             "not a list", "- just a string", "- name: ok\n  bogus: 1\n  wait_ms: 10",

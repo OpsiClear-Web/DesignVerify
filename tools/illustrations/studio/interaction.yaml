@@ -371,3 +371,23 @@
       <span class="ui-sub">Overflow strip holds no focusable descendant or tabindex.</span>
     </div>
   risk: "Without keyboard focus on the strip, Vox stays unreachable off screen."
+
+- id: state-scroll-fidelity
+  title: "Avoid snap traps on multi-track effect chains"
+  lead: "An engineer scrolls down a tall reverb plugin card inside the rack drawer."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Rack scroll</b><span class="ui-tag">scroll-snap: none</span></div><div class="ui-row"><span>Lower knobs</span><b>Accessible smoothly</b></div></div>
+  why: "Unconstrained scrolling lets engineers dial bottom parameters on tall effect strips."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Rack scroll</b><span class="ui-tag">scroll-snap: mandatory</span></div><div class="ui-row"><span>Lower knobs</span><b>Snaps back above</b></div></div>
+  risk: "Mandatory snap locks tall plugin cards so decay and wet-mix knobs stay out of reach."
+
+- id: state-disabled-reason
+  title: "State why Export stems is disabled"
+  lead: "A producer opens Export while every track is muted."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-secondary" style="opacity:.65">Export stems</span><b>Unmute at least 1 track</b></div><div class="ui-row"><span>Linked via</span><span class="ui-mono">aria-describedby</span></div></div>
+  why: "A linked note explains the precondition to pointer, keyboard and screen-reader users."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-secondary" style="opacity:.45">Export stems</span><span>No reason text</span></div><div class="ui-row"><span>Linked via</span><b>title only</b></div></div>
+  risk: "A silent disabled export button leaves producers checking codecs instead of track mutes."

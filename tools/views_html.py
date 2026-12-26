@@ -731,7 +731,68 @@ def _constitution_stats(rules, by_rule, looks, evidence, checks):
     }
 
 
-def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_data=None):
+def _completeness_atlas_html(art_ref, completeness):
+    """Render the 13 × 8 primitive × failure-operator completeness matrix and 24 lineages."""
+    if not art_ref:
+        return ""
+    ops = art_ref.get("operators") or ()
+    prims = art_ref.get("primitives") or ()
+    matrix = {(c["primitive"], c["operator"]): c for c in (art_ref.get("matrix") or ())}
+    head_cells = "".join(
+        f'<th scope="col" class="num" title="{escape(o["id"] + ": " + o["name"])}">{escape(o["id"].split("-", 1)[0])}</th>'
+        for o in ops
+    )
+    body_rows = []
+    for p in prims:
+        cells = []
+        for o in ops:
+            c = matrix.get((p["id"], o["id"]))
+            if not c:
+                cells.append('<td class="num">—</td>')
+            elif c["status"] == "covered":
+                rules = c.get("rules") or ()
+                cells.append(f'<td class="num" title="{escape(", ".join(rules))}">{len(rules)}</td>')
+            elif c["status"] == "vacuous":
+                cells.append(f'<td class="num" title="{escape(c.get("reason") or "vacuous")}">—</td>')
+            else:
+                cells.append(f'<td class="num" title="{escape(c.get("reason") or "Tier 3 excluded")}">T3</td>')
+        body_rows.append(
+            f'<tr><th scope="row"><code>{escape(p["id"])}</code> {escape(p["name"])}</th>{"".join(cells)}</tr>'
+        )
+    lineages = art_ref.get("lineages") or ()
+    lin_rows = []
+    for lin in lineages:
+        concepts = lin.get("concepts") or ()
+        disps = sorted({c.get("disposition", "") for c in concepts if c.get("disposition")})
+        lin_rows.append(
+            f'<tr><td><code>{escape(lin["id"])}</code></td><td>{escape(lin.get("name", ""))}</td>'
+            f'<td class="num">{len(concepts)}</td><td>{escape(", ".join(disps))}</td></tr>'
+        )
+    summary_txt = ""
+    if completeness:
+        summary_txt = (
+            f'<p class="site-note">{completeness["cells_covered"]} covered, '
+            f'{completeness["cells_vacuous"]} vacuous, {completeness["cells_tier3"]} Tier 3 excluded '
+            f'({completeness["cells_total"]} total cells · {len(completeness["uncovered_cells"])} uncovered · '
+            f'{len(completeness["unmapped_rules"])} unmapped rules · '
+            f'{completeness["lineages_count"]} historical lineages).</p>'
+        )
+    return f"""
+<section class="const-section" aria-labelledby="c-atlas">
+<h2 id="c-atlas">Art-history completeness atlas (13 × 8)</h2>
+{summary_txt}
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Primitive</th>{head_cells}</tr></thead>
+<tbody>{"".join(body_rows)}</tbody></table></div>
+<details class="const-details"><summary>Historical lineages ({len(lineages)})</summary>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>ID</th><th>Lineage</th><th class="num">Concepts</th><th>Dispositions</th></tr></thead>
+<tbody>{"".join(lin_rows)}</tbody></table></div>
+</details>
+</section>"""
+
+
+def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_data=None, art_ref=None, completeness=None):
     s = _constitution_stats(rules, by_rule, looks, evidence, checks)
 
     def count_rows(pairs):
@@ -764,6 +825,9 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
                            f'classes / relations · {os_stats["triples"]} triples'))
         stat_cards.append(("Failure mechanisms", str(os_stats["mechanisms"]),
                            f'{os_stats["mechanism_covered_rules"]}/{os_stats["rules"]} rules covered'))
+    if completeness is not None:
+        stat_cards.append(("Completeness atlas", f'{completeness["cells_total"] - len(completeness["uncovered_cells"])} / {completeness["cells_total"]}',
+                           f'{completeness["primitives_count"]} primitives × {completeness["operators_count"]} operators · {completeness["lineages_count"]} lineages'))
     stats_html = "\n".join(
         f'<div class="const-stat"><span class="const-stat-lbl">{escape(lbl)}</span>'
         f'<span class="const-stat-val">{escape(val)}</span>'
@@ -774,7 +838,7 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
     content = f"""<header class="intro">
 <div><a class="ref-back" href="rules.html">← Back to rules</a><h1>Constitution</h1></div>
 <div><p class="site-lead">Live snapshot of epistemic tiers, axiom families, proof ceilings A–D, automation coverage, formal ontology and reasoning calculi.</p>
-<div class="intro-links"><a href="rules.html">Browse rules</a><a href="lean.html">Lean theorems</a><a href="references.html">References</a><a href="ontology.json">ontology.json</a></div></div>
+<div class="intro-links"><a href="rules.html">Browse rules</a><a href="lean.html">Lean theorems</a><a href="references.html">References</a><a href="ontology.json">ontology.json</a><a href="ontology.ontopsy">ontology.ontopsy</a></div></div>
 </header>
 
 <section class="const-section" aria-labelledby="c-snap">
@@ -826,6 +890,7 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
 <tr><td>Carry <code>chosen: true</code></td><td class="num">{s["chosen"]}</td><td>Local numbers or extensions beyond cited sources</td></tr>
 </tbody></table></div>
 </section>
+{_completeness_atlas_html(art_ref, completeness)}
 {_ontology_sections(ont_data) if ont_data is not None else ""}
 <footer><a href="../audit.html">Audit a design</a></footer>"""
     return _directory_page("Rules", content, page_title="Constitution", include_demos=False,

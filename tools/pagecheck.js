@@ -694,9 +694,12 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             const href = attribute(el, 'href') || '';
             if (attribute(el, 'dv-dead-href') === 'javascript' || /^\s*javascript\s*:/i.test(href)) note('dead-control', el);
         }
-        // Scan stylesheets once for orientation-lock, reduced-motion, and hover-only-content checks.
+        // Scan stylesheets once for orientation-lock, reduced-motion, hover-only-content,
+        // forced-colors text-clip, P3 fallbacks, and safe-area-inset.
         let hasReducedMotion = false;
         let hasPauseControl = false;
+        let hasSafeAreaInset = false;
+        const p3Rules = [];
         for (const el of all('button,[role=button],a[href],summary,input[type=button i]')) {
             if (!met(el)) continue;
             const label = ((el.textContent || '') + ' ' + (attribute(el, 'aria-label') || '') + ' ' + (attribute(el, 'title') || '')).trim();
@@ -707,11 +710,15 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         }
         const orientationHideSelectors = [];
         const hoverNoPointerSelectors = [];
-        const walkExtraRules = (list, mediaText = '') => {
+        const walkExtraRules = (list, mediaText = '', inSupports = false) => {
             for (const rule of list) {
                 if (rule.disabled) continue;
                 const ownMedia = rule.media?.mediaText || '';
                 const combined = ownMedia ? (mediaText ? `${mediaText} ${ownMedia}` : ownMedia) : mediaText;
+                const condText = rule.conditionText || '';
+                const nowSupports = inSupports || (rule.constructor && rule.constructor.name === 'CSSSupportsRule' && /display-p3|color\(/i.test(condText));
+                const rawText = rule.cssText || '';
+                if (/safe-area-inset-/i.test(rawText)) hasSafeAreaInset = true;
                 if (/prefers-reduced-motion\s*:\s*reduce/i.test(combined)) hasReducedMotion = true;
                 if (rule.selectorText && rule.style) {
                     if (/orientation\s*:/i.test(combined) &&
@@ -721,10 +728,29 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                     if (/:hover\b/i.test(rule.selectorText) && rule.style.pointerEvents === 'none') {
                         hoverNoPointerSelectors.push(rule.selectorText.replace(/:hover\b/gi, ''));
                     }
+                    if (!nowSupports && /color\s*\(\s*display-p3/i.test(rawText)) {
+                        const decls = rawText.replace(/^[^{]*\{|\}[^}]*$/g, '').split(';').map(x => x.trim()).filter(Boolean);
+                        const p3Props = new Set();
+                        const srgbProps = new Set();
+                        for (const decl of decls) {
+                            const idx = decl.indexOf(':');
+                            if (idx <= 0) continue;
+                            const prop = decl.slice(0, idx).trim().toLowerCase();
+                            const val = decl.slice(idx + 1).trim();
+                            if (/color\s*\(\s*display-p3/i.test(val)) p3Props.add(prop);
+                            else if (/(?:#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(|lab\(|lch\(|color-mix\()/i.test(val)) srgbProps.add(prop);
+                        }
+                        for (const prop of p3Props) {
+                            if (!srgbProps.has(prop)) {
+                                p3Rules.push(rule.selectorText);
+                                break;
+                            }
+                        }
+                    }
                 }
                 try {
-                    if (rule.cssRules) walkExtraRules(rule.cssRules, combined);
-                    else if (rule.styleSheet?.cssRules) walkExtraRules(rule.styleSheet.cssRules, combined);
+                    if (rule.cssRules) walkExtraRules(rule.cssRules, combined, nowSupports);
+                    else if (rule.styleSheet?.cssRules) walkExtraRules(rule.styleSheet.cssRules, combined, nowSupports);
                 } catch {
                     // Stylesheet unavailable.
                 }
@@ -743,9 +769,21 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 if (target) errorTargets.add(target);
             }
         }
-        // Single CSS-first pass for scrollable regions, silent truncation, reading order, cramped line boxes, motion, clipboard, error wrap, and bidi.
+        const cursiveScriptRe = /[\u0600-\u077F\u0900-\u0D7F]/;
+        const mathAlphaRe = /[\u{1D400}-\u{1D7FF}]/u;
+        const cjkOrRtlRe = /[\u0590-\u08FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+        const hasForcedClipFallback = forcedSelectors.some(sel => /background-clip|text-fill-color/i.test(sel)) ||
+            [...page('styleSheets')(), ...page('adoptedStyleSheets')()].some(sh => {
+                try {
+                    return Array.from(sh.cssRules || []).some(r =>
+                        r.media && /forced-colors\s*:\s*active/i.test(r.media.mediaText || '') &&
+                        /background-clip|text-fill-color|-webkit-text-fill-color/i.test(r.cssText || ''));
+                } catch { return false; }
+            });
+        // Single CSS-first pass for scrollable regions, silent truncation, reading order, cramped line boxes, motion, clipboard, error wrap, bidi, and new art-history rules.
         let flaggedAnim = hasPauseControl || hasReducedMotion;
         let flashHits = 0;
+        let topStickyHeight = 0;
         for (const el of all('*')) {
             if (!met(el) || matches(el, 'html,body,svg,svg *')) continue;
             const s = getComputedStyle(el);
@@ -869,6 +907,179 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                     if (broken) note('broken-grapheme', el);
                 }
             }
+            // type-scripts: non-zero letter-spacing on cursive joining scripts (Arabic/Syriac/Indic).
+            if (!matches(el, 'script,style')) {
+                const ls = parseFloat(s.letterSpacing);
+                if (!Number.isNaN(ls) && Math.abs(ls) > 0.2) {
+                    const txt = getDirectText();
+                    if (txt && cursiveScriptRe.test(txt)) note('cursive-letter-spacing', el);
+                }
+            }
+            // state-semantic-structure: Unicode Mathematical Alphanumeric Symbols outside <math>.
+            if (!closest(el, 'math') && !matches(el, 'script,style')) {
+                const txt = getDirectText();
+                if (txt && mathAlphaRe.test(txt)) note('fake-unicode-styling', el);
+            }
+            // color-forced-colors: background-clip: text with transparent fill and no forced-colors fallback.
+            const bgClip = s.webkitBackgroundClip || s.backgroundClip || '';
+            const fillCol = colour(s.webkitTextFillColor || s.color);
+            if (bgClip.includes('text') && fillCol && fillCol[3] === 0 && speaks(el) && !hasForcedClipFallback) {
+                note('forced-colors-text-clip', el);
+            }
+            // color-contrast: text-bearing element using mix-blend-mode: difference | exclusion.
+            if ((s.mixBlendMode === 'difference' || s.mixBlendMode === 'exclusion') && speaks(el) && getDirectText().trim()) {
+                note('blend-mode-contrast-risk', el);
+            }
+            // color-pattern-glare: large box (>=200x200) with repeating gradient period <=24px.
+            if (s.backgroundImage && /repeating-(?:linear|conic)-gradient\(/i.test(s.backgroundImage)) {
+                const r = boxOf(el);
+                if (r.width >= 200 && r.height >= 200) {
+                    const stops = [...s.backgroundImage.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map(m => parseFloat(m[1])).filter(v => v >= 0);
+                    const maxStop = stops.length ? Math.max(...stops) : 999;
+                    if (maxStop > 0 && maxStop <= 24) {
+                        const cols = [...s.backgroundImage.matchAll(/rgba?\([^)]+\)/g)].map(m => colour(m[0])).filter(Boolean);
+                        let highContrast = false;
+                        for (let i = 0; i < cols.length && !highContrast; i++) {
+                            for (let j = i + 1; j < cols.length; j++) {
+                                if (lumRatio(cols[i], cols[j]) >= 3) { highContrast = true; break; }
+                            }
+                        }
+                        if (highContrast) note('pattern-glare-stripes', el);
+                    }
+                }
+            }
+            // color-gamut-fallback: inline style using color(display-p3 ...) without sRGB twin on same property.
+            const inlineStyle = attribute(el, 'style') || '';
+            if (/color\s*\(\s*display-p3/i.test(inlineStyle)) {
+                const decls = inlineStyle.split(';').map(x => x.trim()).filter(Boolean);
+                const p3Props = new Set(), srgbProps = new Set();
+                for (const d of decls) {
+                    const idx = d.indexOf(':');
+                    if (idx <= 0) continue;
+                    const prop = d.slice(0, idx).trim().toLowerCase(), val = d.slice(idx + 1).trim();
+                    if (/color\s*\(\s*display-p3/i.test(val)) p3Props.add(prop);
+                    else if (/(?:#[0-9a-f]{3,8}\b|rgba?\(|hsla?\()/i.test(val)) srgbProps.add(prop);
+                }
+                if ([...p3Props].some(p => !srgbProps.has(p))) note('wide-gamut-no-fallback', el);
+            }
+            // type-line-breaks: word-break: break-all on Latin prose/labels outside code/pre.
+            if (s.wordBreak === 'break-all' && !closest(el, 'code,pre,kbd,samp')) {
+                const txt = getDirectText().trim();
+                if (txt.length >= 20 && /[A-Za-z]{4,}/.test(txt) && !cjkOrRtlRe.test(txt)) {
+                    note('unsafe-word-break', el);
+                }
+            }
+            // Track tallest top-pinned fixed/sticky bar for space-sticky-occlusion.
+            if (s.position === 'fixed' || s.position === 'sticky') {
+                const r = boxOf(el);
+                if (r.top <= 4 && r.height >= 32 && r.width >= win.innerWidth * 0.5 && r.height > topStickyHeight) {
+                    topStickyHeight = r.height;
+                }
+            }
+            // state-scroll-fidelity: mandatory scroll-snap with oversized direct child exceeding scrollport.
+            if (s.scrollSnapType && /\bmandatory\b/i.test(s.scrollSnapType)) {
+                const snapY = /\b(?:y|block|both)\b/i.test(s.scrollSnapType);
+                const snapX = /\b(?:x|inline|both)\b/i.test(s.scrollSnapType);
+                for (const kid of childrenOf(el)) {
+                    if (!met(kid)) continue;
+                    const kr = boxOf(kid);
+                    if ((snapY && el.clientHeight > 60 && kr.height > el.clientHeight + 8) ||
+                        (snapX && el.clientWidth > 60 && kr.width > el.clientWidth + 8)) {
+                        note('mandatory-snap-oversized', el);
+                        break;
+                    }
+                }
+            }
+            // state-live-region-pacing: oversized assertive/atomic live region.
+            const liveAttr = (attribute(el, 'aria-live') || '').toLowerCase();
+            const roleAttr = (attribute(el, 'role') || '').toLowerCase();
+            const isAtomic = (attribute(el, 'aria-atomic') || '').toLowerCase() === 'true';
+            if (isAtomic) {
+                const kidsCount = childrenOf(el).length;
+                const txtLen = (el.textContent || '').trim().length;
+                if (((liveAttr === 'assertive' || roleAttr === 'alert') && (txtLen >= 160 || kidsCount >= 3)) ||
+                    (liveAttr === 'polite' && kidsCount >= 3)) {
+                    note('assertive-or-atomic-live-region', el);
+                }
+            }
+        }
+        // type-flush-left: justified long Latin prose without hyphens: auto.
+        for (const el of all('p')) {
+            if (!met(el) || !speaks(el)) continue;
+            const s = getComputedStyle(el);
+            if (s.textAlign !== 'justify' || s.direction === 'rtl' || s.hyphens === 'auto') continue;
+            const txt = shownText(el).trim();
+            if (txt.length < 180 || cjkOrRtlRe.test(txt)) continue;
+            const fs = parseFloat(s.fontSize), r = boxOf(el);
+            if (fs > 0 && r.height >= fs * 2) note('justified-prose-rivers', el);
+        }
+        // color-gamut-fallback: stylesheet rules using color(display-p3 ...) without sRGB fallback.
+        for (const sel of p3Rules) {
+            try {
+                for (const el of all(sel)) {
+                    if (met(el)) { note('wide-gamut-no-fallback', el); break; }
+                }
+            } catch { /* ignore non-standard selector */ }
+        }
+        // space-sticky-occlusion: fixed/sticky top bar paired with #anchor targets lacking scroll-margin/padding-top.
+        if (topStickyHeight >= 32) {
+            const htmlScrollPad = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+            if (htmlScrollPad < topStickyHeight - 2) {
+                const seenTargetIds = new Set();
+                for (const a of all('a[href*="#"]')) {
+                    const m = (attribute(a, 'href') || '').match(/^(?:about:srcdoc)?#(.+)$/);
+                    const id = m ? m[1] : '';
+                    if (!id || seenTargetIds.has(id)) continue;
+                    seenTargetIds.add(id);
+                    const tgt = elementById(id);
+                    if (!tgt || !met(tgt) || tgt === body || tgt === root) continue;
+                    const smt = parseFloat(getComputedStyle(tgt).scrollMarginTop) || 0;
+                    if (smt < topStickyHeight - 2) {
+                        note('sticky-without-scroll-margin', tgt);
+                        break;
+                    }
+                }
+            }
+        }
+        // space-safe-area: viewport-fit=cover without any safe-area-inset-* CSS rule.
+        if (Array.from(all('meta[name=viewport i]')).some(m => /viewport-fit\s*=\s*cover/i.test(attribute(m, 'content') || '')) && !hasSafeAreaInset) {
+            note('viewport-cover-no-safe-area', root);
+        }
+        // space-hit-box-congruence: transparent borderless control whose single painted child differs by >12px.
+        for (const el of all('button,[role=button],a[href]')) {
+            if (!met(el) || matches(el, ':disabled') || closest(el, '[inert]')) continue;
+            const s = getComputedStyle(el);
+            if (s.display === 'inline') continue;
+            const hasBorder = sides.some(side => edge(s, side) > 0);
+            if (!clear(s.backgroundColor) || hasBorder || s.boxShadow !== 'none') continue;
+            const kids = Array.from(childrenOf(el)).filter(met);
+            if (kids.length !== 1) continue;
+            const kid = kids[0];
+            if (tagOf(kid) === 'svg' && !kid.children.length && !attribute(kid, 'width') && !attribute(kid, 'height')) continue;
+            if ((getComputedStyle(kid).backgroundColor && clear(getComputedStyle(kid).backgroundColor)) && tagOf(kid) !== 'svg' && tagOf(kid) !== 'img') continue;
+            const er = boxOf(el), kr = boxOf(kid);
+            if (kr.width >= 8 && kr.height >= 8 && (Math.abs(er.width - kr.width) > 12 || Math.abs(er.height - kr.height) > 12)) {
+                note('hit-box-incongruent', el);
+            }
+        }
+        // type-math-notation: flattened sup/sub or raw caret inside MathML.
+        for (const el of all('sup,sub')) {
+            if (!met(el) || !speaks(el)) continue;
+            const s = getComputedStyle(el), p = parentOf(el);
+            if (!p) continue;
+            const ps = getComputedStyle(p);
+            if (s.verticalAlign === 'baseline' && parseFloat(s.fontSize) >= parseFloat(ps.fontSize) * 0.95) {
+                note('ambiguous-math-markup', el);
+            }
+        }
+        for (const el of all('math mi,math mn,math mtext')) {
+            if (met(el) && /\^/.test(el.textContent || '')) note('ambiguous-math-markup', el);
+        }
+        // state-disabled-reason: disabled button using title tooltip without aria-describedby.
+        for (const el of all('button:disabled,[role=button i][aria-disabled=true i]')) {
+            if (!met(el)) continue;
+            const ttl = (attribute(el, 'title') || '').trim();
+            if (ttl && !(attribute(el, 'aria-describedby') || '').trim()) note('disabled-without-reason', el);
         }
         // type-line-height: cramped leading on multi-line prose.
         for (const el of all('p,li,blockquote')) {
@@ -946,12 +1157,18 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 }
             }
         }
-        // time-pause: marquee/blink and un-controlled looping autoplay video.
+        // time-pause: marquee/blink and un-controlled looping autoplay video / autoplay audio (even when muted).
         for (const el of all('marquee,blink')) {
             if (met(el)) note('unpausable-motion', el);
         }
         for (const el of all('video[autoplay][loop]')) {
-            if (met(el) && attribute(el, 'controls') === null && attribute(el, 'muted') === null) note('unpausable-motion', el);
+            if (met(el) && attribute(el, 'controls') === null) note('unpausable-motion', el);
+        }
+        for (const el of all('audio[autoplay]')) {
+            // Note: Chromium UA CSS gives <audio> without controls display: none, so check only author hiding.
+            if (attribute(el, 'controls') === null && !closest(el, '[hidden],[inert]') && el.style.display !== 'none') {
+                note('unpausable-motion', el);
+            }
         }
         // depth-figure-ground: borderless, shadowless opaque surface panel with barely separable tint vs opaque parent.
         for (const el of all('dialog[open],[role=dialog i],[role=menu i],[role=listbox i],[role=tooltip i],aside,article')) {

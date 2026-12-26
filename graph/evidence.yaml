@@ -1797,3 +1797,185 @@
   claim: "Overflowing scrollable containers must contain a keyboard-focusable descendant or receive tabindex='0' so keyboard-only users can scroll them."
   scope: "Applies to regions with overflow auto or scroll whose content exceeds the visible box; non-overflowing containers are exempt."
   cite: "[Deque axe-core scrollable-region-focusable](https://dequeuniversity.com/rules/axe/4.10/scrollable-region-focusable)"
+
+# --- Optics, pattern glare, gamut, HDR and shading -------------------------
+- id: wilkins-1995
+  kind: empirical
+  claim: "Regular high-contrast periodic stripes and hatches around 1–8 cycles/degree (peak 2–4 cpd) trigger illusions, eye strain, migraine aura and pattern-sensitive seizures even without flashing."
+  scope: "Spatial frequency depends on viewing distance and individual susceptibility varies widely; small localized marks and ordinary prose are outside this hazard."
+  cite: "[Wilkins et al. (1984), Brain](https://doi.org/10.1093/brain/107.4.989); Wilkins (1995), Visual Stress (Oxford University Press); [ITU-R BT.1702-3](https://www.itu.int/rec/R-REC-BT.1702)"
+- id: smith-pokorny-1975
+  kind: empirical
+  claim: "Protanopes lack functional L-cones, so perceived luminance follows M-cone sensitivity with a sharply lower red weight (~0.098 in linear sRGB vs 0.2126 in trichromatic V(λ))."
+  scope: "Dichromatic protanopia; anomalous protanomaly varies by severity. Applying WCAG contrast ratios to protanopic luminance is a local Tier 1 extension."
+  cite: "[Smith & Pokorny (1975), Vision Research](https://doi.org/10.1016/0042-6989(75)90203-5); [Stockman & Sharpe (2000), Vision Research](https://doi.org/10.1016/S0042-6989(00)00021-3)"
+- id: css-color-4-gamut
+  kind: standard
+  claim: "Out-of-sRGB wide-gamut colours (Display P3, Rec. 2020, OKLCH) either clip per channel or chroma-map when rendered on sRGB displays, collapsing distinct shades or shifting relative luminance."
+  scope: "Applies when CSS authors out-of-sRGB colour tokens; browsers differ between legacy clamping and CSS Color 4 gamut mapping."
+  cite: "[W3C CSS Color Module Level 4, §13 Gamut Mapping](https://www.w3.org/TR/css-color-4/#gamut-mapping); IEC 61966-2-1 (sRGB)"
+- id: small-field-tritanopia
+  kind: empirical
+  claim: "Very small marks (<0.5° and especially <0.2°) lose blue–yellow S-cone discrimination and require wider perceptual colour separation than large legend swatches."
+  scope: "Controlled desktop mark-size experiments; exact angular size requires known viewing distance and display pixel density."
+  cite: "[Willmer & Wright (1945), Nature](https://doi.org/10.1038/156119a0); [Mullen (1985), Journal of Physiology](https://doi.org/10.1113/jphysiol.1985.sp015591); [Szafir (2018), IEEE TVCG](https://doi.org/10.1109/TVCG.2017.2744359)"
+- id: hdr-dynamic-range
+  kind: standard
+  claim: "HDR images and video exceed SDR diffuse white (203 cd/m²), which can cause discomfort glare beside dark-mode SDR text and crush contrast under semi-transparent SDR overlays."
+  scope: "Applies to HDR-encoded media (PQ, HLG, ISO 21496-1 gain maps) on HDR-capable displays; cannot be verified from 8-bit SDR screenshots alone."
+  cite: "[W3C CSS Color HDR Module Level 1](https://www.w3.org/TR/css-color-hdr-1/); [ITU-R BT.2408](https://www.itu.int/rec/R-REC-BT.2408); ISO/TS 21496-1"
+- id: ramachandran-1988
+  kind: empirical
+  claim: "Human vision interprets opposing light/dark bevels using an overhead-light prior, so flipping top/bottom shadow polarity swaps perceived raised versus recessed state."
+  scope: "Applies to dual-shaded bevelled or neumorphic controls; flat UI and single-sided viewport-edge drop shadows are unaffected."
+  cite: "[Ramachandran (1988), Nature](https://doi.org/10.1038/331163a0); [Sun & Perona (1998), Nature Neuroscience](https://doi.org/10.1038/630)"
+- id: moreland-2009
+  kind: empirical
+  claim: "Continuous quantitative colormaps with flat lightness plateaus hide real differences while sharp perceptual slope kinks create false contour bands (Mach bands)."
+  scope: "Quantitative unbinned continuous ramps; discrete labelled bins and categorical palettes are outside this criterion."
+  cite: "[Moreland (2009), Diverging Color Maps for Scientific Visualization](https://www.kennethmoreland.com/color-maps/)"
+
+# --- Typography, scripts, math, font loading and print ----------------------
+- id: uax-14-kinsoku
+  kind: standard
+  claim: "Script-aware line breaking prevents mid-word prose splits, CJK start/end-prohibited punctuation breaks (kinsoku) and breaks separating numeric signs or magnitudes from their units."
+  scope: "Ordinary prose, labels, CJK/Thai/Lao runs and value–unit tokens; genuinely unbroken identifiers/URLs may break via overflow-wrap: break-word."
+  cite: "[Unicode Standard Annex #14](https://www.unicode.org/reports/tr14/); [W3C CSS Text Module Level 3](https://www.w3.org/TR/css-text-3/); [W3C JLREQ](https://www.w3.org/TR/jlreq/); ISO 80000-1:2022 §7.1.4"
+- id: iso-80000-math
+  kind: standard
+  claim: "Flattened superscripts/subscripts, unspaced mixed fractions and nested solidus units (mg/kg/day) produce ambiguous values across visual, assistive and copy channels."
+  scope: "Quantitative formulas, exponents, subscripts, chemical notation and compound units; trivial prose ordinals (1st, 2nd) are exempt."
+  cite: "ISO 80000-1:2022 §6.5.5; [NIST SP 811](https://www.nist.gov/pml/special-publication-811); [W3C MathML Core](https://www.w3.org/TR/mathml-core/)"
+- id: css-fonts-4-synthesis
+  kind: standard
+  claim: "Low-level font-variation-settings overrides and missing variable-font descriptor ranges collapse emphasis or trigger destructive faux bold/oblique synthesis, including shearing Arabic/CJK scripts."
+  scope: "Loaded webfonts, emphasized runs and styled non-Latin text; subtle oblique on large Latin display text is not flagged."
+  cite: "[W3C CSS Fonts Module Level 4, §4.4, §6.4–6.5, §7](https://www.w3.org/TR/css-fonts-4/)"
+- id: css-fonts-4-display
+  kind: standard
+  claim: "Blocking font display hides text during load (FOIT) even with CLS = 0, and Private Use Area icon glyphs (U+E000–U+F8FF) turn into missing-glyph tofu boxes under font failure or override."
+  scope: "Webfonts and icon fonts; system-font-only pages are unaffected. Post-swap layout shift is covered separately by time-layout-shift."
+  cite: "[W3C CSS Fonts Module Level 4, §4.11 font-display](https://www.w3.org/TR/css-fonts-4/#font-display-desc); [Unicode Standard §23.5 Private-Use Characters](https://www.unicode.org/versions/latest/)"
+- id: css-paged-media
+  kind: standard
+  claim: "Paged print rendering clips scroll containers, repeats fixed bars over page 2+ content, slices atomic blocks and orphans headings unless print rules clear viewport locks and set fragmentation breaks."
+  scope: "Applies strictly when the page or brief invites printing or PDF export."
+  cite: "[W3C CSS Paged Media Module Level 3](https://www.w3.org/TR/css-page-3/); [W3C CSS Fragmentation Module Level 3](https://www.w3.org/TR/css-break-3/)"
+
+# --- Spatial invariants, hardware insets, scrolling and Gestalt -------------
+- id: css-env-safe-area
+  kind: standard
+  claim: "Edge-to-edge displays, camera cutouts, rounded corners, OS gesture bars and foldable hinges obstruct content unless interactive elements and text stay inside env(safe-area-inset-*) and segment bounds."
+  scope: "Applies to mobile/tablet edge-to-edge (viewport-fit=cover) and foldable devices; decorative full-bleed backgrounds are exempt."
+  cite: "[W3C CSS Environment Variables Level 1](https://www.w3.org/TR/css-env-1/); [W3C CSS Viewport Segments](https://www.w3.org/TR/css-viewport-segments-1/)"
+- id: css-scroll-snap-1
+  kind: standard
+  claim: "Mandatory scroll snapping on items larger than the scrollport traps interior content out of reach; scroll-padding prevents sticky bars from hiding anchor targets."
+  scope: "Applies to scrollable pages and snap containers; explicit 2D pan/zoom canvases are governed separately by state-scroll-containment."
+  cite: "[W3C CSS Scroll Snap Module Level 1, §2.2](https://www.w3.org/TR/css-scroll-snap-1/#snap-type)"
+- id: css-anchor-positioning
+  kind: standard
+  claim: "Non-modal anchored overlays clip inside overflow ancestors or detach from their trigger during scroll unless positioned in top layer with flip/shift clamping and rigid anchor tracking."
+  scope: "Trigger-anchored dropdowns, popovers, combobox lists, datepickers and tooltips; modal dialogs are covered by state-modal-focus."
+  cite: "[W3C CSS Anchor Positioning Module Level 1](https://www.w3.org/TR/css-anchor-positioning-1/); [W3C HTML Popover API](https://html.spec.whatwg.org/multipage/popover.html)"
+- id: css-scroll-anchoring
+  kind: standard
+  claim: "Preserving raw scrollTop pixel offsets across viewport reflow, zoom or pane toggles displaces the user's active reading block; scroll anchoring preserves the visible element."
+  scope: "Multi-screen scrollable documents and multi-pane views undergoing resize, rotation or pane toggles."
+  cite: "[W3C CSS Scroll Anchoring Module Level 1](https://www.w3.org/TR/css-scroll-anchoring-1/)"
+- id: palmer-rock-1994
+  kind: empirical
+  claim: "Uniform connectedness (enclosure or connecting lines) acts as a strong early grouping cue that can override proximity when misplaced."
+  scope: "Visual grouping experiments; explains why misplaced dividers or borders bind a label to the wrong group, without prescribing boxes everywhere."
+  cite: "[Palmer & Rock (1994), Psychonomic Bulletin & Review](https://doi.org/10.3758/BF03200760)"
+
+# --- Data visualization, cartography and statistical graphics ---------------
+- id: monmonier-maps
+  kind: heuristic
+  claim: "Shading unequal-population or unequal-area polygons on a choropleth by raw totals rather than rates or densities systematically turns thematic maps into population maps."
+  scope: "Choropleth polygon fills over unequal regions; equal-area hex/grid tessellations and area-proportional centroid symbols are exempt."
+  cite: "Monmonier (1991/2018), How to Lie with Maps (University of Chicago Press); Brewer (2015), Designing Better Maps (Esri Press)"
+- id: equal-area-projections
+  kind: principle
+  claim: "Conformal cylindrical projections such as Web Mercator inflate areal scale by sec²(φ) (4× at 60° latitude), distorting relative area and dot density on wide-extent thematic maps."
+  scope: "Continental/global thematic areal and density maps; local/street-level navigation slippy maps benefit from conformality and are exempt."
+  cite: "Snyder (1987), Map Projections—A Working Manual (USGS PP 1395); [Šavrič, Patterson & Jenny (2019), IJGIS](https://doi.org/10.1080/13658816.2018.1504949)"
+- id: wilkinson-grammar
+  kind: principle
+  claim: "Part-to-whole partitions and additive stacked marks require mutually exclusive categories, additive quantities and explicit accounting for any remainder."
+  scope: "Pies, donuts, waffles, treemaps, stacked bars/areas and 100%-stacked charts; unstacked comparisons are unaffected."
+  cite: "Wilkinson (2005), The Grammar of Graphics (Springer); [Mackinlay (1986), ACM TOG](https://doi.org/10.1145/22949.22950)"
+- id: gigerenzer-2007
+  kind: empirical
+  claim: "Presenting percentages, rates or relative changes without denominators or absolute baselines systematically inflates perceived risk and hides small-sample instability."
+  scope: "Comparative, clinical, statistical and decision-summary metrics; incidental single-task progress indicators are exempt."
+  cite: "[Gigerenzer et al. (2007), Psychological Science in the Public Interest](https://doi.org/10.1111/j.1539-6053.2008.00033.x); [Spiegelhalter (2017), Annu. Rev. Stat. Appl.](https://doi.org/10.1146/annurev-statistics-010814-020148)"
+- id: freedman-density
+  kind: principle
+  claim: "When continuous variables are partitioned into unequal-width bins, plotting raw bin counts as bar height fabricates false peaks; area (height = count / width) conserves true frequency density."
+  scope: "Histograms and continuous binned bar charts; categorical bar charts are unaffected."
+  cite: "Freedman, Pisani & Purves (2007), Statistics, Ch. 3 (W. W. Norton)"
+- id: fritsch-carlson-1980
+  kind: principle
+  claim: "Non-monotone cubic spline interpolation can overshoot local data extrema and produce physically impossible values; monotone piecewise interpolation stays within each segment's endpoint bounds."
+  scope: "Discrete ordered point connectors; explicitly labelled statistical or physical model fits are exempt."
+  cite: "[Fritsch & Carlson (1980), SIAM J. Numer. Anal.](https://doi.org/10.1137/0717021)"
+- id: vanderplas-2015
+  kind: empirical
+  claim: "On steep parallel curves, the eye gauges perpendicular distance (shrunk by cos θ) rather than vertical difference, creating the Sine Illusion."
+  scope: "Two-curve ribbon and slope-band difference charts; plotting the difference directly eliminates the distortion."
+  cite: "[VanderPlas & Hofmann (2015), Journal of Computational and Graphical Statistics](https://doi.org/10.1080/10618600.2014.951547)"
+
+# --- Acoustics, timed media and live regions --------------------------------
+- id: wcag-1.4.7
+  kind: standard
+  claim: "Foreground speech requires at least 20 dB separation above continuous background audio (or a toggle to turn background off), and uncoordinated simultaneous speech streams mask intelligibility."
+  scope: "Pre-recorded or authored speech media and concurrent interface audio streams; pure music or brief 1–2 s sound effects are exempt."
+  cite: "[WCAG 2.2 SC 1.4.7](https://www.w3.org/TR/WCAG22/#low-or-no-background-audio); Bregman (1990), Auditory Scene Analysis (MIT Press); [Plomp (1978), JASA](https://doi.org/10.1121/1.381753)"
+- id: wcag-maur-captions
+  kind: standard
+  claim: "Timed captions remain usable only when high-contrast against black and white frames, clear of controls, attributed by speaker/sound, synced, displayed long enough and paced to the script."
+  scope: "Synchronized video/audio with captions; caption presence itself is checked by shape-text-alternatives."
+  cite: "[W3C Media Accessibility User Requirements](https://www.w3.org/TR/media-accessibility-reqs/); [Szarkowska & Gerber-Morón (2018), PLOS ONE](https://doi.org/10.1371/journal.pone.0200718)"
+- id: itu-bt-1359
+  kind: standard
+  claim: "Human perception tolerates audio lagging video more than audio leading video: detectability window is [-125, +45] ms and acceptability limit is [-185, +90] ms."
+  scope: "Synchronized speech video and audiovisual feedback; transient network drops are tested separately."
+  cite: "[ITU-R BT.1359-1](https://www.itu.int/rec/R-REC-BT.1359); [van Wassenhove, Grant & Poeppel (2007), Neuropsychologia](https://doi.org/10.1016/j.neuropsychologia.2006.01.001)"
+- id: aria-live-pacing
+  kind: standard
+  claim: "Setting aria-atomic='true' on growing containers causes quadratic re-reading, and assertive/unthrottled per-token live updates drown assistive speech queues."
+  scope: "Live regions receiving incremental updates, streaming replies, logs, timers or progress counters."
+  cite: "[W3C WAI-ARIA 1.2, Live Region Attributes](https://www.w3.org/TR/wai-aria-1.2/#attrs_liveregions); [WCAG 2.2 SC 4.1.3 Understanding](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)"
+
+# --- Human factors, AI/streaming and spatial/XR ergonomics ------------------
+- id: byrne-bovair-1997
+  kind: empirical
+  claim: "Once users perceive their main goal as achieved, working memory drops trailing obligations, causing post-completion errors unless guarded by ordering or an interlock."
+  scope: "Workflows producing irrecoverable one-time secrets/recovery codes or mandatory post-goal cleanup steps."
+  cite: "[Byrne & Bovair (1997), Cognitive Science](https://doi.org/10.1207/s15516709cog2101_2); Reason (1990), Human Error (Cambridge University Press)"
+- id: nng-disabled-buttons
+  kind: heuristic
+  claim: "Conditionally disabled controls with no visible explanation strand users, and native disabled attributes block keyboard focus and hover tooltips needed to learn why."
+  scope: "Conditionally disabled task controls; self-evident structural limits (e.g. Undo with empty history) are exempt."
+  cite: "[W3C WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/); [NN/g Disabled Buttons in UI Design](https://www.nngroup.com/articles/disabled-and-buttons-explained/)"
+- id: liu-2023-citations
+  kind: empirical
+  claim: "Users cannot verify generated claims without inspectable source passages, verbatim-vs-synthesis separation and resolved citations; uncalibrated badges induce misplaced trust."
+  scope: "AI/RAG interfaces showing citations, quotes or grounding cues; structural link checks do not prove semantic entailment."
+  cite: "[Liu et al. (2023), EMNLP](https://doi.org/10.18653/v1/2023.emnlp-main.433); [Gao et al. (2023), EMNLP ALCE](https://doi.org/10.18653/v1/2023.emnlp-main.398)"
+- id: parasuraman-2000
+  kind: empirical
+  claim: "High-autonomy execution without human approval gates, inspectable action logs or immediate halt/handover creates out-of-the-loop failure and unrecoverable external side effects."
+  scope: "Agentic systems executing external or state-changing tool calls; read-only suggestions are covered by state-wrong-advice."
+  cite: "[Parasuraman, Sheridan & Wickens (2000), IEEE TSMC](https://doi.org/10.1109/3468.844354); [Endsley & Kiris (1995), Human Factors](https://doi.org/10.1518/001872095779064555)"
+- id: shibata-2011-vac
+  kind: empirical
+  claim: "Binocular disparity conflicts with monocular occlusion cause diplopia, and sustained stereoscopic UI outside the headset vergence–accommodation comfort band induces visual fatigue."
+  scope: "Stereoscopic 3D, VR and AR displays; 2D flat displays are outside scope."
+  cite: "[Shibata et al. (2011), Journal of Vision](https://doi.org/10.1167/11.8.11); [Hoffman et al. (2008), Journal of Vision](https://doi.org/10.1167/8.3.33); ISO 9241-392:2015"
+- id: iso-9241-394-vims
+  kind: standard
+  claim: "Uncommanded camera pitch/roll/acceleration, rigidly head-locked reading HUDs and smooth-only artificial locomotion provoke visually induced motion sickness in head-tracked XR."
+  scope: "Head-tracked spatial 3D/VR/AR interfaces; 2D motion is covered by time-motion."
+  cite: "[ISO 9241-394:2020](https://www.iso.org/standard/75852.html); [Stanney et al. (2020), Frontiers in Virtual Reality](https://doi.org/10.3389/frvir.2020.00004); [W3C XAUR](https://www.w3.org/TR/xaur/)"

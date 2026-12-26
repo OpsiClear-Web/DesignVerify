@@ -142,7 +142,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-fitts"></a>**`fitts`** For a known target, the Shannon form estimates mean movement time as a + b * log2(1 + D / W). D is distance from the start to the target centre. For the rectangles tested, using the width along the approach or the shorter side for W fit better than using horizontal width alone.
   - Limits: Fit a and b for the task, device and accuracy instructions. This models endpoint acquisition, not visual search, path following or error rate. It sets no minimum hit size or time limit.
   - Source: [Fitts (1954)](https://pubmed.ncbi.nlm.nih.gov/13174710/); [MacKenzie (1992)](https://www.yorku.ca/mack/hci1992.html); [MacKenzie &amp; Buxton (1992)](https://www.yorku.ca/mack/CHI92.html)
-  - Used by: [`state-target-placement`](rules.md#rule-state-target-placement)
+  - Used by: [`state-target-placement`](rules.md#rule-state-target-placement), [`space-hit-box-congruence`](rules.md#rule-space-hit-box-congruence)
 - <a id="evidence-hick-hyman"></a>**`hick-hyman`** For independent stimuli with assigned responses, the entropy form models mean choice reaction time across a block as a + b * H. For stimulus probabilities pᵢ, uncertainty H = ∑ pᵢ log2(1 / pᵢ) bits, or log2(n) for n equally likely stimuli.
   - Limits: Fit a and b for the response mapping and practice level. This does not predict the time to find or understand a labelled command, or set a menu item limit.
   - Source: [Hick (1952)](https://doi.org/10.1080/17470215208416600); [Hyman (1953)](https://doi.org/10.1037/h0056940); [Liu et al. (2020), CHI, pp. 1–3](https://doi.org/10.1145/3313831.3376878)
@@ -254,7 +254,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-amershi-2019"></a>**`amershi-2019`** The evaluated human-AI guidelines recommend explaining capabilities, performance and reasons for system actions, and supporting efficient correction.
   - Limits: They do not prescribe a provenance taxonomy or a one-step override.
   - Source: [Amershi et al. (2019), CHI, guidelines 1, 2, 9 and 11](https://doi.org/10.1145/3290605.3300233)
-  - Used by: [`state-provenance`](rules.md#rule-state-provenance)
+  - Used by: [`state-provenance`](rules.md#rule-state-provenance), [`state-streaming-control`](rules.md#rule-state-streaming-control)
 - <a id="evidence-task-satisfaction"></a>**`task-satisfaction`** In three related usability tests, answers to the three-item After-Scenario Questionnaire (ASQ) grouped by scenario. In a separate analysis, the correlation between participants’ mean post-task satisfaction ratings and their whole-test ratings averaged r = 0.64 across 15 datasets.
   - Limits: Not a pooled correlation across attempts or evidence that the ratings are interchangeable. The ASQ asks about satisfaction with ease, time and support. Evidence for similar scenarios does not validate a rewritten item or delayed recall.
   - Source: [Lewis (1991), ASQ](https://doi.org/10.1145/122672.122692); [Sauro &amp; Lewis (2009), Tables 11–12 and Differences in Task- and Test-Level Satisfaction](https://measuringu.com/papers/Sauro_Lewis_CHI2009.pdf)
@@ -334,7 +334,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-mathur-2019"></a>**`mathur-2019`** A crawl of about 11,000 shopping sites found 234 deceptive dark patterns on 183 of them. Its examples include countdown offers still valid after the timer ran out.
   - Limits: Shops found by an automated crawl and published in 2019, not today’s rate or a measure of harm.
   - Source: [Mathur et al. (2019), Dark Patterns at Scale, project page](https://webtransparency.cs.princeton.edu/dark-patterns/)
-  - Used by: [`state-consequences`](rules.md#rule-state-consequences)
+  - Used by: [`state-consequences`](rules.md#rule-state-consequences), [`state-confirm-order-consistency`](rules.md#rule-state-confirm-order-consistency)
 - <a id="evidence-goddard-2012"></a>**`goddard-2012`** Pooling four studies, a review found people 26% more likely to decide wrongly when decision support gave wrong advice than when they had none (risk ratio 1.26, 95% confidence interval 1.11 to 1.44).
   - Limits: The authors call the pooling small and indicative, and some studies they reviewed found no such bias. It predates today’s AI tools.
   - Source: [Goddard, Roudsari &amp; Wyatt (2012), JAMIA, Discussion and Fig. 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC3240751/)
@@ -551,6 +551,54 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: Web eye-tracking study; shows slot as well as visual styling triggers dismissal.
   - Source: [Owens, Chaparro &amp; Palmer (2011), Journal of Usability Studies](https://uxpajournal.org/wp-content/uploads/pdf/JUS_Owens_May_2011.pdf)
   - Used by: [`state-alert-priority`](rules.md#rule-state-alert-priority)
+- <a id="evidence-wilkins-1995"></a>**`wilkins-1995`** Regular high-contrast periodic stripes and hatches around 1–8 cycles/degree (peak 2–4 cpd) trigger illusions, eye strain, migraine aura and pattern-sensitive seizures even without flashing.
+  - Limits: Spatial frequency depends on viewing distance and individual susceptibility varies widely; small localized marks and ordinary prose are outside this hazard.
+  - Source: [Wilkins et al. (1984), Brain](https://doi.org/10.1093/brain/107.4.989); Wilkins (1995), Visual Stress (Oxford University Press); [ITU-R BT.1702-3](https://www.itu.int/rec/R-REC-BT.1702)
+  - Used by: [`color-pattern-glare`](rules.md#rule-color-pattern-glare)
+- <a id="evidence-smith-pokorny-1975"></a>**`smith-pokorny-1975`** Protanopes lack functional L-cones, so perceived luminance follows M-cone sensitivity with a sharply lower red weight (~0.098 in linear sRGB vs 0.2126 in trichromatic V(λ)).
+  - Limits: Dichromatic protanopia; anomalous protanomaly varies by severity. Applying WCAG contrast ratios to protanopic luminance is a local Tier 1 extension.
+  - Source: [Smith &amp; Pokorny (1975), Vision Research](https://doi.org/10.1016/0042-6989(75)90203-5); [Stockman &amp; Sharpe (2000), Vision Research](https://doi.org/10.1016/S0042-6989(00)00021-3)
+  - Used by: [`color-protan-contrast`](rules.md#rule-color-protan-contrast)
+- <a id="evidence-small-field-tritanopia"></a>**`small-field-tritanopia`** Very small marks (&lt;0.5° and especially &lt;0.2°) lose blue–yellow S-cone discrimination and require wider perceptual colour separation than large legend swatches.
+  - Limits: Controlled desktop mark-size experiments; exact angular size requires known viewing distance and display pixel density.
+  - Source: [Willmer &amp; Wright (1945), Nature](https://doi.org/10.1038/156119a0); [Mullen (1985), Journal of Physiology](https://doi.org/10.1113/jphysiol.1985.sp015591); [Szafir (2018), IEEE TVCG](https://doi.org/10.1109/TVCG.2017.2744359)
+  - Used by: [`color-small-mark-separation`](rules.md#rule-color-small-mark-separation)
+- <a id="evidence-ramachandran-1988"></a>**`ramachandran-1988`** Human vision interprets opposing light/dark bevels using an overhead-light prior, so flipping top/bottom shadow polarity swaps perceived raised versus recessed state.
+  - Limits: Applies to dual-shaded bevelled or neumorphic controls; flat UI and single-sided viewport-edge drop shadows are unaffected.
+  - Source: [Ramachandran (1988), Nature](https://doi.org/10.1038/331163a0); [Sun &amp; Perona (1998), Nature Neuroscience](https://doi.org/10.1038/630)
+  - Used by: [`depth-shading-polarity`](rules.md#rule-depth-shading-polarity)
+- <a id="evidence-moreland-2009"></a>**`moreland-2009`** Continuous quantitative colormaps with flat lightness plateaus hide real differences while sharp perceptual slope kinks create false contour bands (Mach bands).
+  - Limits: Quantitative unbinned continuous ramps; discrete labelled bins and categorical palettes are outside this criterion.
+  - Source: [Moreland (2009), Diverging Color Maps for Scientific Visualization](https://www.kennethmoreland.com/color-maps/)
+  - Used by: [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
+- <a id="evidence-palmer-rock-1994"></a>**`palmer-rock-1994`** Uniform connectedness (enclosure or connecting lines) acts as a strong early grouping cue that can override proximity when misplaced.
+  - Limits: Visual grouping experiments; explains why misplaced dividers or borders bind a label to the wrong group, without prescribing boxes everywhere.
+  - Source: [Palmer &amp; Rock (1994), Psychonomic Bulletin &amp; Review](https://doi.org/10.3758/BF03200760)
+  - Used by: [`space-common-region`](rules.md#rule-space-common-region)
+- <a id="evidence-gigerenzer-2007"></a>**`gigerenzer-2007`** Presenting percentages, rates or relative changes without denominators or absolute baselines systematically inflates perceived risk and hides small-sample instability.
+  - Limits: Comparative, clinical, statistical and decision-summary metrics; incidental single-task progress indicators are exempt.
+  - Source: [Gigerenzer et al. (2007), Psychological Science in the Public Interest](https://doi.org/10.1111/j.1539-6053.2008.00033.x); [Spiegelhalter (2017), Annu. Rev. Stat. Appl.](https://doi.org/10.1146/annurev-statistics-010814-020148)
+  - Used by: [`state-denominator-disclosure`](rules.md#rule-state-denominator-disclosure)
+- <a id="evidence-vanderplas-2015"></a>**`vanderplas-2015`** On steep parallel curves, the eye gauges perpendicular distance (shrunk by cos θ) rather than vertical difference, creating the Sine Illusion.
+  - Limits: Two-curve ribbon and slope-band difference charts; plotting the difference directly eliminates the distortion.
+  - Source: [VanderPlas &amp; Hofmann (2015), Journal of Computational and Graphical Statistics](https://doi.org/10.1080/10618600.2014.951547)
+  - Used by: [`shape-data-integrity`](rules.md#rule-shape-data-integrity)
+- <a id="evidence-byrne-bovair-1997"></a>**`byrne-bovair-1997`** Once users perceive their main goal as achieved, working memory drops trailing obligations, causing post-completion errors unless guarded by ordering or an interlock.
+  - Limits: Workflows producing irrecoverable one-time secrets/recovery codes or mandatory post-goal cleanup steps.
+  - Source: [Byrne &amp; Bovair (1997), Cognitive Science](https://doi.org/10.1207/s15516709cog2101_2); Reason (1990), Human Error (Cambridge University Press)
+  - Used by: [`state-post-completion-guard`](rules.md#rule-state-post-completion-guard)
+- <a id="evidence-liu-2023-citations"></a>**`liu-2023-citations`** Users cannot verify generated claims without inspectable source passages, verbatim-vs-synthesis separation and resolved citations; uncalibrated badges induce misplaced trust.
+  - Limits: AI/RAG interfaces showing citations, quotes or grounding cues; structural link checks do not prove semantic entailment.
+  - Source: [Liu et al. (2023), EMNLP](https://doi.org/10.18653/v1/2023.emnlp-main.433); [Gao et al. (2023), EMNLP ALCE](https://doi.org/10.18653/v1/2023.emnlp-main.398)
+  - Used by: [`state-source-grounding`](rules.md#rule-state-source-grounding)
+- <a id="evidence-parasuraman-2000"></a>**`parasuraman-2000`** High-autonomy execution without human approval gates, inspectable action logs or immediate halt/handover creates out-of-the-loop failure and unrecoverable external side effects.
+  - Limits: Agentic systems executing external or state-changing tool calls; read-only suggestions are covered by state-wrong-advice.
+  - Source: [Parasuraman, Sheridan &amp; Wickens (2000), IEEE TSMC](https://doi.org/10.1109/3468.844354); [Endsley &amp; Kiris (1995), Human Factors](https://doi.org/10.1518/001872095779064555)
+  - Used by: [`state-agent-action-gate`](rules.md#rule-state-agent-action-gate)
+- <a id="evidence-shibata-2011-vac"></a>**`shibata-2011-vac`** Binocular disparity conflicts with monocular occlusion cause diplopia, and sustained stereoscopic UI outside the headset vergence–accommodation comfort band induces visual fatigue.
+  - Limits: Stereoscopic 3D, VR and AR displays; 2D flat displays are outside scope.
+  - Source: [Shibata et al. (2011), Journal of Vision](https://doi.org/10.1167/11.8.11); [Hoffman et al. (2008), Journal of Vision](https://doi.org/10.1167/8.3.33); ISO 9241-392:2015
+  - Used by: [`depth-stereoscopic-comfort`](rules.md#rule-depth-stereoscopic-comfort)
 
 ## Derivation
 
@@ -582,6 +630,22 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: Perceptual colour-space derivation; does not require a specific CSS colour syntax if rendered outputs preserve monotonic lightness.
   - Source: [Ottosson (2020), A perceptual color space for image processing (Oklab)](https://bottosson.github.io/posts/oklab/)
   - Used by: [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
+- <a id="evidence-equal-area-projections"></a>**`equal-area-projections`** Conformal cylindrical projections such as Web Mercator inflate areal scale by sec²(φ) (4× at 60° latitude), distorting relative area and dot density on wide-extent thematic maps.
+  - Limits: Continental/global thematic areal and density maps; local/street-level navigation slippy maps benefit from conformality and are exempt.
+  - Source: Snyder (1987), Map Projections—A Working Manual (USGS PP 1395); [Šavrič, Patterson &amp; Jenny (2019), IJGIS](https://doi.org/10.1080/13658816.2018.1504949)
+  - Used by: [`shape-map-projection`](rules.md#rule-shape-map-projection)
+- <a id="evidence-wilkinson-grammar"></a>**`wilkinson-grammar`** Part-to-whole partitions and additive stacked marks require mutually exclusive categories, additive quantities and explicit accounting for any remainder.
+  - Limits: Pies, donuts, waffles, treemaps, stacked bars/areas and 100%-stacked charts; unstacked comparisons are unaffected.
+  - Source: Wilkinson (2005), The Grammar of Graphics (Springer); [Mackinlay (1986), ACM TOG](https://doi.org/10.1145/22949.22950)
+  - Used by: [`shape-part-to-whole`](rules.md#rule-shape-part-to-whole)
+- <a id="evidence-freedman-density"></a>**`freedman-density`** When continuous variables are partitioned into unequal-width bins, plotting raw bin counts as bar height fabricates false peaks; area (height = count / width) conserves true frequency density.
+  - Limits: Histograms and continuous binned bar charts; categorical bar charts are unaffected.
+  - Source: Freedman, Pisani &amp; Purves (2007), Statistics, Ch. 3 (W. W. Norton)
+  - Used by: [`shape-bin-density`](rules.md#rule-shape-bin-density)
+- <a id="evidence-fritsch-carlson-1980"></a>**`fritsch-carlson-1980`** Non-monotone cubic spline interpolation can overshoot local data extrema and produce physically impossible values; monotone piecewise interpolation stays within each segment's endpoint bounds.
+  - Limits: Discrete ordered point connectors; explicitly labelled statistical or physical model fits are exempt.
+  - Source: [Fritsch &amp; Carlson (1980), SIAM J. Numer. Anal.](https://doi.org/10.1137/0717021)
+  - Used by: [`shape-interpolation-bounds`](rules.md#rule-shape-interpolation-bounds)
 
 ## Standard
 
@@ -648,7 +712,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-wcag-1.4.3"></a>**`wcag-1.4.3`** Text and images of text need contrast of at least 4.5:1 (3:1 for large text) at AA and 7:1 (4.5:1 for large text) at AAA. Large means at least 18 pt, 14 pt bold or equivalent size for CJK fonts.
   - Limits: Includes focused text and labels drawn in graphics. Excludes logotypes and incidental text: inactive components, pure decoration, invisible text or text in a picture with significant other visual content. Do not round up to pass.
   - Source: WCAG 2.2 [SC 1.4.3 (AA)](https://www.w3.org/TR/WCAG22/#contrast-minimum), [SC 1.4.6 (AAA)](https://www.w3.org/TR/WCAG22/#contrast-enhanced); W3C on [focused text and rounding](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html#intent) and [text within graphics](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html#required-for-understanding)
-  - Used by: [`color-contrast`](rules.md#rule-color-contrast), [`depth-effects`](rules.md#rule-depth-effects), [`state-focus-visible`](rules.md#rule-state-focus-visible), [`color-glass-backdrops`](rules.md#rule-color-glass-backdrops), [`color-value-hierarchy`](rules.md#rule-color-value-hierarchy), [`measure:contrast`](principles.md#principle-contrast)
+  - Used by: [`color-contrast`](rules.md#rule-color-contrast), [`depth-effects`](rules.md#rule-depth-effects), [`state-focus-visible`](rules.md#rule-state-focus-visible), [`color-glass-backdrops`](rules.md#rule-color-glass-backdrops), [`color-value-hierarchy`](rules.md#rule-color-value-hierarchy), [`color-protan-contrast`](rules.md#rule-color-protan-contrast), [`measure:contrast`](principles.md#principle-contrast)
 - <a id="evidence-wcag-1.4.4"></a>**`wcag-1.4.4`** Text can be resized up to 200% without assistive technology or loss of content or functionality.
   - Limits: Excludes captions and images of text. Resizing alone does not establish reflow.
   - Source: [WCAG 2.2 SC 1.4.4 (AA)](https://www.w3.org/TR/WCAG22/#resize-text)
@@ -672,7 +736,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-wcag-2.1.1"></a>**`wcag-2.1.1`** All functionality is operable through a keyboard interface without requiring specific timing of individual keystrokes.
   - Limits: Only underlying functions that require the path of movement, not just endpoints, are exempt. A drag-based implementation alone is not an exception.
   - Source: [WCAG 2.2 SC 2.1.1 (A)](https://www.w3.org/TR/WCAG22/#keyboard)
-  - Used by: [`state-nonvisual-graph`](rules.md#rule-state-nonvisual-graph), [`state-keyboard`](rules.md#rule-state-keyboard), [`state-permissions`](rules.md#rule-state-permissions), [`state-consequences`](rules.md#rule-state-consequences), [`state-scrollable-region-keyboard`](rules.md#rule-state-scrollable-region-keyboard)
+  - Used by: [`state-nonvisual-graph`](rules.md#rule-state-nonvisual-graph), [`state-keyboard`](rules.md#rule-state-keyboard), [`state-permissions`](rules.md#rule-state-permissions), [`state-consequences`](rules.md#rule-state-consequences), [`state-scrollable-region-keyboard`](rules.md#rule-state-scrollable-region-keyboard), [`state-scroll-fidelity`](rules.md#rule-state-scroll-fidelity)
 - <a id="evidence-wcag-2.1.2"></a>**`wcag-2.1.2`** If keyboard users can move focus into a component, they can move it away using the keyboard alone. Explain any nonstandard exit method.
   - Limits: A modal may contain focus while open if users can leave it by keyboard.
   - Source: [WCAG 2.2 SC 2.1.2 (A)](https://www.w3.org/TR/WCAG22/#no-keyboard-trap)
@@ -716,7 +780,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-wcag-2.4.7"></a>**`wcag-2.4.7`** At AA, a keyboard operation mode shows the focus indicator (2.4.7), and author-created content does not entirely hide a component when it receives keyboard focus (2.4.11).
   - Limits: For 2.4.11, use initial positions of movable content; user-opened content may obscure if reveal needs no focus advance. No part hidden is AAA (2.4.12). Sampling same-pixel change alone cannot establish AAA indicator area and contrast (2.4.13). W3C leaves headings that take focus out of 2.4.13, so covering them here is a local choice.
   - Source: WCAG 2.2 [SC 2.4.7 (AA)](https://www.w3.org/TR/WCAG22/#focus-visible), [SC 2.4.11 (AA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum), [SC 2.4.12 (AAA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-enhanced), [SC 2.4.13 (AAA)](https://www.w3.org/TR/WCAG22/#focus-appearance) and [its limit to operable elements](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html)
-  - Used by: [`state-focus-visible`](rules.md#rule-state-focus-visible)
+  - Used by: [`state-focus-visible`](rules.md#rule-state-focus-visible), [`space-sticky-occlusion`](rules.md#rule-space-sticky-occlusion)
 - <a id="evidence-wcag-2.5.1"></a>**`wcag-2.5.1`** Functions using multipoint or path-based gestures must work with a single pointer without a path-based gesture unless the original gesture is essential.
   - Limits: Covers gestures interpreted by content, not actions required to operate the browser or assistive technology. A keyboard alternative alone does not suffice.
   - Source: [WCAG 2.2 SC 2.5.1 (A)](https://www.w3.org/TR/WCAG22/#pointer-gestures)
@@ -884,7 +948,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-wcag-1.3.3"></a>**`wcag-1.3.3`** Instructions for understanding and operating content do not rely solely on shape, colour, size, visual location, orientation or sound.
   - Limits: Covers instructions, not every message. Words for place or shape may stay if the control is named too.
   - Source: [WCAG 2.2 SC 1.3.3 (A)](https://www.w3.org/TR/WCAG22/#sensory-characteristics)
-  - Used by: [`color-not-alone`](rules.md#rule-color-not-alone)
+  - Used by: [`color-not-alone`](rules.md#rule-color-not-alone), [`state-sensory-redundancy`](rules.md#rule-state-sensory-redundancy)
 - <a id="evidence-wcag-1.4.2"></a>**`wcag-1.4.2`** If sound plays automatically for more than 3 seconds, people can pause or stop it or control its volume separately from the system volume.
   - Limits: Not a ban on automatic sound. It applies to all content on the page.
   - Source: [WCAG 2.2 SC 1.4.2 (A)](https://www.w3.org/TR/WCAG22/#audio-control)
@@ -965,6 +1029,70 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: Applies to regions with overflow auto or scroll whose content exceeds the visible box; non-overflowing containers are exempt.
   - Source: [Deque axe-core scrollable-region-focusable](https://dequeuniversity.com/rules/axe/4.10/scrollable-region-focusable)
   - Used by: [`state-scrollable-region-keyboard`](rules.md#rule-state-scrollable-region-keyboard)
+- <a id="evidence-css-color-4-gamut"></a>**`css-color-4-gamut`** Out-of-sRGB wide-gamut colours (Display P3, Rec. 2020, OKLCH) either clip per channel or chroma-map when rendered on sRGB displays, collapsing distinct shades or shifting relative luminance.
+  - Limits: Applies when CSS authors out-of-sRGB colour tokens; browsers differ between legacy clamping and CSS Color 4 gamut mapping.
+  - Source: [W3C CSS Color Module Level 4, §13 Gamut Mapping](https://www.w3.org/TR/css-color-4/#gamut-mapping); IEC 61966-2-1 (sRGB)
+  - Used by: [`color-gamut-fallback`](rules.md#rule-color-gamut-fallback)
+- <a id="evidence-hdr-dynamic-range"></a>**`hdr-dynamic-range`** HDR images and video exceed SDR diffuse white (203 cd/m²), which can cause discomfort glare beside dark-mode SDR text and crush contrast under semi-transparent SDR overlays.
+  - Limits: Applies to HDR-encoded media (PQ, HLG, ISO 21496-1 gain maps) on HDR-capable displays; cannot be verified from 8-bit SDR screenshots alone.
+  - Source: [W3C CSS Color HDR Module Level 1](https://www.w3.org/TR/css-color-hdr-1/); [ITU-R BT.2408](https://www.itu.int/rec/R-REC-BT.2408); ISO/TS 21496-1
+  - Used by: [`color-hdr-compositing`](rules.md#rule-color-hdr-compositing)
+- <a id="evidence-uax-14-kinsoku"></a>**`uax-14-kinsoku`** Script-aware line breaking prevents mid-word prose splits, CJK start/end-prohibited punctuation breaks (kinsoku) and breaks separating numeric signs or magnitudes from their units.
+  - Limits: Ordinary prose, labels, CJK/Thai/Lao runs and value–unit tokens; genuinely unbroken identifiers/URLs may break via overflow-wrap: break-word.
+  - Source: [Unicode Standard Annex #14](https://www.unicode.org/reports/tr14/); [W3C CSS Text Module Level 3](https://www.w3.org/TR/css-text-3/); [W3C JLREQ](https://www.w3.org/TR/jlreq/); ISO 80000-1:2022 §7.1.4
+  - Used by: [`type-line-breaks`](rules.md#rule-type-line-breaks)
+- <a id="evidence-iso-80000-math"></a>**`iso-80000-math`** Flattened superscripts/subscripts, unspaced mixed fractions and nested solidus units (mg/kg/day) produce ambiguous values across visual, assistive and copy channels.
+  - Limits: Quantitative formulas, exponents, subscripts, chemical notation and compound units; trivial prose ordinals (1st, 2nd) are exempt.
+  - Source: ISO 80000-1:2022 §6.5.5; [NIST SP 811](https://www.nist.gov/pml/special-publication-811); [W3C MathML Core](https://www.w3.org/TR/mathml-core/)
+  - Used by: [`type-math-notation`](rules.md#rule-type-math-notation)
+- <a id="evidence-css-fonts-4-synthesis"></a>**`css-fonts-4-synthesis`** Low-level font-variation-settings overrides and missing variable-font descriptor ranges collapse emphasis or trigger destructive faux bold/oblique synthesis, including shearing Arabic/CJK scripts.
+  - Limits: Loaded webfonts, emphasized runs and styled non-Latin text; subtle oblique on large Latin display text is not flagged.
+  - Source: [W3C CSS Fonts Module Level 4, §4.4, §6.4–6.5, §7](https://www.w3.org/TR/css-fonts-4/)
+  - Used by: [`type-font-synthesis`](rules.md#rule-type-font-synthesis)
+- <a id="evidence-css-fonts-4-display"></a>**`css-fonts-4-display`** Blocking font display hides text during load (FOIT) even with CLS = 0, and Private Use Area icon glyphs (U+E000–U+F8FF) turn into missing-glyph tofu boxes under font failure or override.
+  - Limits: Webfonts and icon fonts; system-font-only pages are unaffected. Post-swap layout shift is covered separately by time-layout-shift.
+  - Source: [W3C CSS Fonts Module Level 4, §4.11 font-display](https://www.w3.org/TR/css-fonts-4/#font-display-desc); [Unicode Standard §23.5 Private-Use Characters](https://www.unicode.org/versions/latest/)
+  - Used by: [`type-font-loading`](rules.md#rule-type-font-loading)
+- <a id="evidence-css-paged-media"></a>**`css-paged-media`** Paged print rendering clips scroll containers, repeats fixed bars over page 2+ content, slices atomic blocks and orphans headings unless print rules clear viewport locks and set fragmentation breaks.
+  - Limits: Applies strictly when the page or brief invites printing or PDF export.
+  - Source: [W3C CSS Paged Media Module Level 3](https://www.w3.org/TR/css-page-3/); [W3C CSS Fragmentation Module Level 3](https://www.w3.org/TR/css-break-3/)
+  - Used by: [`space-print-pagination`](rules.md#rule-space-print-pagination)
+- <a id="evidence-css-env-safe-area"></a>**`css-env-safe-area`** Edge-to-edge displays, camera cutouts, rounded corners, OS gesture bars and foldable hinges obstruct content unless interactive elements and text stay inside env(safe-area-inset-*) and segment bounds.
+  - Limits: Applies to mobile/tablet edge-to-edge (viewport-fit=cover) and foldable devices; decorative full-bleed backgrounds are exempt.
+  - Source: [W3C CSS Environment Variables Level 1](https://www.w3.org/TR/css-env-1/); [W3C CSS Viewport Segments](https://www.w3.org/TR/css-viewport-segments-1/)
+  - Used by: [`space-safe-area`](rules.md#rule-space-safe-area)
+- <a id="evidence-css-scroll-snap-1"></a>**`css-scroll-snap-1`** Mandatory scroll snapping on items larger than the scrollport traps interior content out of reach; scroll-padding prevents sticky bars from hiding anchor targets.
+  - Limits: Applies to scrollable pages and snap containers; explicit 2D pan/zoom canvases are governed separately by state-scroll-containment.
+  - Source: [W3C CSS Scroll Snap Module Level 1, §2.2](https://www.w3.org/TR/css-scroll-snap-1/#snap-type)
+  - Used by: [`space-sticky-occlusion`](rules.md#rule-space-sticky-occlusion), [`state-scroll-fidelity`](rules.md#rule-state-scroll-fidelity)
+- <a id="evidence-css-anchor-positioning"></a>**`css-anchor-positioning`** Non-modal anchored overlays clip inside overflow ancestors or detach from their trigger during scroll unless positioned in top layer with flip/shift clamping and rigid anchor tracking.
+  - Limits: Trigger-anchored dropdowns, popovers, combobox lists, datepickers and tooltips; modal dialogs are covered by state-modal-focus.
+  - Source: [W3C CSS Anchor Positioning Module Level 1](https://www.w3.org/TR/css-anchor-positioning-1/); [W3C HTML Popover API](https://html.spec.whatwg.org/multipage/popover.html)
+  - Used by: [`space-anchored-overlay`](rules.md#rule-space-anchored-overlay)
+- <a id="evidence-css-scroll-anchoring"></a>**`css-scroll-anchoring`** Preserving raw scrollTop pixel offsets across viewport reflow, zoom or pane toggles displaces the user's active reading block; scroll anchoring preserves the visible element.
+  - Limits: Multi-screen scrollable documents and multi-pane views undergoing resize, rotation or pane toggles.
+  - Source: [W3C CSS Scroll Anchoring Module Level 1](https://www.w3.org/TR/css-scroll-anchoring-1/)
+  - Used by: [`space-reflow-anchor`](rules.md#rule-space-reflow-anchor)
+- <a id="evidence-wcag-1.4.7"></a>**`wcag-1.4.7`** Foreground speech requires at least 20 dB separation above continuous background audio (or a toggle to turn background off), and uncoordinated simultaneous speech streams mask intelligibility.
+  - Limits: Pre-recorded or authored speech media and concurrent interface audio streams; pure music or brief 1–2 s sound effects are exempt.
+  - Source: [WCAG 2.2 SC 1.4.7](https://www.w3.org/TR/WCAG22/#low-or-no-background-audio); Bregman (1990), Auditory Scene Analysis (MIT Press); [Plomp (1978), JASA](https://doi.org/10.1121/1.381753)
+  - Used by: [`time-audio-separation`](rules.md#rule-time-audio-separation), [`state-sensory-redundancy`](rules.md#rule-state-sensory-redundancy)
+- <a id="evidence-wcag-maur-captions"></a>**`wcag-maur-captions`** Timed captions remain usable only when high-contrast against black and white frames, clear of controls, attributed by speaker/sound, synced, displayed long enough and paced to the script.
+  - Limits: Synchronized video/audio with captions; caption presence itself is checked by shape-text-alternatives.
+  - Source: [W3C Media Accessibility User Requirements](https://www.w3.org/TR/media-accessibility-reqs/); [Szarkowska &amp; Gerber-Morón (2018), PLOS ONE](https://doi.org/10.1371/journal.pone.0200718)
+  - Used by: [`time-caption-fidelity`](rules.md#rule-time-caption-fidelity)
+- <a id="evidence-itu-bt-1359"></a>**`itu-bt-1359`** Human perception tolerates audio lagging video more than audio leading video: detectability window is [-125, +45] ms and acceptability limit is [-185, +90] ms.
+  - Limits: Synchronized speech video and audiovisual feedback; transient network drops are tested separately.
+  - Source: [ITU-R BT.1359-1](https://www.itu.int/rec/R-REC-BT.1359); [van Wassenhove, Grant &amp; Poeppel (2007), Neuropsychologia](https://doi.org/10.1016/j.neuropsychologia.2006.01.001)
+  - Used by: [`time-av-sync`](rules.md#rule-time-av-sync)
+- <a id="evidence-aria-live-pacing"></a>**`aria-live-pacing`** Setting aria-atomic='true' on growing containers causes quadratic re-reading, and assertive/unthrottled per-token live updates drown assistive speech queues.
+  - Limits: Live regions receiving incremental updates, streaming replies, logs, timers or progress counters.
+  - Source: [W3C WAI-ARIA 1.2, Live Region Attributes](https://www.w3.org/TR/wai-aria-1.2/#attrs_liveregions); [WCAG 2.2 SC 4.1.3 Understanding](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
+  - Used by: [`state-live-region-pacing`](rules.md#rule-state-live-region-pacing)
+- <a id="evidence-iso-9241-394-vims"></a>**`iso-9241-394-vims`** Uncommanded camera pitch/roll/acceleration, rigidly head-locked reading HUDs and smooth-only artificial locomotion provoke visually induced motion sickness in head-tracked XR.
+  - Limits: Head-tracked spatial 3D/VR/AR interfaces; 2D motion is covered by time-motion.
+  - Source: [ISO 9241-394:2020](https://www.iso.org/standard/75852.html); [Stanney et al. (2020), Frontiers in Virtual Reality](https://doi.org/10.3389/frvir.2020.00004); [W3C XAUR](https://www.w3.org/TR/xaur/)
+  - Used by: [`time-spatial-locomotion`](rules.md#rule-time-spatial-locomotion)
 
 ## Heuristic
 
@@ -983,7 +1111,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-gibson-affordances"></a>**`gibson-affordances`** An affordance is what an environment makes possible for a particular actor, relative to that actor’s capabilities.
   - Limits: Ecological theory. An action possible with one input method need not be possible with another, or noticed at all.
   - Source: [J. J. Gibson (1979), The Ecological Approach to Visual Perception, ch. 8, The Theory of Affordances](https://web.eecs.umich.edu/~stellayu/teach/2023action/papers/1979gibsonAffordance.pdf)
-  - Used by: [`shape-signifiers`](rules.md#rule-shape-signifiers)
+  - Used by: [`shape-signifiers`](rules.md#rule-shape-signifiers), [`space-hit-box-congruence`](rules.md#rule-space-hit-box-congruence)
 - <a id="evidence-sweller-cognitive-load"></a>**`sweller-cognitive-load`** Cognitive load theory distinguishes intrinsic difficulty, which depends on what must be learned together and on prior knowledge, from extraneous demands that presentation adds to working memory.
   - Limits: Instructional research gives no fixed working-memory budget or ideal control count for an interface. Task errors do not measure cognitive load directly.
   - Source: [Sweller, van Merriënboer &amp; Paas (2019), Cognitive Architecture and Instructional Design: 20 Years Later, Categories of Cognitive Load](https://link.springer.com/article/10.1007/s10648-019-09465-5)
@@ -1416,6 +1544,14 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: Cartographic and graphical theory, not an empirical threshold for every display.
   - Source: Bertin (1967/1983), Semiology of Graphics: Diagrams, Networks, Maps, University of Wisconsin Press (ISBN 978-0-299-09060-9)
   - Used by: [`shape-data-integrity`](rules.md#rule-shape-data-integrity), [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
+- <a id="evidence-monmonier-maps"></a>**`monmonier-maps`** Shading unequal-population or unequal-area polygons on a choropleth by raw totals rather than rates or densities systematically turns thematic maps into population maps.
+  - Limits: Choropleth polygon fills over unequal regions; equal-area hex/grid tessellations and area-proportional centroid symbols are exempt.
+  - Source: Monmonier (1991/2018), How to Lie with Maps (University of Chicago Press); Brewer (2015), Designing Better Maps (Esri Press)
+  - Used by: [`shape-choropleth-normalization`](rules.md#rule-shape-choropleth-normalization)
+- <a id="evidence-nng-disabled-buttons"></a>**`nng-disabled-buttons`** Conditionally disabled controls with no visible explanation strand users, and native disabled attributes block keyboard focus and hover tooltips needed to learn why.
+  - Limits: Conditionally disabled task controls; self-evident structural limits (e.g. Undo with empty history) are exempt.
+  - Source: [W3C WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/); [NN/g Disabled Buttons in UI Design](https://www.nngroup.com/articles/disabled-and-buttons-explained/)
+  - Used by: [`state-disabled-reason`](rules.md#rule-state-disabled-reason)
 
 ## Needs verification
 

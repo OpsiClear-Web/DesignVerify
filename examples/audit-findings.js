@@ -26,10 +26,20 @@ window.AuditFindings = (() => {
     'state-clipboard': 'Copy exact text and full IDs, even when shortened on screen',
     'type-bidirectional': 'Keep IDs and paths in order in right-to-left text',
     'type-grapheme-integrity': 'Never split an emoji or accented character',
+    'type-line-breaks': 'Keep words, punctuation and value-unit pairs intact',
+    'space-sticky-occlusion': 'Keep anchors and content clear of sticky bars',
+    'space-safe-area': 'Keep mobile content clear of cutouts and gesture bars',
+    'space-hit-box-congruence': 'Match each control’s hit area to its visible frame',
+    'state-scroll-fidelity': 'Preserve native scroll control and avoid snap traps',
+    'type-math-notation': 'Preserve exponents, fractions and compound units',
     // must: tier0-normative
     'shape-text-alternatives': 'Describe images, charts and recordings in text',
     // must: tier1
     'color-contrast': 'Keep text readable against its background',
+    'color-protan-contrast': 'Keep red-heavy text and cues readable under protanopia',
+    'color-pattern-glare': 'Avoid large stark periodic stripes and hatches',
+    'type-scripts': 'Display every supported writing system without clipping',
+    'state-live-region-pacing': 'Prevent live-region flooding and full re-reads',
     'state-target-size': 'Make controls big enough to tap or click',
     'time-limits': 'Let people turn off, adjust or extend time limits',
     'time-pause': 'Let people stop movement, updates and sound',
@@ -46,12 +56,15 @@ window.AuditFindings = (() => {
     // should
     'shape-media-proportion': 'Keep natural aspect ratios on photos, maps and codes',
     'color-value-hierarchy': 'Separate priority tiers in greyscale value, not hue alone',
+    'color-gamut-fallback': 'Preserve luminance and colour separation in sRGB fallbacks',
     'color-polarity': 'Offer a light theme and limit text brightness in dark mode',
     'state-platform-conventions': 'Don’t override the browser’s or device’s own shortcuts',
     'type-optical-centre': 'Centre labels by their visible shape, not their box',
     'type-line-height': 'Match line spacing to the kind of text',
     'type-measure': 'Keep lines of prose to a moderate length',
-    'type-tabular-numerals': 'Use equal-width digits in columns and live numbers'
+    'type-flush-left': 'Align prose to the reading start and numbers by digit',
+    'type-tabular-numerals': 'Use equal-width digits in columns and live numbers',
+    'state-disabled-reason': 'Explain why a control is disabled in an accessible way'
   };
   // With the two that only Lighthouse tests.
   const titles = {
@@ -184,7 +197,23 @@ window.AuditFindings = (() => {
     'error-text-clipped': ['type-error-wrap', 'Clipped error', 'Error or alert text disables wrapping and clips horizontally'],
     'unisolated-bidi': ['type-bidirectional', 'Mixed direction', 'Right-to-left text embeds an unisolated Latin ID, path or URL'],
     'unsafe-amount-format': ['type-critical-amounts', 'Unsafe number', 'Amount uses a bare leading decimal, trailing .0, or no space before a unit'],
-    'broken-grapheme': ['type-grapheme-integrity', 'Split character', 'Text contains a replacement character, orphaned joiner/combining mark, or split flag emoji']
+    'broken-grapheme': ['type-grapheme-integrity', 'Split character', 'Text contains a replacement character, orphaned joiner/combining mark, or split flag emoji'],
+    'protan-contrast-drop': ['color-protan-contrast', 'Low protanopia contrast', 'Red-heavy pair drops below minimum contrast under protanopia luminance projection'],
+    'justified-prose-rivers': ['type-flush-left', 'Justified prose', 'Long left-to-right prose uses full justification without automatic hyphenation'],
+    'cursive-letter-spacing': ['type-scripts', 'Spaced joining script', 'Non-zero letter-spacing breaks joining strokes in Arabic, Syriac or Indic script'],
+    'fake-unicode-styling': ['state-semantic-structure', 'Fake Unicode style', 'Mathematical alphanumeric symbols used as faux bold/italic outside <math>'],
+    'forced-colors-text-clip': ['color-forced-colors', 'Clipped text fill', 'background-clip: text with transparent fill lacks a forced-colors fallback'],
+    'blend-mode-contrast-risk': ['color-contrast', 'Blend-mode text', 'Text element uses mix-blend-mode: difference or exclusion'],
+    'pattern-glare-stripes': ['color-pattern-glare', 'Glare stripes', 'Large area uses tight high-contrast repeating stripes'],
+    'wide-gamut-no-fallback': ['color-gamut-fallback', 'No sRGB fallback', 'display-p3 colour lacks an explicit sRGB fallback declaration'],
+    'unsafe-word-break': ['type-line-breaks', 'Mid-word break', 'Latin prose or labels set word-break: break-all'],
+    'sticky-without-scroll-margin': ['space-sticky-occlusion', 'Sticky occlusion', 'Sticky top bar paired with anchor target lacking scroll-margin-top'],
+    'viewport-cover-no-safe-area': ['space-safe-area', 'No safe-area inset', 'viewport-fit=cover set without env(safe-area-inset-*) padding'],
+    'hit-box-incongruent': ['space-hit-box-congruence', 'Mismatched hit box', 'Transparent control hit rect diverges from its painted child by > 12 px'],
+    'mandatory-snap-oversized': ['state-scroll-fidelity', 'Snap trap', 'Mandatory scroll-snap container holds a child taller or wider than its scrollport'],
+    'assertive-or-atomic-live-region': ['state-live-region-pacing', 'Live-region flood', 'Large live region sets aria-atomic="true" or assertive announcement'],
+    'ambiguous-math-markup': ['type-math-notation', 'Flattened math', 'Superscript/subscript flattened to baseline or raw ^ inside MathML'],
+    'disabled-without-reason': ['state-disabled-reason', 'Silent disabled', 'Disabled button relies on title tooltip without aria-describedby']
   };
 
   // What wasn't measured, by the engine's code for the reason.

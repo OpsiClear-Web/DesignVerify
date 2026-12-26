@@ -377,3 +377,43 @@
       </div>
     </div>
   risk: "Green with a tick on overwrite invites losing the approved master take."
+
+- id: color-pattern-glare
+  title: "Keep the muted-region hatch easy on the eyes"
+  lead: "An editor views muted audio tracks overlaid with a diagonal pattern across a wide timeline."
+  do: |-
+    <div class="sample ui"><div class="ui-box" style="background:repeating-linear-gradient(45deg,#f5f3ff 0 20px,#ede9fe 20px 40px)"><b>Vocal Bus · Muted</b></div><div class="ui-row"><span>Stripe period</span><b>40 px · 1.07:1</b></div></div>
+  why: "Gentle broad hatching denotes muted clips without distracting from active waveform peaks."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box" style="background:repeating-linear-gradient(45deg,#fff 0 4px,#111 4px 8px)"><span style="background:#fff;padding:2px 4px"><b>Vocal Bus · Muted</b></span></div><div class="ui-row"><span>Stripe period</span><b>8 px · 18.9:1</b></div></div>
+  risk: "Harsh repeating stripes create visual fatigue during long editing sessions."
+
+- id: color-protan-contrast
+  title: "Check peak clip markers under protanopia"
+  lead: "A mixing engineer with protanopia watches a dark console for clipping channels."
+  do: |-
+    <div class="sample ui" style="background:#11131a;color:#e5e7eb"><div class="ui-row"><b>Lead Vocal +1.2 dB</b><span class="ui-tag" style="background:#fde047;color:#111">CLIP</span></div><div class="ui-row"><span>Protanopia ratio</span><b>14.5:1</b></div></div>
+  why: "Bright yellow clip badges retain clear luminance separation under red-blind vision."
+  avoid: |-
+    <div class="sample ui" style="background:#11131a;color:#e5e7eb"><div class="ui-row"><b>Lead Vocal +1.2 dB</b><span class="ui-tag" style="background:#11131a;color:#b91c1c">CLIP</span></div><div class="ui-row"><span>Protanopia ratio</span><b>1.7:1</b></div></div>
+  risk: "Dark red clip text disappears against the mixer console for protanopic engineers."
+
+- id: color-gamut-fallback
+  title: "Pair P3 EQ curve colours with sRGB values"
+  lead: "A producer sends a mix preset to a collaborator using a standard sRGB laptop."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Band 2 EQ</b><span class="ui-tag" style="background:#0284c7;color:#fff">sRGB fallback</span></div><div class="ui-row"><span>Curve colour</span><b>Matches reference</b></div></div>
+  why: "Explicit sRGB definitions keep track lanes colour-coded identically across displays."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Band 2 EQ</b><span class="ui-tag" style="background:#94a3b8;color:#f8fafc">Dropped</span></div><div class="ui-row"><span>Curve colour</span><b>Missing sRGB</b></div></div>
+  risk: "Wide-gamut-only strokes collapse to grey or fail contrast outside P3 hardware."
+
+- id: color-small-mark-separation
+  title: "Widen contrast on thin 1 px automation lines"
+  lead: "An editor traces overlapping volume and pan curves drawn at 1.5 px width."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Volume curve</b><span class="ui-tag" style="background:#1d4ed8;color:#fff">2 px · 6.7:1</span></div><div class="ui-row"><b>Pan curve</b><span class="ui-tag" style="background:#b45309;color:#fff">2 px dashed · 5.0:1</span></div></div>
+  why: "High lightness contrast plus dash style compensates for reduced colour sensitivity on thin marks."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Volume curve</b><span class="ui-tag" style="background:#93c5fd;color:#111">1 px · 1.8:1</span></div><div class="ui-row"><b>Pan curve</b><span class="ui-tag" style="background:#86efac;color:#111">1 px · 1.4:1</span></div></div>
+  risk: "Faint pastel 1 px hairlines look identical against white automation lanes."

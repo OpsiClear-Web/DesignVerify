@@ -514,3 +514,13 @@
       <span class="ui-sub">CLS 0.28 — button jumped down 44 px mid-click.</span>
     </div>
   risk: "A late banner shoves Save note down, causing clinicians to click Cancel or Delete instead."
+
+- id: state-live-region-pacing
+  title: "Announce only the new vital reading"
+  lead: "A monitoring dashboard refreshes every 2 seconds while a blind nurse listens via screen reader."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>SpO2 alert</b><span class="ui-tag">aria-atomic="false"</span></div><div class="ui-row"><span>Spoken output</span><b>“Bed 4 SpO2 91%”</b></div><div class="ui-row"><span>Queue depth</span><b>Throttled delta</b></div></div>
+  why: "Atomic-false updates announce only the changed bed instead of repeating the whole board."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Vital table</b><span class="ui-tag">aria-live="assertive" atomic</span></div><div class="ui-row"><span>Spoken output</span><b>Re-reads all 18 rows</b></div><div class="ui-row"><span>Queue depth</span><b>Floods every 2 s</b></div></div>
+  risk: "Assertive atomic updates drown out speech navigation with repeated unchanged rows."

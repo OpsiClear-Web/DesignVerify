@@ -39,6 +39,11 @@ LIVE_RULES = frozenset({
     "state-boundary-data",
     "state-input-normalization",
     "state-persistence",
+    "space-print-pagination",
+    "time-audio-separation",
+    "type-font-loading",
+    "type-font-synthesis",
+    "shape-interpolation-bounds",
 })
 
 
@@ -405,6 +410,15 @@ async def _probe_reduced_motion(send, evaluate):
                         out.push('document');
                     }
                     if (out.length >= 20) break;
+                }
+            }
+            for (const el of document.querySelectorAll('body *')) {
+                if (out.length >= 20) break;
+                const s = getComputedStyle(el);
+                const tl = s.animationTimeline || '';
+                if (tl && tl !== 'auto' && tl !== 'none' && s.animationName !== 'none') {
+                    const sel = selOf(el);
+                    if (!out.includes(sel)) out.push(sel);
                 }
             }
             return out;
@@ -1247,6 +1261,213 @@ async def _probe_input_normalization(evaluate, *, is_local: bool):
     return findings
 
 
+async def _probe_print_pagination(page, evaluate):
+    """Emulate print media and flag horizontal overflow or unhidden fixed/sticky chrome."""
+    findings = []
+    await page.emulate_media(media="print")
+    try:
+        await _settle(page, evaluate, wait_ms=60)
+        res = await evaluate(_js_with_sel("""(() => {
+            /*SEL_OF*/
+            const overflow = Math.max(0, Math.round(document.documentElement.scrollWidth - innerWidth));
+            const fixed = [];
+            for (const el of document.querySelectorAll('body *')) {
+                const s = getComputedStyle(el);
+                if (s.display === 'none' || s.visibility === 'hidden') continue;
+                if (s.position === 'fixed' || s.position === 'sticky') {
+                    const r = el.getBoundingClientRect();
+                    if (r.width >= 80 && r.height >= 24) {
+                        fixed.push(selOf(el));
+                        if (fixed.length >= 10) break;
+                    }
+                }
+            }
+            return {overflow, fixed};
+        })()"""))
+        if res and (res["overflow"] > 4 or res["fixed"]):
+            where = res["fixed"][0] if res["fixed"] else "document"
+            parts = []
+            if res["overflow"] > 4:
+                parts.append(f"{res['overflow']} px horizontal overflow")
+            if res["fixed"]:
+                parts.append(f"{len(res['fixed'])} fixed/sticky element(s) still visible")
+            findings.append({
+                "status": "REVIEW",
+                "rule": "space-print-pagination",
+                "audit": "print-pagination-risk",
+                "where": where,
+                "places": res["fixed"] or ["document"],
+                "observed": "print media: " + " and ".join(parts),
+                "expected": "printed pages hide fixed/sticky chrome and fit page width without horizontal clipping",
+                "next": "Hide navigation/fixed overlays inside @media print and let tables and columns fit within print width.",
+            })
+    finally:
+        await page.emulate_media(media="screen")
+        await _settle(page, evaluate, wait_ms=40)
+    return findings
+
+
+async def _probe_audio_exclusivity(evaluate):
+    """Flag simultaneous unmuted playback or unmuted autoplaying media lacking controls."""
+    res = await evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
+        const playing = [];
+        const autoplayNoCtrl = [];
+        for (const el of document.querySelectorAll('audio,video')) {
+            if (!el.muted && !el.paused && !el.ended) playing.push(selOf(el));
+            if (el.autoplay && !el.muted && !el.controls) autoplayNoCtrl.push(selOf(el));
+        }
+        return {playing, autoplayNoCtrl};
+    })()"""))
+    findings = []
+    if res and len(res["playing"]) >= 2:
+        findings.append({
+            "status": "REVIEW",
+            "rule": "time-audio-separation",
+            "audit": "overlapping-audio-streams",
+            "where": res["playing"][0],
+            "places": res["playing"],
+            "observed": f"{len(res['playing'])} unmuted audio/video streams playing simultaneously",
+            "expected": "competing unmuted media streams pause or duck so speech stays clear",
+            "next": "Pause or duck competing media when a new audio/video track starts playing.",
+        })
+    if res and res["autoplayNoCtrl"]:
+        findings.append({
+            "status": "REVIEW",
+            "rule": "time-audio-separation",
+            "audit": "unmuted-autoplay-no-controls",
+            "where": res["autoplayNoCtrl"][0],
+            "places": res["autoplayNoCtrl"],
+            "observed": f"{len(res['autoplayNoCtrl'])} unmuted autoplaying media element(s) lack visible controls",
+            "expected": "users can mute, pause or lower competing audio streams",
+            "next": "Add controls or require deliberate user activation before playing unmuted media.",
+        })
+    return findings
+
+
+async def _probe_font_loading_and_synthesis(evaluate):
+    """Flag @font-face font-display: block and faux bold/italic synthesis on single-cut families."""
+    res = await evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
+        const blockFamilies = [];
+        const families = new Map();
+        const walk = list => {
+            for (const rule of list || []) {
+                if (rule.disabled) continue;
+                if (rule.constructor && rule.constructor.name === 'CSSFontFaceRule' && rule.style) {
+                    const famRaw = (rule.style.getPropertyValue('font-family') || '').replace(/['"]/g, '').trim();
+                    const disp = (rule.style.getPropertyValue('font-display') || '').trim().toLowerCase();
+                    if (disp === 'block') blockFamilies.push(famRaw || 'unnamed');
+                    if (famRaw) {
+                        const key = famRaw.toLowerCase();
+                        if (!families.has(key)) families.set(key, {weights: new Set(), styles: new Set()});
+                        const info = families.get(key);
+                        info.weights.add((rule.style.getPropertyValue('font-weight') || '400').trim().toLowerCase());
+                        info.styles.add((rule.style.getPropertyValue('font-style') || 'normal').trim().toLowerCase());
+                    }
+                }
+                try {
+                    if (rule.cssRules) walk(rule.cssRules);
+                    else if (rule.styleSheet && rule.styleSheet.cssRules) walk(rule.styleSheet.cssRules);
+                } catch (e) {}
+            }
+        };
+        walk([...document.styleSheets, ...(document.adoptedStyleSheets || [])]);
+        const synth = [];
+        if (families.size) {
+            for (const el of document.querySelectorAll('body *')) {
+                if (synth.length >= 5) break;
+                const s = getComputedStyle(el);
+                if (s.display === 'none' || s.visibility === 'hidden' || s.fontSynthesis === 'none') continue;
+                let direct = '';
+                for (const n of el.childNodes) if (n.nodeType === 3) direct += n.nodeValue;
+                if (!direct.trim()) continue;
+                const firstFam = (s.fontFamily || '').split(',')[0].replace(/['"]/g, '').trim().toLowerCase();
+                const face = families.get(firstFam);
+                if (!face) continue;
+                const wt = parseFloat(s.fontWeight) || 400;
+                const wantBold = wt >= 600 && !([...face.weights].some(w => {
+                    if (w.includes(' ')) {
+                        const parts = w.split(/\\s+/).map(Number);
+                        return parts.length === 2 && parts[1] >= 600;
+                    }
+                    return (w === 'bold' ? 700 : parseFloat(w) || 400) >= 600;
+                }));
+                const wantItalic = (s.fontStyle === 'italic' || s.fontStyle === 'oblique') &&
+                    !face.styles.has('italic') && !face.styles.has('oblique');
+                if (wantBold || wantItalic) synth.push(selOf(el));
+            }
+        }
+        return {blockFamilies, synth};
+    })()"""))
+    findings = []
+    if res and res["blockFamilies"]:
+        findings.append({
+            "status": "REVIEW",
+            "rule": "type-font-loading",
+            "audit": "font-display-block",
+            "where": "document",
+            "observed": f"@font-face declares font-display: block ({', '.join(res['blockFamilies'][:3])})",
+            "expected": "font-display: swap or optional so text stays readable before fonts finish loading",
+            "next": "Change font-display: block to swap or optional on text webfonts.",
+        })
+    if res and res["synth"]:
+        findings.append({
+            "status": "REVIEW",
+            "rule": "type-font-synthesis",
+            "audit": "faux-font-synthesis",
+            "where": res["synth"][0],
+            "places": res["synth"],
+            "observed": f"bold or italic requested on a font family lacking that weight/style cut ({len(res['synth'])} element(s))",
+            "expected": "real bold/italic font files or font-synthesis: none",
+            "next": "Load the matching weight/style font face or avoid requesting unsupported bold/italic styles.",
+        })
+    return findings
+
+
+async def _probe_svg_interpolation(evaluate):
+    """Flag cubic Bezier SVG chart paths whose bbox Y-range overshoots on-curve endpoints by >6."""
+    hits = await evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
+        const out = [];
+        for (const svg of document.querySelectorAll('svg')) {
+            const sr = svg.getBoundingClientRect();
+            if (sr.width < 80 || sr.height < 50) continue;
+            for (const path of svg.querySelectorAll('path[d]')) {
+                const d = path.getAttribute('d') || '';
+                if (!/[Cc]/.test(d)) continue;
+                try {
+                    const bb = path.getBBox();
+                    const nums = d.match(/-?\\d+(?:\\.\\d+)?/g);
+                    if (!nums || nums.length < 8) continue;
+                    const vals = nums.map(Number);
+                    const ys = [vals[1]];
+                    for (let i = 2; i + 5 < vals.length; i += 6) ys.push(vals[i + 5]);
+                    const epMinY = Math.min(...ys), epMaxY = Math.max(...ys);
+                    if (epMinY - bb.y > 6 || (bb.y + bb.height) - epMaxY > 6) {
+                        out.push(selOf(path));
+                        break;
+                    }
+                } catch (e) {}
+            }
+            if (out.length >= 10) break;
+        }
+        return out;
+    })()"""))
+    if not hits:
+        return []
+    return [{
+        "status": "REVIEW",
+        "rule": "shape-interpolation-bounds",
+        "audit": "overshooting-chart-curve",
+        "where": hits[0],
+        "places": hits,
+        "observed": f"cubic Bezier SVG path overshoots its on-curve endpoint vertical range by > 6 units ({len(hits)} chart(s))",
+        "expected": "linear or monotone interpolation staying within observed data bounds",
+        "next": "Use linear segments or monotone cubic interpolation so curves never fabricate phantom extrema.",
+    }]
+
+
 async def _probe_persistence(page, *, is_local: bool, has_steps: bool):
     """On local scripted pages with an empty search/filter input, verify reload preserves the entered query."""
     if not is_local or has_steps:
@@ -1496,21 +1717,25 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         ]
         is_local = folder is not None or url.lower().startswith(("http://localhost", "http://127.0.0.1"))
         for probe in (
-            _probe_forced_colors(send, evaluate),
-            _probe_keyboard(page, send, evaluate),
-            _probe_layout_shift(evaluate),
-            _probe_reduced_motion(send, evaluate),
-            _probe_reduced_transparency(send, evaluate),
-            _probe_dead_controls(evaluate),
-            _probe_character_shortcuts(page, evaluate),
-            _probe_input_preservation(page, evaluate, is_local=is_local),
-            _probe_click_not_hover(page, evaluate),
-            _probe_ime_composition(page, evaluate, is_local=is_local),
-            _probe_boundary_data(evaluate, is_local=is_local),
-            _probe_input_normalization(evaluate, is_local=is_local),
-            _probe_state_contrast(page, evaluate),
+            lambda: _probe_forced_colors(send, evaluate),
+            lambda: _probe_keyboard(page, send, evaluate),
+            lambda: _probe_layout_shift(evaluate),
+            lambda: _probe_reduced_motion(send, evaluate),
+            lambda: _probe_reduced_transparency(send, evaluate),
+            lambda: _probe_dead_controls(evaluate),
+            lambda: _probe_character_shortcuts(page, evaluate),
+            lambda: _probe_input_preservation(page, evaluate, is_local=is_local),
+            lambda: _probe_click_not_hover(page, evaluate),
+            lambda: _probe_ime_composition(page, evaluate, is_local=is_local),
+            lambda: _probe_boundary_data(evaluate, is_local=is_local),
+            lambda: _probe_input_normalization(evaluate, is_local=is_local),
+            lambda: _probe_state_contrast(page, evaluate),
+            lambda: _probe_print_pagination(page, evaluate),
+            lambda: _probe_audio_exclusivity(evaluate),
+            lambda: _probe_font_loading_and_synthesis(evaluate),
+            lambda: _probe_svg_interpolation(evaluate),
         ):
-            report["findings"].extend(await probe)
+            report["findings"].extend(await probe())
         axcheck.merge_ax_findings(report, await axcheck.inspect_ax_tree(send))
 
         await record_names(
