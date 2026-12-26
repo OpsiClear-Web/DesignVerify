@@ -433,3 +433,23 @@
       <div class="ui-bad">Stretched 1.4:1 · distorted ratio</div>
     </div>
   risk: "Anisotropic scaling warps anatomical width-to-height ratios and invalidates visual estimation."
+
+- id: shape-peak-preserving-downsampling
+  title: "Keep the 03:14 oxygen dip when compressing a trend"
+  lead: "A monitor plots 86,400 one-second readings across a 600 px chart width."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>SpO2 · 24 h (M4 envelope)</b><b>Min 84% at 03:14</b></div><div class="ui-row"><span>Downsampling</span><b>Min-max per pixel column</b></div></div>
+  why: "Per-column min-max envelopes guarantee brief desaturation dips stay visible at any zoom width."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>SpO2 · 24 h (every 144th)</b><b>Min 96% shown</b></div><div class="ui-row"><span>Downsampling</span><b>Uniform stride dropped dip</b></div></div>
+  risk: "Stride decimation skips right over short clinical dips, making a hazardous night look normal."
+
+- id: state-uncertainty-calibration
+  title: "Plot intervals as dots and label rough AI confidence"
+  lead: "A triage chart compares predicted readmission risk and its confidence interval."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Risk band</b><b>High (calibrated ±8%)</b></div><div class="ui-row"><span>Interval mark</span><b>Dot + whisker (no bar bias)</b></div></div>
+  why: "Dot-and-interval marks avoid within-the-bar bias, and calibrated bands avoid false decimal precision."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Risk score</b><b>94.73% confident</b></div><div class="ui-row"><span>Interval mark</span><b>Bar + error bar (uncalibrated)</b></div></div>
+  risk: "Raw softmax decimals imply impossible precision while filled bars skew judgment toward the bar interior."

@@ -39,7 +39,7 @@
 <label>Search title, claim, citation or ID<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. WCAG, luminance, Fitts"></label>
 <label>Kind<select id="ref-kind" autocomplete="off"><option value="">All entries</option><option value="check">Check methods</option><option value="principle">Principles</option><option value="empirical">Study</option><option value="principle">Derivation</option><option value="standard">Standard</option><option value="heuristic">Heuristic</option></select></label>
 </div>
-<p class="rule-filter-status" id="ref-status" role="status">405 entries</p>
+<p class="rule-filter-status" id="ref-status" role="status">415 entries</p>
 </section>
 <div class="references-list">
 <article class="reference" data-filter-item data-kind="check">
@@ -2930,6 +2930,76 @@
 <p class="site-lead">Uncommanded camera pitch/roll/acceleration, rigidly head-locked reading HUDs and smooth-only artificial locomotion provoke visually induced motion sickness in head-tracked XR.</p>
 <p><strong>Limits:</strong> Head-tracked spatial 3D/VR/AR interfaces; 2D motion is covered by time-motion.</p>
 <p><strong>Source:</strong> <span class="citation"><a href="https://www.iso.org/standard/75852.html" rel="noreferrer">ISO 9241-394:2020</a>; <a href="https://doi.org/10.3389/frvir.2020.00004" rel="noreferrer">Stanney et al. (2020), Frontiers in Virtual Reality</a>; <a href="https://www.w3.org/TR/xaur/" rel="noreferrer">W3C XAUR</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-jugel-2014-m4" tabindex="-1">Jugel et al. (2014), M4: A Visualization-Oriented Time Series Data Aggregation, VLDB</h2>
+<p class="site-lead">Uniform decimation of high-frequency time-series can drop isolated peaks and outages; pixel-bucket min-max envelopes (M4) preserve exact extrema per column.</p>
+<p><strong>Limits:</strong> Dense time-series line charts and telemetry traces where sample count exceeds horizontal pixel resolution.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.14778/2732951.2732953" rel="noreferrer">Jugel et al. (2014), M4: A Visualization-Oriented Time Series Data Aggregation, VLDB</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-carver-1992" tabindex="-1">Carver (1992), Reading Rate: Theory, Research, and Practical Implications, Journal of Reading</h2>
+<p class="site-lead">Fluent silent English reading operates around 200–300 words per minute (rauding); ephemeral notices disappearing before acquisition plus word reading time truncate comprehension.</p>
+<p><strong>Limits:</strong> Auto-dismissing toasts, Undo banners and transient status messages without persistent history.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.jstor.org/stable/40032122" rel="noreferrer">Carver (1992), Reading Rate: Theory, Research, and Practical Implications, Journal of Reading</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-adelson-1995" tabindex="-1">Adelson (1995), Checkershadow Illusion, MIT</h2>
+<p class="site-lead">Identical physical luminances surrounded by lighter versus darker neighbours are perceived as markedly different values due to local surround induction.</p>
+<p><strong>Limits:</strong> Continuous heatmaps, choropleths and adjacent unbordered colour cells encoding numeric values.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://persci.mit.edu/gallery/checkershadow" rel="noreferrer">Adelson (1995), Checkershadow Illusion, MIT</a>; <a href="https://doi.org/10.1109/38.7760" rel="noreferrer">Ware (1988), IEEE Computer Graphics and Applications</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-newman-scholl-2012" tabindex="-1">Newman &amp; Scholl (2012), Psychonomic Bulletin &amp; Review</h2>
+<p class="site-lead">Bar charts with overlaid error bars induce a within-the-bar bias where viewers judge values inside the bar as substantially more likely than equidistant values outside it.</p>
+<p><strong>Limits:</strong> Quantitative summary charts displaying estimates and uncertainty intervals.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.3758/s13423-012-0247-5" rel="noreferrer">Newman &amp; Scholl (2012), Psychonomic Bulletin &amp; Review</a>; <a href="https://doi.org/10.1371/journal.pone.0142444" rel="noreferrer">Hullman et al. (2015), PLoS ONE</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-guo-2017-calibration" tabindex="-1">Guo, Pleiss, Sun &amp; Weinberger (2017), On Calibration of Modern Neural Networks, ICML</h2>
+<p class="site-lead">Modern neural networks output miscalibrated softmax confidence scores; displaying raw probabilities with spurious precision misleads decision makers about reliability.</p>
+<p><strong>Limits:</strong> AI/ML interfaces showing numeric confidence scores, risk percentages or calibrated uncertainty.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://proceedings.mlr.press/v70/guo17a.html" rel="noreferrer">Guo, Pleiss, Sun &amp; Weinberger (2017), On Calibration of Modern Neural Networks, ICML</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-pylyshyn-storm-1988" tabindex="-1">Pylyshyn &amp; Storm (1988), Spatial Vision</h2>
+<p class="site-lead">Human multiple-object tracking reliably tracks only about four independent moving items simultaneously; compound multi-axis transitions break object constancy.</p>
+<p><strong>Limits:</strong> Animated data transitions, reordering views and multi-element morphing.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1163/156856888X00122" rel="noreferrer">Pylyshyn &amp; Storm (1988), Spatial Vision</a>; <a href="https://doi.org/10.1109/TVCG.2007.70539" rel="noreferrer">Heer &amp; Robertson (2007), IEEE TVCG</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-hincapie-ramos-2014" tabindex="-1">Hincapié-Ramos et al. (2014), Consumed Endurance, ACM CHI</h2>
+<p class="site-lead">Sustained mid-air arm elevation rapidly accumulates shoulder torque and fatigue (Consumed Endurance), degrading precision and comfort during prolonged interaction.</p>
+<p><strong>Limits:</strong> 3D/XR mid-air gesture and floating-panel controls used beyond brief discrete triggers.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1145/2556288.2557130" rel="noreferrer">Hincapié-Ramos et al. (2014), Consumed Endurance, ACM CHI</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-bergstrom-lehtovirta-2014" tabindex="-1">Bergstrom-Lehtovirta &amp; Oulasvirta (2014), Modeling the Functional Area of the Thumb, ACM CHI</h2>
+<p class="site-lead">Direct-touch interaction occludes targets and feedback directly beneath the fingertip, and one-handed thumb reach drops sharply outside the natural arc.</p>
+<p><strong>Limits:</strong> Direct-touch screens and handheld mobile controls.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1145/2556288.2557354" rel="noreferrer">Bergstrom-Lehtovirta &amp; Oulasvirta (2014), Modeling the Functional Area of the Thumb, ACM CHI</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-clark-brennan-1991" tabindex="-1">Clark &amp; Brennan (1991), Grounding in Communication</h2>
+<p class="site-lead">Reliable communication requires grounding evidence (acknowledgement, explicit slot confirmation and repair) before committing irreversible conversational actions.</p>
+<p><strong>Limits:</strong> Voice-first and conversational speech interfaces.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1037/10096-006" rel="noreferrer">Clark &amp; Brennan (1991), Grounding in Communication</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-cowan-2001" tabindex="-1">Cowan (2001), Behavioral and Brain Sciences</h2>
+<p class="site-lead">Unchunked working memory reliably holds about 4 items in immediate attention; flat spoken menus beyond 4 options overload listeners and raise selection errors.</p>
+<p><strong>Limits:</strong> Auditory-only and voice-first menus without persistent visual lists.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1017/S0140525X01003922" rel="noreferrer">Cowan (2001), Behavioral and Brain Sciences</a></span></p>
 </article>
 </div>
 <footer><a href="examples.html">Back to examples</a></footer>

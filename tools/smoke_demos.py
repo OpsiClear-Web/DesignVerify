@@ -1349,17 +1349,40 @@ def story_shared_link(page):
 
 def dogfood_self_intents():
     """Verify graph/self_intents.yaml journeys resolve against all 7 public DesignVerify pages."""
+    import asyncio
+    from playwright.async_api import async_playwright
+    import chrome
     import self_verify
     import ui_extract
     import ui_model
 
+    async def _extract_all():
+        playwright = browser = None
+        snapshots = []
+        try:
+            playwright = await async_playwright().start()
+            browser = await chrome.launch(playwright, offline=True)
+            for state_id, rel in self_verify.SELF_PAGES:
+                snaps, _ = await ui_extract._extract_async(str(ROOT / rel), root=str(ROOT), browser=browser)
+                snap = snaps[0]
+                snap['state_id'] = state_id
+                snapshots.append(snap)
+        finally:
+            if browser is not None:
+                try:
+                    await asyncio.wait_for(browser.close(), timeout=15)
+                except Exception:
+                    pass
+            if playwright is not None:
+                try:
+                    await asyncio.wait_for(playwright.stop(), timeout=15)
+                except Exception:
+                    pass
+        return snapshots
+
     intents = ui_model.load_json_or_yaml(ROOT / 'graph' / 'self_intents.yaml')
-    snapshots = []
-    for state_id, rel in self_verify.SELF_PAGES:
-        snaps, _ = ui_extract.extract_ui(str(ROOT / rel), root=str(ROOT))
-        snap = snaps[0]
-        snap['state_id'] = state_id
-        snapshots.append(snap)
+    chrome.wait_for_turn()
+    snapshots = asyncio.run(_extract_all())
     report = ui_model.audit_ui_model(snapshots, intents=intents)
     assert report['ontology_validation']['ok'], report['ontology_validation']['errors']
     unresolved = [f for f in report['findings'] if f['audit'] == 'unresolved-touchpoint']

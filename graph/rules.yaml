@@ -1852,6 +1852,11 @@
   axiom: A4
 - id: time-direct-manipulation
   title: Keep dragging, panning and zooming responsive
+  model:
+    via: model
+    claim: For positive refresh rate refresh_hz, frame_ms * refresh_hz <= 1000 holds exactly when frame_ms <= 1000 / refresh_hz.
+    assumes: Constant measured display refresh rate refresh_hz > 0 and steady frame timing during drag, pan or zoom.
+    open: Verify actual hardware refresh rate and end-to-end input-to-display latency in milliseconds.
   metric: Verify the actual refresh rate and input-to-display instrumentation. Report on-time frames / planned frames and timely lag samples / planned inputs separately. Record peak milliseconds for each; missing measurements leave coverage incomplete.
   rule: 'Apply two local budgets to drag, pan and zoom: keep rendering within one frame at the case''s refresh rate (1000 / refresh_hz ms) and measured input-to-display lag below {lag_ms} ms.'
   level: must
@@ -1893,6 +1898,11 @@
   axiom: A3
 - id: time-command-speed
   title: Finish routine commands quickly
+  model:
+    via: model
+    claim: An early acknowledgement at t_ack <= 100 ms does not imply command completion within budget B whenever t_done > B.
+    assumes: Wall-clock timing from user activation to committed effect, failure or cutoff.
+    open: Log full completion times separately from initial spinners or optimistic acknowledgements.
   metric: Verify the clock, cutoff and invocation log. Measure from activation to actual effect, failure or cutoff (ms). Report on-time successes / all planned invocations, peak completion time, late successes, failures and unfinished commands separately.
   rule: 'Local target: routine commands succeed within {command_ms} ms. A quick error or initial acknowledgement is not completion.'
   level: should
@@ -2170,6 +2180,11 @@
   axiom: A5
 - id: state-pointer-cancellation
   title: Let people slide off a button to cancel a press
+  model:
+    via: model
+    claim: Committing on pointerup only when release_target matches press_target preserves prior state s whenever the user slides off before release.
+    assumes: Single-pointer press-move-release sequence on non-essential actions lacking immediate reversal.
+    open: Test touch and mouse press-then-slide-off behaviour and verify abort or undo pathways.
   metric: Count actions executing on press and effects persisting after off-target release; distinguish undoable effects and essential press actions.
   rule: For each single-pointer action, press, move off target and release. No part executes on press unless release reverses its effects, completion on release allows abort beforehand or undo afterwards, or completion on press is essential.
   level: must
@@ -5369,3 +5384,154 @@
   check: review
   tier: tier1
   axiom: A3
+- id: shape-peak-preserving-downsampling
+  title: Preserve peaks and outages when downsampling series
+  model:
+    via: model
+    claim: Uniform stride-k decimation (k >= 2) can drop an isolated spike between samples, whereas per-bucket min-max envelopes retain exact global extrema.
+    assumes: High-frequency time-series line or area charts where sample count exceeds horizontal pixel buckets.
+    open: Inject a single-sample spike and dropout inside a dense bucket and inspect rendered path coordinates.
+  metric: Count dropped isolated peaks or outages after downsampling / all injected single-sample extrema across pixel buckets.
+  rule: When downsampling dense time-series telemetry below source sample count, use extrema-preserving envelopes (such as M4 min-max per pixel column) rather than uniform decimation or naive averaging. Disclose any smoothing or aggregation window beside the chart.
+  level: must
+  elements:
+  - shape
+  principles:
+  - fidelity
+  - contrast
+  evidence:
+  - jugel-2014-m4
+  check: auto
+  tier: tier0
+  axiom: A4
+- id: time-ephemeral-dwell
+  title: Keep temporary notices open long enough to read
+  model:
+    via: model
+    claim: If total dwell time T minus acquisition latency base times reading rate r is below word count W, a reader cannot finish the notice before auto-dismissal.
+    assumes: Auto-dismissing status toasts, Undo banners or transient notices lacking persistent history.
+    open: Time dismissal with hover/focus pause and verify a persistent log or notification drawer for non-trivial messages.
+  metric: Count auto-dismissing notices vanishing before 1.5 s plus 250 ms per word (at 240 wpm) or failing to pause on hover/focus / all ephemeral notices.
+  rule: Give auto-dismissing notices at least 1.5 s acquisition plus 250 ms per word (minimum 4 s for actionable Undo), pause timers on pointer hover and keyboard focus, and never auto-dismiss errors or recovery instructions needed to continue a task.
+  level: should
+  elements:
+  - time
+  principles:
+  - feedback
+  - legibility
+  evidence:
+  - carver-1992
+  chosen: true
+  check: auto
+  tier: tier1
+  axiom: A3
+- id: color-simultaneous-contrast
+  title: Prevent surround shifts in unbordered heatmaps
+  model:
+    via: model
+    claim: Under linear surround induction v - alpha * (s - v) with alpha > 0, equal values on unequal surrounds s1 < s2 appear unequal and can invert perceived order.
+    assumes: Adjacent unbordered filled cells encoding quantitative values by luminance or chroma alone.
+    open: Place identical data values inside light and dark surrounding cells and verify numeric readouts, borders or stepped bins prevent misreading.
+  metric: Count continuous heatmaps or choropleths lacking numeric readouts/tooltips, neutral gutters or discrete labelled bins where adjacent cells induce value shift / all unbordered value maps.
+  rule: On continuous heatmaps and choropleths encoding numeric values by colour, separate adjacent cells with neutral hairline gutters, offer stepped legend bins or hover/focus exact numeric readouts, and avoid relying on fine unbordered shading alone for exact comparisons.
+  level: should
+  elements:
+  - color
+  principles:
+  - fidelity
+  - contrast
+  evidence:
+  - chevreul-simultaneous-contrast
+  - adelson-1995
+  - ware-1988
+  check: review
+  tier: tier1
+  axiom: A3
+- id: state-uncertainty-calibration
+  title: Avoid bar-bias intervals and spurious confidence digits
+  model:
+    via: model
+    claim: Asymmetric interior versus exterior weighting over a symmetric error bar skews judged likelihood, and digits finer than calibration error eps cannot separate probabilities within eps.
+    assumes: Summary estimate plots with uncertainty intervals or AI/ML displays reporting numeric confidence scores.
+    open: Inspect interval mark geometry (dot/range/gradient vs filled bar) and verify displayed confidence precision against measured calibration error.
+  metric: Count filled bars carrying error bars without distributional/raw-point cues, plus uncalibrated confidence readouts displaying spurious decimal precision / all uncertainty and confidence displays.
+  rule: Prefer dot-and-interval, gradient or quantile/HOP encodings over bare bar-plus-error-bar charts when uncertainty likelihood matters. Disclose whether displayed confidence scores are calibrated, never claim false decimal precision beyond calibration error, and group raw uncalibrated scores into coarse honest bands.
+  level: should
+  elements:
+  - state
+  - shape
+  principles:
+  - fidelity
+  - legibility
+  evidence:
+  - newman-scholl-2012
+  - guo-2017-calibration
+  check: review
+  tier: tier1
+  axiom: A7
+- id: time-staged-transitions
+  title: Stage compound data transitions one change at a time
+  model:
+    via: model
+    claim: Moving more than 4 independent items simultaneously across 2 or more transformation axes exceeds multiple-object tracking capacity; staging sequential 1-axis steps restores tracking.
+    assumes: Animated chart, table or layout transitions altering sort, scale, filter or grouping.
+    open: Record simultaneous changed properties and moving group count during interactive transitions; honour prefers-reduced-motion.
+  metric: Count animated transitions simultaneously combining more than one transformation dimension (e.g. axis rescale plus reorder plus shape morph) / all animated data transitions.
+  rule: When animating complex data or layout updates across multiple changes (such as sort, filter and axis rescale), stage them in short sequential single-axis phases rather than morphing everything simultaneously, and offer an instant reduced-motion jump.
+  level: should
+  elements:
+  - time
+  principles:
+  - movement
+  - hierarchy
+  evidence:
+  - pylyshyn-storm-1988
+  - heer-robertson-2007
+  check: review
+  tier: tier1
+  axiom: A3
+- id: space-biomechanical-comfort
+  title: Keep XR arms rested and touch cues clear of fingers
+  model:
+    via: model
+    claim: Cumulative shoulder load tau * duty strictly decreases under lower-elevation resting posture tau' < tau, staying below fatigue ceiling cap whenever tau' * duty <= cap.
+    assumes: Extended mid-air XR gesture interaction or direct-touch manipulation on handheld/tablet screens.
+    open: Check sustained panel elevation in XR headsets and verify touch drag callouts offset clear of the contacting fingertip.
+  metric: Count sustained XR controls requiring prolonged mid-air elevation above chest height without resting/raycast alternatives, plus direct-touch drag/zoom readouts obscured directly under the finger / all spatial and touch precision controls.
+  rule: In 3D/XR interfaces used beyond brief gestures, keep frequent panels at resting torso/lap height and offer raycast or controller alternatives to sustained mid-air arm elevation. On direct-touch controls, offset value callouts and magnifiers clear of the touching finger.
+  level: should
+  elements:
+  - space
+  principles:
+  - movement
+  - equivalence
+  evidence:
+  - hincapie-ramos-2014
+  - bergstrom-lehtovirta-2014
+  chosen: true
+  check: review
+  tier: tier1
+  axiom: A5
+- id: state-voice-grounding
+  title: Keep spoken menus short, interruptible and confirmed
+  model:
+    via: model
+    claim: A flat spoken menu of length n > 4 leaves n - 4 items beyond immediate auditory span, and barge-in at t_barge < t_prompt strictly lowers response latency.
+    assumes: Voice-first or spoken-prompt conversational flows without a synchronized visual option list.
+    open: Test spoken menu length, barge-in interruption during TTS playback, and explicit slot confirmation before irreversible actions.
+  metric: Count flat spoken prompts exceeding 4 unchunked options, disabling barge-in interruption, or committing irreversible actions without slot read-back / all voice-only flows.
+  rule: Keep flat voice-only menus to at most 4 chunked options with repeat/back recovery, allow barge-in interruption during spoken prompts (outside mandatory safety warnings), and require explicit grounding read-back before committing irreversible spoken actions.
+  level: must
+  elements:
+  - state
+  principles:
+  - feedback
+  - forgiveness
+  - legibility
+  evidence:
+  - clark-brennan-1991
+  - cowan-2001
+  chosen: true
+  check: review
+  tier: tier1
+  axiom: A2

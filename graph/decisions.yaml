@@ -112,6 +112,9 @@
   - shape-bin-density
   - shape-interpolation-bounds
   - color-small-mark-separation
+  - shape-peak-preserving-downsampling
+  - color-simultaneous-contrast
+  - state-uncertainty-calibration
 - id: authorised-destination
   priority: safety
   when: permissions
@@ -370,6 +373,7 @@
   rules:
   - time-motion
   - time-choreography
+  - time-staged-transitions
 - id: graph-overview
   priority: access
   when: graph
@@ -535,6 +539,7 @@
   rules:
   - state-change-visibility
   - state-live-region-pacing
+  - time-ephemeral-dwell
 - id: spot-priority-targets
   priority: task
   when: style:utility
@@ -830,3 +835,13 @@
   rules:
   - depth-stereoscopic-comfort
   - time-spatial-locomotion
+  - space-biomechanical-comfort
+
+- id: clear-voice-interaction
+  priority: access
+  when: voice
+  intent: Keep spoken menus short, interruptible and explicitly grounded before action.
+  symptom: Voice menus forget options, block barge-in or act unconfirmed.
+  remedy: Cap flat spoken menus at four chunked items, allow barge-in interruption and confirm critical slots before committing.
+  rules:
+  - state-voice-grounding

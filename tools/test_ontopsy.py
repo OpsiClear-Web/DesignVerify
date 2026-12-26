@@ -18,7 +18,7 @@ class OntopsyBridgeTests(unittest.TestCase):
         self.assertEqual(report["uncovered_cells"], [])
         self.assertEqual(report["unmapped_rules"], [])
         self.assertEqual(report["unserved_principles"], [])
-        self.assertEqual(report["lineages_count"], 24)
+        self.assertEqual(report["lineages_count"], 25)
 
     def test_ontopsy_ir_and_dsl_generation(self):
         ir_doc = ontopsy_bridge.build_ontopsy_ir()

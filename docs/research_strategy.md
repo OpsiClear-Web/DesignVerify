@@ -49,7 +49,7 @@ Zero cells may be omitted or left blank.
 
 ## Stage 3 — Historical Lineage Crosswalk & Seven Admission Gates
 
-Twenty-four historical art, design, perception, cartography, acoustics, human-factors, and frontier-UI lineages are recorded in `graph/art_reference.yaml`. Every canonical concept maps cleanly into **one** of five honest dispositions:
+Twenty-five historical art, design, perception, cartography, acoustics, human-factors, formal-aesthetics, and frontier-UI lineages are recorded in `graph/art_reference.yaml`. Every canonical concept maps cleanly into **one** of five honest dispositions:
 
 1. **`adopted_rule`** — passes all 7 Admission Gates in [constitution.md](constitution.md#rule-admission-gates) and lives in [graph/rules.yaml](../graph/rules.yaml).
 2. **`auditor_defense`** — protects human/LLM reviewers from bias (aesthetic-usability effect, processing fluency).
@@ -72,4 +72,4 @@ Completeness and consistency are checked on every build:
 
 ## Known Open Boundaries
 
-This strategy proves **structural completeness relative to the 13 primitives × 8 operators × 24 lineages**. It does *not* certify empirical human comprehension, discover unmodeled future hardware modalities until added to `primitives`, or replace independent user testing (Proof Ceiling D).
+This strategy proves **structural completeness relative to the 13 primitives × 8 operators × 25 lineages**. It does *not* certify empirical human comprehension, discover unmodeled future hardware modalities until added to `primitives`, or replace independent user testing (Proof Ceiling D).

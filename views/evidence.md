@@ -202,7 +202,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-heer-robertson-2007"></a>**`heer-robertson-2007`** People located two chart marks more accurately after animated than instant transitions. Compared with direct animation, staging helped tracking during zoom and filtering but hurt it during scatter plot value changes.
   - Limits: Location error in masked chart tasks, not completion time, comprehension of every change or an optimal duration.
   - Source: [Heer &amp; Robertson (2007), §5.1 and Fig. 6](https://sites.stat.columbia.edu/gelman/communication/HeerRobertson2007.pdf): “Timestep Scatter Plot is the only transition in which staged animation has more error than direct animation.”
-  - Used by: [`time-choreography`](rules.md#rule-time-choreography)
+  - Used by: [`time-choreography`](rules.md#rule-time-choreography), [`time-staged-transitions`](rules.md#rule-time-staged-transitions)
 - <a id="evidence-chevalier-2014"></a>**`chevalier-2014`** Staggering start times sometimes reduced crowding in simulated dot clouds. People tracking several objects saw little benefit or did worse.
   - Limits: Two staggering techniques in dot clouds, not a test of revealing dependent steps in a task.
   - Source: [Chevalier, Dragicevic &amp; Franconeri (2014), abstract](https://pubmed.ncbi.nlm.nih.gov/26356938/): “a negligible, or even negative, impact on multiple object tracking performance.”
@@ -402,7 +402,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-ware-1988"></a>**`ware-1988`** Univariate colour scales fail on metric reading when surround simultaneous contrast shifts apparent lightness or when lightness is non-monotonic.
   - Limits: Univariate map tasks, not a single colour-space prescription.
   - Source: [Ware (1988), IEEE Computer Graphics and Applications](https://doi.org/10.1109/38.7760)
-  - Used by: [`color-palette`](rules.md#rule-color-palette), [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
+  - Used by: [`color-palette`](rules.md#rule-color-palette), [`color-ordered-scale`](rules.md#rule-color-ordered-scale), [`color-simultaneous-contrast`](rules.md#rule-color-simultaneous-contrast)
 - <a id="evidence-borland-taylor-2007"></a>**`borland-taylor-2007`** Rainbow colour maps reverse perceptual luminance order, create false visual boundaries and obscure small quantitative differences.
   - Limits: Scientific visualization comparisons; does not prohibit cyclical scales for periodic data.
   - Source: [Borland &amp; Taylor (2007), IEEE Computer Graphics and Applications](https://doi.org/10.1109/MCG.2007.323435)
@@ -599,6 +599,42 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: Stereoscopic 3D, VR and AR displays; 2D flat displays are outside scope.
   - Source: [Shibata et al. (2011), Journal of Vision](https://doi.org/10.1167/11.8.11); [Hoffman et al. (2008), Journal of Vision](https://doi.org/10.1167/8.3.33); ISO 9241-392:2015
   - Used by: [`depth-stereoscopic-comfort`](rules.md#rule-depth-stereoscopic-comfort)
+- <a id="evidence-carver-1992"></a>**`carver-1992`** Fluent silent English reading operates around 200–300 words per minute (rauding); ephemeral notices disappearing before acquisition plus word reading time truncate comprehension.
+  - Limits: Auto-dismissing toasts, Undo banners and transient status messages without persistent history.
+  - Source: [Carver (1992), Reading Rate: Theory, Research, and Practical Implications, Journal of Reading](https://www.jstor.org/stable/40032122)
+  - Used by: [`time-ephemeral-dwell`](rules.md#rule-time-ephemeral-dwell)
+- <a id="evidence-adelson-1995"></a>**`adelson-1995`** Identical physical luminances surrounded by lighter versus darker neighbours are perceived as markedly different values due to local surround induction.
+  - Limits: Continuous heatmaps, choropleths and adjacent unbordered colour cells encoding numeric values.
+  - Source: [Adelson (1995), Checkershadow Illusion, MIT](https://persci.mit.edu/gallery/checkershadow); [Ware (1988), IEEE Computer Graphics and Applications](https://doi.org/10.1109/38.7760)
+  - Used by: [`color-simultaneous-contrast`](rules.md#rule-color-simultaneous-contrast)
+- <a id="evidence-newman-scholl-2012"></a>**`newman-scholl-2012`** Bar charts with overlaid error bars induce a within-the-bar bias where viewers judge values inside the bar as substantially more likely than equidistant values outside it.
+  - Limits: Quantitative summary charts displaying estimates and uncertainty intervals.
+  - Source: [Newman &amp; Scholl (2012), Psychonomic Bulletin &amp; Review](https://doi.org/10.3758/s13423-012-0247-5); [Hullman et al. (2015), PLoS ONE](https://doi.org/10.1371/journal.pone.0142444)
+  - Used by: [`state-uncertainty-calibration`](rules.md#rule-state-uncertainty-calibration)
+- <a id="evidence-guo-2017-calibration"></a>**`guo-2017-calibration`** Modern neural networks output miscalibrated softmax confidence scores; displaying raw probabilities with spurious precision misleads decision makers about reliability.
+  - Limits: AI/ML interfaces showing numeric confidence scores, risk percentages or calibrated uncertainty.
+  - Source: [Guo, Pleiss, Sun &amp; Weinberger (2017), On Calibration of Modern Neural Networks, ICML](https://proceedings.mlr.press/v70/guo17a.html)
+  - Used by: [`state-uncertainty-calibration`](rules.md#rule-state-uncertainty-calibration)
+- <a id="evidence-pylyshyn-storm-1988"></a>**`pylyshyn-storm-1988`** Human multiple-object tracking reliably tracks only about four independent moving items simultaneously; compound multi-axis transitions break object constancy.
+  - Limits: Animated data transitions, reordering views and multi-element morphing.
+  - Source: [Pylyshyn &amp; Storm (1988), Spatial Vision](https://doi.org/10.1163/156856888X00122); [Heer &amp; Robertson (2007), IEEE TVCG](https://doi.org/10.1109/TVCG.2007.70539)
+  - Used by: [`time-staged-transitions`](rules.md#rule-time-staged-transitions)
+- <a id="evidence-hincapie-ramos-2014"></a>**`hincapie-ramos-2014`** Sustained mid-air arm elevation rapidly accumulates shoulder torque and fatigue (Consumed Endurance), degrading precision and comfort during prolonged interaction.
+  - Limits: 3D/XR mid-air gesture and floating-panel controls used beyond brief discrete triggers.
+  - Source: [Hincapié-Ramos et al. (2014), Consumed Endurance, ACM CHI](https://doi.org/10.1145/2556288.2557130)
+  - Used by: [`space-biomechanical-comfort`](rules.md#rule-space-biomechanical-comfort)
+- <a id="evidence-bergstrom-lehtovirta-2014"></a>**`bergstrom-lehtovirta-2014`** Direct-touch interaction occludes targets and feedback directly beneath the fingertip, and one-handed thumb reach drops sharply outside the natural arc.
+  - Limits: Direct-touch screens and handheld mobile controls.
+  - Source: [Bergstrom-Lehtovirta &amp; Oulasvirta (2014), Modeling the Functional Area of the Thumb, ACM CHI](https://doi.org/10.1145/2556288.2557354)
+  - Used by: [`space-biomechanical-comfort`](rules.md#rule-space-biomechanical-comfort)
+- <a id="evidence-clark-brennan-1991"></a>**`clark-brennan-1991`** Reliable communication requires grounding evidence (acknowledgement, explicit slot confirmation and repair) before committing irreversible conversational actions.
+  - Limits: Voice-first and conversational speech interfaces.
+  - Source: [Clark &amp; Brennan (1991), Grounding in Communication](https://doi.org/10.1037/10096-006)
+  - Used by: [`state-voice-grounding`](rules.md#rule-state-voice-grounding)
+- <a id="evidence-cowan-2001"></a>**`cowan-2001`** Unchunked working memory reliably holds about 4 items in immediate attention; flat spoken menus beyond 4 options overload listeners and raise selection errors.
+  - Limits: Auditory-only and voice-first menus without persistent visual lists.
+  - Source: [Cowan (2001), Behavioral and Brain Sciences](https://doi.org/10.1017/S0140525X01003922)
+  - Used by: [`state-voice-grounding`](rules.md#rule-state-voice-grounding)
 
 ## Derivation
 
@@ -646,6 +682,10 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: Discrete ordered point connectors; explicitly labelled statistical or physical model fits are exempt.
   - Source: [Fritsch &amp; Carlson (1980), SIAM J. Numer. Anal.](https://doi.org/10.1137/0717021)
   - Used by: [`shape-interpolation-bounds`](rules.md#rule-shape-interpolation-bounds)
+- <a id="evidence-jugel-2014-m4"></a>**`jugel-2014-m4`** Uniform decimation of high-frequency time-series can drop isolated peaks and outages; pixel-bucket min-max envelopes (M4) preserve exact extrema per column.
+  - Limits: Dense time-series line charts and telemetry traces where sample count exceeds horizontal pixel resolution.
+  - Source: [Jugel et al. (2014), M4: A Visualization-Oriented Time Series Data Aggregation, VLDB](https://doi.org/10.14778/2732951.2732953)
+  - Used by: [`shape-peak-preserving-downsampling`](rules.md#rule-shape-peak-preserving-downsampling)
 
 ## Standard
 
@@ -1159,7 +1199,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-chevreul-simultaneous-contrast"></a>**`chevreul-simultaneous-contrast`** In Cassatt’s Mother and Child, Shelley illustrates Chevreul and Rood’s account of how juxtaposed complementary colours can intensify one another.
   - Limits: Historical colour theory and a reading of a pastel, not a prescription to use complements or evidence of accessible contrast.
   - Source: [Chevreul, De la loi du contraste simultané des couleurs (1839), The Met](https://www.metmuseum.org/art/collection/search/900717); [Marjorie Shelley on Cassatt’s Mother and Child, The Met](https://www.metmuseum.org/perspectives/mary-cassatt-modernist-mother-child)
-  - Used by: [`color-palette`](rules.md#rule-color-palette)
+  - Used by: [`color-palette`](rules.md#rule-color-palette), [`color-simultaneous-contrast`](rules.md#rule-color-simultaneous-contrast)
 - <a id="evidence-albers-interaction-of-color"></a>**`albers-interaction-of-color`** In Interaction of Color, Albers asks how a single colour sample on two different grounds can be made to look like two colours.
   - Limits: A studio exercise. Test matches in context; neither a particular perceptual shift nor an emotional response is guaranteed.
   - Source: [Josef Albers, Interaction of Color, VI](https://doi.org/10.37862/aaeportal.00210.006); [Albers Foundation, One Color Becomes Two](https://www.albersfoundation.org/learning/workshops/one-color-becomes-two)

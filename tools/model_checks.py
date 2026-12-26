@@ -240,6 +240,17 @@ _BINDINGS = {
     "state-agent-action-gate": ("model", "agent_approval_binds_commit", "agent_halt_blocks_subsequent"),
     "depth-stereoscopic-comfort": ("model", "stereo_occlusion_disparity_order"),
     "time-spatial-locomotion": ("model", "head_pose_ownership_exact"),
+    # Remaining scientific theories & 100% Tier 1 Lean proof coverage
+    "shape-peak-preserving-downsampling": ("model", "uniform_decimation_drops_spike", "minmax_envelope_preserves_extrema"),
+    "time-ephemeral-dwell": ("model", "toast_dwell_below_reading_time_truncates"),
+    "color-simultaneous-contrast": ("model", "simultaneous_contrast_inverts_apparent_order"),
+    "state-uncertainty-calibration": ("model", "bar_asymmetry_biases_interior_vs_exterior", "uncalibrated_precision_misleads"),
+    "time-staged-transitions": ("model", "simultaneous_transforms_exceed_tracking_limit"),
+    "space-biomechanical-comfort": ("model", "consumed_endurance_monotone_in_elevation"),
+    "state-voice-grounding": ("model", "voice_menu_exceeds_auditory_span", "barge_in_reduces_latency"),
+    "time-direct-manipulation": ("model", "frame_budget_exact"),
+    "time-command-speed": ("model", "command_ack_not_completion"),
+    "state-pointer-cancellation": ("model", "up_event_abort_preserves_state"),
 }
 
 _FIELDS = {"via", "claim", "assumes", "open"}

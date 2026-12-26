@@ -68,6 +68,7 @@ QUESTIONS = {
     "timed-media": "Does it show synchronized video or audio with captions or spoken dialogue?",
     "timeouts": "Can a task or session run out of time?",
     "updates": "Can live updates, reorders or remote side effects change values away from the control someone just used?",
+    "voice": "Does the design include a voice-first, spoken-prompt, or conversational speech interface?",
 }
 _FEATURES = tuple(name for name in QUESTIONS if name != "style")
 _STYLES = ("utility", "editorial")

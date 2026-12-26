@@ -1979,3 +1979,55 @@
   claim: "Uncommanded camera pitch/roll/acceleration, rigidly head-locked reading HUDs and smooth-only artificial locomotion provoke visually induced motion sickness in head-tracked XR."
   scope: "Head-tracked spatial 3D/VR/AR interfaces; 2D motion is covered by time-motion."
   cite: "[ISO 9241-394:2020](https://www.iso.org/standard/75852.html); [Stanney et al. (2020), Frontiers in Virtual Reality](https://doi.org/10.3389/frvir.2020.00004); [W3C XAUR](https://www.w3.org/TR/xaur/)"
+
+# --- Scientific frontier rules (downsampling, dwell, induction, calibration, MOT, biomechanics, VUI) ---
+- id: jugel-2014-m4
+  kind: principle
+  claim: "Uniform decimation of high-frequency time-series can drop isolated peaks and outages; pixel-bucket min-max envelopes (M4) preserve exact extrema per column."
+  scope: "Dense time-series line charts and telemetry traces where sample count exceeds horizontal pixel resolution."
+  cite: "[Jugel et al. (2014), M4: A Visualization-Oriented Time Series Data Aggregation, VLDB](https://doi.org/10.14778/2732951.2732953)"
+- id: carver-1992
+  kind: empirical
+  claim: "Fluent silent English reading operates around 200–300 words per minute (rauding); ephemeral notices disappearing before acquisition plus word reading time truncate comprehension."
+  scope: "Auto-dismissing toasts, Undo banners and transient status messages without persistent history."
+  cite: "[Carver (1992), Reading Rate: Theory, Research, and Practical Implications, Journal of Reading](https://www.jstor.org/stable/40032122)"
+- id: adelson-1995
+  kind: empirical
+  claim: "Identical physical luminances surrounded by lighter versus darker neighbours are perceived as markedly different values due to local surround induction."
+  scope: "Continuous heatmaps, choropleths and adjacent unbordered colour cells encoding numeric values."
+  cite: "[Adelson (1995), Checkershadow Illusion, MIT](https://persci.mit.edu/gallery/checkershadow); [Ware (1988), IEEE Computer Graphics and Applications](https://doi.org/10.1109/38.7760)"
+- id: newman-scholl-2012
+  kind: empirical
+  claim: "Bar charts with overlaid error bars induce a within-the-bar bias where viewers judge values inside the bar as substantially more likely than equidistant values outside it."
+  scope: "Quantitative summary charts displaying estimates and uncertainty intervals."
+  cite: "[Newman & Scholl (2012), Psychonomic Bulletin & Review](https://doi.org/10.3758/s13423-012-0247-5); [Hullman et al. (2015), PLoS ONE](https://doi.org/10.1371/journal.pone.0142444)"
+- id: guo-2017-calibration
+  kind: empirical
+  claim: "Modern neural networks output miscalibrated softmax confidence scores; displaying raw probabilities with spurious precision misleads decision makers about reliability."
+  scope: "AI/ML interfaces showing numeric confidence scores, risk percentages or calibrated uncertainty."
+  cite: "[Guo, Pleiss, Sun & Weinberger (2017), On Calibration of Modern Neural Networks, ICML](https://proceedings.mlr.press/v70/guo17a.html)"
+- id: pylyshyn-storm-1988
+  kind: empirical
+  claim: "Human multiple-object tracking reliably tracks only about four independent moving items simultaneously; compound multi-axis transitions break object constancy."
+  scope: "Animated data transitions, reordering views and multi-element morphing."
+  cite: "[Pylyshyn & Storm (1988), Spatial Vision](https://doi.org/10.1163/156856888X00122); [Heer & Robertson (2007), IEEE TVCG](https://doi.org/10.1109/TVCG.2007.70539)"
+- id: hincapie-ramos-2014
+  kind: empirical
+  claim: "Sustained mid-air arm elevation rapidly accumulates shoulder torque and fatigue (Consumed Endurance), degrading precision and comfort during prolonged interaction."
+  scope: "3D/XR mid-air gesture and floating-panel controls used beyond brief discrete triggers."
+  cite: "[Hincapié-Ramos et al. (2014), Consumed Endurance, ACM CHI](https://doi.org/10.1145/2556288.2557130)"
+- id: bergstrom-lehtovirta-2014
+  kind: empirical
+  claim: "Direct-touch interaction occludes targets and feedback directly beneath the fingertip, and one-handed thumb reach drops sharply outside the natural arc."
+  scope: "Direct-touch screens and handheld mobile controls."
+  cite: "[Bergstrom-Lehtovirta & Oulasvirta (2014), Modeling the Functional Area of the Thumb, ACM CHI](https://doi.org/10.1145/2556288.2557354)"
+- id: clark-brennan-1991
+  kind: empirical
+  claim: "Reliable communication requires grounding evidence (acknowledgement, explicit slot confirmation and repair) before committing irreversible conversational actions."
+  scope: "Voice-first and conversational speech interfaces."
+  cite: "[Clark & Brennan (1991), Grounding in Communication](https://doi.org/10.1037/10096-006)"
+- id: cowan-2001
+  kind: empirical
+  claim: "Unchunked working memory reliably holds about 4 items in immediate attention; flat spoken menus beyond 4 options overload listeners and raise selection errors."
+  scope: "Auditory-only and voice-first menus without persistent visual lists."
+  cite: "[Cowan (2001), Behavioral and Brain Sciences](https://doi.org/10.1017/S0140525X01003922)"

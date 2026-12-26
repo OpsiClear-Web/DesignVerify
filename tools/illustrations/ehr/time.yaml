@@ -524,3 +524,13 @@
   avoid: |-
     <div class="sample ui"><div class="ui-row"><b>Vital table</b><span class="ui-tag">aria-live="assertive" atomic</span></div><div class="ui-row"><span>Spoken output</span><b>Re-reads all 18 rows</b></div><div class="ui-row"><span>Queue depth</span><b>Floods every 2 s</b></div></div>
   risk: "Assertive atomic updates drown out speech navigation with repeated unchanged rows."
+
+- id: time-ephemeral-dwell
+  title: "Hold the Undo toast long enough to read and pause"
+  lead: "A clerk archives a referral letter and reads the 7-word Undo toast before it fades."
+  do: |-
+    <div class="sample ui"><div class="ui-box"><b>Archived D-1042 · Undo available</b><br><span>Dwell 5.0 s · Pauses on hover &amp; focus</span></div></div>
+  why: "Five seconds clears acquisition plus reading time, and hover/focus pause prevents losing Undo mid-reach."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box"><b>Archived D-1042 · Undo available</b><br><span>Auto-dismisses in 1.2 s · No pause</span></div></div>
+  risk: "A 1.2 s toast vanishes before the clerk finishes reading or reaches the Undo control."

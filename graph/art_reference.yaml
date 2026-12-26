@@ -220,6 +220,10 @@ lineages:
   - name: Universal colour-emotion laws
     disposition: tier3_excluded_or_diagnostic
     rationale: Refuted cross-culturally by Jonauskaite et al. (2020).
+  - name: Simultaneous contrast surround isolation in unbordered heatmaps
+    disposition: adopted_rule
+    rules:
+    - color-simultaneous-contrast
 - id: munsell-itten
   name: Munsell Solid & Itten Contrasts
   era: Early 20th c.
@@ -379,6 +383,11 @@ lineages:
   - name: Zero chartjunk, pie bans & 45° banking
     disposition: tier3_excluded_or_diagnostic
     rationale: Over-generalized or empirically refuted dogmas.
+  - name: M4 peak-preserving downsampling & uncertainty calibration
+    disposition: adopted_rule
+    rules:
+    - shape-peak-preserving-downsampling
+    - state-uncertainty-calibration
 - id: cartography-monmonier
   name: Thematic Cartography (Snyder, Monmonier, Brewer)
   era: 1987–2022
@@ -447,6 +456,11 @@ lineages:
   - name: Squash/stretch, anticipation & decorative appeal
     disposition: tier3_excluded_or_diagnostic
     rationale: Craft preferences; decorative motion can harm latency.
+  - name: Ephemeral reading-rate dwell & staged MOT transitions
+    disposition: adopted_rule
+    rules:
+    - time-ephemeral-dwell
+    - time-staged-transitions
 - id: norman-reason-rasmussen
   name: Human Factors (Norman, Reason, Rasmussen, Endsley, Byrne–Bovair)
   era: 1983–2013
@@ -505,6 +519,35 @@ lineages:
     - depth-stereoscopic-comfort
     - time-spatial-locomotion
     - state-live-region-pacing
+  - name: XR Consumed Endurance biomechanics & voice grounding
+    disposition: adopted_rule
+    rules:
+    - space-biomechanical-comfort
+    - state-voice-grounding
+- id: formal-aesthetics-science
+  name: Formal & Empirical Aesthetics Science (Fechner, Birkhoff, Eysenck, Berlyne, Schmidhuber, Reber, Leder–Chatterjee)
+  era: 1876–2015
+  primitives:
+  - texture
+  - space
+  - value
+  - color
+  - time
+  - state
+  concepts:
+  - name: V1 spatial-frequency discomfort & natural-scene 1/f^alpha floor
+    disposition: adopted_rule
+    rules:
+    - color-pattern-glare
+    - time-flashing
+    - space-cue-isolation
+  - name: Processing fluency & aesthetic-usability verification bias
+    disposition: auditor_defense
+    rationale: Operationalized via _polish_only rejection in ledger.py and greyscale/de-styled inspection mode.
+  - name: Birkhoff M=O/C, Eysenck O×C, Berlyne arousal optimum, Schmidhuber MDL beauty, Predictive Processing, Leder–Chatterjee
+      Aesthetic Triad
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Observer-, expertise- and culture-dependent beauty scalars; never universal pass/fail fault rules.
 matrix:
 - primitive: point
   operator: O1-threshold-floor
@@ -694,6 +737,7 @@ matrix:
   - shape-map-projection
   - shape-media-proportion
   - shape-part-to-whole
+  - shape-peak-preserving-downsampling
 - primitive: shape
   operator: O5-grouping-hierarchy-inversion
   status: covered
@@ -811,6 +855,7 @@ matrix:
   - color-accent-budget
   - color-palette
   - color-semantic-polarity
+  - color-simultaneous-contrast
   - color-unique-target-cue
 - primitive: color
   operator: O6-perturbation-instability
@@ -926,6 +971,7 @@ matrix:
   operator: O7-biological-temporal-hazard
   status: covered
   rules:
+  - space-biomechanical-comfort
   - space-cue-isolation
 - primitive: space
   operator: O8-control-loop-agency
@@ -1020,6 +1066,7 @@ matrix:
   rules:
   - time-choreography
   - time-response-tiers
+  - time-staged-transitions
 - primitive: time
   operator: O6-perturbation-instability
   status: covered
@@ -1033,6 +1080,7 @@ matrix:
   rules:
   - time-command-speed
   - time-direct-manipulation
+  - time-ephemeral-dwell
   - time-flashing
   - time-motion
   - time-pause
@@ -1092,6 +1140,7 @@ matrix:
   rules:
   - state-alarm-persistence
   - state-sensory-redundancy
+  - state-voice-grounding
   - time-pause
 - primitive: typography
   operator: O1-threshold-floor
@@ -1202,6 +1251,7 @@ matrix:
   - state-data-quality
   - state-denominator-disclosure
   - state-total-price
+  - state-uncertainty-calibration
 - primitive: state
   operator: O5-grouping-hierarchy-inversion
   status: covered

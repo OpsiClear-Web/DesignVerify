@@ -76,7 +76,7 @@
 <button type="button" class="site-action quiet" id="rf-collapse">Collapse all</button>
 <button type="button" class="site-action quiet" id="rf-clear">Reset</button>
 </div>
-<p class="rule-filter-status" id="rf-status" role="status">237 rules</p>
+<p class="rule-filter-status" id="rf-status" role="status">244 rules</p>
 </div>
 </section>
 <section class="topic" id="priority-safety" tabindex="-1" aria-labelledby="title-priority-safety">
@@ -168,6 +168,9 @@
 <li id="rule-shape-bin-density" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real." data-id="shape-bin-density" data-tier="tier0" data-axiom="A2" data-level="should" data-auto="" data-check="review"><a href="examples.html#shop-shape-bin-density">Use equal bins or density height in histograms</a> <span class="row-meta site-note">Recommended · Derivation · Feature: data</span></li>
 <li id="rule-shape-interpolation-bounds" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real." data-id="shape-interpolation-bounds" data-tier="tier0" data-axiom="A2" data-level="should" data-auto="livecheck" data-check="auto"><a href="examples.html#shop-shape-interpolation-bounds">Don’t connect points with overshooting smooth curves</a> <span class="row-meta site-note">Recommended · Derivation · Feature: data</span></li>
 <li id="rule-color-small-mark-separation" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real." data-id="color-small-mark-separation" data-tier="tier1" data-axiom="A3" data-level="should" data-auto="" data-check="visual"><a href="examples.html#studio-color-small-mark-separation">Widen colour separation on thin lines and small marks</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
+<li id="rule-shape-peak-preserving-downsampling" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real." data-id="shape-peak-preserving-downsampling" data-tier="tier0" data-axiom="A4" data-level="must" data-auto="" data-check="auto"><a href="examples.html#ehr-shape-peak-preserving-downsampling">Preserve peaks and outages when downsampling series</a> <span class="row-meta site-note">Required · Derivation · Feature: data</span></li>
+<li id="rule-color-simultaneous-contrast" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real." data-id="color-simultaneous-contrast" data-tier="tier1" data-axiom="A3" data-level="should" data-auto="" data-check="review"><a href="examples.html#shop-color-simultaneous-contrast">Prevent surround shifts in unbordered heatmaps</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
+<li id="rule-state-uncertainty-calibration" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real." data-id="state-uncertainty-calibration" data-tier="tier1" data-axiom="A7" data-level="should" data-auto="" data-check="review"><a href="examples.html#ehr-state-uncertainty-calibration">Avoid bar-bias intervals and spurious confidence digits</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
 </ul>
 </details>
 <details class="goal"><summary>A link opened the wrong item or one I shouldn’t see.</summary>
@@ -254,6 +257,7 @@
 <ul class="site-rows" id="goal-spatial-comfort" tabindex="-1" aria-label="3D UI causes double vision, eye strain or motion sickness.">
 <li id="rule-depth-stereoscopic-comfort" tabindex="-1" data-symptom="3D UI causes double vision, eye strain or motion sickness." data-id="depth-stereoscopic-comfort" data-tier="tier1" data-axiom="A4" data-level="must" data-auto="" data-check="review"><a href="examples.html#studio-depth-stereoscopic-comfort">Align XR occlusion with stereo depth and comfort zone</a> <span class="row-meta site-note">Required · Feature: spatial</span></li>
 <li id="rule-time-spatial-locomotion" tabindex="-1" data-symptom="3D UI causes double vision, eye strain or motion sickness." data-id="time-spatial-locomotion" data-tier="tier1" data-axiom="A3" data-level="must" data-auto="" data-check="review"><a href="examples.html#studio-time-spatial-locomotion">Keep XR camera ownership and offer comfort locomotion</a> <span class="row-meta site-note">Required · Feature: spatial</span></li>
+<li id="rule-space-biomechanical-comfort" tabindex="-1" data-symptom="3D UI causes double vision, eye strain or motion sickness." data-id="space-biomechanical-comfort" data-tier="tier1" data-axiom="A5" data-level="should" data-auto="" data-check="review"><a href="examples.html#studio-space-biomechanical-comfort">Keep XR arms rested and touch cues clear of fingers</a> <span class="row-meta site-note">Recommended · Feature: spatial</span></li>
 </ul>
 </details>
 </div>
@@ -381,6 +385,7 @@
 <ul class="site-rows" id="goal-reduced-motion" tabindex="-1" aria-label="The animation makes me feel ill or hides what changed.">
 <li id="rule-time-motion" tabindex="-1" data-symptom="The animation makes me feel ill or hides what changed." data-id="time-motion" data-tier="tier1" data-axiom="A3" data-level="must" data-auto="livecheck" data-check="auto"><a href="examples.html#ehr-time-motion">Cut non-essential motion when people ask for less</a> <span class="row-meta site-note">Required · Feature: motion</span></li>
 <li id="rule-time-choreography" tabindex="-1" data-symptom="The animation makes me feel ill or hides what changed." data-id="time-choreography" data-tier="tier1" data-axiom="A3" data-level="should" data-auto="" data-check="review"><a href="examples.html#ehr-time-choreography">Animate only to show what changed</a> <span class="row-meta site-note">Recommended · Feature: motion</span></li>
+<li id="rule-time-staged-transitions" tabindex="-1" data-symptom="The animation makes me feel ill or hides what changed." data-id="time-staged-transitions" data-tier="tier1" data-axiom="A3" data-level="should" data-auto="" data-check="review"><a href="examples.html#studio-time-staged-transitions">Stage compound data transitions one change at a time</a> <span class="row-meta site-note">Recommended · Feature: motion</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I get lost when I zoom or move around the diagram.</summary>
@@ -492,6 +497,11 @@
 <li id="rule-space-print-pagination" tabindex="-1" data-symptom="Printed pages drop rows, stamp headers or split barcodes." data-id="space-print-pagination" data-tier="tier0" data-axiom="A4" data-level="must" data-auto="livecheck" data-check="auto"><a href="examples.html#ehr-space-print-pagination">Keep printed pages complete, unclipped and unbroken</a> <span class="row-meta site-note">Required · Feature: print</span></li>
 </ul>
 </details>
+<details class="goal"><summary>Voice menus forget options, block barge-in or act unconfirmed.</summary>
+<ul class="site-rows" id="goal-clear-voice-interaction" tabindex="-1" aria-label="Voice menus forget options, block barge-in or act unconfirmed.">
+<li id="rule-state-voice-grounding" tabindex="-1" data-symptom="Voice menus forget options, block barge-in or act unconfirmed." data-id="state-voice-grounding" data-tier="tier1" data-axiom="A2" data-level="must" data-auto="" data-check="review"><a href="examples.html#studio-state-voice-grounding">Keep spoken menus short, interruptible and confirmed</a> <span class="row-meta site-note">Required · Feature: voice</span></li>
+</ul>
+</details>
 </div>
 </section>
 <section class="topic" id="priority-task" tabindex="-1" aria-labelledby="title-priority-task">
@@ -566,6 +576,7 @@
 <ul class="site-rows" id="goal-visible-changes" tabindex="-1" aria-label="Something changed or reordered and I didn’t notice.">
 <li id="rule-state-change-visibility" tabindex="-1" data-symptom="Something changed or reordered and I didn’t notice." data-id="state-change-visibility" data-tier="H6" data-axiom="A6" data-level="should" data-auto="" data-check="review"><a href="examples.html#ehr-state-change-visibility">Mark remote side effects and live reorders visibly</a> <span class="row-meta site-note">Recommended · Feature: updates</span></li>
 <li id="rule-state-live-region-pacing" tabindex="-1" data-symptom="Something changed or reordered and I didn’t notice." data-id="state-live-region-pacing" data-tier="tier1" data-axiom="A2" data-level="must" data-auto="pagecheck" data-check="auto"><a href="examples.html#ehr-state-live-region-pacing">Prevent live-region flooding and full re-reads</a> <span class="row-meta site-note">Required · Feature: updates</span></li>
+<li id="rule-time-ephemeral-dwell" tabindex="-1" data-symptom="Something changed or reordered and I didn’t notice." data-id="time-ephemeral-dwell" data-tier="tier1" data-axiom="A3" data-level="should" data-auto="" data-check="auto"><a href="examples.html#ehr-time-ephemeral-dwell">Keep temporary notices open long enough to read</a> <span class="row-meta site-note">Recommended · Feature: updates</span></li>
 </ul>
 </details>
 <details class="goal"><summary>Rare critical items blend into routine coloured tags.</summary>

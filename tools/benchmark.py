@@ -636,7 +636,7 @@ async def _run_benchmark_async(
         if owns_browser:
             if browser is not None:
                 try:
-                    await browser.close()
+                    await asyncio.wait_for(browser.close(), timeout=15)
                 except Exception:
                     pass
             if playwright is not None:

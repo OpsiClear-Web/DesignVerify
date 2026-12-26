@@ -524,3 +524,13 @@
   avoid: |-
     <div class="sample ui"><div class="ui-bar">Sticky ruler · obscures chorus title</div><div class="ui-box"><span>Gain +1.5 dB</span></div></div>
   risk: "The sticky ruler swallows the jumped-to track name and leaves only anonymous controls."
+
+- id: space-biomechanical-comfort
+  title: "Keep XR mixer racks low and touch readouts above the finger"
+  lead: "An engineer adjusts virtual EQ sliders for 20 minutes and fine-tunes a tablet knob."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>XR rack</b><b>Resting chest height + raycast</b></div><div class="ui-row"><b>Tablet knob</b><b>Value callout +36 px above touch</b></div></div>
+  why: "Supported arm posture avoids shoulder fatigue, and offset callouts stay visible past the fingertip."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>XR rack</b><b>Overhead eye level · Mid-air only</b></div><div class="ui-row"><b>Tablet knob</b><b>Value drawn beneath finger</b></div></div>
+  risk: "Overhead mid-air gestures trigger Gorilla Arm fatigue while fingertips hide live value feedback."

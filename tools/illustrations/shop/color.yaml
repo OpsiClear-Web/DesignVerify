@@ -290,3 +290,13 @@
   avoid: |-
     <div class="sample ui"><div class="ui-row"><b>Overlay scrim</b><b>None</b></div><div class="ui-row"><b>HDR ceiling</b><b>Unbounded 1000 nits</b></div></div>
   risk: "Unbounded HDR glare blinds shoppers scrolling in dim rooms and hides white price labels."
+
+- id: color-simultaneous-contrast
+  title: "Add gutters and readouts to dense sales heatmaps"
+  lead: "A merchant compares two $420 cells surrounded by pale versus dark neighbours."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Cell A</b><b>$420 (2 px neutral gutter)</b></div><div class="ui-row"><b>Cell B</b><b>$420 (exact readout on focus)</b></div></div>
+  why: "Neutral gutters and exact values prevent dark surrounds from making equal figures look different."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Cell A (dark border)</b><b>Looks pale</b></div><div class="ui-row"><b>Cell B (light border)</b><b>Looks dark (no labels)</b></div></div>
+  risk: "Simultaneous contrast shifts identical unbordered cells visually, inverting regional comparisons."

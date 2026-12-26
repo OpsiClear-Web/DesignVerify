@@ -2,7 +2,7 @@
 
 # Rules
 
-237 adopted, 0 proposed. [Browse by goal](rules.html) or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.
+244 adopted, 0 proposed. [Browse by goal](rules.html) or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.
 
 **Goal and scope.** The rationale gives the intended outcome. A remedy is one option, not another rule. Universal means across platforms and styles. Active means consider the rule’s own conditions. A known mismatch is outside scope; an unconfirmed feature or style is conditional, not waived.
 
@@ -2099,6 +2099,37 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
+### <a id="rule-color-simultaneous-contrast"></a>`color-simultaneous-contrast` · Prevent surround shifts in unbordered heatmaps · should
+
+**Requirement:** On continuous heatmaps and choropleths encoding numeric values by colour, separate adjacent cells with neutral hairline gutters, offer stepped legend bins or hover/focus exact numeric readouts, and avoid relying on fine unbordered shading alone for exact comparisons.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-review):** Review: Count continuous heatmaps or choropleths lacking numeric readouts/tooltips, neutral gutters or discrete labelled bins where adjacent cells induce value shift / all unbordered value maps.
+- **Evidence:** Study + Heuristic · [`chevreul-simultaneous-contrast`](evidence.md#evidence-chevreul-simultaneous-contrast), [`adelson-1995`](evidence.md#evidence-adelson-1995), [`ware-1988`](evidence.md#evidence-ware-1988)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Contrast](principles.md#principle-contrast)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Under linear surround induction v - alpha * (s - v) with alpha &gt; 0, equal values on unequal surrounds s1 &lt; s2 appear unequal and can invert perceived order.
+- **Input:** Abstract inputs only
+- **Assumptions:** Adjacent unbordered filled cells encoding quantitative values by luminance or chroma alone.
+- **Still to observe:** Place identical data values inside light and dark surrounding cells and verify numeric readouts, borders or stepped bins prevent misreading.
+
+**Proved in Lean:**
+
+- [simultaneous_contrast_inverts_apparent_order](../DesignVerify.lean#L4734)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
 ## Space
 
 Position and extent: grids, gaps, padding, hit areas and room for content to grow.
@@ -2990,6 +3021,37 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
+### <a id="rule-space-biomechanical-comfort"></a>`space-biomechanical-comfort` · Keep XR arms rested and touch cues clear of fingers · should
+
+**Requirement:** In 3D/XR interfaces used beyond brief gestures, keep frequent panels at resting torso/lap height and offer raycast or controller alternatives to sustained mid-air arm elevation. On direct-touch controls, offset value callouts and magnifiers clear of the touching finger.
+
+- **Rationale:** Prevent diplopia and motion sickness in stereoscopic XR.
+- **Applicability:** Feature: spatial
+- **[Verification](rules.md#check-review):** Review: Count sustained XR controls requiring prolonged mid-air elevation above chest height without resting/raycast alternatives, plus direct-touch drag/zoom readouts obscured directly under the finger / all spatial and touch precision controls.
+- **Evidence:** Study + Local choice · [`hincapie-ramos-2014`](evidence.md#evidence-hincapie-ramos-2014), [`bergstrom-lehtovirta-2014`](evidence.md#evidence-bergstrom-lehtovirta-2014)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A5 · Motor physics and input-channel topology
+- **Optional remedy:** Match occlusion order to binocular disparity within the headset comfort band, preserve head pose ownership and offer teleport/snap-turn.
+
+Goal: `spatial-comfort` · Priority: safety · Principles: [Movement](principles.md#principle-movement), [Equivalence](principles.md#principle-equivalence)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Cumulative shoulder load tau * duty strictly decreases under lower-elevation resting posture tau' &lt; tau, staying below fatigue ceiling cap whenever tau' * duty &lt;= cap.
+- **Input:** Abstract inputs only
+- **Assumptions:** Extended mid-air XR gesture interaction or direct-touch manipulation on handheld/tablet screens.
+- **Still to observe:** Check sustained panel elevation in XR headsets and verify touch drag callouts offset clear of the contacting fingertip.
+
+**Proved in Lean:**
+
+- [consumed_endurance_monotone_in_elevation](../DesignVerify.lean#L4754)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
 ## Shape
 
 Contours and patterns: icons, line styles, borders, dividers, graph paths and anchors.
@@ -3779,6 +3841,39 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
+### <a id="rule-shape-peak-preserving-downsampling"></a>`shape-peak-preserving-downsampling` · Preserve peaks and outages when downsampling series · must
+
+**Requirement:** When downsampling dense time-series telemetry below source sample count, use extrema-preserving envelopes (such as M4 min-max per pixel column) rather than uniform decimation or naive averaging. Disclose any smoothing or aggregation window beside the chart.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-auto):** Automated: Count dropped isolated peaks or outages after downsampling / all injected single-sample extrema across pixel buckets.
+- **Evidence:** Derivation · [`jugel-2014-m4`](evidence.md#evidence-jugel-2014-m4)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A4 · Geometry, topology and structural art foundations
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Contrast](principles.md#principle-contrast)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Uniform stride-k decimation (k &gt;= 2) can drop an isolated spike between samples, whereas per-bucket min-max envelopes retain exact global extrema.
+- **Input:** Abstract inputs only
+- **Assumptions:** High-frequency time-series line or area charts where sample count exceeds horizontal pixel buckets.
+- **Still to observe:** Inject a single-sample spike and dropout inside a dense bucket and inspect rendered path coordinates.
+
+**Proved in Lean:**
+
+- [uniform_decimation_drops_spike](../DesignVerify.lean#L4715)
+  - Supporting lemmas: none in the public index.
+- [minmax_envelope_preserves_extrema](../DesignVerify.lean#L4724)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
 ## Depth
 
 Which surfaces appear in front, what they cover, what remains visible behind them and how background texture affects foreground detail.
@@ -4089,6 +4184,23 @@ When changes happen and how long they take: latency, progress and motion.
 
 Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Movement](principles.md#principle-movement)
 
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** For positive refresh rate refresh_hz, frame_ms * refresh_hz &lt;= 1000 holds exactly when frame_ms &lt;= 1000 / refresh_hz.
+- **Input:** Abstract inputs only
+- **Assumptions:** Constant measured display refresh rate refresh_hz &gt; 0 and steady frame timing during drag, pan or zoom.
+- **Still to observe:** Verify actual hardware refresh rate and end-to-end input-to-display latency in milliseconds.
+
+**Proved in Lean:**
+
+- [frame_budget_exact](../DesignVerify.lean#L4767)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
 ### <a id="rule-time-response-tiers"></a>`time-response-tiers` · Show more progress detail as a wait gets longer · must
 
 **Requirement:** For visible waits, including while controls already on screen can’t be used yet, use local tiers: a busy cue under 1 s if still waiting after the indicator delay, labelled progress from 1 s and background work with cancellation where safe beyond 10 s. Show percentages and estimates only when known. Test on the slowest connection you support, and name it.
@@ -4134,6 +4246,23 @@ Lean does not verify the product, the observations or the Python checks.
 - **Optional remedy:** Paint input feedback first and defer expensive work. Delay only the busy cue; skip it on a quick finish. Show results immediately and keep the space stable rather than prolonging the cue. For an unknown duration show the activity and a safe way to stop.
 
 Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.md#principle-feedback)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** An early acknowledgement at t_ack &lt;= 100 ms does not imply command completion within budget B whenever t_done &gt; B.
+- **Input:** Abstract inputs only
+- **Assumptions:** Wall-clock timing from user activation to committed effect, failure or cutoff.
+- **Still to observe:** Log full completion times separately from initial spinners or optimistic acknowledgements.
+
+**Proved in Lean:**
+
+- [command_ack_not_completion](../DesignVerify.lean#L4789)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-time-first-glance"></a>`time-first-glance` · Check people can tell the purpose and where to start · should
 
@@ -4562,6 +4691,68 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
+### <a id="rule-time-ephemeral-dwell"></a>`time-ephemeral-dwell` · Keep temporary notices open long enough to read · should
+
+**Requirement:** Give auto-dismissing notices at least 1.5 s acquisition plus 250 ms per word (minimum 4 s for actionable Undo), pause timers on pointer hover and keyboard focus, and never auto-dismiss errors or recovery instructions needed to continue a task.
+
+- **Rationale:** Spot remote side effects and live row reorders reliably
+- **Applicability:** Feature: updates
+- **[Verification](rules.md#check-auto):** Automated: Count auto-dismissing notices vanishing before 1.5 s plus 250 ms per word (at 240 wpm) or failing to pause on hover/focus / all ephemeral notices.
+- **Evidence:** Study + Local choice · [`carver-1992`](evidence.md#evidence-carver-1992)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
+- **Optional remedy:** Show a steady highlight, badge or before/after delta beside affected values that works without animation. Pause live reordering while a row is hovered or focused.
+
+Goal: `visible-changes` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** If total dwell time T minus acquisition latency base times reading rate r is below word count W, a reader cannot finish the notice before auto-dismissal.
+- **Input:** Abstract inputs only
+- **Assumptions:** Auto-dismissing status toasts, Undo banners or transient notices lacking persistent history.
+- **Still to observe:** Time dismissal with hover/focus pause and verify a persistent log or notification drawer for non-trivial messages.
+
+**Proved in Lean:**
+
+- [toast_dwell_below_reading_time_truncates](../DesignVerify.lean#L4728)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-time-staged-transitions"></a>`time-staged-transitions` · Stage compound data transitions one change at a time · should
+
+**Requirement:** When animating complex data or layout updates across multiple changes (such as sort, filter and axis rescale), stage them in short sequential single-axis phases rather than morphing everything simultaneously, and offer an instant reduced-motion jump.
+
+- **Rationale:** Follow a change without needing to watch animation
+- **Applicability:** Feature: motion
+- **[Verification](rules.md#check-review):** Review: Count animated transitions simultaneously combining more than one transformation dimension (e.g. axis rescale plus reorder plus shape morph) / all animated data transitions.
+- **Evidence:** Study · [`pylyshyn-storm-1988`](evidence.md#evidence-pylyshyn-storm-1988), [`heer-robertson-2007`](evidence.md#evidence-heer-robertson-2007)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
+- **Optional remedy:** Mark the changed item with a steady cue and provide a reduced-motion path straight to the result. Move related items together rather than delaying each row. Compare how quickly and accurately people find the change with an instant update.
+
+Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Hierarchy](principles.md#principle-hierarchy)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Moving more than 4 independent items simultaneously across 2 or more transformation axes exceeds multiple-object tracking capacity; staging sequential 1-axis steps restores tracking.
+- **Input:** Abstract inputs only
+- **Assumptions:** Animated chart, table or layout transitions altering sort, scale, filter or grouping.
+- **Still to observe:** Record simultaneous changed properties and moving group count during interactive transitions; honour prefers-reduced-motion.
+
+**Proved in Lean:**
+
+- [simultaneous_transforms_exceed_tracking_limit](../DesignVerify.lean#L4750)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
 ## State
 
 Object identity, focus, selection, available actions and transitions such as loading, success, error and recovery.
@@ -4647,6 +4838,23 @@ Lean does not verify the product, the observations or the Python checks.
 - **Optional remedy:** Fit the required square around the icon inside the unclipped hit area without stealing neighbouring hits. Activate on release inside. Compare time and misses from the same starts per input. If a submenu closes on the way in, widen the safe path or let a click keep it open.
 
 Goal: `pointer-targets` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Committing on pointerup only when release_target matches press_target preserves prior state s whenever the user slides off before release.
+- **Input:** Abstract inputs only
+- **Assumptions:** Single-pointer press-move-release sequence on non-essential actions lacking immediate reversal.
+- **Still to observe:** Test touch and mouse press-then-slide-off behaviour and verify abort or undo pathways.
+
+**Proved in Lean:**
+
+- [up_event_abort_preserves_state](../DesignVerify.lean#L4794)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-target-placement"></a>`state-target-placement` · Put actions close by and keep destructive ones apart · should
 
@@ -7503,6 +7711,72 @@ Goal: `agent-action-safety` · Priority: safety · Principles: [Forgiveness](pri
 - [agent_approval_binds_commit](../DesignVerify.lean#L4683)
   - Supporting lemmas: none in the public index.
 - [agent_halt_blocks_subsequent](../DesignVerify.lean#L4687)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-uncertainty-calibration"></a>`state-uncertainty-calibration` · Avoid bar-bias intervals and spurious confidence digits · should
+
+**Requirement:** Prefer dot-and-interval, gradient or quantile/HOP encodings over bare bar-plus-error-bar charts when uncertainty likelihood matters. Disclose whether displayed confidence scores are calibrated, never claim false decimal precision beyond calibration error, and group raw uncalibrated scores into coarse honest bands.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-review):** Review: Count filled bars carrying error bars without distributional/raw-point cues, plus uncalibrated confidence readouts displaying spurious decimal precision / all uncertainty and confidence displays.
+- **Evidence:** Study · [`newman-scholl-2012`](evidence.md#evidence-newman-scholl-2012), [`guo-2017-calibration`](evidence.md#evidence-guo-2017-calibration)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A7 · Human agency, disclosure and empirical comprehension
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Asymmetric interior versus exterior weighting over a symmetric error bar skews judged likelihood, and digits finer than calibration error eps cannot separate probabilities within eps.
+- **Input:** Abstract inputs only
+- **Assumptions:** Summary estimate plots with uncertainty intervals or AI/ML displays reporting numeric confidence scores.
+- **Still to observe:** Inspect interval mark geometry (dot/range/gradient vs filled bar) and verify displayed confidence precision against measured calibration error.
+
+**Proved in Lean:**
+
+- [bar_asymmetry_biases_interior_vs_exterior](../DesignVerify.lean#L4741)
+  - Supporting lemmas: none in the public index.
+- [uncalibrated_precision_misleads](../DesignVerify.lean#L4746)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-voice-grounding"></a>`state-voice-grounding` · Keep spoken menus short, interruptible and confirmed · must
+
+**Requirement:** Keep flat voice-only menus to at most 4 chunked options with repeat/back recovery, allow barge-in interruption during spoken prompts (outside mandatory safety warnings), and require explicit grounding read-back before committing irreversible spoken actions.
+
+- **Rationale:** Keep spoken menus short, interruptible and explicitly grounded before action.
+- **Applicability:** Feature: voice
+- **[Verification](rules.md#check-review):** Review: Count flat spoken prompts exceeding 4 unchunked options, disabling barge-in interruption, or committing irreversible actions without slot read-back / all voice-only flows.
+- **Evidence:** Study + Local choice · [`clark-brennan-1991`](evidence.md#evidence-clark-brennan-1991), [`cowan-2001`](evidence.md#evidence-cowan-2001)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Cap flat spoken menus at four chunked items, allow barge-in interruption and confirm critical slots before committing.
+
+Goal: `clear-voice-interaction` · Priority: access · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** A flat spoken menu of length n &gt; 4 leaves n - 4 items beyond immediate auditory span, and barge-in at t_barge &lt; t_prompt strictly lowers response latency.
+- **Input:** Abstract inputs only
+- **Assumptions:** Voice-first or spoken-prompt conversational flows without a synchronized visual option list.
+- **Still to observe:** Test spoken menu length, barge-in interruption during TTS playback, and explicit slot confirmation before irreversible actions.
+
+**Proved in Lean:**
+
+- [voice_menu_exceeds_auditory_span](../DesignVerify.lean#L4759)
+  - Supporting lemmas: none in the public index.
+- [barge_in_reduces_latency](../DesignVerify.lean#L4763)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.

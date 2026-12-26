@@ -447,3 +447,23 @@
   avoid: |-
     <div class="sample ui"><div class="ui-row"><b>Camera</b><b>Forced cinematic roll</b></div><div class="ui-row"><b>Locomotion</b><b>Locked smooth drift</b></div></div>
   risk: "Unrequested camera motion conflicts with inner-ear balance and causes immediate motion sickness."
+
+- id: time-staged-transitions
+  title: "Stage sort and rescale separately in timeline views"
+  lead: "An editor switches a mixer view from alphabetical order to loudness-sorted dB scale."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Phase 1 (180 ms)</b><span>Rescale axis</span></div><div class="ui-row"><b>Phase 2 (180 ms)</b><span>Reorder tracks</span></div></div>
+  why: "Staging one transform at a time preserves object tracking across more than four moving tracks."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Single jump (300 ms)</b><span>Rescale + reorder + morph together</span></div><div class="ui-row"><span>Tracking</span><b>8 tracks cross blindly</b></div></div>
+  risk: "Simultaneous multi-axis motion breaks object constancy and forces editors to re-find every track."
+
+- id: state-voice-grounding
+  title: "Keep spoken transport menus short and interruptible"
+  lead: "A hands-free recording engineer navigates export prompts by voice."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Voice prompt</b><b>3 options · Barge-in on</b></div><div class="ui-row"><span>Delete take</span><b>Read-back confirmation first</b></div></div>
+  why: "Three chunked options fit auditory memory, barge-in skips waiting, and confirmation prevents loss."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Voice prompt</b><b>8 options · Barge-in off</b></div><div class="ui-row"><span>Delete take</span><b>Commits immediately</b></div></div>
+  risk: "Long uninterruptible menus exceed working memory and risk irreversible misheard deletions."

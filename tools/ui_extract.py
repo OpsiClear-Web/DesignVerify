@@ -905,13 +905,13 @@ async def _extract_async(
     finally:
         if context is not None:
             try:
-                await context.close()
+                await asyncio.wait_for(context.close(), timeout=10)
             except Exception:
                 pass
         if owns_browser:
             if browser is not None:
                 try:
-                    await browser.close()
+                    await asyncio.wait_for(browser.close(), timeout=15)
                 except Exception:
                     pass
             if playwright is not None:
@@ -1054,7 +1054,7 @@ def extract_ui_directory(
         finally:
             if browser is not None:
                 try:
-                    await browser.close()
+                    await asyncio.wait_for(browser.close(), timeout=15)
                 except Exception:
                     pass
             if playwright is not None:

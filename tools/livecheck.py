@@ -1850,13 +1850,13 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
     finally:
         if context is not None:
             try:
-                await context.close()
+                await asyncio.wait_for(context.close(), timeout=10)
             except Exception:
                 pass
         if owns_browser:
             if browser is not None:
                 try:
-                    await browser.close()
+                    await asyncio.wait_for(browser.close(), timeout=15)
                 except Exception:
                     pass
             if playwright is not None:

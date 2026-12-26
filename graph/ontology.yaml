@@ -946,6 +946,8 @@ mechanisms:
   - time-choreography
   - time-session-expiry
   - color-pattern-glare
+  - time-ephemeral-dwell
+  - time-staged-transitions
   necessary: []
   shared_element_signal: false
   discriminating_test: Enable prefers-reduced-motion, check meta-refresh/session timers, and confirm moving media can be paused.
@@ -1173,6 +1175,9 @@ mechanisms:
   - shape-interpolation-bounds
   - color-small-mark-separation
   - shape-choropleth-normalization
+  - shape-peak-preserving-downsampling
+  - color-simultaneous-contrast
+  - state-uncertainty-calibration
   - shape-map-projection
   necessary: []
   shared_element_signal: true
@@ -1309,6 +1314,7 @@ mechanisms:
   - time-caption-fidelity
   - time-av-sync
   - state-live-region-pacing
+  - state-voice-grounding
   secondary: []
   necessary: []
   shared_element_signal: false
@@ -1345,6 +1351,7 @@ mechanisms:
   - space-safe-area
   - depth-stereoscopic-comfort
   - time-spatial-locomotion
+  - space-biomechanical-comfort
   secondary: []
   necessary: []
   shared_element_signal: false

@@ -198,7 +198,7 @@ async def _inspect_page_shared(
         for ctx in list(browser.contexts):
             if ctx not in kept:
                 try:
-                    await ctx.close()
+                    await asyncio.wait_for(ctx.close(), timeout=10)
                 except Exception:
                     pass
 
@@ -240,7 +240,7 @@ async def _run_repair_convergence_async(
         if owns_browser:
             if browser is not None:
                 try:
-                    await browser.close()
+                    await asyncio.wait_for(browser.close(), timeout=15)
                 except Exception:
                     pass
             if playwright is not None:
@@ -456,7 +456,7 @@ async def _run_self_verification_async(
     finally:
         if browser is not None:
             try:
-                await browser.close()
+                await asyncio.wait_for(browser.close(), timeout=15)
             except Exception:
                 pass
         if playwright is not None:
@@ -693,7 +693,7 @@ async def _run_verify_fix_async(
     finally:
         if browser is not None:
             try:
-                await browser.close()
+                await asyncio.wait_for(browser.close(), timeout=15)
             except Exception:
                 pass
         if playwright is not None:
