@@ -17,7 +17,7 @@ You need [uv](https://docs.astral.sh/uv/), Git and Google Chrome. `check` and `a
 4. Measure it. This writes a blank `brief.yaml`, and each command ends with the next one to run.
 
    ```sh
-   uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.5.0 designverify audit page.html
+   uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.5.1 designverify audit page.html
    ```
 
    - If it uses files from above its folder, such as `../site.css`, add `--root SITE_FOLDER` to every `check` and `audit`.

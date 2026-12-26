@@ -652,7 +652,7 @@ class PastedPageTests(Page):
         expect(caption).to_contain_text("Place 3 of 3.")
 
     def test_cancel_clears_stale_copy_summary_and_agent_command(self):
-        self.assertIn("@v1.5.0 designverify audit page.html", self.page.locator("#agent-command").inner_text())
+        self.assertIn("@v1.5.1 designverify audit page.html", self.page.locator("#agent-command").inner_text())
         # Link to constitution in #full-audit.
         self.assertTrue(self.page.locator('#full-audit a[href="views/constitution.html"]').is_visible())
         self.choose("good.html", page(FAINT))
@@ -673,7 +673,7 @@ class PastedPageTests(Page):
         self.assertIn("## Failed", copied)
         # Dynamic check --live hint on address check.
         self.audit_address()
-        self.assertIn("@v1.5.0 designverify check --live https://www.w3.org/", self.page.locator("#agent-command").inner_text())
+        self.assertIn("@v1.5.1 designverify check --live https://www.w3.org/", self.page.locator("#agent-command").inner_text())
 
     def test_abductive_exports_and_destyle_toggle(self):
         # Sample page triggers abductive hypotheses, JSON/SARIF exports, and De-style wireframe mode.
@@ -686,7 +686,7 @@ class PastedPageTests(Page):
         with self.page.expect_download() as dl_json:
             self.page.locator("#download-json").click()
         jdata = json.loads(Path(dl_json.value.path()).read_text(encoding="utf-8"))
-        self.assertEqual(jdata["version"], "1.5.0")
+        self.assertEqual(jdata["version"], "1.5.1")
         self.assertTrue(jdata["findings"])
         self.assertTrue(jdata["hypotheses"])
 

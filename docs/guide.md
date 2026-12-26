@@ -218,7 +218,7 @@ It looks sparse, but three needs are missing and the photo is spare. Add the fac
 ```yaml
 - uses: actions/checkout@v4
 - uses: astral-sh/setup-uv@v6
-- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.5.0 designverify audit page.html --for brief.yaml --evidence evidence.yaml
+- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.5.1 designverify audit page.html --for brief.yaml --evidence evidence.yaml
 ```
 
 The runner needs Google Chrome. Keep the release in the address, so that new code and rules arrive only when you choose. A tag can be moved; use a full commit ID to rule that out. The version covers exact bytes, so check out the same line endings that you audited.

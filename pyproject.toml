@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "designverify"
-version = "1.5.0"
+version = "1.5.1"
 description = "Find hidden, measurable flaws in human or AI-made interfaces with formal rules. Does not choose a style."
 readme = "README.md"
 license = "AGPL-3.0-only"
