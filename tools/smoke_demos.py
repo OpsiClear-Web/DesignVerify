@@ -1348,7 +1348,7 @@ def story_shared_link(page):
 
 
 def dogfood_self_intents():
-    """Verify graph/self_intents.yaml journeys resolve against all 7 public DesignVerify pages."""
+    """Verify graph/self_intents.yaml journeys resolve against all 8 public DesignVerify pages."""
     import asyncio
     from playwright.async_api import async_playwright
     import chrome
@@ -1368,16 +1368,7 @@ def dogfood_self_intents():
                 snap['state_id'] = state_id
                 snapshots.append(snap)
         finally:
-            if browser is not None:
-                try:
-                    await asyncio.wait_for(browser.close(), timeout=15)
-                except Exception:
-                    pass
-            if playwright is not None:
-                try:
-                    await asyncio.wait_for(playwright.stop(), timeout=15)
-                except Exception:
-                    pass
+            await chrome.close_async(browser, playwright)
         return snapshots
 
     intents = ui_model.load_json_or_yaml(ROOT / 'graph' / 'self_intents.yaml')

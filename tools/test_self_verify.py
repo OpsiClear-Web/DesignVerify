@@ -57,7 +57,7 @@ class SelfVerifyTests(unittest.TestCase):
 
     def test_cli_self_verify_json_passes_all_loops(self):
         # Test the 7 fast public surfaces + audit.html live/explore here; the full unpatched
-        # 8-surface + 3-page live/explore + 20-page Gate #4 run lives in `designverify self-verify --with-benchmark`.
+        # 8-surface + 3-page live/explore + 48-page Gate #4 run lives in `designverify self-verify --with-benchmark`.
         fast_pages = tuple(pair for pair in self_verify.SELF_PAGES if pair[1] != "views/examples.html")
         out = StringIO()
         with (

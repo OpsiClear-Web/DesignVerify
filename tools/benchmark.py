@@ -634,16 +634,7 @@ async def _run_benchmark_async(
                 })
     finally:
         if owns_browser:
-            if browser is not None:
-                try:
-                    await asyncio.wait_for(browser.close(), timeout=15)
-                except Exception:
-                    pass
-            if playwright is not None:
-                try:
-                    await asyncio.wait_for(playwright.stop(), timeout=15)
-                except Exception:
-                    pass
+            await chrome.close_async(browser, playwright)
 
     gate4 = calculus.held_out_discrimination(tp, fn, fp, tn)
     gate4_json = {

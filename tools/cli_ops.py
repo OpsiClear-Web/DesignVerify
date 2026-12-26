@@ -3,7 +3,7 @@ import argparse
 from collections import Counter, defaultdict
 from difflib import get_close_matches
 from hashlib import sha256
-from importlib.metadata import PackageNotFoundError, distribution, version as pkg_version
+from importlib.metadata import PackageNotFoundError, distribution
 from itertools import chain, count
 import json
 import os
@@ -41,15 +41,7 @@ _ONLY_SECTIONS = ("failed", "unverified", "open", "outside", "not_counted")
 
 
 def _pkg_version():
-    try:
-        return pkg_version("designverify")
-    except PackageNotFoundError:
-        pyproject = catalog_mod.ROOT / "pyproject.toml"
-        if pyproject.is_file():
-            match = re.search(r'^version = "(.+)"$', pyproject.read_text(encoding="utf-8"), re.M)
-            if match:
-                return match[1]
-        return "unknown"
+    return catalog_mod.package_version()
 
 
 def _rule_fields(rid, rule, decision=None, *, sets=None):

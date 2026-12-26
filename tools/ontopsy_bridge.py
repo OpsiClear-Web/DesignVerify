@@ -227,7 +227,7 @@ def build_ontopsy_ir(
         "meta": {
             "id": "designverify.unified",
             "title": "DesignVerify Unified Rulebook, Target-UI & Art-Reference Ontology",
-            "version": "1.5.0",
+            "version": catalog_mod.package_version(),
             "license": "AGPL-3.0-only",
             "base_iri": "https://opsiclear-web.github.io/DesignVerify/ontology#",
             "prefixes": {
@@ -524,7 +524,7 @@ def export_ontopsy_dsl(ir_doc: dict[str, Any], *, use_engine: bool = True) -> st
 
 
 def audit_completeness(ont_data: dict | None = None, art_ref: dict | None = None, *, use_engine: bool = True) -> dict[str, Any]:
-    """Verify 13x8 primitive-operator matrix, 24 lineages, rule/principle coverage, and optional Ontopsy C++20 proofs."""
+    """Verify 13x8 primitive-operator matrix, historical lineages, rule/principle coverage, and optional Ontopsy C++20 proofs."""
     ont_data = ont_data or ont_mod.load_ontology()
     art_ref = art_ref or load_art_reference()
     ui_ont = ui_model.load_ui_ontology()

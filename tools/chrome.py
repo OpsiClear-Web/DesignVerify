@@ -1,4 +1,5 @@
 """Start Google Chrome for a page check, and leave none of it behind."""
+import asyncio
 from functools import lru_cache
 import os
 from time import monotonic
@@ -16,6 +17,20 @@ def launch(playwright, *, offline=True):
     if offline:
         args.insert(0, "--host-resolver-rules=MAP * ~NOTFOUND")
     return playwright.chromium.launch(channel="chrome", chromium_sandbox=True, timeout=0, args=args)
+
+
+async def close_async(browser=None, playwright=None, *, context=None, context_timeout=10, browser_timeout=15, stop_timeout=15):
+    """Close Playwright context, browser, and driver with bounded timeouts on Windows."""
+    for target, method, limit in (
+        (context, "close", context_timeout),
+        (browser, "close", browser_timeout),
+        (playwright, "stop", stop_timeout),
+    ):
+        if target is not None:
+            try:
+                await asyncio.wait_for(getattr(target, method)(), timeout=limit)
+            except Exception:
+                pass
 
 
 @lru_cache

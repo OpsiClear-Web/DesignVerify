@@ -903,22 +903,11 @@ async def _extract_async(
     except Error:
         raise ValueError("Chrome stopped before the UI tree extraction finished.") from None
     finally:
-        if context is not None:
-            try:
-                await asyncio.wait_for(context.close(), timeout=10)
-            except Exception:
-                pass
-        if owns_browser:
-            if browser is not None:
-                try:
-                    await asyncio.wait_for(browser.close(), timeout=15)
-                except Exception:
-                    pass
-            if playwright is not None:
-                try:
-                    await asyncio.wait_for(playwright.stop(), timeout=15)
-                except Exception:
-                    pass
+        await chrome.close_async(
+            browser if owns_browser else None,
+            playwright if owns_browser else None,
+            context=context,
+        )
 
 
 def extract_ui(
@@ -1052,16 +1041,7 @@ def extract_ui_directory(
                     "path": rel,
                 }
         finally:
-            if browser is not None:
-                try:
-                    await asyncio.wait_for(browser.close(), timeout=15)
-                except Exception:
-                    pass
-            if playwright is not None:
-                try:
-                    await asyncio.wait_for(playwright.stop(), timeout=15)
-                except Exception:
-                    pass
+            await chrome.close_async(browser, playwright)
 
         transitions: list[dict] = []
         seen_nav: set[tuple[str, str, str]] = set()

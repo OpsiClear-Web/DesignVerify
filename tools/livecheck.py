@@ -1848,22 +1848,11 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
     except Error:
         raise ValueError("Chrome stopped before the live check finished, so nothing was measured.") from None
     finally:
-        if context is not None:
-            try:
-                await asyncio.wait_for(context.close(), timeout=10)
-            except Exception:
-                pass
-        if owns_browser:
-            if browser is not None:
-                try:
-                    await asyncio.wait_for(browser.close(), timeout=15)
-                except Exception:
-                    pass
-            if playwright is not None:
-                try:
-                    await asyncio.wait_for(playwright.stop(), timeout=15)
-                except Exception:
-                    pass
+        await chrome.close_async(
+            browser if owns_browser else None,
+            playwright if owns_browser else None,
+            context=context,
+        )
 
 
 def inspect_live(target: str, profile: dict, *, touch: bool = False, root: str | None = None, looks=(), steps_path=None):

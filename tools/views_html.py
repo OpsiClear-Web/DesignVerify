@@ -770,7 +770,7 @@ def _constitution_stats(rules, by_rule, looks, evidence, checks):
 
 
 def _completeness_atlas_html(art_ref, completeness):
-    """Render the 13 × 8 primitive × failure-operator completeness matrix and 25 lineages."""
+    """Render the 13 × 8 primitive × failure-operator completeness matrix and historical lineages."""
     if not art_ref:
         return ""
     ops = art_ref.get("operators") or ()
@@ -837,9 +837,6 @@ def _completeness_atlas_html(art_ref, completeness):
 
 def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_data=None, art_ref=None, completeness=None):
     s = _constitution_stats(rules, by_rule, looks, evidence, checks)
-
-    def count_rows(pairs):
-        return "\n".join(f'<tr><td>{label}</td><td class="num">{val}</td></tr>' for label, val in pairs)
 
     def group_table(order, groups):
         rows = []

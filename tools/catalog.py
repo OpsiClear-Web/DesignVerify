@@ -1,6 +1,7 @@
 """Layer-1 rulebook catalogue loader and validator (zero dependency on view rendering)."""
 from __future__ import annotations
 
+from importlib.metadata import PackageNotFoundError, version as _pkg_version
 from pathlib import Path
 import re
 
@@ -19,6 +20,18 @@ GRADES = ["grounded", "formal", "heuristic"]
 LEVELS = ["must", "should"]
 STATUSES = ("FAIL", "UNKNOWN", "REVIEW", "PASS")
 _UNGROUNDED_TIERS = frozenset({"H3", "H4"})
+
+
+def package_version() -> str:
+    pyproject = ROOT / "pyproject.toml"
+    if pyproject.is_file():
+        match = re.search(r'^version = "(.+)"$', pyproject.read_text(encoding="utf-8"), re.M)
+        if match:
+            return match[1]
+    try:
+        return _pkg_version("designverify")
+    except PackageNotFoundError:
+        return "unknown"
 
 
 def index(items, what, errors):

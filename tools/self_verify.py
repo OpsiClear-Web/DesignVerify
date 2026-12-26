@@ -197,10 +197,7 @@ async def _inspect_page_shared(
     finally:
         for ctx in list(browser.contexts):
             if ctx not in kept:
-                try:
-                    await asyncio.wait_for(ctx.close(), timeout=10)
-                except Exception:
-                    pass
+                await chrome.close_async(context=ctx)
 
 
 async def _audit_html_combined_async(
@@ -238,16 +235,7 @@ async def _run_repair_convergence_async(
             repaired_rules = sorted({f["rule"] for f in repaired_fails if f.get("rule")})
     finally:
         if owns_browser:
-            if browser is not None:
-                try:
-                    await asyncio.wait_for(browser.close(), timeout=15)
-                except Exception:
-                    pass
-            if playwright is not None:
-                try:
-                    await asyncio.wait_for(playwright.stop(), timeout=15)
-                except Exception:
-                    pass
+            await chrome.close_async(browser, playwright)
 
     converged = (
         len(initial_fails) > 0
@@ -454,16 +442,7 @@ async def _run_self_verification_async(
         else:
             bench_loop = {"enabled": False, "passed": True}
     finally:
-        if browser is not None:
-            try:
-                await asyncio.wait_for(browser.close(), timeout=15)
-            except Exception:
-                pass
-        if playwright is not None:
-            try:
-                await asyncio.wait_for(playwright.stop(), timeout=15)
-            except Exception:
-                pass
+        await chrome.close_async(browser, playwright)
 
     all_passed = (
         formal_loop["passed"]
@@ -691,16 +670,7 @@ async def _run_verify_fix_async(
             max_states=max_states, include_ui=include_ui, intents_doc=intents_doc,
         )
     finally:
-        if browser is not None:
-            try:
-                await asyncio.wait_for(browser.close(), timeout=15)
-            except Exception:
-                pass
-        if playwright is not None:
-            try:
-                await asyncio.wait_for(playwright.stop(), timeout=15)
-            except Exception:
-                pass
+        await chrome.close_async(browser, playwright)
 
     diff = compare_fix_findings(before_findings, after_findings)
     return _sanitize_json({

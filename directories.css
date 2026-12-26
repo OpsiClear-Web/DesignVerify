@@ -39,22 +39,21 @@ main li:target {
 .intro:has(+ .case) .claims { margin-top: var(--site-space-3); }
 .claims ul { display: flex; flex-wrap: wrap; gap: 0 var(--site-space-1); margin-inline: calc(-1 * var(--site-space-3)); }
 .claims a { justify-content: center; padding-inline: var(--site-space-3); }
-.claims + .site-note { margin-top: var(--site-space-7); }
 
 /* Rules: keep the topic beside its symptoms. Each symptom opens onto its rules, each look onto its audit. */
 .topic + .topic { margin-top: var(--section-space); }
 .topic > header p { margin-top: var(--site-space-3); }
 :is(.goal, .look) { border-top: var(--site-line) solid var(--site-hairline); }
 :is(.goal, .look):last-of-type { border-bottom: var(--site-line) solid var(--site-hairline); }
-:is(.goal, .look) summary {
+:is(.goal, .look, .disclosure) > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--site-space-4);
   list-style: none;
 }
-:is(.goal, .look) summary::-webkit-details-marker { display: none; }
-:is(.goal, .look) summary::after {
+:is(.goal, .look, .disclosure) > summary::-webkit-details-marker { display: none; }
+:is(.goal, .look, .disclosure) > summary::after {
   content: "";
   flex: none;
   width: var(--site-space-2);
@@ -66,7 +65,7 @@ main li:target {
   rotate: 45deg;
   transition: rotate var(--site-fast) var(--site-ease), translate var(--site-fast) var(--site-ease);
 }
-:is(.goal, .look)[open] summary::after { translate: 0 25%; rotate: 225deg; }
+:is(.goal, .look, .disclosure)[open] > summary::after { translate: 0 25%; rotate: 225deg; }
 /* A link to a list keeps its symptom or look in view. A link to one rule repeats the symptom beside it. */
 .goal :is(ul, li), .look > div { scroll-margin-top: min(7rem, 40vh); }
 .goal li:target::before {
@@ -111,7 +110,7 @@ main footer {
 }
 /* `none` also stops an arrow that is already turning. */
 @media (prefers-reduced-motion: reduce) {
-  :is(.goal, .look) summary::after { transition: none; }
+  :is(.goal, .look, .disclosure) > summary::after { transition: none; }
 }
 
 /* Cases: the failure and the screen it happens on, then the rest of the product. */
@@ -335,38 +334,6 @@ main footer {
   border-top: var(--site-line) solid var(--site-hairline);
   border-bottom: var(--site-line) solid var(--site-hairline);
 }
-.disclosure > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--site-space-4);
-  list-style: none;
-}
-.disclosure > summary::-webkit-details-marker { display: none; }
-.disclosure > summary::after {
-  content: "";
-  flex: none;
-  width: var(--site-space-2);
-  height: var(--site-space-2);
-  margin-right: var(--site-space-1);
-  border: solid currentColor;
-  border-width: 0 calc(2 * var(--site-line)) calc(2 * var(--site-line)) 0;
-  translate: 0 -25%;
-  rotate: 45deg;
-  transition: rotate var(--site-fast) var(--site-ease), translate var(--site-fast) var(--site-ease);
-}
-.disclosure[open] > summary::after { translate: 0 25%; rotate: 225deg; }
-.disclosure > ul {
-  margin: 0 0 var(--site-space-6) var(--site-space-6);
-}
-.disclosure li {
-  display: grid;
-  gap: var(--site-space-2);
-  padding-block: var(--site-space-4);
-}
-.disclosure li p {
-  max-width: 65ch;
-}
 
 /* Standalone References, Lean and Constitution views. */
 .ref-back {
@@ -375,7 +342,7 @@ main footer {
   gap: var(--site-space-2);
   margin-bottom: var(--site-space-2);
 }
-.references-list, .lean-list {
+.references-list {
   display: grid;
   gap: 0;
 }
@@ -498,22 +465,6 @@ main footer {
 .const-table .num {
   text-align: right;
   white-space: nowrap;
-}
-.const-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--site-space-2) var(--site-space-5);
-  margin-top: var(--site-space-4);
-}
-.const-list {
-  display: grid;
-  gap: var(--site-space-2);
-  margin-top: var(--site-space-4);
-  max-width: 65ch;
-}
-.const-list li {
-  padding-block: var(--site-space-2);
-  border-top: var(--site-line) solid var(--site-hairline);
 }
 .const-stats {
   display: grid;
@@ -688,11 +639,6 @@ a.ont-node {
   stroke-dasharray: 5 3;
   opacity: .85;
 }
-.ont-edge-label {
-  fill: var(--site-muted);
-  font-family: var(--site-mono);
-  font-size: 10px;
-}
 .ont-svg.has-selection .ont-node:not(.is-active) {
   opacity: .3;
 }
@@ -746,11 +692,8 @@ a.ont-node {
 @media (forced-colors: active) {
   .ont-node rect { fill: Canvas; stroke: CanvasText; }
   .ont-node:is(:hover, [aria-pressed="true"], :focus-visible) rect { stroke: Highlight; }
-  .ont-node-title, .ont-node-sub, .ont-lane-label, .ont-edge-label { fill: CanvasText; }
+  .ont-node-title, .ont-node-sub, .ont-lane-label { fill: CanvasText; }
   .ont-edge, .ont-lane-rule { stroke: CanvasText; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .disclosure > summary::after { transition: none; }
 }
 @media print {
   main footer, .claims, .intro a, :is(.goal, .look, .disclosure) summary::after, .band .site-action, .rule-filter, .ref-filter, .ref-back { display: none; }
