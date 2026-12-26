@@ -759,17 +759,6 @@ def _report(args):
 
         fmt = getattr(args, "format", None) or ("umlxx-ir" if getattr(args, "umlxx_ir", False) else None)
 
-        def _format_ir(ir_doc):
-            if fmt == "umlxx-ir" or fmt == "umlxx-overlay":
-                return ir_doc
-            if fmt == "jsonld":
-                return tbox_mod.ir_to_jsonld(ir_doc)
-            if fmt == "turtle":
-                return {"format": "turtle", "text": tbox_mod.ir_to_turtle(ir_doc)}
-            if fmt == "clif":
-                return {"format": "clif", "text": tbox_mod.ir_to_clif(ir_doc)}
-            return ir_doc
-
         if fmt == "umlxx-overlay":
             import ui_model
 
@@ -793,7 +782,7 @@ def _report(args):
                 errors = ui_model.validate_ui_ontology(ui_ont)
                 return {"ok": not errors, "errors": errors, "stats": ui_ont["stats"], "scope": "ui"}, (1 if errors else 0)
             if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
-                return _format_ir(ui_model.to_umlxx_ontology_ir(ui_ont)), 0
+                return tbox_mod.format_ontology_ir(ui_model.to_umlxx_ontology_ir(ui_ont), fmt), 0
             if args.closure:
                 contract = ui_model.schema_contract()
                 return {
@@ -848,7 +837,7 @@ def _report(args):
             errors = ont_mod.validate_ontology(ont_data)
             return {"ok": not errors, "errors": errors, "stats": ont_data["stats"]}, (1 if errors else 0)
         if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
-            return _format_ir(ont_mod.to_umlxx_ir(ont_data)), 0
+            return tbox_mod.format_ontology_ir(ont_mod.to_umlxx_ir(ont_data), fmt), 0
         return {"stats": ont_data["stats"], "classes": ont_data["tbox"]["classes"],
                 "relations": ont_data["tbox"]["relations"],
                 "disjoint_groups": ont_data["tbox"].get("disjoint_groups") or [],
@@ -929,18 +918,7 @@ def _report(args):
 
         adopted_ids = frozenset(decisions)
         report = ui_model.audit_ui_model(snapshots, behavior=behavior, intents=intents, adopted_rules=adopted_ids)
-        if code_links is not None:
-            report["code_traceability"] = {
-                k: code_links[k]
-                for k in (
-                    "repo_root", "backend_routes_discovered", "matched_links",
-                    "unmatched_ui_targets", "unguarded_destructive_links", "orphaned_backend_routes",
-                )
-            }
-            if code_links["findings"]:
-                report["findings"].extend(code_links["findings"])
-                report["counts"]["REVIEW"] += sum(1 for f in code_links["findings"] if f["status"] == "REVIEW")
-                report["counts"]["FAIL"] += sum(1 for f in code_links["findings"] if f["status"] == "FAIL")
+        ui_model.attach_code_traceability(report, code_links)
         report["rules"] = {
             f["rule"]: explain_rule(f["rule"], rules, decisions, evidence, checks, sets=sets)
             for f in report["findings"]

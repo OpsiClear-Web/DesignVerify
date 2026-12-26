@@ -654,7 +654,7 @@ class PastedPageTests(Page):
         preview.locator(".whole .marks span").nth(2).click()
         expect(caption).to_contain_text("Place 3 of 3.")
 
-    def test_cancel_clears_stale_copy_summary_and_agent_command_v130(self):
+    def test_cancel_clears_stale_copy_summary_and_agent_command(self):
         self.assertIn("@v1.4.0 designverify audit page.html", self.page.locator("#agent-command").inner_text())
         # Link to constitution in #full-audit.
         self.assertTrue(self.page.locator('#full-audit a[href="views/constitution.html"]').is_visible())

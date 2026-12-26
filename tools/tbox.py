@@ -1259,3 +1259,16 @@ def ir_to_clif(ir: dict) -> str:
 
     lines.append(")")
     return "\n".join(lines) + "\n"
+
+
+def format_ontology_ir(ir_doc: dict, fmt: str | None) -> dict:
+    """Serialize a Unified Ontology IR dict according to the requested export format."""
+    if not fmt or fmt in ("umlxx-ir", "umlxx-overlay"):
+        return ir_doc
+    if fmt == "jsonld":
+        return ir_to_jsonld(ir_doc)
+    if fmt == "turtle":
+        return {"format": "turtle", "text": ir_to_turtle(ir_doc)}
+    if fmt == "clif":
+        return {"format": "clif", "text": ir_to_clif(ir_doc)}
+    raise ValueError(f"Unsupported ontology format: {fmt!r}")

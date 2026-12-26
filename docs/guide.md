@@ -70,7 +70,7 @@ Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Princ
 1. Choose what to check:
    - **Web address**, for a public page. The address goes to an outside checking service, which opens it in Chrome and returns a [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) report. Never send a private or one-time link.
    - **Page HTML**, for a page that is private, local or behind a sign-in. Paste it with its CSS inline, open a file or try the page with faults. Linked files aren't fetched. Nothing is uploaded or saved, so a reload loses your page. The browser asks first if you typed or pasted it.
-2. Press the check button. Equal problems share one row, with what was found, any limit and a link to the rule. Select a row to highlight the element.
+2. Press the check button. Equal problems share one row, with what was found, any limit and a link to the rule. Select a row to highlight the element. Use **De-style** to strip visual polish while inspecting structure, review any advisory root-cause hypotheses, and use **Download JSON** or **Download SARIF** to export the report.
 3. Read what wasn't measured as well as what failed. It doesn't check [claimed looks](#check-a-claimed-look). The full audit does.
 
 Lighthouse opens the page on a phone-sized screen and tests part of some rules. A check it passes isn't shown, because passing it doesn't verify the rule. Its report isn't evidence for [`designverify audit`](#verify-with-evidence) either. The report stays in its tab, so that a reload doesn't cost another check. The part of the address after the `?` isn't shown with it or kept.

@@ -102,14 +102,23 @@ def _run_modules(label: str, modules: tuple[str, ...]) -> tuple[str, int, float,
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fast", action="store_true", help="run only the 25 offline modules")
-    parser.add_argument("--browser", action="store_true", help="run only the 20 browser/CLI modules in parallel")
+    parser.add_argument("--fast", action="store_true", help=f"run only the {len(FAST_MODULES)} offline modules")
+    parser.add_argument("--browser", action="store_true", help=f"run only the {len(BROWSER_MODULES)} browser/CLI modules in parallel")
     parser.add_argument("--workers", type=int, default=4, help="parallel workers for browser modules (1-8)")
+    parser.add_argument("--verify-partition", action="store_true", help="verify fast/browser/helper partition covers every test module")
+    parser.add_argument("--list", choices=("fast", "browser"), help="print space-separated module names for a partition and exit")
     args = parser.parse_args(argv)
     if not (1 <= args.workers <= 8):
         parser.error("--workers must be between 1 and 8")
 
     _verify_partition()
+    if args.verify_partition:
+        print(f"OK: {len(FAST_MODULES)} fast, {len(BROWSER_MODULES)} browser, {len(HELPER_MODULES)} helper modules")
+        return 0
+    if args.list:
+        mods = FAST_MODULES if args.list == "fast" else BROWSER_MODULES
+        print(" ".join(mods))
+        return 0
     run_fast = args.fast or not args.browser
     run_browser = args.browser or not args.fast
 
@@ -118,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     failed = 0
 
     if run_fast:
-        label, rc, elapsed, out, err = _run_modules("fast-offline (25)", FAST_MODULES)
+        label, rc, elapsed, out, err = _run_modules(f"fast-offline ({len(FAST_MODULES)})", FAST_MODULES)
         results.append((label, rc, elapsed))
         status = "PASS" if rc == 0 else "FAIL"
         print(f"[{status}] {label} ({elapsed:.1f}s)", flush=True)

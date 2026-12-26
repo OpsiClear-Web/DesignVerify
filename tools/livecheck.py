@@ -184,15 +184,24 @@ async def _settle(page, evaluate, wait_ms=150):
         await asyncio.sleep(wait_ms / 1000)
 
 
-_ACTIVE_JS = """(() => {
+_SEL_OF_JS = """const selOf = el => {
+        const parts = [];
+        for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
+            parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+        }
+        return 'html > ' + parts.join(' > ');
+    };"""
+
+
+def _js_with_sel(code: str) -> str:
+    return code.replace("/*SEL_OF*/", _SEL_OF_JS)
+
+
+_ACTIVE_JS = _js_with_sel("""(() => {
+    /*SEL_OF*/
     const el = document.activeElement;
     if (!el || el === document.body || el === document.documentElement) return null;
-    const parts = [];
-    for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
-        const idx = Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1;
-        parts.unshift(':nth-child(' + idx + ')');
-    }
-    const sel = 'html > ' + parts.join(' > ');
+    const sel = selOf(el);
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
     let obscured = false;
@@ -221,9 +230,10 @@ _ACTIVE_JS = """(() => {
         rect: {x: r.x, y: r.y, w: r.width, h: r.height},
         label: (el.innerText || el.getAttribute('aria-label') || el.value || '').trim().slice(0, 40)
     };
-})()"""
+})()""")
 
-_FOCUSABLE_LIST_JS = """(() => {
+_FOCUSABLE_LIST_JS = _js_with_sel("""(() => {
+    /*SEL_OF*/
     const q = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"]),[role=button],[role=link]';
     const out = [];
     for (const el of document.querySelectorAll(q)) {
@@ -233,15 +243,10 @@ _FOCUSABLE_LIST_JS = """(() => {
         const r = el.getBoundingClientRect();
         if (r.width <= 1 || r.height <= 1) continue;
         if (el.tabIndex < 0) continue;
-        const parts = [];
-        for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
-            const idx = Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1;
-            parts.unshift(':nth-child(' + idx + ')');
-        }
-        out.push('html > ' + parts.join(' > '));
+        out.push(selOf(el));
     }
     return out;
-})()"""
+})()""")
 
 _UNFOCUSED_SIG_JS = """sel => {
     const el = document.querySelector(sel);
@@ -254,21 +259,17 @@ _UNFOCUSED_SIG_JS = """sel => {
     ].join('|');
 }"""
 
-_OPEN_MODAL_JS = """(() => {
+_OPEN_MODAL_JS = _js_with_sel("""(() => {
+    /*SEL_OF*/
     const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')];
     for (const d of dialogs) {
         const s = getComputedStyle(d), r = d.getBoundingClientRect();
         if (s.display !== 'none' && s.visibility !== 'hidden' && r.width > 0 && r.height > 0) {
-            const parts = [];
-            for (let cur = d; cur && cur.parentElement; cur = cur.parentElement) {
-                const idx = Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1;
-                parts.unshift(':nth-child(' + idx + ')');
-            }
-            return 'html > ' + parts.join(' > ');
+            return selOf(d);
         }
     }
     return null;
-})()"""
+})()""")
 
 
 async def _probe_forced_colors(send, evaluate):
@@ -277,15 +278,9 @@ async def _probe_forced_colors(send, evaluate):
     await send("Emulation.setEmulatedMedia", {"features": [{"name": "forced-colors", "value": "active"}]})
     try:
         await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
-        hits = await evaluate("""(() => {
+        hits = await evaluate(_js_with_sel("""(() => {
             const overrides = [], borderless = [];
-            const selOf = el => {
-                const parts = [];
-                for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
-                    parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
-                }
-                return 'html > ' + parts.join(' > ');
-            };
+            /*SEL_OF*/
             for (const el of document.querySelectorAll('body *')) {
                 const s = getComputedStyle(el);
                 if (s.display === 'none' || s.visibility === 'hidden') continue;
@@ -301,7 +296,7 @@ async def _probe_forced_colors(send, evaluate):
                 if (overrides.length >= 30 && borderless.length >= 30) break;
             }
             return {overrides, borderless};
-        })()""")
+        })()"""))
     finally:
         await send("Emulation.setEmulatedMedia", {"features": []})
     overrides = hits["overrides"]
@@ -333,7 +328,8 @@ async def _probe_forced_colors(send, evaluate):
 
 async def _probe_layout_shift(evaluate):
     """Measure unexpected post-paint cumulative layout shift (CLS) without recent user input."""
-    res = await evaluate("""(async () => {
+    res = await evaluate(_js_with_sel("""(async () => {
+        /*SEL_OF*/
         if (typeof PerformanceObserver !== 'function') return {cls: 0, sources: []};
         let cls = 0;
         const sources = [];
@@ -345,11 +341,7 @@ async def _probe_layout_shift(evaluate):
                     for (const src of (e.sources || [])) {
                         const n = src.node;
                         if (n && n.nodeType === 1 && sources.length < 10) {
-                            const parts = [];
-                            for (let cur = n; cur && cur.parentElement; cur = cur.parentElement) {
-                                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
-                            }
-                            sources.push('html > ' + parts.join(' > '));
+                            sources.push(selOf(n));
                         }
                     }
                 }
@@ -361,7 +353,7 @@ async def _probe_layout_shift(evaluate):
             obs.disconnect();
         } catch (err) {}
         return {cls: Number(cls.toFixed(4)), sources};
-    })()""")
+    })()"""))
     cls = float((res or {}).get("cls") or 0.0)
     sources = (res or {}).get("sources") or ["document"]
     if cls > 0.1:
@@ -396,7 +388,8 @@ async def _probe_reduced_motion(send, evaluate):
     await send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
     try:
         await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
-        hits = await evaluate("""(() => {
+        hits = await evaluate(_js_with_sel("""(() => {
+            /*SEL_OF*/
             const out = [];
             if (typeof document.getAnimations !== 'function') return out;
             for (const anim of document.getAnimations()) {
@@ -407,11 +400,7 @@ async def _probe_reduced_motion(send, evaluate):
                 if (iter === Infinity || dur > 200) {
                     const target = anim.effect && anim.effect.target;
                     if (target && target.nodeType === 1) {
-                        const parts = [];
-                        for (let cur = target; cur && cur.parentElement; cur = cur.parentElement) {
-                            parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
-                        }
-                        out.push('html > ' + parts.join(' > '));
+                        out.push(selOf(target));
                     } else {
                         out.push('document');
                     }
@@ -419,7 +408,7 @@ async def _probe_reduced_motion(send, evaluate):
                 }
             }
             return out;
-        })()""")
+        })()"""))
     finally:
         await send("Emulation.setEmulatedMedia", {"features": []})
     if not hits:
@@ -441,7 +430,8 @@ async def _probe_reduced_transparency(send, evaluate):
     await send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-transparency", "value": "reduce"}]})
     try:
         await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
-        hits = await evaluate("""(() => {
+        hits = await evaluate(_js_with_sel("""(() => {
+            /*SEL_OF*/
             const out = [];
             for (const el of document.querySelectorAll('body *')) {
                 const s = getComputedStyle(el);
@@ -450,17 +440,13 @@ async def _probe_reduced_transparency(send, evaluate):
                 if (bf !== 'none' && (el.textContent || '').trim()) {
                     const r = el.getBoundingClientRect();
                     if (r.width > 1 && r.height > 1) {
-                        const parts = [];
-                        for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
-                            parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
-                        }
-                        out.push('html > ' + parts.join(' > '));
+                        out.push(selOf(el));
                         if (out.length >= 20) break;
                     }
                 }
             }
             return out;
-        })()""")
+        })()"""))
     finally:
         await send("Emulation.setEmulatedMedia", {"features": []})
     if not hits:
@@ -595,7 +581,8 @@ async def _probe_character_shortcuts(page, evaluate):
 
 async def _probe_dead_controls(evaluate):
     """Flag enabled empty-hash / javascript: links that appear interactive."""
-    hits = await evaluate("""(() => {
+    hits = await evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
         const out = [];
         for (const a of document.querySelectorAll('a[href]')) {
             if (a.closest('[inert],[aria-hidden="true"]')) continue;
@@ -605,16 +592,12 @@ async def _probe_dead_controls(evaluate):
             if (r.width <= 1 || r.height <= 1) continue;
             const raw = (a.getAttribute('href') || '').trim();
             if (raw === '#' || /^javascript\\s*:/i.test(raw)) {
-                const parts = [];
-                for (let cur = a; cur && cur.parentElement; cur = cur.parentElement) {
-                    parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
-                }
-                out.push('html > ' + parts.join(' > '));
+                out.push(selOf(a));
                 if (out.length >= 20) break;
             }
         }
         return out;
-    })()""")
+    })()"""))
     if not hits:
         return []
     return [{
@@ -740,9 +723,10 @@ _STATE_CONTRAST_MEASURE_JS = """sel => {
 }"""
 
 
-async def _probe_state_contrast(page, evaluate, bounds):
+async def _probe_state_contrast(page, evaluate):
     """Measure hover and focus contrast drops on up to 12 interactive controls with solid opaque backgrounds."""
-    controls = await evaluate("""(() => {
+    controls = await evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
         const q = 'a[href],button,[role="button"]';
         const out = [];
         for (const el of document.querySelectorAll(q)) {
@@ -752,15 +736,11 @@ async def _probe_state_contrast(page, evaluate, bounds):
             const r = el.getBoundingClientRect();
             if (r.width <= 1 || r.height <= 1) continue;
             if (!(el.innerText || '').trim()) continue;
-            const parts = [];
-            for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
-                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
-            }
-            out.push('html > ' + parts.join(' > '));
+            out.push(selOf(el));
             if (out.length >= 12) break;
         }
         return out;
-    })()""")
+    })()"""))
     if not controls:
         return []
     findings = []
@@ -974,7 +954,8 @@ async def _probe_keyboard(page, send, evaluate):
 
 async def _probe_click_not_hover(page, evaluate):
     """Verify hovering or focusing controls does not trigger navigation or form submission."""
-    controls = await evaluate("""(() => {
+    controls = await evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
         const q = 'button,a[href],[role="button"],input:not([type=hidden])';
         const out = [];
         for (const el of document.querySelectorAll(q)) {
@@ -983,15 +964,11 @@ async def _probe_click_not_hover(page, evaluate):
             if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
             const r = el.getBoundingClientRect();
             if (r.width <= 1 || r.height <= 1) continue;
-            const parts = [];
-            for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
-                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
-            }
-            out.push('html > ' + parts.join(' > '));
+            out.push(selOf(el));
             if (out.length >= 8) break;
         }
         return out;
-    })()""")
+    })()"""))
     if not controls:
         return []
     start_url = await evaluate("location.href")
@@ -1063,7 +1040,8 @@ async def _probe_ime_composition(page, evaluate, *, is_local: bool):
     """Verify synthetic IME composition Enter (isComposing=true) does not submit forms or fire commands."""
     if not is_local:
         return []
-    fields = await evaluate("""(() => {
+    fields = await evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
         const q = 'input[type="text"],input[type="search"],input[type="email"],input:not([type]),textarea';
         const out = [];
         for (const el of document.querySelectorAll(q)) {
@@ -1072,15 +1050,11 @@ async def _probe_ime_composition(page, evaluate, *, is_local: bool):
             if (s.display === 'none' || s.visibility === 'hidden') continue;
             const r = el.getBoundingClientRect();
             if (r.width <= 1 || r.height <= 1) continue;
-            const parts = [];
-            for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
-                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
-            }
-            out.push('html > ' + parts.join(' > '));
+            out.push(selOf(el));
             if (out.length >= 4) break;
         }
         return out;
-    })()""")
+    })()"""))
     if not fields:
         return []
     start_url = await evaluate("location.href")
@@ -1131,11 +1105,11 @@ async def _probe_ime_composition(page, evaluate, *, is_local: bool):
     return findings
 
 
-async def _probe_boundary_data(page, evaluate, *, is_local: bool):
+async def _probe_boundary_data(evaluate, *, is_local: bool):
     """Inject a long unbroken identifier into the first text input and verify adjacent actions stay reachable."""
     if not is_local:
         return []
-    info = await evaluate("""(() => {
+    info = await evaluate(_js_with_sel("""(() => {
         const q = 'input[type="text"],input[type="search"],input:not([type])';
         for (const el of document.querySelectorAll(q)) {
             if (el.disabled || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
@@ -1149,13 +1123,7 @@ async def _probe_boundary_data(page, evaluate, *, is_local: bool):
             if (bs.display === 'none' || bs.visibility === 'hidden') continue;
             const br = btn.getBoundingClientRect();
             if (br.width <= 1 || br.height <= 1 || br.right > innerWidth + 2) continue;
-            const selOf = node => {
-                const parts = [];
-                for (let cur = node; cur && cur.parentElement; cur = cur.parentElement) {
-                    parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
-                }
-                return 'html > ' + parts.join(' > ');
-            };
+            /*SEL_OF*/
             return {
                 inputSel: selOf(el),
                 btnSel: selOf(btn),
@@ -1164,7 +1132,7 @@ async def _probe_boundary_data(page, evaluate, *, is_local: bool):
             };
         }
         return null;
-    })()""")
+    })()"""))
     if not info:
         return []
     long_val = "ID-" + "X" * 117
@@ -1222,27 +1190,24 @@ async def _probe_boundary_data(page, evaluate, *, is_local: bool):
     return findings
 
 
-async def _probe_input_normalization(page, evaluate, *, is_local: bool):
+async def _probe_input_normalization(evaluate, *, is_local: bool):
     """Verify valid whitespace/hyphen variants are accepted on email/tel fields."""
     if not is_local:
         return []
-    candidate = await evaluate("""(() => {
+    candidate = await evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
         for (const el of document.querySelectorAll('input[type="email"], input[type="tel"]')) {
             if (el.disabled || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
             const s = getComputedStyle(el);
             if (s.display === 'none' || s.visibility === 'hidden') continue;
-            const parts = [];
-            for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
-                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
-            }
             return {
-                sel: 'html > ' + parts.join(' > '),
+                sel: selOf(el),
                 type: (el.getAttribute('type') || '').toLowerCase(),
                 orig: el.value || '',
             };
         }
         return null;
-    })()""")
+    })()"""))
     if not candidate:
         return []
     sample = "  user@example.com  " if candidate["type"] == "email" else "555-0100"
@@ -1282,11 +1247,12 @@ async def _probe_input_normalization(page, evaluate, *, is_local: bool):
     return findings
 
 
-async def _probe_persistence(page, evaluate, *, is_local: bool, has_steps: bool):
+async def _probe_persistence(page, *, is_local: bool, has_steps: bool):
     """On local scripted pages with an empty search/filter input, verify reload preserves the entered query."""
     if not is_local or has_steps:
         return []
-    info = await page.evaluate("""(() => {
+    info = await page.evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
         if (!document.querySelector('script')) return null;
         const q = 'input[type="search"], input[name*="filter" i], input[name*="search" i], input[id*="filter" i], input[id*="search" i]';
         for (const el of document.querySelectorAll(q)) {
@@ -1294,14 +1260,10 @@ async def _probe_persistence(page, evaluate, *, is_local: bool, has_steps: bool)
             if ((el.value || '').trim()) continue;
             const s = getComputedStyle(el);
             if (s.display === 'none' || s.visibility === 'hidden') continue;
-            const parts = [];
-            for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
-                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
-            }
-            return { sel: 'html > ' + parts.join(' > ') };
+            return { sel: selOf(el) };
         }
         return null;
-    })()""")
+    })()"""))
     if not info:
         return []
     probe_val = "dv-persist-check"
@@ -1532,35 +1494,24 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             f for f in report["findings"]
             if not (f["rule"] == "state-focus-visible" and f["observed"] == "keyboard interaction not exercised")
         ]
-        fc_findings = await _probe_forced_colors(send, evaluate)
-        kb_findings = await _probe_keyboard(page, send, evaluate)
-        cls_findings = await _probe_layout_shift(evaluate)
-        motion_findings = await _probe_reduced_motion(send, evaluate)
-        transp_findings = await _probe_reduced_transparency(send, evaluate)
-        dead_findings = await _probe_dead_controls(evaluate)
-        shortcut_findings = await _probe_character_shortcuts(page, evaluate)
         is_local = folder is not None or url.lower().startswith(("http://localhost", "http://127.0.0.1"))
-        preserve_findings = await _probe_input_preservation(page, evaluate, is_local=is_local)
-        hover_act_findings = await _probe_click_not_hover(page, evaluate)
-        ime_findings = await _probe_ime_composition(page, evaluate, is_local=is_local)
-        boundary_findings = await _probe_boundary_data(page, evaluate, is_local=is_local)
-        norm_findings = await _probe_input_normalization(page, evaluate, is_local=is_local)
-        state_contrast_findings = await _probe_state_contrast(page, evaluate, bounds)
-        ax_data = await axcheck.inspect_ax_tree(send)
-        report["findings"].extend(fc_findings)
-        report["findings"].extend(kb_findings)
-        report["findings"].extend(cls_findings)
-        report["findings"].extend(motion_findings)
-        report["findings"].extend(transp_findings)
-        report["findings"].extend(dead_findings)
-        report["findings"].extend(shortcut_findings)
-        report["findings"].extend(preserve_findings)
-        report["findings"].extend(hover_act_findings)
-        report["findings"].extend(ime_findings)
-        report["findings"].extend(boundary_findings)
-        report["findings"].extend(norm_findings)
-        report["findings"].extend(state_contrast_findings)
-        axcheck.merge_ax_findings(report, ax_data)
+        for probe in (
+            _probe_forced_colors(send, evaluate),
+            _probe_keyboard(page, send, evaluate),
+            _probe_layout_shift(evaluate),
+            _probe_reduced_motion(send, evaluate),
+            _probe_reduced_transparency(send, evaluate),
+            _probe_dead_controls(evaluate),
+            _probe_character_shortcuts(page, evaluate),
+            _probe_input_preservation(page, evaluate, is_local=is_local),
+            _probe_click_not_hover(page, evaluate),
+            _probe_ime_composition(page, evaluate, is_local=is_local),
+            _probe_boundary_data(evaluate, is_local=is_local),
+            _probe_input_normalization(evaluate, is_local=is_local),
+            _probe_state_contrast(page, evaluate),
+        ):
+            report["findings"].extend(await probe)
+        axcheck.merge_ax_findings(report, await axcheck.inspect_ax_tree(send))
 
         await record_names(
             places_of(report["findings"])
@@ -1568,7 +1519,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             | {row["id"] for row in pixel_runs}
         )
         # Run reload-based persistence probe after isolated-world evaluations finish.
-        persist_findings = await _probe_persistence(page, evaluate, is_local=is_local, has_steps=bool(steps))
+        persist_findings = await _probe_persistence(page, is_local=is_local, has_steps=bool(steps))
         if persist_findings:
             report["findings"].extend(persist_findings)
             for pf in persist_findings:

@@ -72,22 +72,11 @@ jobs:
       - *checkout
       - *uv
       - name: Verify fast/browser test partition covers every module
-        run: |
-          uv run --python ${{ matrix.python }} --locked python - <<'PY'
-          from pathlib import Path
-          fast = set("test_architecture test_canvas_metrics test_composition test_constitution test_decisions test_design test_docs test_edges test_fonts test_formal test_graphcheck test_guidance test_layout_metrics test_measure_cli test_observations test_ontology test_pixelcheck test_review test_scenarios test_timing test_trace_sets test_trace_steps test_trial test_ui_adapters test_workflow".split())
-          browser = set("test_audit_address test_audit_page test_benchmark test_blueprint test_browser test_calculus test_ci_report test_cli test_continuity test_first_visit test_ledger test_livecheck test_lookcheck test_pagecheck test_presets test_release test_runtime test_scopecheck test_self_verify test_ui_model".split())
-          disk = {p.stem for p in Path("tools").glob("test_*.py")}
-          assert fast.isdisjoint(browser), f"overlap: {fast & browser}"
-          assert fast | browser == disk, f"missing={disk - (fast | browser)} extra={(fast | browser) - disk}"
-          PY
+        run: uv run --python ${{ matrix.python }} --locked python tools/run_tests.py --verify-partition
       - name: Run offline unit tests
         run: |
-          PYTHONPATH=tools uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python -B -m unittest -v \
-            test_architecture test_canvas_metrics test_composition test_constitution test_decisions test_design \
-            test_docs test_edges test_fonts test_formal test_graphcheck test_guidance test_layout_metrics \
-            test_measure_cli test_observations test_ontology test_pixelcheck test_review test_scenarios \
-            test_timing test_trace_sets test_trace_steps test_trial test_ui_adapters test_workflow \
+          MODULES=$(uv run --python ${{ matrix.python }} --locked python tools/run_tests.py --list fast)
+          PYTHONPATH=tools uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python -B -m unittest -v $MODULES \
             2>&1 | tee "$RUNNER_TEMP/tests-fast.log"
           ! grep "skipped ['\"]" "$RUNNER_TEMP/tests-fast.log" | grep -v "'Only Windows"
 
@@ -116,11 +105,8 @@ jobs:
           fi
       - name: Run browser and CLI tests, skipping only those for Windows
         run: |
-          PYTHONPATH=tools uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python -B -m unittest -v \
-            test_audit_address test_audit_page test_benchmark test_blueprint test_browser test_calculus \
-            test_ci_report test_cli test_continuity test_first_visit test_ledger test_livecheck \
-            test_lookcheck test_pagecheck test_presets test_release test_runtime test_scopecheck \
-            test_self_verify test_ui_model \
+          MODULES=$(uv run --python ${{ matrix.python }} --locked python tools/run_tests.py --list browser)
+          PYTHONPATH=tools uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python -B -m unittest -v $MODULES \
             2>&1 | tee "$RUNNER_TEMP/tests-browser.log"
           ! grep "skipped ['\"]" "$RUNNER_TEMP/tests-browser.log" | grep -v "'Only Windows"
 

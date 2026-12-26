@@ -2211,6 +2211,24 @@ def link_ui_to_code(
     }
 
 
+def attach_code_traceability(report: dict, code_links: dict | None) -> dict:
+    """Attach code traceability metadata and merge any route findings into a UI audit report."""
+    if code_links is None:
+        return report
+    report["code_traceability"] = {
+        k: code_links[k]
+        for k in (
+            "repo_root", "backend_routes_discovered", "matched_links",
+            "unmatched_ui_targets", "unguarded_destructive_links", "orphaned_backend_routes",
+        )
+    }
+    if code_links["findings"]:
+        report["findings"].extend(code_links["findings"])
+        report["counts"]["REVIEW"] += sum(1 for f in code_links["findings"] if f["status"] == "REVIEW")
+        report["counts"]["FAIL"] += sum(1 for f in code_links["findings"] if f["status"] == "FAIL")
+    return report
+
+
 def to_umlxx_ontology_ir(ui_ont: dict | None = None) -> dict:
     """Export the Target-UI & Journey TBox as umlxx Unified Ontology IR (schema_version: 1)."""
     ont = ui_ont or load_ui_ontology()

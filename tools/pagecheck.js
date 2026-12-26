@@ -833,35 +833,36 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 clipX && el.scrollWidth > el.clientWidth + 2 && speaks(el)) {
                 note('error-text-clipped', el);
             }
+            let directTxt = null;
+            const getDirectText = () => {
+                if (directTxt === null) {
+                    directTxt = '';
+                    for (const node of nodesOf(el)) {
+                        if (node.nodeType === Node.TEXT_NODE) directTxt += node.nodeValue;
+                    }
+                }
+                return directTxt;
+            };
             // type-bidirectional: RTL text embedding unisolated Latin identifier, path, or URL.
             if (s.direction === 'rtl' && !matches(el, 'bdi,bdo,code,pre,script,style')) {
-                let directTxt = '';
-                for (const node of nodesOf(el)) {
-                    if (node.nodeType === Node.TEXT_NODE) directTxt += node.nodeValue;
-                }
-                if (rtlCharRe.test(directTxt) && ltrTokenRe.test(directTxt)) {
+                const txt = getDirectText();
+                if (rtlCharRe.test(txt) && ltrTokenRe.test(txt)) {
                     note('unisolated-bidi', el);
                 }
             }
             // type-critical-amounts: leading decimal (.5), trailing .0 (5.0), or missing space before unit.
             if (matches(el, 'p,td,th,dd,li,span,strong,b,code,output,[role=status i],[role=alert i]') &&
                 !matches(el, 'script,style,pre')) {
-                let directTxt = '';
-                for (const node of nodesOf(el)) {
-                    if (node.nodeType === Node.TEXT_NODE) directTxt += node.nodeValue;
-                }
-                if (directTxt && unsafeAmtRe.test(directTxt)) note('unsafe-amount-format', el);
+                const txt = getDirectText();
+                if (txt && unsafeAmtRe.test(txt)) note('unsafe-amount-format', el);
             }
             // type-grapheme-integrity: U+FFFD, orphaned combining mark/ZWJ, or split regional-indicator flag.
             if (!matches(el, 'script,style')) {
-                let directTxt = '';
-                for (const node of nodesOf(el)) {
-                    if (node.nodeType === Node.TEXT_NODE) directTxt += node.nodeValue;
-                }
-                if (directTxt) {
-                    let broken = directTxt.includes('\uFFFD') || orphanMarkRe.test(directTxt);
+                const txt = getDirectText();
+                if (txt) {
+                    let broken = txt.includes('\uFFFD') || orphanMarkRe.test(txt);
                     if (!broken) {
-                        for (const m of directTxt.matchAll(regIndRe)) {
+                        for (const m of txt.matchAll(regIndRe)) {
                             if ([...m[0]].length % 2 === 1) { broken = true; break; }
                         }
                     }

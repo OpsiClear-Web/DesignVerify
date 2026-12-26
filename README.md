@@ -56,7 +56,7 @@ Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignV
 | `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) (`compose --preset` adds opt-in scale, composition and palette targets) |
 | `diagnose PAGE` | Runs deductive, inductive, abductive and analogical diagnosis (`--intents`, `--explore`, `--no-ui`) |
 | `verify-fix PAGE` | Checks that a fix reduces automated FAILs without regressions (`--before PREV.json` or `--before-page OLD.html`) |
-| `ui [PAGE]` | Audits UI logic trees, state transitions, journeys, or non-web exports (`--explore`, `--from FILE --adapter`, `--export-umlxx`) |
+| `ui [PAGE]` | Audits UI logic trees, multi-page folders (`--max-pages N`), state transitions, journeys, backend route links (`--link-code REPO`), or non-web exports (`--explore`, `--from FILE --adapter`, `--export-umlxx`) |
 | `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--format jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay`) |
 | `benchmark` | Runs the held-out Gate #4 calibration benchmark across synthetic and realistic pages |
 | `self-verify` | Runs closed-loop self-verification across ontology, public surfaces, live exploration and repair convergence (`--with-benchmark`) |

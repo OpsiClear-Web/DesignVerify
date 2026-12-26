@@ -501,17 +501,6 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
 
             fmt = args.get("format") or ("umlxx-ir" if args.get("umlxx_ir") else None)
 
-            def _fmt_ir(ir_doc):
-                if fmt in ("umlxx-ir", "umlxx-overlay"):
-                    return ir_doc
-                if fmt == "jsonld":
-                    return tbox_mod.ir_to_jsonld(ir_doc)
-                if fmt == "turtle":
-                    return {"format": "turtle", "text": tbox_mod.ir_to_turtle(ir_doc)}
-                if fmt == "clif":
-                    return {"format": "clif", "text": tbox_mod.ir_to_clif(ir_doc)}
-                return ir_doc
-
             if fmt == "umlxx-overlay":
                 import ui_model
 
@@ -529,7 +518,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                     errs = ui_model.validate_ui_ontology(ui_ont)
                     return {"ok": not errs, "errors": errs, "stats": ui_ont["stats"], "scope": "ui"}, False
                 if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
-                    return _fmt_ir(ui_model.to_umlxx_ontology_ir(ui_ont)), False
+                    return tbox_mod.format_ontology_ir(ui_model.to_umlxx_ontology_ir(ui_ont), fmt), False
                 return {
                     "scope": "ui",
                     "stats": ui_ont["stats"],
@@ -599,7 +588,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 errs = ont_mod.validate_ontology(state.ontology)
                 return {"ok": not errs, "errors": errs, "stats": state.ontology["stats"]}, False
             if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
-                return _fmt_ir(ont_mod.to_umlxx_ir(state.ontology)), False
+                return tbox_mod.format_ontology_ir(ont_mod.to_umlxx_ir(state.ontology), fmt), False
             return {
                 "stats": state.ontology["stats"],
                 "classes": state.ontology["tbox"]["classes"],
@@ -713,18 +702,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
             report = ui_model.audit_ui_model(
                 snapshots, behavior=behavior, intents=intents, adopted_rules=frozenset(state.decisions),
             )
-            if code_links is not None:
-                report["code_traceability"] = {
-                    k: code_links[k]
-                    for k in (
-                        "repo_root", "backend_routes_discovered", "matched_links",
-                        "unmatched_ui_targets", "unguarded_destructive_links", "orphaned_backend_routes",
-                    )
-                }
-                if code_links["findings"]:
-                    report["findings"].extend(code_links["findings"])
-                    report["counts"]["REVIEW"] += sum(1 for f in code_links["findings"] if f["status"] == "REVIEW")
-                    report["counts"]["FAIL"] += sum(1 for f in code_links["findings"] if f["status"] == "FAIL")
+            ui_model.attach_code_traceability(report, code_links)
             if args.get("export_umlxx"):
                 report["umlxx"] = ui_model.to_umlxx(snapshots, behavior=behavior, intents=intents, code_links=code_links)
             if args.get("diagnose"):
