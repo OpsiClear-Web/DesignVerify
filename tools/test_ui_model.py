@@ -1000,6 +1000,67 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
             self.assertIn(("transitionsTo", "page:index.html", "page:sub/help.html"), edges)
             self.assertIn(("transitionsTo", "page:sub/help.html", "page:index.html"), edges)
 
+    def test_accessible_canvas_mirror_and_backend_code_traceability(self):
+        with TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "server.py").write_text(
+                'from fastapi import FastAPI\n'
+                'app = FastAPI()\n'
+                '@app.post("/api/orders")\n'
+                'def create_order():\n'
+                '    return {}\n'
+                '@app.delete("/api/orders/{order_id}")\n'
+                'def delete_order(order_id: str):\n'
+                '    return {}\n'
+                '@app.get("/api/health")\n'
+                'def health():\n'
+                '    return {}\n',
+                encoding="utf-8",
+            )
+            page = repo / "app.html"
+            page.write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Orders</title>
+<style>.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}</style>
+</head>
+<body><main>
+  <h1>Orders</h1>
+  <div class="graph-wrap">
+    <canvas id="graph" width="400" height="260" aria-label="Order graph"></canvas>
+    <div class="sr-only" role="treegrid" aria-label="Order graph table"></div>
+  </div>
+  <form action="/api/orders" method="post">
+    <label for="item">Item</label><input id="item" name="item" type="text">
+    <button type="submit">Create order</button>
+  </form>
+  <button type="button" hx-delete="/api/orders/42">Delete order</button>
+  <form action="/api/nonexistent" method="post">
+    <button type="submit">Missing route</button>
+  </form>
+</main></body></html>""", encoding="utf-8")
+
+            umlxx_out = repo / "cross-layer.json"
+            out = StringIO()
+            with redirect_stdout(out):
+                code = cli.main(["ui", str(page), "--link-code", str(repo), "--export-umlxx", str(umlxx_out), "--json"])
+            self.assertEqual(code, 0, out.getvalue())
+            rep = json.loads(out.getvalue())
+            # Accessible sr-only treegrid mirror prevents unexposed-canvas FAIL.
+            self.assertFalse(any(f.get("audit") == "unexposed-canvas" for f in rep["findings"]), rep["findings"])
+            ct = rep["code_traceability"]
+            self.assertEqual(ct["backend_routes_discovered"], 3)
+            matched_ids = {m["backend_id"] for m in ct["matched_links"]}
+            self.assertEqual(matched_ids, {"api:POST:/api/orders", "api:DELETE:/api/orders/*"})
+            self.assertEqual([u["ui_path"] for u in ct["unmatched_ui_targets"]], ["/api/nonexistent"])
+            self.assertEqual([d["ui_path"] for d in ct["unguarded_destructive_links"]], ["/api/orders/42"])
+            self.assertEqual([o["path"] for o in ct["orphaned_backend_routes"]], ["/api/health"])
+            audits = {f["audit"] for f in rep["findings"]}
+            self.assertIn("unmatched-backend-route", audits)
+            self.assertIn("unguarded-destructive-endpoint", audits)
+
+            bridge = json.loads(umlxx_out.read_text(encoding="utf-8"))
+            self.assertTrue(any(e["kind"] == "callsApi" for e in bridge["edges"]))
+            self.assertTrue(any(n["kind"] == "ApiEndpoint" for n in bridge["nodes"]))
+
 
 if __name__ == "__main__":
     unittest.main()

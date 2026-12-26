@@ -245,6 +245,7 @@ def _arguments(argv):
     ui_cmd.add_argument("--dump-snapshot", metavar="OUT.json", help="write extracted/loaded UISnapshot JSON")
     ui_cmd.add_argument("--dump-behavior", metavar="OUT.json", help="write extracted/loaded BehaviorGraph JSON")
     ui_cmd.add_argument("--export-umlxx", metavar="OUT.json", help="write wire-compatible ../umlxx JSON export")
+    ui_cmd.add_argument("--link-code", metavar="REPO_DIR", help="link UI forms and API actions to backend routes in REPO_DIR")
     ui_cmd.add_argument("--diagnose", action="store_true", help="attach deductive, inductive, abductive and analogical diagnosis")
     ui_cmd.add_argument("--sarif", action="store_true", help="write SARIF 2.1.0 JSON for CI code scanning")
     ui_cmd.add_argument("--report", metavar="OUT.html", help="write a self-contained annotated HTML report")

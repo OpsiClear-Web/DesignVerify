@@ -396,6 +396,57 @@ class LiveCheckTests(unittest.TestCase):
         for unexpected in ("action-on-hover-or-focus", "ime-key-triggers-command", "boundary-data-action-unreachable", "boundary-data-overflow"):
             self.assertNotIn(unexpected, ok_audits)
 
+    def test_live_input_normalization_and_persistence(self):
+        flawed = self.write("norm_persist_bad.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Norm Persist Bad</title>
+<meta name="viewport" content="width=device-width">
+<style>html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; padding: 16px; }</style>
+</head>
+<body>
+  <main>
+    <form>
+      <label for="phone">Phone</label>
+      <input id="phone" type="tel" pattern="[0-9]+">
+      <label for="q">Filter</label>
+      <input id="q" type="search" name="filter">
+    </form>
+  </main>
+  <script>void 0;</script>
+</body></html>""")
+        clean = self.write("norm_persist_ok.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Norm Persist Ok</title>
+<meta name="viewport" content="width=device-width">
+<style>html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; padding: 16px; }</style>
+</head>
+<body>
+  <main>
+    <form>
+      <label for="email">Email</label>
+      <input id="email" type="email">
+      <label for="q">Filter</label>
+      <input id="q" type="search" name="filter">
+    </form>
+  </main>
+  <script>
+    const q = document.getElementById('q');
+    const saved = sessionStorage.getItem('dv_q');
+    if (saved) q.value = saved;
+    q.addEventListener('input', () => sessionStorage.setItem('dv_q', q.value));
+  </script>
+</body></html>""")
+        bounds = pagecheck.limits(PROFILE["targets"])
+        rep_bad = self.loop.run_until_complete(livecheck._inspect_live_async(str(flawed), bounds, browser=self.browser))
+        bad_audits = {(f["rule"], f.get("audit"), f["status"]) for f in rep_bad["findings"]}
+        self.assertIn(("state-input-normalization", "valid-variant-rejected", "REVIEW"), bad_audits)
+        self.assertIn(("state-persistence", "filter-not-persisted", "REVIEW"), bad_audits)
+
+        rep_ok = self.loop.run_until_complete(livecheck._inspect_live_async(str(clean), bounds, browser=self.browser))
+        ok_audits = {f.get("audit") for f in rep_ok["findings"]}
+        self.assertNotIn("valid-variant-rejected", ok_audits)
+        self.assertNotIn("filter-not-persisted", ok_audits)
+
     def test_live_invalid_steps_yaml_rejected(self):
         for idx, body in enumerate((
             "not a list", "- just a string", "- name: ok\n  bogus: 1\n  wait_ms: 10",

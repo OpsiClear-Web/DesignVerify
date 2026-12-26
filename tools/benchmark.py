@@ -405,6 +405,33 @@ CORPUS: tuple[dict[str, Any], ...] = (
         expected_rules=("type-bidirectional",),
         slice_name="realistic",
     ),
+    # --- 2 clean realistic pages for accessible canvas, critical amounts & graphemes ---
+    _page(
+        "clean-accessible-canvas", "clean", "Accessible Canvas Mirror",
+        "<main><h1>Service Map</h1>"
+        "<div class='wrap'><canvas width='360' height='220' aria-label='Service topology' aria-describedby='topo-desc'></canvas>"
+        "<div id='topo-desc' role='treegrid' aria-label='Topology table'><div role='row'><span role='gridcell'>API</span></div></div></div></main>",
+        slice_name="realistic",
+    ),
+    _page(
+        "clean-dosage-and-emoji", "clean", "Dosage and Graphemes",
+        "<main><h1>Dosage Guide</h1>"
+        "<p>Administer 0.5 mg IV or 5 mg orally. Clinician: 👩‍⚕️ Region: 🇯🇵.</p></main>",
+        slice_name="realistic",
+    ),
+    # --- 2 flawed realistic pages for critical amounts & broken graphemes ---
+    _page(
+        "flawed-critical-amounts", "flawed", "Unsafe Dosage Format",
+        "<main><h1>Prescription</h1><p>Administer .5 mg IV or 5.0 mg orally.</p></main>",
+        expected_rules=("type-critical-amounts",),
+        slice_name="realistic",
+    ),
+    _page(
+        "flawed-broken-grapheme", "flawed", "Corrupted Graphemes",
+        "<main><h1>Profile</h1><p>Truncated badge: \uFFFD and split flag \U0001F1EF</p></main>",
+        expected_rules=("type-grapheme-integrity",),
+        slice_name="realistic",
+    ),
 )
 
 

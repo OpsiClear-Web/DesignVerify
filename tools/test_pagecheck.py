@@ -601,6 +601,10 @@ PAGES = {
         '<code class="nocopy">REC-1042</code>'
         '<p role="alert" class="errclip">Invalid routing number entered on this form</p>'
         '<p dir="rtl">سجل المريض D-1042/A يحتاج مراجعة</p></main>'),
+    "critical amounts and broken graphemes": page(
+        "html {background:#fff}",
+        '<main><p>Administer .5 mg or 5.0 mg orally.</p>'
+        '<p>Truncated text: \uFFFD and split flag \U0001F1EF</p></main>'),
 } | {name: page(*parts) for name, parts in (SHOWN | UNREAD).items() if name not in (
     # The Audit page renames such fields, and drops @counter-style and says so.
     "fields named after the sampler's own calls", "a familiar marker with new words")}
@@ -1433,6 +1437,14 @@ class PageObservationTests(LocalPage):
         audits = {row.get("audit") for row in self.check(html)["findings"]}
         for bad in ("rapid-flashing", "copy-blocked", "error-text-clipped", "unisolated-bidi"):
             self.assertNotIn(bad, audits)
+
+        clean_amt_emoji = page(
+            "html {background:#fff}",
+            '<main><p>Administer 0.5 mg IV or 5 mg orally. Clinician: 👩‍⚕️ Region: 🇯🇵.</p></main>',
+        )
+        audits2 = {row.get("audit") for row in self.check(clean_amt_emoji)["findings"]}
+        self.assertNotIn("unsafe-amount-format", audits2)
+        self.assertNotIn("broken-grapheme", audits2)
 
     def tab(self, **options):
         tab = self.wait(self.wait(self.browser.new_context(offline=True, **options)).new_page())

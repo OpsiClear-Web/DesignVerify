@@ -25,6 +25,7 @@ window.AuditFindings = (() => {
     'type-box-height': 'Leave room for tall letters, tails and accents',
     'state-clipboard': 'Copy exact text and full IDs, even when shortened on screen',
     'type-bidirectional': 'Keep IDs and paths in order in right-to-left text',
+    'type-grapheme-integrity': 'Never split an emoji or accented character',
     // must: tier0-normative
     'shape-text-alternatives': 'Describe images, charts and recordings in text',
     // must: tier1
@@ -33,6 +34,7 @@ window.AuditFindings = (() => {
     'time-limits': 'Let people turn off, adjust or extend time limits',
     'time-pause': 'Let people stop movement, updates and sound',
     'time-flashing': 'Keep flashing within safe limits',
+    'type-critical-amounts': 'Write critical amounts as 0.5 and 5, never .5 or 5.0',
     'depth-figure-ground': 'Make panels distinct and keep backgrounds from hiding text',
     'color-forced-colors': 'Stay usable when the system replaces your colours',
     // must: H2 / H6
@@ -180,7 +182,9 @@ window.AuditFindings = (() => {
     'rapid-flashing': ['time-flashing', 'Fast flash', 'Infinite CSS animation cycles faster than 3 times per second'],
     'copy-blocked': ['state-clipboard', 'Copy blocked', 'user-select: none blocks copying data, code or error text'],
     'error-text-clipped': ['type-error-wrap', 'Clipped error', 'Error or alert text disables wrapping and clips horizontally'],
-    'unisolated-bidi': ['type-bidirectional', 'Mixed direction', 'Right-to-left text embeds an unisolated Latin ID, path or URL']
+    'unisolated-bidi': ['type-bidirectional', 'Mixed direction', 'Right-to-left text embeds an unisolated Latin ID, path or URL'],
+    'unsafe-amount-format': ['type-critical-amounts', 'Unsafe number', 'Amount uses a bare leading decimal, trailing .0, or no space before a unit'],
+    'broken-grapheme': ['type-grapheme-integrity', 'Split character', 'Text contains a replacement character, orphaned joiner/combining mark, or split flag emoji']
   };
 
   // What wasn't measured, by the engine's code for the reason.

@@ -91,6 +91,8 @@ RULE_SAMPLES = {
     "state-clipboard": "text_runs",
     "type-error-wrap": "text_runs",
     "type-bidirectional": "text_runs",
+    "type-critical-amounts": "text_runs",
+    "type-grapheme-integrity": "text_runs",
     "type-optical-centre": None,
     "state-focus-visible": None,
 }

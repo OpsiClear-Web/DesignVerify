@@ -733,6 +733,9 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         walkExtraRules([...page('styleSheets')(), ...page('adoptedStyleSheets')()]);
         const rtlCharRe = /[\u0590-\u08FF]/;
         const ltrTokenRe = /(?:https?:\/\/\S+|[A-Za-z0-9]+(?:[\/._-][A-Za-z0-9]+)+)/;
+        const unsafeAmtRe = /(?:(?<![\d.])\.\d+|(?<!\d)\d+\.0+)\s*(?:mg|mcg|µg|ug|mL|ml|IU|mmol|mEq|units?)\b|(?<!\d)\d+(?:\.\d+)?(?:mg|mcg|µg|ug|mL|ml|IU|mmol|mEq)\b/;
+        const orphanMarkRe = /^[\u0300-\u036F\u200D]|\u200D$/;
+        const regIndRe = /[\u{1F1E6}-\u{1F1FF}]+/gu;
         const errorTargets = new Set(all('[role=alert i],.error,.field-error,.form-error'));
         for (const el of all('[aria-errormessage]')) {
             for (const id of tokens(el, 'aria-errormessage')) {
@@ -838,6 +841,31 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 }
                 if (rtlCharRe.test(directTxt) && ltrTokenRe.test(directTxt)) {
                     note('unisolated-bidi', el);
+                }
+            }
+            // type-critical-amounts: leading decimal (.5), trailing .0 (5.0), or missing space before unit.
+            if (matches(el, 'p,td,th,dd,li,span,strong,b,code,output,[role=status i],[role=alert i]') &&
+                !matches(el, 'script,style,pre')) {
+                let directTxt = '';
+                for (const node of nodesOf(el)) {
+                    if (node.nodeType === Node.TEXT_NODE) directTxt += node.nodeValue;
+                }
+                if (directTxt && unsafeAmtRe.test(directTxt)) note('unsafe-amount-format', el);
+            }
+            // type-grapheme-integrity: U+FFFD, orphaned combining mark/ZWJ, or split regional-indicator flag.
+            if (!matches(el, 'script,style')) {
+                let directTxt = '';
+                for (const node of nodesOf(el)) {
+                    if (node.nodeType === Node.TEXT_NODE) directTxt += node.nodeValue;
+                }
+                if (directTxt) {
+                    let broken = directTxt.includes('\uFFFD') || orphanMarkRe.test(directTxt);
+                    if (!broken) {
+                        for (const m of directTxt.matchAll(regIndRe)) {
+                            if ([...m[0]].length % 2 === 1) { broken = true; break; }
+                        }
+                    }
+                    if (broken) note('broken-grapheme', el);
                 }
             }
         }

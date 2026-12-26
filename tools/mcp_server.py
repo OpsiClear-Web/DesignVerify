@@ -233,6 +233,7 @@ TOOLS: list[dict] = [
                 "umlxx_path": {"type": "string"},
                 "umlxx": {"type": "object"},
                 "export_umlxx": {"type": "boolean", "default": False},
+                "link_code": {"type": "string"},
                 "diagnose": {"type": "boolean", "default": False},
             },
             "additionalProperties": False,
@@ -706,11 +707,26 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
             elif args.get("intents_path"):
                 intents = ui_model.load_json_or_yaml(cli_ops._file(args["intents_path"], (".json", ".yaml", ".yml")))
 
+            code_links = None
+            if args.get("link_code"):
+                code_links = ui_model.link_ui_to_code(snapshots, behavior, args["link_code"])
             report = ui_model.audit_ui_model(
                 snapshots, behavior=behavior, intents=intents, adopted_rules=frozenset(state.decisions),
             )
+            if code_links is not None:
+                report["code_traceability"] = {
+                    k: code_links[k]
+                    for k in (
+                        "repo_root", "backend_routes_discovered", "matched_links",
+                        "unmatched_ui_targets", "unguarded_destructive_links", "orphaned_backend_routes",
+                    )
+                }
+                if code_links["findings"]:
+                    report["findings"].extend(code_links["findings"])
+                    report["counts"]["REVIEW"] += sum(1 for f in code_links["findings"] if f["status"] == "REVIEW")
+                    report["counts"]["FAIL"] += sum(1 for f in code_links["findings"] if f["status"] == "FAIL")
             if args.get("export_umlxx"):
-                report["umlxx"] = ui_model.to_umlxx(snapshots, behavior=behavior, intents=intents)
+                report["umlxx"] = ui_model.to_umlxx(snapshots, behavior=behavior, intents=intents, code_links=code_links)
             if args.get("diagnose"):
                 import calculus
 

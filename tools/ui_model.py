@@ -5,6 +5,7 @@ from collections import defaultdict, deque
 from functools import lru_cache
 from graphlib import CycleError, TopologicalSorter
 import math
+import os
 from pathlib import Path
 import re
 from statistics import median
@@ -798,6 +799,11 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
 
         visible_controls = []
         has_landmark = False
+        siblings_by_parent: dict[str, list[dict]] = defaultdict(list)
+        for _n in nodes:
+            _pid = _n.get("parent_id")
+            if _pid:
+                siblings_by_parent[_pid].append(_n)
 
         for node in nodes:
             nid = node["id"]
@@ -941,23 +947,53 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
             # Prover 5: Opaque unexposed canvas (state-nonvisual-graph).
             if visible and vis.get("opaque_canvas") is True:
                 rect = vis.get("rect")
-                large = True if not _valid_rect(rect) else (rect[2] * rect[3]) >= 10_000
-                has_semantic_child = any(
-                    node_map.get(d, {}).get("kind") in ("UIControl", "UIContent")
-                    for d in descendants.get(nid, ())
-                )
-                if large and not has_semantic_child:
-                    emit(
-                        rule="state-nonvisual-graph",
-                        audit="unexposed-canvas",
-                        where=entity_id,
-                        entity_id=entity_id,
-                        state=sid,
-                        provenance=n_prov,
-                        observed=f"opaque canvas node (framework={snap['framework']}) exposes zero semantic UIControl or UIContent descendants",
-                        expected="canvas/WASM/custom surfaces expose an equivalent semantic tree for keyboard and assistive users",
-                        next_action="Enable accessibility tree semantics or emit mirrored accessible controls/descriptions inside the surface.",
+                area = (rect[2] * rect[3]) if _valid_rect(rect) else None
+                large = True if area is None else area >= 10_000
+                if large:
+                    has_semantic_child = any(
+                        node_map.get(d, {}).get("kind") in ("UIControl", "UIContent")
+                        for d in descendants.get(nid, ())
                     )
+                    has_described = bool(name and describes_in.get(nid))
+                    pid_cur = node.get("parent_id") or ""
+                    sibs = [s for s in siblings_by_parent.get(pid_cur, ()) if s["id"] != nid]
+                    has_structured_mirror = any(
+                        ((s.get("semantics") or {}).get("role") or "").lower() in ("treegrid", "grid", "table", "list")
+                        for s in sibs
+                    )
+                    is_small_named_img = bool(role == "img" and name and area is not None and area < 25_000)
+                    has_live_sibling = any(
+                        bool((s.get("semantics") or {}).get("live"))
+                        or ((s.get("semantics") or {}).get("role") or "").lower() == "status"
+                        for s in sibs
+                    )
+                    if has_semantic_child or has_described or has_structured_mirror or is_small_named_img:
+                        pass
+                    elif name and has_live_sibling:
+                        emit(
+                            rule="state-nonvisual-graph",
+                            audit="canvas-mirror-unverified",
+                            where=entity_id,
+                            entity_id=entity_id,
+                            state=sid,
+                            provenance=n_prov,
+                            status="REVIEW",
+                            observed=f"named canvas ({name!r}) has a sibling live/status region whose dynamic narration must be verified live",
+                            expected="canvas/WASM/custom surfaces expose an equivalent semantic tree or verified live text alternative",
+                            next_action="Verify that keyboard selection and updates announce meaningful descriptions in the sibling live region.",
+                        )
+                    else:
+                        emit(
+                            rule="state-nonvisual-graph",
+                            audit="unexposed-canvas",
+                            where=entity_id,
+                            entity_id=entity_id,
+                            state=sid,
+                            provenance=n_prov,
+                            observed=f"opaque canvas node (framework={snap['framework']}) exposes zero semantic UIControl or UIContent descendants",
+                            expected="canvas/WASM/custom surfaces expose an equivalent semantic tree for keyboard and assistive users",
+                            next_action="Enable accessibility tree semantics or emit mirrored accessible controls/descriptions inside the surface.",
+                        )
 
         # Prover 2b: Landmarkless page with interactive controls (state-semantic-structure).
         if visible_controls and not has_landmark:
@@ -1817,6 +1853,8 @@ def to_umlxx(
     snapshots: list[dict],
     behavior: dict | None = None,
     intents: dict | None = None,
+    *,
+    code_links: dict | None = None,
 ) -> dict:
     """Export canonical UI IR documents into wire-compatible ../umlxx JSON ({nodes, edges})."""
     nodes: list[dict] = []
@@ -1882,7 +1920,295 @@ def to_umlxx(
                         nattrs["condition"] = nxt["condition"]
                     edges.append({"kind": "journeyNext", "src": st["id"], "dst": nxt["to"], "attrs": nattrs})
 
+    if code_links:
+        for en in code_links.get("extra_umlxx_nodes") or ():
+            add_node(en["id"], en["kind"], en["title"], en.get("attrs"))
+        for ee in code_links.get("extra_umlxx_edges") or ():
+            if ee["src"] in seen_nodes and ee["dst"] in seen_nodes:
+                edges.append(dict(ee))
+
     return {"schema_version": _UMLXX_VERSION, "nodes": nodes, "edges": edges}
+
+
+# ---------------------------------------------------------------------------
+# Cross-layer UI <-> backend route traceability (`--link-code` & `callsApi`)
+# ---------------------------------------------------------------------------
+
+_ROUTE_SKIP_DIRS = frozenset({".venv", "venv", "node_modules", ".git", "dist", "build", "__pycache__"})
+_ROUTE_SUFFIXES = frozenset({".py", ".ts", ".tsx", ".js", ".mjs"})
+_PY_ROUTE_RE = re.compile(
+    r"""@(?:[A-Za-z_]\w*)\.(get|post|put|delete|patch|route)\(\s*["']([^"']+)["']""",
+    re.I,
+)
+_DJANGO_PATH_RE = re.compile(r"""\bpath\(\s*["']([^"']+)["']\s*,\s*([A-Za-z0-9_.]+)""")
+_JS_ROUTE_RE = re.compile(
+    r"""\b(?:app|router)\.(get|post|put|delete|patch)\(\s*["']([^"']+)["']""",
+    re.I,
+)
+_DEF_RE = re.compile(r"""^\s*(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(""")
+_DESTR_PATH_RE = re.compile(r"\b(delete|remove|destroy|revoke|cancel|purge|pay|transfer)\b", re.I)
+
+
+def _normalize_route_path(raw: str) -> str:
+    clean = str(raw or "").split("#", 1)[0].split("?", 1)[0].strip()
+    if not clean:
+        return ""
+    if not clean.startswith("/"):
+        clean = "/" + clean
+    parts = []
+    for seg in clean.split("/"):
+        if not seg:
+            continue
+        if (
+            (seg.startswith("{") and seg.endswith("}"))
+            or (seg.startswith("<") and seg.endswith(">"))
+            or seg.startswith(":")
+        ):
+            parts.append("*")
+        else:
+            parts.append(seg)
+    return "/" + "/".join(parts)
+
+
+def _route_matches(ui_norm: str, backend_norm: str) -> bool:
+    u_segs = [s for s in ui_norm.split("/") if s]
+    b_segs = [s for s in backend_norm.split("/") if s]
+    if len(u_segs) != len(b_segs):
+        return False
+    return all(u == b or b == "*" or u == "*" for u, b in zip(u_segs, b_segs))
+
+
+def _discover_backend_routes(repo_root: Path, *, umlxx_batch: dict | None = None) -> list[dict]:
+    routes: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add_route(method: str, path: str, rel_file: str, line: int, handler: str) -> None:
+        m = method.upper()
+        norm = _normalize_route_path(path)
+        if not norm:
+            return
+        key = (m, norm)
+        if key in seen:
+            return
+        seen.add(key)
+        routes.append({
+            "id": f"api:{m}:{norm}",
+            "method": m,
+            "path": path if path.startswith("/") else "/" + path,
+            "norm_path": norm,
+            "file": rel_file,
+            "line": line,
+            "handler": handler,
+        })
+
+    if isinstance(umlxx_batch, dict):
+        for n in umlxx_batch.get("nodes") or ():
+            if not isinstance(n, dict) or n.get("kind") not in ("ApiEndpoint", "Route", "Handler"):
+                continue
+            attrs = n.get("attrs") if isinstance(n.get("attrs"), dict) else {}
+            rpath = attrs.get("path") or attrs.get("route") or n.get("title") or ""
+            if isinstance(rpath, str) and "/" in rpath:
+                add_route(str(attrs.get("method") or "ANY"), rpath, str(attrs.get("file") or ""), int(attrs.get("line") or 0), str(n.get("title") or n.get("id") or ""))
+        return routes
+
+    scanned = 0
+    for cur_root, dirs, files in os.walk(repo_root):
+        dirs[:] = sorted(d for d in dirs if d not in _ROUTE_SKIP_DIRS and not d.startswith("."))
+        for fname in sorted(files):
+            if scanned >= 500:
+                break
+            fpath = Path(cur_root) / fname
+            if fpath.suffix.lower() not in _ROUTE_SUFFIXES:
+                continue
+            try:
+                if fpath.is_symlink() or fpath.stat().st_size > 512 * 1024:
+                    continue
+                text = fpath.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            scanned += 1
+            rel = fpath.relative_to(repo_root).as_posix()
+            lines = text.splitlines()
+            for idx, line in enumerate(lines, 1):
+                if fpath.suffix.lower() == ".py":
+                    m = _PY_ROUTE_RE.search(line)
+                    if m:
+                        meth, rpath = m.group(1).upper(), m.group(2)
+                        if meth == "ROUTE":
+                            meth = "ANY"
+                        handler = ""
+                        for nxt in lines[idx:idx + 6]:
+                            dm = _DEF_RE.match(nxt)
+                            if dm:
+                                handler = dm.group(1)
+                                break
+                        add_route(meth, rpath, rel, idx, handler)
+                        continue
+                    dm = _DJANGO_PATH_RE.search(line)
+                    if dm:
+                        add_route("ANY", dm.group(1), rel, idx, dm.group(2))
+                else:
+                    jm = _JS_ROUTE_RE.search(line)
+                    if jm:
+                        add_route(jm.group(1).upper(), jm.group(2), rel, idx, "")
+    return routes
+
+
+def link_ui_to_code(
+    snapshots: list[dict],
+    behavior: dict | None,
+    repo_root: str | Path,
+    *,
+    umlxx_batch: dict | None = None,
+) -> dict:
+    """Link declarative UI form/API actions to backend routes in repo_root and emit traceability findings."""
+    root_path = Path(repo_root).resolve()
+    if not root_path.is_dir():
+        raise ValueError(f"--link-code directory not found: {repo_root}")
+
+    backend_routes = _discover_backend_routes(root_path, umlxx_batch=umlxx_batch)
+    matched_links: list[dict] = []
+    unmatched_ui_targets: list[dict] = []
+    unguarded_destructive_links: list[dict] = []
+    findings: list[dict] = []
+    matched_backend_ids: set[str] = set()
+    extra_nodes: list[dict] = []
+    extra_edges: list[dict] = []
+    seen_api_nodes: set[str] = set()
+
+    guarded_controls: set[str] = set()
+    for tr in (behavior or {}).get("transitions") or ():
+        if tr.get("control_id") and (tr.get("confirmation_required") is True or tr.get("inverse_of")):
+            guarded_controls.add(tr["control_id"])
+
+    for snap in snapshots:
+        sid = snap["state_id"]
+        has_modal = bool(snap.get("active_modal_id"))
+        for node in snap.get("nodes") or ():
+            aff = node.get("affordance") or {}
+            calls: list[tuple[str, str]] = []
+            if nonblank(aff.get("form_action")):
+                calls.append((str(aff.get("form_method") or "GET").upper(), str(aff["form_action"])))
+            api_t = aff.get("api_target")
+            if isinstance(api_t, dict) and nonblank(api_t.get("path")):
+                calls.append((str(api_t.get("method") or "GET").upper(), str(api_t["path"])))
+            if not calls:
+                continue
+
+            sem = node.get("semantics") or {}
+            label_blob = " ".join(str(x) for x in (sem.get("name"), sem.get("visible_text")) if x)
+            is_guarded = (
+                node["id"] in guarded_controls
+                or has_modal
+                or bool(re.search(r"\b(confirm|undo)\b", label_blob, re.I))
+            )
+
+            for method, raw_path in calls:
+                clean = raw_path.strip()
+                if not clean or clean.startswith("#") or re.match(r"^(?:https?:|mailto:|javascript:|//)", clean, re.I):
+                    continue
+                ui_norm = _normalize_route_path(clean)
+                if not ui_norm:
+                    continue
+                hit = next(
+                    (
+                        r for r in backend_routes
+                        if (r["method"] in (method, "ANY") or method == "ANY")
+                        and _route_matches(ui_norm, r["norm_path"])
+                    ),
+                    None,
+                )
+                entity_id = f"{sid}::{node['id']}"
+                if hit is not None:
+                    matched_backend_ids.add(hit["id"])
+                    matched_links.append({
+                        "ui_node_id": node["id"],
+                        "state_id": sid,
+                        "method": method,
+                        "ui_path": clean,
+                        "backend_id": hit["id"],
+                        "backend_path": hit["path"],
+                        "backend_file": hit["file"],
+                        "backend_line": hit["line"],
+                        "handler": hit["handler"],
+                    })
+                    if hit["id"] not in seen_api_nodes:
+                        seen_api_nodes.add(hit["id"])
+                        extra_nodes.append({
+                            "id": hit["id"],
+                            "kind": "ApiEndpoint",
+                            "title": f"{hit['method']} {hit['path']}",
+                            "attrs": {
+                                "method": hit["method"],
+                                "path": hit["path"],
+                                "file": hit["file"],
+                                "line": hit["line"],
+                                "handler": hit["handler"],
+                            },
+                        })
+                    extra_edges.append({
+                        "kind": "callsApi",
+                        "src": node["id"],
+                        "dst": hit["id"],
+                        "attrs": {"method": method, "path": clean},
+                    })
+                else:
+                    unmatched_ui_targets.append({
+                        "ui_node_id": node["id"],
+                        "state_id": sid,
+                        "method": method,
+                        "ui_path": clean,
+                    })
+                    findings.append({
+                        "status": "REVIEW",
+                        "rule": "state-dead-controls",
+                        "audit": "unmatched-backend-route",
+                        "where": entity_id,
+                        "entity_id": entity_id,
+                        "state": sid,
+                        "provenance": snap.get("provenance", "observed"),
+                        "observed": f"UI action targets {method} {clean!r}, which matched no backend route in {root_path.name}",
+                        "expected": "declarative form actions and API controls resolve to a live backend route",
+                        "next": "Verify the route path/method or confirm it is handled dynamically by a gateway or client router.",
+                    })
+
+                is_destructive = method == "DELETE" or bool(_DESTR_PATH_RE.search(ui_norm))
+                if is_destructive and not is_guarded:
+                    unguarded_destructive_links.append({
+                        "ui_node_id": node["id"],
+                        "state_id": sid,
+                        "method": method,
+                        "ui_path": clean,
+                    })
+                    findings.append({
+                        "status": "REVIEW",
+                        "rule": "state-undo-over-confirm",
+                        "audit": "unguarded-destructive-endpoint",
+                        "where": entity_id,
+                        "entity_id": entity_id,
+                        "state": sid,
+                        "provenance": snap.get("provenance", "observed"),
+                        "observed": f"destructive action {method} {clean!r} has no detected confirmation dialog or undo cue",
+                        "expected": "destructive or irreversible endpoints are paired with undo or explicit confirmation",
+                        "next": "Confirm the action offers undo or opens a confirmation dialog stating what will change.",
+                    })
+
+    orphaned_backend_routes = [
+        {"id": r["id"], "method": r["method"], "path": r["path"], "file": r["file"], "line": r["line"], "handler": r["handler"]}
+        for r in backend_routes
+        if r["id"] not in matched_backend_ids
+    ]
+    return {
+        "repo_root": str(root_path),
+        "backend_routes_discovered": len(backend_routes),
+        "matched_links": matched_links,
+        "unmatched_ui_targets": unmatched_ui_targets,
+        "unguarded_destructive_links": unguarded_destructive_links,
+        "orphaned_backend_routes": orphaned_backend_routes,
+        "findings": findings,
+        "extra_umlxx_nodes": extra_nodes,
+        "extra_umlxx_edges": extra_edges,
+    }
 
 
 def to_umlxx_ontology_ir(ui_ont: dict | None = None) -> dict:

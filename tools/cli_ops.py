@@ -920,12 +920,27 @@ def _report(args):
         if args.dump_behavior and behavior is not None:
             out_beh = _file(args.dump_behavior, (".json",), new=True)
             _save(out_beh, json.dumps(behavior, indent=2, allow_nan=False).encode("utf-8"))
+        code_links = None
+        if getattr(args, "link_code", None):
+            code_links = ui_model.link_ui_to_code(snapshots, behavior, args.link_code)
         if args.export_umlxx:
             out_uml = _file(args.export_umlxx, (".json",), new=True)
-            _save(out_uml, json.dumps(ui_model.to_umlxx(snapshots, behavior, intents), indent=2, allow_nan=False).encode("utf-8"))
+            _save(out_uml, json.dumps(ui_model.to_umlxx(snapshots, behavior, intents, code_links=code_links), indent=2, allow_nan=False).encode("utf-8"))
 
         adopted_ids = frozenset(decisions)
         report = ui_model.audit_ui_model(snapshots, behavior=behavior, intents=intents, adopted_rules=adopted_ids)
+        if code_links is not None:
+            report["code_traceability"] = {
+                k: code_links[k]
+                for k in (
+                    "repo_root", "backend_routes_discovered", "matched_links",
+                    "unmatched_ui_targets", "unguarded_destructive_links", "orphaned_backend_routes",
+                )
+            }
+            if code_links["findings"]:
+                report["findings"].extend(code_links["findings"])
+                report["counts"]["REVIEW"] += sum(1 for f in code_links["findings"] if f["status"] == "REVIEW")
+                report["counts"]["FAIL"] += sum(1 for f in code_links["findings"] if f["status"] == "FAIL")
         report["rules"] = {
             f["rule"]: explain_rule(f["rule"], rules, decisions, evidence, checks, sets=sets)
             for f in report["findings"]

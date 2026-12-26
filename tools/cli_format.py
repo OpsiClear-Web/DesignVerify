@@ -523,6 +523,13 @@ def _ui_lines(report):
         yield f"    Next: {f['next']}"
     if st.get("derived_triples"):
         yield f"Ontology closure: {st['derived_triples']} derived triple(s) from {st['asserted_triples']} asserted."
+    if ct := report.get("code_traceability"):
+        yield (
+            f"Code traceability: {len(ct['matched_links'])} matched, "
+            f"{len(ct['unmatched_ui_targets'])} unmatched, "
+            f"{len(ct['unguarded_destructive_links'])} unguarded destructive, "
+            f"{len(ct['orphaned_backend_routes'])} orphaned backend route(s)."
+        )
     if diag := report.get("diagnosis"):
         yield ""
         yield from _diagnosis_lines(diag)

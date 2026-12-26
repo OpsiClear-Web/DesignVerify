@@ -37,6 +37,8 @@ LIVE_RULES = frozenset({
     "state-click-not-hover",
     "state-ime-composition",
     "state-boundary-data",
+    "state-input-normalization",
+    "state-persistence",
 })
 
 
@@ -1220,6 +1222,130 @@ async def _probe_boundary_data(page, evaluate, *, is_local: bool):
     return findings
 
 
+async def _probe_input_normalization(page, evaluate, *, is_local: bool):
+    """Verify valid whitespace/hyphen variants are accepted on email/tel fields."""
+    if not is_local:
+        return []
+    candidate = await evaluate("""(() => {
+        for (const el of document.querySelectorAll('input[type="email"], input[type="tel"]')) {
+            if (el.disabled || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
+            const s = getComputedStyle(el);
+            if (s.display === 'none' || s.visibility === 'hidden') continue;
+            const parts = [];
+            for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
+                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+            }
+            return {
+                sel: 'html > ' + parts.join(' > '),
+                type: (el.getAttribute('type') || '').toLowerCase(),
+                orig: el.value || '',
+            };
+        }
+        return null;
+    })()""")
+    if not candidate:
+        return []
+    sample = "  user@example.com  " if candidate["type"] == "email" else "555-0100"
+    findings = []
+    try:
+        valid = await evaluate(f"""(() => {{
+            const el = document.querySelector({json.dumps(candidate['sel'])});
+            if (!el) return true;
+            el.value = {json.dumps(sample)};
+            el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+            el.dispatchEvent(new Event('change', {{ bubbles: true }}));
+            el.dispatchEvent(new Event('blur', {{ bubbles: true }}));
+            return el.checkValidity();
+        }})()""")
+        if not valid:
+            findings.append({
+                "status": "REVIEW",
+                "rule": "state-input-normalization",
+                "audit": "valid-variant-rejected",
+                "where": candidate["sel"],
+                "observed": f"valid {candidate['type']} variant {sample!r} failed checkValidity()",
+                "expected": "harmless whitespace and formatting variants are normalized or accepted without rejecting valid entries",
+                "next": "Trim surrounding whitespace on email inputs and allow hyphens/spaces in telephone inputs before validating.",
+            })
+    finally:
+        try:
+            await evaluate(f"""(() => {{
+                const el = document.querySelector({json.dumps(candidate['sel'])});
+                if (el) {{
+                    el.value = {json.dumps(candidate['orig'])};
+                    el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                    el.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                }}
+            }})()""")
+        except Exception:
+            pass
+    return findings
+
+
+async def _probe_persistence(page, evaluate, *, is_local: bool, has_steps: bool):
+    """On local scripted pages with an empty search/filter input, verify reload preserves the entered query."""
+    if not is_local or has_steps:
+        return []
+    info = await page.evaluate("""(() => {
+        if (!document.querySelector('script')) return null;
+        const q = 'input[type="search"], input[name*="filter" i], input[name*="search" i], input[id*="filter" i], input[id*="search" i]';
+        for (const el of document.querySelectorAll(q)) {
+            if (el.disabled || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
+            if ((el.value || '').trim()) continue;
+            const s = getComputedStyle(el);
+            if (s.display === 'none' || s.visibility === 'hidden') continue;
+            const parts = [];
+            for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
+                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+            }
+            return { sel: 'html > ' + parts.join(' > ') };
+        }
+        return null;
+    })()""")
+    if not info:
+        return []
+    probe_val = "dv-persist-check"
+    findings = []
+    try:
+        await page.evaluate(f"""(() => {{
+            const el = document.querySelector({json.dumps(info['sel'])});
+            if (!el) return;
+            el.value = {json.dumps(probe_val)};
+            el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+            el.dispatchEvent(new Event('change', {{ bubbles: true }}));
+        }})()""")
+        await page.wait_for_timeout(100)
+        await page.reload(wait_until="domcontentloaded", timeout=15_000)
+        await page.wait_for_timeout(150)
+        kept = await page.evaluate(f"""(() => {{
+            const el = document.querySelector({json.dumps(info['sel'])});
+            const inVal = !!(el && el.value === {json.dumps(probe_val)});
+            const inUrl = location.href.includes({json.dumps(probe_val)});
+            return inVal || inUrl;
+        }})()""")
+        if not kept:
+            findings.append({
+                "status": "REVIEW",
+                "rule": "state-persistence",
+                "audit": "filter-not-persisted",
+                "where": info["sel"],
+                "observed": "search/filter input value was lost after page reload",
+                "expected": "non-sensitive filters and search queries survive reloads and Back navigation",
+                "next": "Sync non-sensitive search/filter state to URL parameters or sessionStorage/localStorage.",
+            })
+    except Exception:
+        return []
+    finally:
+        try:
+            await page.evaluate("""(() => {
+                try { sessionStorage.clear(); } catch (e) {}
+                try { localStorage.clear(); } catch (e) {}
+            })()""")
+        except Exception:
+            pass
+    return findings
+
+
 async def _observe_state(page, send, evaluate, bounds, *, touch=False, pixels=True,
                          run_dark=False, run_looks=False, looks=()):
     """Run samplePage + pixel contrast + spacing + 200% zoom + 320px reflow (plus optional dark & lookcheck) on the live DOM."""
@@ -1418,6 +1544,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         hover_act_findings = await _probe_click_not_hover(page, evaluate)
         ime_findings = await _probe_ime_composition(page, evaluate, is_local=is_local)
         boundary_findings = await _probe_boundary_data(page, evaluate, is_local=is_local)
+        norm_findings = await _probe_input_normalization(page, evaluate, is_local=is_local)
         state_contrast_findings = await _probe_state_contrast(page, evaluate, bounds)
         ax_data = await axcheck.inspect_ax_tree(send)
         report["findings"].extend(fc_findings)
@@ -1428,10 +1555,11 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         report["findings"].extend(dead_findings)
         report["findings"].extend(shortcut_findings)
         report["findings"].extend(preserve_findings)
-        report["findings"].extend(state_contrast_findings)
         report["findings"].extend(hover_act_findings)
         report["findings"].extend(ime_findings)
         report["findings"].extend(boundary_findings)
+        report["findings"].extend(norm_findings)
+        report["findings"].extend(state_contrast_findings)
         axcheck.merge_ax_findings(report, ax_data)
 
         await record_names(
@@ -1439,6 +1567,12 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             | places_of(row for _, judged in faces for row in judged["findings"])
             | {row["id"] for row in pixel_runs}
         )
+        # Run reload-based persistence probe after isolated-world evaluations finish.
+        persist_findings = await _probe_persistence(page, evaluate, is_local=is_local, has_steps=bool(steps))
+        if persist_findings:
+            report["findings"].extend(persist_findings)
+            for pf in persist_findings:
+                names_map.setdefault(pf["where"], pf["where"])
 
         seen_keys = {(f["rule"], f.get("audit", ""), f["where"]) for f in report["findings"]}
         state_names = ["initial"]

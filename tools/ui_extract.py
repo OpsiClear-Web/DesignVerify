@@ -259,7 +259,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
       kind = "UIControl";
     } else if (LANDMARKS.has(role) || isOpenDialog || isOverlay) {
       kind = "UIRegion";
-    } else if (role === "heading" || role === "label" || role === "img" || role === "status" || role === "progressbar" || role === "alert" || role === "figure" || role === "separator" || role === "listitem" || role === "cell") {
+    } else if (role === "heading" || role === "label" || role === "img" || role === "status" || role === "progressbar" || role === "alert" || role === "figure" || role === "separator" || role === "listitem" || role === "cell" || role === "treegrid" || role === "grid" || !!el.getAttribute("aria-live")) {
       kind = "UIContent";
     } else if (dText.length > 0 || (vis && (cursorPtr || hasOnclick))) {
       kind = "UIContent";
@@ -267,8 +267,12 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
 
     let currentParent = parentId;
     if (kind !== null) {
+      // Preserve visually-hidden (sr-only) structured mirror regions and live regions beside canvases.
+      const isSrMirror = !vis && !el.hidden && el.getAttribute("aria-hidden") !== "true" &&
+        st.display !== "none" && st.visibility !== "hidden" &&
+        (role === "treegrid" || role === "grid" || role === "table" || role === "status" || role === "alert" || !!el.getAttribute("aria-live"));
       // Collapse invisible non-root non-modal wrapper noise, keep hidden controls/regions only if explicitly semantic.
-      const keep = isRoot || vis || (kind === "UIControl" && nativeCtrl) || isOpenDialog;
+      const keep = isRoot || vis || isSrMirror || (kind === "UIControl" && nativeCtrl) || isOpenDialog;
       if (keep) {
         const nid = "n" + (nextIdx++);
         const fpx = parseFloat(st.fontSize);
@@ -299,8 +303,28 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
         const live = el.getAttribute("aria-live") || (role === "alert" ? "assertive" : (role === "status" ? "polite" : null));
         const actionHint = (tag === "BUTTON" || tag === "INPUT") && (el.getAttribute("type") || "").toLowerCase() === "submit" ? "submit" : null;
         const targetHref = (tag === "A" && el.hasAttribute("href")) ? ((el.getAttribute("href") || "").trim() || null) : null;
+        const formActionAttr = (tag === "FORM" && el.hasAttribute("action"))
+          ? ((el.getAttribute("action") || "").trim() || null)
+          : (((tag === "BUTTON" || (tag === "INPUT" && (el.getAttribute("type") || "").toLowerCase() === "submit")) && el.hasAttribute("formaction"))
+            ? ((el.getAttribute("formaction") || "").trim() || null)
+            : null);
+        const formMethod = formActionAttr
+          ? ((el.getAttribute("formmethod") || el.getAttribute("method") || (el.form && el.form.getAttribute("method")) || "GET").trim().toUpperCase())
+          : null;
+        let apiTarget = null;
+        for (const [hxAttr, hxMethod] of [["hx-get", "GET"], ["hx-post", "POST"], ["hx-put", "PUT"], ["hx-delete", "DELETE"], ["hx-patch", "PATCH"]]) {
+          const val = (el.getAttribute(hxAttr) || "").trim();
+          if (val) { apiTarget = { method: hxMethod, path: val }; break; }
+        }
+        if (!apiTarget) {
+          const dataApi = (el.getAttribute("data-api") || el.getAttribute("data-endpoint") || "").trim();
+          if (dataApi) {
+            const m = (el.getAttribute("data-method") || "GET").trim().toUpperCase();
+            apiTarget = { method: m, path: dataApi };
+          }
+        }
         const focusable = !disabled && vis && (nativeCtrl || (tabIndex !== null && tabIndex >= 0));
-        const nodeRole = isRoot ? "document" : (hasCanvas ? "canvas" : (role || (kind === "UIContent" ? "text" : "region")));
+        const nodeRole = isRoot ? "document" : (hasCanvas ? (role === "img" ? "img" : "canvas") : (role || (kind === "UIContent" ? "text" : "region")));
 
         const record = {
           id: nid,
@@ -347,6 +371,8 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
             pointer_activatable: nativeCtrl || cursorPtr || hasOnclick,
             action_hint: actionHint,
             ...(targetHref ? { target_href: targetHref } : {}),
+            ...(formActionAttr ? { form_action: formActionAttr, form_method: formMethod } : {}),
+            ...(apiTarget ? { api_target: apiTarget } : {}),
           },
         };
         nodes.push(record);

@@ -221,7 +221,7 @@ def _dedup_svgs(html):
         if "<text" in inner and 'aria-hidden="true"' not in attrs:
             return None
         clean = inner.strip()
-        if len(clean) < 55:
+        if len(clean) < 28:
             return None
         return vb.group(1), clean
 
