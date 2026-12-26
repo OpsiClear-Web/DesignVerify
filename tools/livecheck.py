@@ -44,6 +44,9 @@ LIVE_RULES = frozenset({
     "type-font-loading",
     "type-font-synthesis",
     "shape-interpolation-bounds",
+    "state-component-states",
+    "time-ephemeral-dwell",
+    "state-direct-links",
 })
 
 
@@ -1468,6 +1471,350 @@ async def _probe_svg_interpolation(evaluate):
     }]
 
 
+_EPHEMERAL_OBSERVER_JS = """(() => {
+    if (globalThis.__dvEphemeral) return;
+    const state = { records: new Map(), seq: 0, lastInputAt: -Infinity };
+    globalThis.__dvEphemeral = state;
+    const onInput = () => { if (!globalThis.__dvSyntheticInput) state.lastInputAt = performance.now(); };
+    document.addEventListener('pointerdown', onInput, true);
+    document.addEventListener('keydown', onInput, true);
+    const sel = '[role="status"],[role="alert"],[aria-live],.toast,.snackbar,[data-toast]';
+    const shown = el => {
+        if (!el || !el.isConnected || el.hidden) return false;
+        const s = getComputedStyle(el);
+        if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && (el.innerText || '').trim().length > 0;
+    };
+    const pathOf = el => {
+        if (!el || el.nodeType !== 1) return 'document';
+        if (el.id) return '#' + el.id;
+        return el.tagName.toLowerCase() + (el.classList.length ? '.' + el.classList[0] : '');
+    };
+    const check = el => {
+        if (!el || el.nodeType !== 1) return;
+        const now = performance.now();
+        const rec = state.records.get(el);
+        if (shown(el)) {
+            if (!rec) {
+                const txt = (el.innerText || '').trim();
+                const role = (el.getAttribute('role') || '').toLowerCase();
+                state.records.set(el, {
+                    id: ++state.seq,
+                    sel: pathOf(el),
+                    shownAt: now,
+                    hiddenAt: null,
+                    words: txt ? txt.split(/\\s+/).length : 0,
+                    isAlert: role === 'alert' || (el.getAttribute('aria-live') || '').toLowerCase() === 'assertive',
+                    hasUndo: /\\bundo\\b/i.test(txt),
+                    dismissedByUser: false,
+                });
+            }
+        } else if (rec && rec.hiddenAt === null) {
+            rec.hiddenAt = now;
+            rec.dismissedByUser = (now - state.lastInputAt) <= 200;
+        }
+    };
+    const scanAll = () => {
+        for (const el of document.querySelectorAll(sel)) check(el);
+        for (const el of state.records.keys()) {
+            if (!el.isConnected) {
+                const rec = state.records.get(el);
+                if (rec && rec.hiddenAt === null) {
+                    const now = performance.now();
+                    rec.hiddenAt = now;
+                    rec.dismissedByUser = (now - state.lastInputAt) <= 200;
+                }
+            } else {
+                check(el);
+            }
+        }
+    };
+    const obs = new MutationObserver(scanAll);
+    const start = () => {
+        if (!document.documentElement) return;
+        obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'role', 'aria-live'], characterData: true });
+        scanAll();
+    };
+    if (document.documentElement) start();
+    else document.addEventListener('DOMContentLoaded', start, { once: true });
+    globalThis.__dvEphemeralScan = scanAll;
+})();"""
+
+
+async def _probe_component_states(page, evaluate):
+    """Flag custom-styled buttons whose :active visual signature equals :hover."""
+    candidates = await evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
+        const out = [];
+        const sig = el => {
+            const s = getComputedStyle(el);
+            return [s.backgroundColor, s.borderColor, s.color, s.boxShadow, s.transform, s.outlineColor, s.opacity, s.filter].join('|');
+        };
+        for (const el of document.querySelectorAll('button:not(:disabled),[role="button"]:not([aria-disabled="true"])')) {
+            if (out.length >= 6) break;
+            if (el.closest('[inert],[aria-hidden="true"]')) continue;
+            const s = getComputedStyle(el);
+            if (s.display === 'none' || s.visibility === 'hidden' || s.pointerEvents === 'none') continue;
+            const r = el.getBoundingClientRect();
+            if (r.width < 12 || r.height < 12 || r.top < 0 || r.left < 0 || r.bottom > window.innerHeight || r.right > window.innerWidth) continue;
+            const hasBg = s.backgroundColor && s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent';
+            const hasBorder = ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(s['border' + side + 'Width']) > 0);
+            const authorStyled = s.appearance === 'none' || s.webkitAppearance === 'none' || hasBg || hasBorder;
+            if (!authorStyled) continue;
+            out.push({ sel: selOf(el), cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2), rest: sig(el) });
+        }
+        return out;
+    })()"""))
+    if not candidates:
+        return []
+    sig_js = """sel => {
+        const el = document.querySelector(sel);
+        if (!el) return null;
+        const s = getComputedStyle(el);
+        return [s.backgroundColor, s.borderColor, s.color, s.boxShadow, s.transform, s.outlineColor, s.opacity, s.filter].join('|');
+    }"""
+    same_hits = []
+    await page.evaluate("globalThis.__dvSyntheticInput = true")
+    await evaluate("""(() => {
+        const block = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+        globalThis.__dvBlockClick = block;
+        window.addEventListener('click', block, true);
+        window.addEventListener('submit', block, true);
+    })()""")
+    try:
+        for item in candidates:
+            sel = item["sel"]
+            await page.mouse.move(item["cx"], item["cy"])
+            await page.wait_for_timeout(30)
+            hover_sig = await evaluate(f"({sig_js})({json.dumps(sel)})")
+            if hover_sig is None:
+                continue
+            await page.mouse.down()
+            try:
+                await page.wait_for_timeout(30)
+                active_sig = await evaluate(f"({sig_js})({json.dumps(sel)})")
+            finally:
+                try:
+                    await page.mouse.move(0, 0)
+                except Exception:
+                    pass
+                await page.mouse.up()
+            if active_sig is not None and active_sig == hover_sig:
+                same_hits.append(sel)
+    finally:
+        try:
+            await page.mouse.move(0, 0)
+        except Exception:
+            pass
+        try:
+            await page.evaluate("globalThis.__dvSyntheticInput = false")
+        except Exception:
+            pass
+        try:
+            await evaluate("""(() => {
+                if (globalThis.__dvBlockClick) {
+                    window.removeEventListener('click', globalThis.__dvBlockClick, true);
+                    window.removeEventListener('submit', globalThis.__dvBlockClick, true);
+                    delete globalThis.__dvBlockClick;
+                }
+            })()""")
+        except Exception:
+            pass
+    if not same_hits:
+        return []
+    return [{
+        "status": "REVIEW",
+        "rule": "state-component-states",
+        "audit": "active-same-as-hover",
+        "where": same_hits[0],
+        "places": same_hits,
+        "observed": f"{len(same_hits)} custom-styled button(s) look identical in :hover and :active states",
+        "expected": "pressed (:active) buttons look distinct from hovered-only buttons",
+        "next": "Add a distinct :active style (e.g. background shift, border weight, inset shadow or transform) on interactive buttons.",
+    }]
+
+
+async def _probe_ephemeral_dwell(page, *, wait_budget_ms: int = 600):
+    """Flag auto-dismissed alerts or ephemeral notices vanishing faster than 1500 + 250*words ms (4000 ms for Undo)."""
+    info = await page.evaluate("""(() => {
+        if (!globalThis.__dvEphemeral) return null;
+        globalThis.__dvEphemeralScan?.();
+        const now = performance.now();
+        let youngActive = false;
+        for (const rec of globalThis.__dvEphemeral.records.values()) {
+            if (rec.hiddenAt === null && (now - rec.shownAt) < 1500) {
+                youngActive = true;
+                break;
+            }
+        }
+        return { youngActive, count: globalThis.__dvEphemeral.records.size };
+    })()""")
+    if not info or info["count"] == 0:
+        return []
+    if info["youngActive"] and wait_budget_ms > 0:
+        waited = 0
+        while waited < wait_budget_ms:
+            await page.wait_for_timeout(100)
+            waited += 100
+            still_young = await page.evaluate("""(() => {
+                globalThis.__dvEphemeralScan?.();
+                for (const rec of globalThis.__dvEphemeral.records.values()) {
+                    if (rec.hiddenAt === null) return true;
+                }
+                return false;
+            })()""")
+            if not still_young:
+                break
+    records = await page.evaluate("""(() => {
+        if (!globalThis.__dvEphemeral) return [];
+        globalThis.__dvEphemeralScan?.();
+        const out = [];
+        for (const rec of globalThis.__dvEphemeral.records.values()) {
+            if (rec.reported || rec.hiddenAt === null || rec.dismissedByUser) continue;
+            const dwell = rec.hiddenAt - rec.shownAt;
+            if (dwell < 50) continue;
+            rec.reported = true;
+            out.push({ sel: rec.sel, dwell: Math.round(dwell), words: rec.words, isAlert: rec.isAlert, hasUndo: rec.hasUndo });
+        }
+        return out;
+    })()""")
+    findings = []
+    for rec in records or ():
+        floor_ms = max(4000 if rec["hasUndo"] else 0, 1500 + 250 * int(rec["words"]))
+        if rec["isAlert"]:
+            findings.append({
+                "status": "REVIEW",
+                "rule": "time-ephemeral-dwell",
+                "audit": "auto-dismissed-error",
+                "where": rec["sel"],
+                "observed": f"alert/assertive notice auto-dismissed after {rec['dwell']} ms without user dismissal",
+                "expected": "errors and recovery instructions remain visible until dismissed or resolved",
+                "next": "Keep error and assertive alert notices open until the user explicitly dismisses or fixes them.",
+            })
+        elif rec["dwell"] < floor_ms:
+            findings.append({
+                "status": "REVIEW",
+                "rule": "time-ephemeral-dwell",
+                "audit": "ephemeral-dwell-too-short",
+                "where": rec["sel"],
+                "observed": f"ephemeral notice ({rec['words']} words) vanished after {rec['dwell']} ms (floor {floor_ms} ms)",
+                "expected": f"at least {floor_ms} ms dwell (1500 ms + 250 ms/word; 4000 ms for Undo) and pause on hover/focus",
+                "next": "Increase toast auto-dismiss duration and pause the timer on pointer hover and keyboard focus.",
+            })
+    return findings
+
+
+async def _probe_direct_links(page, evaluate, *, is_local: bool, has_steps: bool):
+    """Flag tab switches that change active tabpanel content without updating URL state."""
+    if not is_local or has_steps:
+        return []
+    info = await evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
+        if (!document.querySelector('script')) return null;
+        for (const list of document.querySelectorAll('[role="tablist"]')) {
+            const tabs = Array.from(list.querySelectorAll('[role="tab"]')).filter(el => {
+                const s = getComputedStyle(el);
+                return s.display !== 'none' && s.visibility !== 'hidden' && !el.disabled && !el.closest('[inert]');
+            });
+            if (tabs.length < 2) continue;
+            const active = tabs.find(t => t.getAttribute('aria-selected') === 'true');
+            const other = tabs.find(t => t.getAttribute('aria-selected') === 'false');
+            if (!active || !other) continue;
+            const panelState = () => Array.from(document.querySelectorAll('[role="tabpanel"]')).map(p => {
+                const s = getComputedStyle(p);
+                return (p.hidden || s.display === 'none' || s.visibility === 'hidden' ? '0' : '1') + ':' + (p.innerText || '').slice(0, 80);
+            }).join('|');
+            return { activeSel: selOf(active), otherSel: selOf(other), before: panelState() };
+        }
+        return null;
+    })()"""))
+    if not info:
+        return []
+    url_before = page.url
+    findings = []
+    try:
+        await page.locator(info["otherSel"]).first.click(timeout=3_000)
+        await _settle(page, evaluate, wait_ms=80)
+        after = await evaluate("""(() => Array.from(document.querySelectorAll('[role="tabpanel"]')).map(p => {
+            const s = getComputedStyle(p);
+            return (p.hidden || s.display === 'none' || s.visibility === 'hidden' ? '0' : '1') + ':' + (p.innerText || '').slice(0, 80);
+        }).join('|'))()""")
+        url_after = page.url
+        if after != info["before"] and url_after == url_before:
+            findings.append({
+                "status": "REVIEW",
+                "rule": "state-direct-links",
+                "audit": "tab-view-without-url-state",
+                "where": info["otherSel"],
+                "observed": f"switching tab changed tabpanel content without updating URL ({url_after})",
+                "expected": "primary view switches update the URL hash, query or path so links restore the view",
+                "next": "Sync active tab/view state with location.hash, query parameters or History API pushState/replaceState.",
+            })
+    except Exception:
+        return []
+    finally:
+        try:
+            await page.locator(info["activeSel"]).first.click(timeout=3_000)
+            await _settle(page, evaluate, wait_ms=60)
+        except Exception:
+            pass
+    return findings
+
+
+async def _probe_live_announcements(evaluate):
+    """Detect newly visible error/toast/status elements lacking live-region semantics."""
+    hits = await evaluate(_js_with_sel("""(() => {
+        /*SEL_OF*/
+        const hasLive = el => {
+            for (let up = el; up && up !== document.documentElement; up = up.parentElement) {
+                if (up.tagName === 'OUTPUT') return true;
+                const r = (up.getAttribute('role') || '').toLowerCase();
+                if (r === 'alert' || r === 'status' || r === 'log') return true;
+                const lv = (up.getAttribute('aria-live') || '').toLowerCase();
+                if (lv === 'polite' || lv === 'assertive') return true;
+            }
+            return false;
+        };
+        const out = [];
+        const seen = new Set();
+        const check = el => {
+            if (!el || seen.has(el) || el.hidden || el.closest('[inert],[aria-hidden="true"]')) return;
+            const s = getComputedStyle(el);
+            if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) return;
+            const r = el.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0 || (el.innerText || '').trim().length < 3) return;
+            if (hasLive(el)) return;
+            seen.add(el);
+            out.push(selOf(el));
+        };
+        for (const el of document.querySelectorAll('[aria-invalid="true"][aria-errormessage]')) {
+            for (const tid of (el.getAttribute('aria-errormessage') || '').split(/\\s+/).filter(Boolean)) {
+                check(document.getElementById(tid));
+            }
+        }
+        for (const el of document.querySelectorAll('.field-error,.form-error,.error-message,.toast,.snackbar')) {
+            check(el);
+        }
+        for (const el of document.querySelectorAll('.error')) {
+            if (el.closest('form') || el.parentElement?.querySelector('input,select,textarea')) check(el);
+        }
+        return out.slice(0, 10);
+    })()"""))
+    if not hits:
+        return []
+    return [{
+        "status": "REVIEW",
+        "rule": "state-announcements",
+        "audit": "unannounced-live-mutation",
+        "where": hits[0],
+        "places": hits,
+        "observed": f"{len(hits)} visible error/toast/status element(s) appeared without live-region semantics",
+        "expected": "asynchronous status messages and errors use role=\"status\"/\"alert\"/\"log\", aria-live or <output>",
+        "next": "Wrap or annotate dynamically revealed error/status banners with role=\"status\" or role=\"alert\".",
+    }]
+
+
 async def _probe_persistence(page, *, is_local: bool, has_steps: bool):
     """On local scripted pages with an empty search/filter input, verify reload preserves the entered query."""
     if not is_local or has_steps:
@@ -1677,6 +2024,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         page = await context.new_page()
         # Auto-close unexpected popups spawned after the main page exists.
         context.on("page", lambda popup: asyncio.create_task(popup.close()) if popup is not page else None)
+        await page.add_init_script(_EPHEMERAL_OBSERVER_JS)
         send = (await context.new_cdp_session(page)).send
         await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
         frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
@@ -1717,6 +2065,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         ]
         is_local = folder is not None or url.lower().startswith(("http://localhost", "http://127.0.0.1"))
         for probe in (
+            lambda: _probe_ephemeral_dwell(page),
             lambda: _probe_forced_colors(send, evaluate),
             lambda: _probe_keyboard(page, send, evaluate),
             lambda: _probe_layout_shift(evaluate),
@@ -1734,6 +2083,8 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             lambda: _probe_audio_exclusivity(evaluate),
             lambda: _probe_font_loading_and_synthesis(evaluate),
             lambda: _probe_svg_interpolation(evaluate),
+            lambda: _probe_component_states(page, evaluate),
+            lambda: _probe_direct_links(page, evaluate, is_local=is_local, has_steps=bool(steps)),
         ):
             report["findings"].extend(await probe())
         axcheck.merge_ax_findings(report, await axcheck.inspect_ax_tree(send))
@@ -1769,7 +2120,15 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             if prev_sel:
                 await record_names([prev_sel])
             if "click" in step:
+                tab_url_before = page.url
+                clicked_is_tab = await evaluate(f"""(() => {{
+                    const el = document.querySelector({json.dumps(step['click'])});
+                    return !!(el && el.getAttribute('role') === 'tab');
+                }})()""")
                 await page.locator(step["click"]).first.click(timeout=10_000)
+            else:
+                clicked_is_tab = False
+                tab_url_before = ""
             if "fill" in step:
                 await page.locator(step["fill"]).first.fill(step["value"], timeout=10_000)
             if "press" in step:
@@ -1777,6 +2136,36 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             await _settle(page, evaluate, wait_ms=int(step.get("wait_ms", 150)))
             await inject()
             step_new_findings = []
+            if clicked_is_tab and page.url == tab_url_before:
+                f_tab = {
+                    "status": "REVIEW",
+                    "rule": "state-direct-links",
+                    "audit": "tab-view-without-url-state",
+                    "where": step["click"],
+                    "state": step["name"],
+                    "observed": f"tab step '{step['name']}' did not update URL ({page.url})",
+                    "expected": "primary view switches update the URL hash, query or path so links restore the view",
+                    "next": "Sync active tab/view state with location.hash, query parameters or History API pushState/replaceState.",
+                }
+                key_tab = (f_tab["rule"], f_tab["audit"], f_tab["where"])
+                if key_tab not in seen_keys:
+                    seen_keys.add(key_tab)
+                    report["findings"].append(f_tab)
+                    step_new_findings.append(f_tab)
+            for ef in await _probe_ephemeral_dwell(page, wait_budget_ms=0):
+                ef["state"] = step["name"]
+                ekey = (ef["rule"], ef.get("audit", ""), ef["where"])
+                if ekey not in seen_keys:
+                    seen_keys.add(ekey)
+                    report["findings"].append(ef)
+                    step_new_findings.append(ef)
+            for af in await _probe_live_announcements(evaluate):
+                af["state"] = step["name"]
+                akey = (af["rule"], af.get("audit", ""), af["where"])
+                if akey not in seen_keys:
+                    seen_keys.add(akey)
+                    report["findings"].append(af)
+                    step_new_findings.append(af)
             # Focus recovery check: if previously focused node disconnected and focus fell back to body.
             if prev_sel:
                 lost = await evaluate("""(() => {

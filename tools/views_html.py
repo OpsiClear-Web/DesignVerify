@@ -16,6 +16,7 @@ from rulebook import (
     TIERS, VERIFICATION_CALCULI, automated_by, proof_ceiling,
     verification_calculus,
 )
+from ui_model import UI_MODEL_RULES
 
 
 PAGECHECK_FAIL_RULES = frozenset({
@@ -738,7 +739,8 @@ def _constitution_stats(rules, by_rule, looks, evidence, checks):
     page_review = page_auto - PAGECHECK_FAIL_RULES
     look_auto = {rid for rid in look_rules if rid in by_rule}
     live_auto = {rid for rid in live_rules if rid in by_rule}
-    combined_auto = page_auto | look_auto | live_auto
+    ui_auto = {rid for rid in UI_MODEL_RULES if rid in by_rule}
+    combined_auto = page_auto | look_auto | live_auto | ui_auto
     domain_models = sum(1 for r in live if "model" in r and r["model"]["via"] not in GENERIC_TRACE_VIAS)
     generic_models = sum(1 for r in live if "model" in r and r["model"]["via"] in GENERIC_TRACE_VIAS)
     no_model = sum(1 for r in live if "model" not in r)
@@ -762,7 +764,7 @@ def _constitution_stats(rules, by_rule, looks, evidence, checks):
         "live": live, "proposed": proposed,
         "evidence": evidence, "checks": checks, "looks": looks,
         "page_auto": page_auto, "page_fail": page_fail, "page_review": page_review,
-        "look_auto": look_auto, "live_auto": live_auto, "combined_auto": combined_auto,
+        "look_auto": look_auto, "live_auto": live_auto, "ui_auto": ui_auto, "combined_auto": combined_auto,
         "domain_models": domain_models, "generic_models": generic_models, "no_model": no_model,
         "universal": universal, "cited": cited, "house": house, "chosen": chosen,
         "by_ceiling": by_ceiling, "by_calculus": by_calculus, "by_tier": by_tier, "by_axiom": by_axiom,
@@ -855,7 +857,7 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
         ("Adopted rules", str(len(s["live"])), f'{s["universal"]} universal · {len(s["looks"])} looks'),
         ("Evidence sources", str(len(s["evidence"])), f'{s["cited"]} cited rules · {len(s["checks"])} check methods'),
         ("Automated rules", str(len(s["combined_auto"])),
-         f'{len(s["page_auto"])} static · {len(s["live_auto"])} live · {len(s["look_auto"])} look'),
+         f'{len(s["page_auto"])} static · {len(s["live_auto"])} live · {len(s["look_auto"])} look · {len(s["ui_auto"])} ui-model'),
     ]
     if s["proposed"]:
         stat_cards.append(("Proposed rules", str(len(s["proposed"])), "Awaiting adoption"))

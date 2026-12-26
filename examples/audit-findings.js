@@ -32,6 +32,8 @@ window.AuditFindings = (() => {
     'space-hit-box-congruence': 'Match each control’s hit area to its visible frame',
     'state-scroll-fidelity': 'Preserve native scroll control and avoid snap traps',
     'type-math-notation': 'Preserve exponents, fractions and compound units',
+    'space-anchored-overlay': 'Keep popovers inside the viewport and tied to triggers',
+    'state-announcements': 'Announce results and errors without moving focus',
     // must: tier0-normative
     'shape-text-alternatives': 'Describe images, charts and recordings in text',
     // must: tier1
@@ -64,7 +66,8 @@ window.AuditFindings = (() => {
     'type-measure': 'Keep lines of prose to a moderate length',
     'type-flush-left': 'Align prose to the reading start and numbers by digit',
     'type-tabular-numerals': 'Use equal-width digits in columns and live numbers',
-    'state-disabled-reason': 'Explain why a control is disabled in an accessible way'
+    'state-disabled-reason': 'Explain why a control is disabled in an accessible way',
+    'color-simultaneous-contrast': 'Prevent surround shifts in unbordered heatmaps'
   };
   // With the two that only Lighthouse tests.
   const titles = {
@@ -213,7 +216,10 @@ window.AuditFindings = (() => {
     'mandatory-snap-oversized': ['state-scroll-fidelity', 'Snap trap', 'Mandatory scroll-snap container holds a child taller or wider than its scrollport'],
     'assertive-or-atomic-live-region': ['state-live-region-pacing', 'Live-region flood', 'Large live region sets aria-atomic="true" or assertive announcement'],
     'ambiguous-math-markup': ['type-math-notation', 'Flattened math', 'Superscript/subscript flattened to baseline or raw ^ inside MathML'],
-    'disabled-without-reason': ['state-disabled-reason', 'Silent disabled', 'Disabled button relies on title tooltip without aria-describedby']
+    'disabled-without-reason': ['state-disabled-reason', 'Silent disabled', 'Disabled button relies on title tooltip without aria-describedby'],
+    'clipped-anchored-overlay': ['space-anchored-overlay', 'Clipped overlay', 'Open popover, menu, listbox or tooltip is clipped or extends off-viewport'],
+    'unbordered-heatmap-contrast': ['color-simultaneous-contrast', 'No gutters', 'Adjacent unbordered colour-encoded cells lack gutters or numeric readouts'],
+    'unannounced-status-message': ['state-announcements', 'Not announced', 'Visible error, toast or status message lacks a live region']
   };
 
   // What wasn't measured, by the engine's code for the reason.

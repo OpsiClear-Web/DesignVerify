@@ -598,8 +598,8 @@ def _continuation(anchor):
 
 def _example_pair(record, do, avoid):
     return f"""<div class="pair">
-<figure class="do"><div class="scene"><span class="verdict">Do</span>{_compact(do)}</div><figcaption class="site-note">{_prose(record, "why")}</figcaption></figure>
-<figure class="avoid"><div class="scene"><span class="verdict">Avoid</span>{_compact(avoid)}</div><figcaption class="site-note">{_prose(record, "risk")}</figcaption></figure>
+<figure class="do"><div class="scene"><span class="verdict">Do</span>{_compact(do)}</div><figcaption>{_prose(record, "why")}</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict">Avoid</span>{_compact(avoid)}</div><figcaption>{_prose(record, "risk")}</figcaption></figure>
 </div>"""
 
 
@@ -661,7 +661,7 @@ def _journey(record, stem, challenge, products, place, live, section):
             figures.append(f"""<figure>
 <{heading}><span>{label}</span> {title}</{heading}>
 {_compact(card["sample"])}
-<figcaption class="site-note"><span>{_prose(card, "why")}</span>
+<figcaption><span>{_prose(card, "why")}</span>
 <details class="journey-source">
 <summary aria-label="Related rule and principles: {label} {title}">Related rule and principles</summary>
 {related((rid,))}
@@ -892,7 +892,7 @@ def _model_theorems(entry, dependencies, source):
 def _model_html(entry, proof_lines, dependencies):
     def source(name):
         return (f"{_reference_link('lean', name, name)} "
-                f'<span class="site-note">DesignVerify.lean:{proof_lines[name]}</span>')
+                f'<span>DesignVerify.lean:{proof_lines[name]}</span>')
 
     parts = [f"<p><strong>{label}:</strong> {_unsplit(value)}</p>" for label, value in _model_fields(entry)]
     heading = ("Lean, a program that checks proofs, didn’t run in this build." if dependencies is None else
@@ -1222,10 +1222,8 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
             for i, (anchor, example) in enumerate(cases):
                 variant = f' data-variant="{example["key"]}"' if i else ""
                 marker = " data-first" if anchor == initial else ""
-                tier_attr = escape(live[key].get("tier", ""))
-                axiom_attr = escape(live[key].get("axiom") or "")
-                lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}" data-tier="{tier_attr}" data-axiom="{axiom_attr}"{variant} data-kicker="{escape(kicker)}" data-products="{products}" data-place="{places[anchor]}" aria-labelledby="{anchor}-title"{marker}>
-{origins if not i else ""}<a class="rule-id" href="rules.html#rule-{rid}" aria-label="Rules by symptom: {rid}">{rid}</a> <span class="kicker site-kicker">Examples · <span class="product">{escape(product)}</span> · <span class="topic">{chapter}</span></span>
+                lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}"{variant} data-kicker="{escape(kicker)}" data-products="{products}" data-place="{places[anchor]}" aria-labelledby="{anchor}-title"{marker}>
+{origins if not i else ""}<a class="rule-id" href="rules.html#rule-{rid}">{rid}</a> <span class="kicker site-kicker">Examples · <span class="product">{escape(product)}</span> · <span class="topic">{chapter}</span></span>
 {_variant_nav(cases, i)}<h2 id="{anchor}-title" tabindex="-1">{escape(example["title"])}</h2>
 <p class="rule-title">{escape(live[key]["title"])}</p>
 <p class="site-lead">{_prose(example, "lead")}</p>
@@ -1474,7 +1472,7 @@ def view_constitution(rules, by_rule, looks, evidence, checks, art_ref=None, com
     lines = [
         HEADER + "# Constitution summary\n",
         "Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/decisions.yaml), "
-        "[evidence.yaml](../graph/evidence.yaml), `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES`. "
+        "[evidence.yaml](../graph/evidence.yaml), `pagecheck.RULES`, `lookcheck.RULES`, `livecheck.LIVE_RULES`, and `ui_model.UI_MODEL_RULES`. "
         "Read [docs/constitution.md](../docs/constitution.md) for the principles, proof-ceiling table, "
         "admission gates, and excluded myths, or open [constitution.html](constitution.html).\n",
         "## Snapshot\n",
@@ -1490,6 +1488,7 @@ def view_constitution(rules, by_rule, looks, evidence, checks, art_ref=None, com
         f"| Automated by `pagecheck` (total) | {len(s['page_auto'])} |",
         f"| Automated by `lookcheck` | {len(s['look_auto'])} |",
         f"| Automated by `livecheck` | {len(s['live_auto'])} |",
+        f"| Automated by `ui_model` | {len(s['ui_auto'])} |",
         f"| Automated combined (unique) | {len(s['combined_auto'])} |",
         "\n## Epistemic tiers\n",
         "| Tier | Classification | Must | Should | Total |",

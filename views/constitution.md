@@ -2,7 +2,7 @@
 
 # Constitution summary
 
-Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/decisions.yaml), [evidence.yaml](../graph/evidence.yaml), `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES`. Read [docs/constitution.md](../docs/constitution.md) for the principles, proof-ceiling table, admission gates, and excluded myths, or open [constitution.html](constitution.html).
+Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/decisions.yaml), [evidence.yaml](../graph/evidence.yaml), `pagecheck.RULES`, `lookcheck.RULES`, `livecheck.LIVE_RULES`, and `ui_model.UI_MODEL_RULES`. Read [docs/constitution.md](../docs/constitution.md) for the principles, proof-ceiling table, admission gates, and excluded myths, or open [constitution.html](constitution.html).
 
 ## Snapshot
 
@@ -14,11 +14,12 @@ Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/deci
 | Check methods | 4 |
 | Claimed looks | 8 |
 | Automated by `pagecheck` (FAIL-capable) | 13 |
-| Automated by `pagecheck` (REVIEW-only) | 44 |
-| Automated by `pagecheck` (total) | 57 |
+| Automated by `pagecheck` (REVIEW-only) | 47 |
+| Automated by `pagecheck` (total) | 60 |
 | Automated by `lookcheck` | 11 |
-| Automated by `livecheck` | 22 |
-| Automated combined (unique) | 87 |
+| Automated by `livecheck` | 25 |
+| Automated by `ui_model` | 18 |
+| Automated combined (unique) | 101 |
 
 ## Epistemic tiers
 
@@ -95,11 +96,11 @@ Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/deci
 | House rules | 32 | Adopted rules with no external source |
 | Carry `chosen: true` | 177 | Local numbers or extensions beyond cited sources |
 | Automated by `pagecheck` (FAIL-capable) | 13 | Static Chrome checks capable of emitting FAIL directly |
-| Automated by `pagecheck` (REVIEW-only) | 44 | Static Chrome flags requiring human review |
-| Automated by `pagecheck` (total) | 57 | Static Chrome checks in `tools/pagecheck.py` |
+| Automated by `pagecheck` (REVIEW-only) | 47 | Static Chrome flags requiring human review |
+| Automated by `pagecheck` (total) | 60 | Static Chrome checks in `tools/pagecheck.py` |
 | Automated by `lookcheck` | 11 | Claimed-look checks in `tools/lookcheck.py` |
-| Automated by `livecheck` | 22 | Interactive/keyboard checks in `tools/livecheck.py` |
-| Automated combined (unique) | 87 | Union of `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES` |
+| Automated by `livecheck` | 25 | Interactive/keyboard checks in `tools/livecheck.py` |
+| Automated combined (unique) | 101 | Union of `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES` |
 
 ## Art-history completeness atlas (13 × 8)
 

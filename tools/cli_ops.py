@@ -537,7 +537,7 @@ def _audit_filter(report, *, summary=False, only=None):
     """Return a compact summary or requested subset of sections for `audit --for`."""
     base_keys = ("verdict", "counts", "version", "measured", "files", "not_covered", "missing",
                  "caveats", "looks", "sources", "implied", "outside", "next", "limit", "scope",
-                 "check", "next_action", "names")
+                 "check", "next_action", "names", "ontopsy_assurance")
     if not summary and not only:
         return report
     filtered = {key: report[key] for key in base_keys if key in report}
@@ -672,6 +672,15 @@ def _audit(args, page, site, catalog, decisions, looks):
             brief=brief, audit_report=report, live=args.live,
         )
         filtered["diagnosis"]["counts"] = measured.get("counts", {})
+    if getattr(args, "verify_ontopsy", False):
+        import ontopsy_bridge
+
+        filtered["ontopsy_assurance"] = ontopsy_bridge.verify_ledger_coverage(
+            report,
+            subject=(covered["files"][0] if covered.get("files") else page.name),
+            build=current["page"],
+            architecture=("live" if args.live else "static"),
+        )
     if getattr(args, "baseline", None):
         import ci_report
 

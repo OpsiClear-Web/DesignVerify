@@ -758,3 +758,137 @@ print(json.dumps({
         "abduction_top_mechanisms": cpp["abduction_top_mechanisms"],
         "unexplained_agree": (py_unexp == cpp_unexp),
     }
+
+
+def verify_ledger_coverage(
+    audit_report: dict[str, Any],
+    *,
+    subject: str = "page.html",
+    build: str = "unpinned",
+    architecture: str = "web",
+) -> dict[str, Any]:
+    """Cross-check DesignVerify's ledger.audit() report via sibling ../ontopsy assure('coverage', ...) when available."""
+    try:
+        import ontopsy  # noqa: F401
+        py_exec = sys.executable
+    except ImportError:
+        found = _find_ontopsy_python()
+        if found is None:
+            return {"available": False, "engine": "unavailable"}
+        py_exec = str(found)
+
+    plan: list[dict[str, Any]] = []
+    records: list[dict[str, Any]] = []
+    subject_id = str(subject or "page.html").strip() or "page.html"
+    build_id = str(build or "unpinned").strip() or "unpinned"
+    arch_id = str(architecture or "web").strip() or "web"
+
+    for row in audit_report.get("rules") or ():
+        rid = str(row.get("id") or "").strip()
+        if not rid:
+            continue
+        ob_id = f"rule:{rid}"
+        status = str(row.get("status") or "").lower()
+        level = str(row.get("level") or "").lower()
+        ob: dict[str, Any] = {
+            "id": ob_id,
+            "subject": subject_id,
+            "build": build_id,
+            "architecture": arch_id,
+            "rule": rid,
+            "domain": "audit",
+            "kind": "test",
+            "require_independent": True,
+        }
+        if status == "not applicable":
+            ob["participation"] = "conditional"
+            ob["applicable"] = False
+        elif level == "must":
+            ob["participation"] = "required"
+        else:
+            ob["participation"] = "advisory"
+        plan.append(ob)
+
+        for i, finding in enumerate(row.get("findings") or ()):
+            if str(finding.get("status") or "").upper() == "FAIL":
+                records.append({
+                    "obligation": ob_id,
+                    "id": f"auto:{rid}:{i}",
+                    "origin": "observed",
+                    "state": "completed",
+                    "outcome": "fail",
+                    "producer": "designverify",
+                    "verifier": "designverify-auto",
+                })
+
+        for j, rec in enumerate(row.get("records") or ()):
+            result = str(rec.get("result") or "").strip().lower()
+            if not result or rec.get("earlier_version"):
+                continue
+            counted = bool(rec.get("counted"))
+            maker = str(rec.get("made_by") or "").strip() or "unknown-maker"
+            checker = str(rec.get("checked_by") or "").strip() or "unknown-checker"
+            if result == "fail":
+                state, outcome = "completed", "fail"
+            elif counted:
+                state, outcome = "completed", "pass"
+            else:
+                state, outcome = "blocked", "unknown"
+            records.append({
+                "obligation": ob_id,
+                "id": f"ev:{rid}:{j}",
+                "origin": "tested",
+                "state": state,
+                "outcome": outcome,
+                "producer": maker,
+                "verifier": checker,
+            })
+
+    if not plan:
+        return {"available": False, "engine": "unavailable", "reason": "empty plan"}
+
+    script = r"""
+import json, sys
+import ontopsy
+
+if not hasattr(ontopsy, "assure"):
+    print(json.dumps({"available": False, "engine": "unavailable", "reason": "assure not supported"}))
+    raise SystemExit(0)
+
+req = json.load(sys.stdin)
+res = ontopsy.assure("coverage", req)
+print(json.dumps({
+    "available": True,
+    "engine": "ontopsy-cpp",
+    "complete": bool(res.get("complete")),
+    "policy_satisfied": bool(res.get("policy_satisfied")),
+    "certified": bool(res.get("certified")),
+    "truth": str(res.get("truth") or "unknown").lower(),
+    "plan_sha256": res.get("plan_sha256"),
+    "report_sha256": res.get("report_sha256"),
+}))
+"""
+    proc = subprocess.run(
+        [py_exec, "-c", script],
+        input=json.dumps({"plan": plan, "records": records}),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=30,
+    )
+    if proc.returncode != 0:
+        raise ValueError(f"Ontopsy coverage check failed (exit {proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
+    cpp = json.loads(proc.stdout)
+    if not cpp.get("available"):
+        return cpp
+
+    py_verdict = str(audit_report.get("verdict") or "unverified").lower()
+    if py_verdict == "verified":
+        agree = bool(cpp["complete"] and cpp["policy_satisfied"] and not cpp["certified"])
+    elif py_verdict == "failed":
+        agree = bool(cpp["truth"] == "fail" or not cpp["policy_satisfied"])
+    else:
+        agree = bool(not cpp["complete"] or not cpp["policy_satisfied"])
+    cpp["verdict_py"] = py_verdict
+    cpp["verdict_agree"] = agree
+    return cpp

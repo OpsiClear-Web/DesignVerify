@@ -493,6 +493,138 @@ CORPUS: tuple[dict[str, Any], ...] = (
         extra_css=".just { text-align: justify; width: 320px; }",
         slice_name="realistic",
     ),
+    # --- 8 messy clean real-world production pages (ground truth: 0 expected faults) ---
+    _page(
+        "rw-clean-popover-clamped", "clean", "Clamped Popover Menu",
+        "<main><h1>Workspace</h1><button type='button' aria-expanded='true' aria-controls='pop'>Options</button>"
+        "<div id='pop' class='pop' role='menu'><button type='button' role='menuitem'>Duplicate item</button><button type='button' role='menuitem'>Archive item</button></div></main>",
+        extra_css=".pop { position: fixed; left: 24px; top: 96px; width: 200px; padding: 8px; background: #fff; border: 1px solid #1a1f24; display: flex; flex-direction: column; gap: 4px; } [role=menuitem] { min-height: 44px; text-align: left; cursor: pointer; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-clean-heatmap-gutters", "clean", "Heatmap With Gutters",
+        "<main><h1>Regional Latency</h1><div class='hm' role='group' aria-label='Latency grid'>"
+        "<div style='background:#deebf7;color:#111'>12</div><div style='background:#c6dbef;color:#111'>24</div><div style='background:#1f5a99;color:#fff'>36</div><div style='background:#08306b;color:#fff'>48</div>"
+        "<div style='background:#e5f5e0;color:#111'>10</div><div style='background:#c7e9c0;color:#111'>20</div><div style='background:#1d6f3d;color:#fff'>30</div><div style='background:#00441b;color:#fff'>40</div>"
+        "<div style='background:#fee6ce;color:#111'>15</div><div style='background:#fdd0a2;color:#111'>25</div><div style='background:#a63603;color:#fff'>35</div><div style='background:#7f2704;color:#fff'>45</div>"
+        "</div><p>Units: ms (lower is faster).</p></main>",
+        extra_css=".hm { display: grid; grid-template-columns: repeat(4, 48px); gap: 2px; } .hm > div { height: 32px; border: 1px solid #334155; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-clean-inline-validation", "clean", "Accessible Form Validation",
+        "<main><h1>Sign in</h1><form><label for='email'>Email</label>"
+        "<input id='email' type='email' autocomplete='email' aria-invalid='true' aria-errormessage='email-err'>"
+        "<p id='email-err' class='field-error' role='alert'>Enter a valid email address.</p>"
+        "<button type='submit'>Continue</button></form></main>",
+        extra_css="label { display: block; margin-bottom: 4px; } input { min-height: 44px; padding: 8px; border: 1px solid #1a1f24; display: block; margin-bottom: 8px; width: 100%; box-sizing: border-box; } .field-error { color: #b02e22; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-clean-dark-saas-shell", "clean", "Dark SaaS Shell",
+        "<header><nav aria-label='Primary'><a href='#overview'>Overview</a><a href='#metrics'>Metrics</a></nav></header>"
+        "<main id='overview'><h1>Service Health</h1><p>All worker pools healthy.</p>"
+        "<section id='metrics'><h2>Latency</h2><table><thead><tr><th>Pool</th><th>p95</th></tr></thead>"
+        "<tbody><tr><td>eu-west</td><td class='n'>34 ms</td></tr><tr><td>us-east</td><td class='n'>41 ms</td></tr><tr><td>ap-south</td><td class='n'>52 ms</td></tr></tbody></table></section></main>",
+        extra_css="html { scroll-padding-top: 72px; } body { background: #11161d; color: #e6edf3; } header { position: fixed; top: 0; left: 0; right: 0; height: 56px; padding: 0 24px; display: flex; align-items: center; background: #1a222c; border-bottom: 1px solid #6e7681; } nav { display: flex; gap: 16px; } a { color: #79c0ff; } main { padding-top: 80px; } table { border-collapse: collapse; width: 100%; } th, td { padding: 8px; border-bottom: 1px solid #484f58; text-align: left; } .n { font-variant-numeric: tabular-nums; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-clean-ecommerce-cards", "clean", "Product Catalog Grid",
+        "<main><h1>Monitors</h1><div class='grid'>"
+        "<article class='card'><svg width='120' height='60' viewBox='0 0 120 60' role='img' aria-label='Studio display outline'><title>Studio display outline</title><rect x='10' y='8' width='100' height='44' fill='#dbeafe' stroke='#1e293b'/></svg><h2>Studio 27</h2><p class='price'>$649</p></article>"
+        "<article class='card'><svg width='120' height='60' viewBox='0 0 120 60' role='img' aria-label='Desk display outline'><title>Desk display outline</title><rect x='10' y='8' width='100' height='44' fill='#e2e8f0' stroke='#1e293b'/></svg><h2>Desk 24</h2><p class='price'>$329</p></article>"
+        "</div></main>",
+        extra_css=".grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; } .card { border: 1px solid #64748b; padding: 16px; background: #fff; } .price { font-weight: 700; font-variant-numeric: tabular-nums; } @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-clean-modal-scroll", "clean", "Scrollable Modal Dialog",
+        "<main><h1>Release Notes</h1><dialog open aria-labelledby='rn-title'><h2 id='rn-title'>Changes</h2>"
+        "<p>Line 1: deterministic builds.</p><p>Line 2: tighter contrast checks.</p><p>Line 3: faster teardown.</p>"
+        "<p>Line 4: expanded calibration.</p><button type='button'>Close</button></dialog></main>",
+        extra_css="dialog { width: 280px; max-height: 160px; overflow: auto; overscroll-behavior: contain; border: 1px solid #1a1f24; background: #fff; color: #1a1f24; padding: 16px; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-clean-bilingual-rtl", "clean", "Bilingual RTL Receipt",
+        "<main><article dir='rtl' lang='ar'><h1>إيصال الدفع</h1>"
+        "<p>رقم الفاتورة <bdi>INV-2026-0412</bdi> مكتمل بنجاح.</p></article></main>",
+        extra_css="article { letter-spacing: 0; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-clean-data-table-status", "clean", "Ledger With Output Status",
+        "<main><h1>Exports</h1><output id='st'>3 exports ready.</output>"
+        "<p id='why'>Select at least one row to export.</p>"
+        "<button type='button' disabled aria-describedby='why'>Download CSV</button></main>",
+        extra_css="output { display: block; margin: 12px 0; padding: 8px; background: #f1f5f9; border: 1px solid #64748b; }",
+        slice_name="realworld",
+    ),
+    # --- 8 subtly flawed real-world pages ---
+    _page(
+        "rw-flawed-clipped-popover", "flawed", "Clipped Anchored Popover",
+        "<main><h1>Actions</h1><div class='clip'><div class='pop' role='menu'><div role='menuitem'>Export full report</div></div></div></main>",
+        expected_rules=("space-anchored-overlay",),
+        extra_css=".clip { position: relative; width: 120px; height: 40px; overflow: hidden; border: 1px solid #1a1f24; } .pop { position: absolute; left: 0; top: 0; width: 240px; height: 80px; background: #fff; border: 1px solid #1a1f24; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-offscreen-tooltip", "flawed", "Off-Viewport Tooltip",
+        "<main><h1>Help</h1><div class='tip' role='tooltip'>Keyboard shortcut details</div></main>",
+        expected_rules=("space-anchored-overlay",),
+        extra_css=".tip { position: fixed; right: -120px; top: 40px; width: 220px; padding: 8px; background: #1a1f24; color: #fff; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-unbordered-heatmap", "flawed", "Unbordered Heatmap",
+        "<main><h1>Intensity</h1><div class='hm'>"
+        "<div style='background:#fde0dd'></div><div style='background:#fa9fb5'></div><div style='background:#c51b8a'></div>"
+        "<div style='background:#f7fcb9'></div><div style='background:#addd8e'></div><div style='background:#31a354'></div>"
+        "<div style='background:#deebf7'></div><div style='background:#9ecae1'></div><div style='background:#3182bd'></div>"
+        "</div></main>",
+        expected_rules=("color-simultaneous-contrast",),
+        extra_css=".hm { display: grid; grid-template-columns: repeat(3, 28px); gap: 0; width: 84px; } .hm > div { height: 28px; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-unannounced-error", "flawed", "Unannounced Field Error",
+        "<main><h1>Checkout</h1><form><label for='card'>Card</label>"
+        "<input id='card' type='text' aria-invalid='true' aria-errormessage='card-err'>"
+        "<p id='card-err' class='field-error'>Card number is incomplete.</p>"
+        "<button type='submit'>Pay</button></form></main>",
+        expected_rules=("state-announcements",),
+        extra_css="label { display: block; } input { min-height: 44px; border: 1px solid #1a1f24; } .field-error { color: #b02e22; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-unannounced-toast", "flawed", "Unannounced Toast Banner",
+        "<main><h1>Settings</h1><p>Preferences panel.</p><div class='toast'>Changes saved to workspace.</div></main>",
+        expected_rules=("state-announcements",),
+        extra_css=".toast { padding: 12px; background: #1e293b; color: #fff; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-sticky-occlusion", "flawed", "Sticky Header Anchor Occlusion",
+        "<header><a href='#details'>Jump to details</a></header>"
+        "<main><section id='details'><h2>Details</h2><p>Content obscured by sticky bar.</p></section></main>",
+        expected_rules=("space-sticky-occlusion",),
+        extra_css="header { position: fixed; top: 0; left: 0; right: 0; height: 56px; padding: 0 24px; display: flex; align-items: center; background: #f2f5f7; border-bottom: 1px solid #1a1f24; } main { padding-top: 80px; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-disabled-title-only", "flawed", "Disabled Title-Only Control",
+        "<main><h1>Publish</h1><button type='button' disabled title='Add summary first'>Publish page</button></main>",
+        expected_rules=("state-disabled-reason",),
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-mandatory-snap-trap", "flawed", "Mandatory Snap Oversized Item",
+        "<main><h1>Feed</h1><div class='snap'><div class='item'>Oversized section</div></div></main>",
+        expected_rules=("state-scroll-fidelity",),
+        extra_css=".snap { height: 100px; overflow: auto; scroll-snap-type: y mandatory; } .item { height: 240px; }",
+        slice_name="realworld",
+    ),
 )
 
 

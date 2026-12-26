@@ -545,6 +545,18 @@ PAGES = {
     "colours in other spaces": page("", "".join(f"<p style='{css[3:-1]}'>Text</p>" for css, _ in SURE.values() if "(" in css and "::" not in css)),
     "a panel that scrolls": page(".panel {height:60px;overflow:auto} button {width:14px;height:14px;padding:0}",
                                  '<div class="panel"><p>Top</p><div style="height:2000px"></div><button aria-label="Delete">x</button></div>'),
+    "overlay, heatmap and announcements": page(
+        ".clip-box {position:relative;width:120px;height:40px;overflow:hidden} "
+        ".pop {position:absolute;left:0;top:0;width:220px;height:80px;background:#fff;border:1px solid #111} "
+        ".hm {display:grid;grid-template-columns:repeat(3,24px);gap:0;width:72px} .hm > div {height:24px}",
+        '<div class="clip-box"><div class="pop" role="menu"><div role="menuitem">Action</div></div></div>'
+        '<div class="hm">'
+        '<div style="background:#fde0dd"></div><div style="background:#fa9fb5"></div><div style="background:#c51b8a"></div>'
+        '<div style="background:#f7fcb9"></div><div style="background:#addd8e"></div><div style="background:#31a354"></div>'
+        '<div style="background:#deebf7"></div><div style="background:#9ecae1"></div><div style="background:#3182bd"></div></div>'
+        '<form><label for="em">Email</label><input id="em" aria-invalid="true" aria-errormessage="em-err">'
+        '<p id="em-err" class="field-error">Enter a valid email address</p></form>',
+    ),
     "spacing, hollow controls and sticky overlays": page(
         ".clip {height:20px;line-height:1.1;overflow:hidden} .bar {position:fixed;top:0;left:0;width:200px;height:60px;background:#fff;z-index:2} "
         ".cov {position:absolute;top:10px;left:10px;width:80px;height:36px}",
@@ -1716,3 +1728,43 @@ class PageObservationTests(LocalPage):
             "unpausable-motion",
         ):
             self.assertIn(expected, audits, f"missing {expected} in {sorted(a for a in audits if a)}")
+
+    def test_new_static_checks_overlay_heatmap_and_announcements(self):
+        bad = page(
+            ".clip-box { position: relative; width: 120px; height: 40px; overflow: hidden; }"
+            ".pop { position: absolute; left: 0; top: 0; width: 220px; height: 80px; background: #fff; border: 1px solid #111; }"
+            ".hm { display: grid; grid-template-columns: repeat(3, 24px); gap: 0; width: 72px; }"
+            ".hm > div { height: 24px; }",
+            "<main>"
+            "<div class='clip-box'><div class='pop' role='menu'><div role='menuitem'>Action item</div></div></div>"
+            "<div class='hm'>"
+            "<div style='background:#fde0dd'></div><div style='background:#fa9fb5'></div><div style='background:#c51b8a'></div>"
+            "<div style='background:#f7fcb9'></div><div style='background:#addd8e'></div><div style='background:#31a354'></div>"
+            "<div style='background:#deebf7'></div><div style='background:#9ecae1'></div><div style='background:#3182bd'></div>"
+            "</div>"
+            "<form><label for='em'>Email</label><input id='em' aria-invalid='true' aria-errormessage='em-err'>"
+            "<p id='em-err' class='field-error'>Enter a valid email address</p></form>"
+            "</main>",
+        )
+        audits = {f.get("audit") for f in self.check(bad)["findings"]}
+        for expected in ("clipped-anchored-overlay", "unbordered-heatmap-contrast", "unannounced-status-message"):
+            self.assertIn(expected, audits, f"missing {expected} in {sorted(a for a in audits if a)}")
+
+        good = page(
+            ".pop { position: fixed; left: 20px; top: 20px; width: 180px; height: 50px; background: #fff; border: 1px solid #111; }"
+            ".hm { display: grid; grid-template-columns: repeat(3, 36px); gap: 2px; width: 112px; }"
+            ".hm > div { height: 28px; border: 1px solid #333; color: #111; font-size: 12px; }",
+            "<main>"
+            "<div class='pop' role='tooltip'>Helpful hint</div>"
+            "<div class='hm'>"
+            "<div style='background:#fde0dd'>1</div><div style='background:#fa9fb5'>2</div><div style='background:#c51b8a;color:#fff'>3</div>"
+            "<div style='background:#f7fcb9'>4</div><div style='background:#addd8e'>5</div><div style='background:#31a354;color:#fff'>6</div>"
+            "<div style='background:#deebf7'>7</div><div style='background:#9ecae1'>8</div><div style='background:#3182bd;color:#fff'>9</div>"
+            "</div>"
+            "<form><label for='em'>Email</label><input id='em' aria-invalid='true' aria-errormessage='em-err'>"
+            "<p id='em-err' class='field-error' role='alert'>Enter a valid email address</p></form>"
+            "</main>",
+        )
+        good_audits = {f.get("audit") for f in self.check(good)["findings"]}
+        for bad_audit in ("clipped-anchored-overlay", "unbordered-heatmap-contrast", "unannounced-status-message"):
+            self.assertNotIn(bad_audit, good_audits)

@@ -502,6 +502,105 @@ class LiveCheckTests(unittest.TestCase):
         ):
             self.assertNotIn(bad, ok_audits)
 
+    def test_live_component_states_ephemeral_dwell_and_direct_links(self):
+        bad = self.write("wave2_bad.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Wave 2 Bad</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; }
+  button.flat { background: #1d4ed8; color: #fff; border: 1px solid #1e3a8a; padding: 10px 16px; min-height: 44px; }
+  button.flat:hover { background: #1e40af; }
+  [role="tab"] { min-height: 44px; padding: 8px 14px; background: #f1f5f9; border: 1px solid #334155; }
+  [role="tab"]:active { background: #cbd5e1; }
+</style>
+</head>
+<body>
+  <button class="flat" id="same-active">Save changes</button>
+  <div role="tablist" aria-label="Views">
+    <button role="tab" id="tab1" aria-selected="true" aria-controls="p1">First</button>
+    <button role="tab" id="tab2" aria-selected="false" aria-controls="p2">Second</button>
+  </div>
+  <div id="p1" role="tabpanel">Panel one</div>
+  <div id="p2" role="tabpanel" hidden>Panel two</div>
+  <div id="toast" role="status">Saved draft successfully</div>
+  <script>
+    setTimeout(() => { document.getElementById('toast').style.display = 'none'; }, 120);
+    const t1 = document.getElementById('tab1'), t2 = document.getElementById('tab2');
+    const p1 = document.getElementById('p1'), p2 = document.getElementById('p2');
+    t1.onclick = () => { t1.setAttribute('aria-selected','true'); t2.setAttribute('aria-selected','false'); p1.hidden = false; p2.hidden = true; };
+    t2.onclick = () => { t2.setAttribute('aria-selected','true'); t1.setAttribute('aria-selected','false'); p2.hidden = false; p1.hidden = true; };
+  </script>
+</body></html>""")
+        good = self.write("wave2_ok.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Wave 2 Ok</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; }
+  button.ok { background: #1d4ed8; color: #fff; border: 1px solid #1e3a8a; padding: 10px 16px; min-height: 44px; }
+  button.ok:hover { background: #1e40af; }
+  button.ok:active { background: #172554; transform: translateY(1px); }
+  [role="tab"] { min-height: 44px; padding: 8px 14px; background: #f1f5f9; border: 1px solid #334155; }
+  [role="tab"]:active { background: #cbd5e1; }
+</style>
+</head>
+<body>
+  <button class="ok" id="distinct-active">Save changes</button>
+  <div role="tablist" aria-label="Views">
+    <button role="tab" id="tab1" aria-selected="true" aria-controls="p1">First</button>
+    <button role="tab" id="tab2" aria-selected="false" aria-controls="p2">Second</button>
+  </div>
+  <div id="p1" role="tabpanel">Panel one</div>
+  <div id="p2" role="tabpanel" hidden>Panel two</div>
+  <script>
+    const t1 = document.getElementById('tab1'), t2 = document.getElementById('tab2');
+    const p1 = document.getElementById('p1'), p2 = document.getElementById('p2');
+    t1.onclick = () => { location.hash = '#first'; t1.setAttribute('aria-selected','true'); t2.setAttribute('aria-selected','false'); p1.hidden = false; p2.hidden = true; };
+    t2.onclick = () => { location.hash = '#second'; t2.setAttribute('aria-selected','true'); t1.setAttribute('aria-selected','false'); p2.hidden = false; p1.hidden = true; };
+  </script>
+</body></html>""")
+        bounds = pagecheck.limits(PROFILE["targets"])
+        rep_bad = self.loop.run_until_complete(livecheck._inspect_live_async(str(bad), bounds, browser=self.browser))
+        bad_audits = {(f["rule"], f.get("audit")) for f in rep_bad["findings"]}
+        self.assertIn(("state-component-states", "active-same-as-hover"), bad_audits)
+        self.assertIn(("time-ephemeral-dwell", "ephemeral-dwell-too-short"), bad_audits)
+        self.assertIn(("state-direct-links", "tab-view-without-url-state"), bad_audits)
+
+        rep_ok = self.loop.run_until_complete(livecheck._inspect_live_async(str(good), bounds, browser=self.browser))
+        ok_audits = {f.get("audit") for f in rep_ok["findings"]}
+        for bad_audit in ("active-same-as-hover", "ephemeral-dwell-too-short", "auto-dismissed-error", "tab-view-without-url-state"):
+            self.assertNotIn(bad_audit, ok_audits)
+
+    def test_live_step_unannounced_mutation(self):
+        page = self.write("live_announce.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Live Announce</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; }
+  button { min-height: 44px; padding: 8px 14px; background: #eee; border: 1px solid #222; }
+  button:active { background: #ccc; }
+</style>
+</head>
+<body>
+  <form><button type="button" id="go">Submit</button><div id="msg"></div></form>
+  <script>
+    document.getElementById('go').onclick = () => {
+      const p = document.createElement('p');
+      p.className = 'field-error';
+      p.textContent = 'Payment could not be verified';
+      document.getElementById('msg').appendChild(p);
+    };
+  </script>
+</body></html>""")
+        bounds = pagecheck.limits(PROFILE["targets"])
+        rep = self.loop.run_until_complete(
+            livecheck._inspect_live_async(str(page), bounds, steps=[{"name": "submit", "click": "#go", "wait_ms": 80}], browser=self.browser)
+        )
+        audits = {(f["rule"], f.get("audit")) for f in rep["findings"]}
+        self.assertIn(("state-announcements", "unannounced-live-mutation"), audits)
+
     def test_live_invalid_steps_yaml_rejected(self):
         for idx, body in enumerate((
             "not a list", "- just a string", "- name: ok\n  bogus: 1\n  wait_ms: 10",

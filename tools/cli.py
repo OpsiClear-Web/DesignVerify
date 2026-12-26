@@ -102,6 +102,8 @@ def _arguments(argv):
                        help="YAML interaction steps to run after load (requires --live)")
     audit.add_argument("--include-names", action="store_true",
                        help="with --json, include page element names (where_label) and next_action")
+    audit.add_argument("--verify-ontopsy", action="store_true",
+                       help="with --for, cross-check ledger coverage via sibling ../ontopsy assurance engine when available")
     # Without a brief it measures as `check` does.
     audit.set_defaults(touch=False)
     decompose = commands.add_parser("decompose", allow_abbrev=False,
@@ -323,6 +325,8 @@ def _arguments(argv):
             audit.error("--steps requires --live")
         if (args.summary or args.only) and not args.brief:
             audit.error("--summary and --only need --for BRIEF.yaml")
+        if args.verify_ontopsy and not args.brief:
+            audit.error("--verify-ontopsy needs --for BRIEF.yaml")
         if args.only:
             requested = [part.strip() for part in args.only.split(",") if part.strip()]
             if not requested or any(part not in _ONLY_SECTIONS for part in requested):

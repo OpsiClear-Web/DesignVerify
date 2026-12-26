@@ -37,9 +37,10 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(code, 0)
         report = json.loads(out.getvalue())
         self.assertEqual(report["schema_version"], "benchmark/1")
-        self.assertEqual(report["corpus_size"], 48)
+        self.assertEqual(report["corpus_size"], 64)
         self.assertIn("synthetic", report["by_slice"])
         self.assertIn("realistic", report["by_slice"])
+        self.assertIn("realworld", report["by_slice"])
         self.assertEqual(
             report["aggregate"]["fp"], 0,
             f"False positives on clean corpus: {[p for p in report['pages'] if p['false_positive_rules']]}",
@@ -48,8 +49,8 @@ class BenchmarkTests(unittest.TestCase):
             report["aggregate"]["fn"], 0,
             f"Missed flaws on flawed corpus: {[p for p in report['pages'] if p['missed_rules']]}",
         )
-        self.assertEqual(report["aggregate"]["tp"], 24)
-        self.assertEqual(report["aggregate"]["tn"], 24)
+        self.assertEqual(report["aggregate"]["tp"], 32)
+        self.assertEqual(report["aggregate"]["tn"], 32)
         self.assertTrue(report["gate4"]["passes_gate4"], report["gate4"])
         self.assertTrue(report["passed"])
 

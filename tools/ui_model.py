@@ -41,6 +41,27 @@ _LIVE_VALUES = frozenset({"polite", "assertive"})
 _WS_RE = re.compile(r"\s+")
 _MAX_FILE_BYTES = 8 * 1024 * 1024
 
+UI_MODEL_RULES = frozenset({
+    "shape-signifiers",
+    "state-accessible-names",
+    "state-announcements",
+    "state-component-states",
+    "state-dead-controls",
+    "state-duplicate-submission",
+    "state-error-message",
+    "state-focus-recovery",
+    "state-forms",
+    "state-label-in-name",
+    "state-modal-focus",
+    "state-navigation-shape",
+    "state-nonvisual-graph",
+    "state-operational-states",
+    "state-record-identity",
+    "state-semantic-structure",
+    "state-undo-over-confirm",
+    "state-unsaved-work",
+})
+
 
 def _norm_text(value: Any) -> str:
     if not isinstance(value, str):

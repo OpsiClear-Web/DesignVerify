@@ -9,6 +9,7 @@ import views_html
 from decisions import load_decisions, load_looks, owners
 import ledger
 from rulebook import GENERIC_TRACE_VIAS, PROOF_CEILINGS, proof_ceiling
+from ui_model import UI_MODEL_RULES
 
 
 class ConstitutionTests(unittest.TestCase):
@@ -135,10 +136,18 @@ class ConstitutionTests(unittest.TestCase):
         page_auto = {rid for rid in page_rules if rid in by_rule}
         page_fail = len(page_auto & views_html.PAGECHECK_FAIL_RULES)
         page_review = len(page_auto - views_html.PAGECHECK_FAIL_RULES)
-        union_count = len((page_rules | look_rules | live_rules) & set(by_rule))
+        ui_count = len({rid for rid in UI_MODEL_RULES if rid in by_rule})
+        union_count = len((page_rules | look_rules | live_rules | UI_MODEL_RULES) & set(by_rule))
         self.assertIn(f"| Automated by `pagecheck` (FAIL-capable) | {page_fail} |", md)
         self.assertIn(f"| Automated by `pagecheck` (REVIEW-only) | {page_review} |", md)
+        self.assertIn(f"| Automated by `ui_model` | {ui_count} |", md)
         self.assertIn(f"| Automated combined (unique) | {union_count} |", md)
+
+    def test_ui_model_rules_match_emitted_literals(self):
+        src = (catalog.ROOT / "tools" / "ui_model.py").read_text(encoding="utf-8")
+        emitted = set(re.findall(r'rule="([a-z0-9-]+)"', src))
+        self.assertEqual(UI_MODEL_RULES, emitted)
+        self.assertTrue(UI_MODEL_RULES.issubset(set(self.rules)))
 
 
 if __name__ == "__main__":

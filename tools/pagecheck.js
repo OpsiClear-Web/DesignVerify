@@ -1188,6 +1188,108 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             const ratio = lumRatio(bg, parentBg);
             if (ratio > 1.001 && ratio < 1.12) note('weak-figure-ground', el);
         }
+        // space-anchored-overlay: open non-modal popover/menu/listbox/tooltip clipped by overflow ancestor or off-viewport.
+        const overlaySet = new Set(all('[popover]:popover-open,[role=tooltip i],[role=menu i],[role=listbox i]'));
+        for (const ctrl of all('[aria-expanded=true i][aria-controls]')) {
+            if (!met(ctrl)) continue;
+            for (const tid of tokens(ctrl, 'aria-controls')) {
+                const tgt = elementById(tid);
+                if (tgt && tagOf(tgt) !== 'dialog') overlaySet.add(tgt);
+            }
+        }
+        for (const el of overlaySet) {
+            if (tagOf(el) === 'dialog' || !met(el) || !speaks(el)) continue;
+            const s = getComputedStyle(el);
+            const rAttr = (attribute(el, 'role') || '').toLowerCase();
+            let isPopOpen = false;
+            try { isPopOpen = matches(el, ':popover-open'); } catch { isPopOpen = false; }
+            const floating = isPopOpen || s.position === 'absolute' || s.position === 'fixed';
+            if ((rAttr === 'menu' || rAttr === 'listbox') && !floating) continue;
+            if (!isPopOpen && rAttr !== 'tooltip' && s.position !== 'absolute' && s.position !== 'fixed') continue;
+            const r = boxOf(el);
+            if (r.width < 10 || r.height < 10) continue;
+            let clippedOverlay = (r.right > win.innerWidth + 2 || r.left < -2 || r.bottom > win.innerHeight + 2 || r.top < -2);
+            if (!clippedOverlay && !isPopOpen) {
+                for (let up = holder(el); up && up !== root && up !== body; up = holder(up)) {
+                    const us = getComputedStyle(up);
+                    const cx = us.overflowX === 'hidden' || us.overflowX === 'clip';
+                    const cy = us.overflowY === 'hidden' || us.overflowY === 'clip';
+                    if (!cx && !cy) continue;
+                    const ur = boxOf(up);
+                    if ((cx && (r.right > ur.right + 2 || r.left < ur.left - 2)) ||
+                        (cy && (r.bottom > ur.bottom + 2 || r.top < ur.top - 2))) {
+                        clippedOverlay = true;
+                        break;
+                    }
+                }
+            }
+            if (clippedOverlay) note('clipped-anchored-overlay', el);
+        }
+        // color-simultaneous-contrast: unbordered adjacent >=9-cell colour-encoded heatmap with >=3 fills and no readouts.
+        for (const container of all('table,*')) {
+            if (!met(container) || matches(container, 'html,body,svg,svg *,math,math *')) continue;
+            const cs = getComputedStyle(container);
+            const isTable = tagOf(container) === 'table';
+            const isGrid = !isTable && (cs.display === 'grid' || cs.display === 'inline-grid');
+            if (!isTable && !isGrid) continue;
+            let noGutter = false;
+            if (isGrid) {
+                noGutter = (parseFloat(cs.columnGap) || 0) < 1 && (parseFloat(cs.rowGap) || 0) < 1;
+            } else if (cs.borderCollapse === 'collapse') {
+                noGutter = true;
+            } else {
+                const sp = (cs.borderSpacing || '0').split(/\s+/).map(v => parseFloat(v) || 0);
+                noGutter = (sp[0] || 0) < 1 && (sp[1] ?? sp[0] ?? 0) < 1;
+            }
+            if (!noGutter) continue;
+            const rawCells = isTable ? Array.from(container.querySelectorAll('td')) : Array.from(childrenOf(container));
+            const cells = rawCells.filter(c => {
+                if (!met(c)) return false;
+                const cr = boxOf(c);
+                return cr.width >= 8 && cr.height >= 8;
+            });
+            if (cells.length < 9) continue;
+            let borderless = 0, noReadout = 0;
+            const fills = new Set();
+            for (const c of cells) {
+                const s = getComputedStyle(c);
+                if (sides.every(side => edge(s, side) < 0.5)) borderless++;
+                const bg = colour(s.backgroundColor);
+                if (bg && bg[3] === 1) fills.add(`${bg[0]},${bg[1]},${bg[2]}`);
+                const lbl = `${attribute(c, 'title') || ''} ${attribute(c, 'aria-label') || ''}`;
+                if (!/\d/.test(shownText(c)) && !/\d/.test(lbl)) noReadout++;
+            }
+            if (borderless >= cells.length * 0.75 && fills.size >= 3 && noReadout >= cells.length * 0.75) {
+                note('unbordered-heatmap-contrast', container);
+            }
+        }
+        // state-announcements: visible error/status/toast messages without live-region semantics.
+        const hasLiveRegion = el => {
+            for (let up = el; up && up !== root; up = parentOf(up)) {
+                if (tagOf(up) === 'output') return true;
+                const r = (attribute(up, 'role') || '').toLowerCase();
+                if (r === 'alert' || r === 'status' || r === 'log') return true;
+                const lv = (attribute(up, 'aria-live') || '').toLowerCase();
+                if (lv === 'polite' || lv === 'assertive') return true;
+            }
+            return false;
+        };
+        const seenUnannounced = new Set();
+        const checkUnannounced = el => {
+            if (!el || seenUnannounced.has(el) || !met(el) || !speaks(el)) return;
+            if (shownText(el).trim().length < 3 || hasLiveRegion(el)) return;
+            seenUnannounced.add(el);
+            note('unannounced-status-message', el);
+        };
+        for (const el of all('[aria-invalid=true i][aria-errormessage]')) {
+            for (const tid of tokens(el, 'aria-errormessage')) checkUnannounced(elementById(tid));
+        }
+        for (const el of all('.field-error,.form-error,.error-message,.toast,.snackbar')) {
+            checkUnannounced(el);
+        }
+        for (const el of all('.error')) {
+            if (closest(el, 'form') || parentOf(el)?.querySelector('input,select,textarea')) checkUnannounced(el);
+        }
         return found;
     }
     function clippedTextIds() {

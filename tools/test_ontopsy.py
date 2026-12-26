@@ -102,6 +102,82 @@ class OntopsyBridgeTests(unittest.TestCase):
         self.assertTrue(ox["abduction_nonempty_agree"], ox)
         self.assertTrue(ox["unexplained_agree"], ox)
 
+    def test_verify_ledger_coverage_fallback_and_live(self):
+        from unittest.mock import patch
+
+        sample = {
+            "verdict": "verified",
+            "rules": [{
+                "id": "color-contrast",
+                "level": "must",
+                "status": "verified",
+                "findings": [],
+                "records": [{
+                    "rule": "color-contrast",
+                    "result": "pass",
+                    "counted": True,
+                    "earlier_version": False,
+                    "made_by": "alice",
+                    "checked_by": "bob",
+                }],
+            }],
+        }
+        with patch.dict("sys.modules", {"ontopsy": None}), patch.object(
+            ontopsy_bridge, "_find_ontopsy_python", return_value=None
+        ):
+            fb = ontopsy_bridge.verify_ledger_coverage(sample)
+        self.assertFalse(fb["available"])
+        self.assertEqual(fb["engine"], "unavailable")
+
+        if ontopsy_bridge._find_ontopsy_python() is None:
+            try:
+                import ontopsy  # noqa: F401
+            except ImportError:
+                return
+
+        res_ok = ontopsy_bridge.verify_ledger_coverage(sample, subject="index.html", build="sha-ok", architecture="static")
+        self.assertTrue(res_ok["available"])
+        self.assertEqual(res_ok["engine"], "ontopsy-cpp")
+        self.assertFalse(res_ok["certified"])
+        self.assertTrue(res_ok["verdict_agree"], res_ok)
+
+        sample_self = {
+            "verdict": "unverified",
+            "rules": [{
+                "id": "color-contrast",
+                "level": "must",
+                "status": "unverified",
+                "findings": [],
+                "records": [{
+                    "rule": "color-contrast",
+                    "result": "pass",
+                    "counted": False,
+                    "earlier_version": False,
+                    "made_by": "alice",
+                    "checked_by": "alice",
+                }],
+            }],
+        }
+        res_self = ontopsy_bridge.verify_ledger_coverage(sample_self, subject="index.html", build="sha-self", architecture="static")
+        self.assertTrue(res_self["available"])
+        self.assertFalse(res_self["certified"])
+        self.assertTrue(res_self["verdict_agree"], res_self)
+
+        sample_fail = {
+            "verdict": "failed",
+            "rules": [{
+                "id": "color-contrast",
+                "level": "must",
+                "status": "failed",
+                "findings": [{"status": "FAIL", "rule": "color-contrast", "where": "p#a"}],
+                "records": [],
+            }],
+        }
+        res_fail = ontopsy_bridge.verify_ledger_coverage(sample_fail, subject="index.html", build="sha-fail", architecture="static")
+        self.assertTrue(res_fail["available"])
+        self.assertFalse(res_fail["certified"])
+        self.assertTrue(res_fail["verdict_agree"], res_fail)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -108,6 +108,9 @@ RULE_SAMPLES = {
     "state-live-region-pacing": "text_runs",
     "type-math-notation": "text_runs",
     "state-disabled-reason": "targets",
+    "space-anchored-overlay": "text_runs",
+    "color-simultaneous-contrast": "text_runs",
+    "state-announcements": "text_runs",
 }
 RULES = frozenset(RULE_SAMPLES)
 # Each file only defines functions. blueprint.js, pagecheck.js and lookcheck.js read the page; the page can't reach them.

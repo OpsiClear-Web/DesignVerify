@@ -15,7 +15,11 @@
   // The rule or topic stays put while its tabs change the product below it. A journey is a case with a name of its own.
   function showSubject(section) {
     const [kicker, title, metaBar, tabs] = document.querySelector('.subject').children;
-    const { domain, rule, tier, axiom, products, place } = section.dataset;
+    const { domain, rule, products, place } = section.dataset;
+    const meta = rule && globalThis.__dvRuleMeta?.get(rule);
+    const tier = section.dataset.tier || meta?.tier || '';
+    const axiomRaw = section.dataset.axiom || meta?.axiom || '';
+    const axiom = axiomRaw === 'none' ? '' : axiomRaw;
     const available = products.split(' ');
     for (const tab of tabs.children) {
       const key = tab.dataset.domain;
@@ -31,7 +35,7 @@
     if (metaBar && metaBar.matches('.subject-meta')) {
       metaBar.hidden = !rule;
       if (rule) {
-        const [idEl, tierEl, axiomEl, copyBtn] = metaBar.children;
+        const [idEl, copyBtn, tierEl, axiomEl] = metaBar.children;
         idEl.textContent = rule;
         tierEl.textContent = tier || '';
         tierEl.hidden = !tier;
@@ -349,6 +353,8 @@
   .rule-id { margin-inline-end: var(--site-space-3); }
   /* Keep punctuation beside the last line of a wrapping citation. */
   .citation a { max-width: calc(100% - 1ch); }
+  .pair figcaption, .journey figcaption, .model .theorem > span:not(.support), .model .support span { color: var(--site-muted); font-size: var(--size-small); font-weight: 400; }
+  .pair figcaption strong, .journey figcaption strong { color: var(--site-ink); font-weight: 400; }
   .model p + .theorem { margin-top: var(--site-space-3); }
   .theorem .support { display: block; padding-inline-start: var(--site-space-4); }
 
@@ -1070,7 +1076,7 @@
     </nav>
   </div>
   <main id="content" tabindex="-1">
-    <header class="subject"><p class="kicker site-kicker"></p><h1 tabindex="-1"></h1><div class="subject-meta" hidden><code class="subject-id"></code><span class="subject-tier"></span><span class="subject-axiom"></span><button type="button" class="copy-id site-label" aria-label="Copy rule ID">Copy ID</button></div></header>
+    <header class="subject"><p class="kicker site-kicker"></p><h1 tabindex="-1"></h1><div class="subject-meta" hidden><code class="subject-id"></code><button type="button" class="copy-id site-label" aria-label="Copy rule ID">Copy ID</button><span class="subject-tier"></span><span class="subject-axiom"></span></div></header>
     <script>
       // The product shortcuts of the continuous guide become the tabs of one subject.
       {
@@ -1824,6 +1830,7 @@
     });
   }
   const firstLesson = lookup('#' + document.querySelector('[data-first]').id);
+  globalThis.__dvRuleMeta = rules;
   for (const [key, name] of Array.from(principles).sort((a, b) => a[1].localeCompare(b[1]))) {
     if (key) principle.add(new Option(name, key));
   }

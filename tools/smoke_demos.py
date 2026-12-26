@@ -669,8 +669,11 @@ def sample_findings(page):
     assert {tuple(row['rule']) for row in ruled} <= rules, rows
     guide = page.context.browser.new_page(offline=True)
     guide.goto(GUIDE)
-    titles = dict(guide.locator('.lesson').evaluate_all("""lessons => lessons.map(lesson =>
-        ['views/examples.html#' + lesson.id, lesson.querySelector('.rule-title').textContent])"""))
+    titles = dict(guide.locator('.lesson').evaluate_all("""lessons => lessons.flatMap(lesson => {
+        const title = lesson.querySelector('.rule-title').textContent;
+        return [lesson.id, ...Array.from(lesson.querySelectorAll(':scope > .example-origin'), el => el.id)]
+            .map(id => ['views/examples.html#' + id, title]);
+    })"""))
     guide.goto(RULES)
     total = guide.locator('main .goal li[id^="rule-"]').count()
     assert guide.locator('#look-monochrome').count() == 1
