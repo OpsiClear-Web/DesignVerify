@@ -272,7 +272,7 @@ def build_ontopsy_ir(
 
 
 def _ir_to_dsl_fallback(ir_doc: dict[str, Any]) -> str:
-    """Deterministic pure-Python `.ontopsy` DSL serializer mirroring Ontopsy's canonical emitter."""
+    """Deterministic pure-Python `.ontopsy` DSL serializer matching Ontopsy's canonical C++20 emitter."""
     meta = ir_doc.get("meta") or {}
     lines = [f"ontology <{meta.get('base_iri', 'https://ontopsy.org/ontology/')}>"]
     meta_parts = [f'{k}={_dsl_str(meta[k])}' for k in ("id", "title", "version", "license") if meta.get(k)]
@@ -286,6 +286,8 @@ def _ir_to_dsl_fallback(ir_doc: dict[str, Any]) -> str:
         head = ("abstract " if c.get("abstract") else "") + f"concept {name}"
         if c.get("sub"):
             head += " <: " + ", ".join(c["sub"])
+        if c.get("upper"):
+            head += f' upper={_dsl_str(c["upper"])}'
         if c.get("doc"):
             head += " " + _dsl_str(c["doc"])
         lines.append(head)
@@ -295,6 +297,12 @@ def _ir_to_dsl_fallback(ir_doc: dict[str, Any]) -> str:
         line = f"relation {name} : {dom} -> {rng}"
         if r.get("props"):
             line += " " + ", ".join(r["props"])
+        if r.get("inverse"):
+            line += f' inverse={r["inverse"]}'
+        if r.get("sub"):
+            line += f' sub={r["sub"]}'
+        if r.get("doc"):
+            line += " " + _dsl_str(r["doc"])
         lines.append(line)
     for gid, d in sorted((tbox.get("disjoint") or {}).items()):
         line = f"disjoint {gid} : " + " | ".join(d["of"])
@@ -302,11 +310,24 @@ def _ir_to_dsl_fallback(ir_doc: dict[str, Any]) -> str:
             line += " " + _dsl_str(d["reason"])
         lines.append(line)
     for cid, ch in sorted((tbox.get("chains") or {}).items()):
-        lines.append(f"chain {cid} : " + " o ".join(ch["seq"]) + " -> " + ch["implies"])
+        lines.append(f"chain {cid} : " + " o ".join(ch["seq"]) + " => " + ch["implies"])
+    for card in sorted((tbox.get("cardinalities") or ()), key=lambda x: (x.get("on", ""), x.get("rel", ""))):
+        mx = "" if card.get("max") is None else str(card["max"])
+        lines.append(f'card {_dsl_str(card["on"])}.{card["rel"]} out {card.get("min", 0)}..{mx}')
+
+    align = ir_doc.get("alignments") or {}
+    for vid, entries in sorted((align.get("vocabularies") or {}).items()):
+        lines.append(f"vocab {vid} {{")
+        for item in sorted(entries, key=lambda x: x["key"]):
+            eline = f'  entry {item["key"]} {_dsl_str(item["label"])}'
+            if item.get("override_when"):
+                eline += f' override_when={_dsl_str(item["override_when"])}'
+            lines.append(eline)
+        lines.append("}")
 
     epi = ir_doc.get("epistemic") or {}
     for cid, cav in sorted((epi.get("caveats") or {}).items()):
-        masks = json.dumps(cav.get("masks") or [], ensure_ascii=False)
+        masks = json.dumps(sorted(cav.get("masks") or []), ensure_ascii=False)
         line = f'caveat {cid} label={_dsl_str(cav["label"])} masks={masks}'
         if cav.get("doc"):
             line += f' doc={_dsl_str(cav["doc"])}'
@@ -315,8 +336,30 @@ def _ir_to_dsl_fallback(ir_doc: dict[str, Any]) -> str:
         parts = [f'rule {rid} title={_dsl_str(r["title"])}']
         for k in ("level", "ceiling", "calculus"):
             if r.get(k):
-                parts.append(f'{k}={_dsl_str(r[k])}')
+                parts.append(f'{k}={r[k]}')
         lines.append(" ".join(parts))
+    for mid, m in sorted((epi.get("mechanisms") or {}).items()):
+        parts = [f'mechanism {mid} {_dsl_str(m["name"])} primary={json.dumps(sorted(m.get("primary") or []), ensure_ascii=False)}']
+        if m.get("secondary"):
+            parts.append(f'secondary={json.dumps(sorted(m["secondary"]), ensure_ascii=False)}')
+        if m.get("necessary"):
+            parts.append(f'necessary={json.dumps(sorted(m["necessary"]), ensure_ascii=False)}')
+        if m.get("test"):
+            parts.append(f'test={_dsl_str(m["test"])}')
+        if m.get("remedy"):
+            parts.append(f'remedy={_dsl_str(m["remedy"])}')
+        lines.append(" ".join(parts))
+    for t in sorted((epi.get("tensions") or ()), key=lambda x: x.get("scope", "")):
+        line = f'tension {t["scope"]} : ' + " | ".join(sorted(t.get("rules") or ()))
+        if t.get("reason"):
+            line += " " + _dsl_str(t["reason"])
+        lines.append(line)
+
+    logic = ir_doc.get("logic") or {}
+    for dl in sorted(logic.get("datalog") or ()):
+        lines.append(f"datalog {dl}")
+    for ax in sorted(logic.get("axioms") or ()):
+        lines.append(f"axiom {ax}")
     return "\n".join(lines) + "\n"
 
 

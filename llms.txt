@@ -16,6 +16,9 @@ An interface is a closed control loop between a bounded human and a stateful mac
 - [Constitution (source)](https://github.com/OpsiClear-Web/DesignVerify/blob/main/docs/constitution.md)
 - [Constitution (generated markdown)](https://github.com/OpsiClear-Web/DesignVerify/blob/main/views/constitution.md)
 - [Constitution (HTML view)](https://opsiclear-web.github.io/DesignVerify/views/constitution.html)
+- [Research Strategy & Art-History Atlas](https://github.com/OpsiClear-Web/DesignVerify/blob/main/docs/research_strategy.md)
+- [Ontopsy IR Export (JSON)](https://opsiclear-web.github.io/DesignVerify/views/ontology.ontopsy.json)
+- [Ontopsy DSL Export](https://opsiclear-web.github.io/DesignVerify/views/ontology.ontopsy)
 - [Machine Rule Index (JSON)](https://opsiclear-web.github.io/DesignVerify/views/rules-index.json)
 - [Agent Skill](https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md)
 

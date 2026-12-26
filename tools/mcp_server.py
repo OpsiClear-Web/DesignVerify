@@ -179,6 +179,7 @@ TOOLS: list[dict] = [
                 "brief_path": {"type": "string"},
                 "evidence": {"type": "array", "items": {"type": "string"}},
                 "evidence_dir": {"type": "string"},
+                "verify_ontopsy": {"type": "boolean", "default": False},
             },
             "additionalProperties": False,
         },
@@ -489,6 +490,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 no_ui=not bool(args.get("include_ui", True)), intents=args.get("intents_path"),
                 brief=args.get("brief_path"),
                 evidence=list(args.get("evidence") or ()), evidence_dir=args.get("evidence_dir"),
+                verify_ontopsy=bool(args.get("verify_ontopsy", False)),
                 json=True,
             )
             payload, code = cli_ops._report(ns)

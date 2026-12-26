@@ -57,6 +57,25 @@ class OntopsyBridgeTests(unittest.TestCase):
         self.assertTrue(report["differential_checks"]["epistemic_ok"])
         self.assertEqual(report["differential_checks"]["youden_j_20_0_0_20"], 1.0)
 
+        # Verify committed views/ontology.ontopsy parses directly in C++20 and matches views/ontology.ontopsy.json SHA-256.
+        ir_path = catalog.VIEWS / "ontology.ontopsy.json"
+        dsl_path = catalog.VIEWS / "ontology.ontopsy"
+        if ir_path.is_file() and dsl_path.is_file():
+            import subprocess, sys
+            py_exec = str(ontopsy_bridge._find_ontopsy_python() or sys.executable)
+            code = (
+                "import json, pathlib, ontopsy\n"
+                "ir = ontopsy.ontology_from_json(pathlib.Path('views/ontology.ontopsy.json').read_text(encoding='utf-8'))\n"
+                "dr = ontopsy.ontology_from_dsl(pathlib.Path('views/ontology.ontopsy').read_text(encoding='utf-8'))\n"
+                "print(json.dumps({'ok': dr.ok(), 'diags': [d.message for d in dr.diagnostics[:5]], "
+                "'json_sha': ir.content_sha256(), 'dsl_sha': dr.ontology.content_sha256() if dr.ok() else None}))\n"
+            )
+            proc = subprocess.run([py_exec, "-c", code], cwd=catalog.ROOT, capture_output=True, text=True, timeout=30)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            res = json.loads(proc.stdout)
+            self.assertTrue(res["ok"], res["diags"])
+            self.assertEqual(res["dsl_sha"], res["json_sha"])
+
     def test_cross_check_diagnosis_with_ontopsy_cpp(self):
         if ontopsy_bridge._find_ontopsy_python() is None:
             try:
