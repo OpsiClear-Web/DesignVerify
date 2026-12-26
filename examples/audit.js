@@ -428,10 +428,10 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     if (source?.report?.final) {
       const cleanUrl = bare(source.report.final).replace(/\?…$/, '');
       command.replaceChildren('uvx --from git+https://github.com/', document.createElement('wbr'), keep,
-        `/DesignVerify@v1.4.0 designverify check --live ${cleanUrl}`);
+        `/DesignVerify@v1.5.0 designverify check --live ${cleanUrl}`);
     } else {
       command.replaceChildren('uvx --from git+https://github.com/', document.createElement('wbr'), keep,
-        '/DesignVerify@v1.4.0 designverify audit page.html');
+        '/DesignVerify@v1.5.0 designverify audit page.html');
     }
   }
 
@@ -610,7 +610,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     const {source, result} = lastResult;
     return {
       tool: 'DesignVerify',
-      version: '1.4.0',
+      version: '1.5.0',
       schema_version: 'audit-page/1',
       target: source.name,
       headline: $('findings-title').textContent,
@@ -650,7 +650,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
       $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
       version: '2.1.0',
       runs: [{
-        tool: {driver: {name: 'DesignVerify', version: '1.4.0', rules: [...ruleMap.values()]}},
+        tool: {driver: {name: 'DesignVerify', version: '1.5.0', rules: [...ruleMap.values()]}},
         results
       }]
     };

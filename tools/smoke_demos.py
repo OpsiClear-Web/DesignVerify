@@ -824,7 +824,7 @@ def audit_without_script(page):
     expect(prompt).to_be_visible()
     expect(prompt).to_contain_text('Audit this project with DesignVerify. Follow ')
     in_repo(prompt)
-    expect(page.locator('#agent-command')).to_have_text(f'uvx --from git+{REPO}@v1.4.0 designverify audit page.html')
+    expect(page.locator('#agent-command')).to_have_text(f'uvx --from git+{REPO}@v1.5.0 designverify audit page.html')
     shows(page, '#full-audit', 'covers every rule that applies to your design', 'You need Git, Google Chrome and uv')
     fits(page)
 

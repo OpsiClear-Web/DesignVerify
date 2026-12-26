@@ -1,5 +1,5 @@
 ontology <https://opsiclear-web.github.io/DesignVerify/ontology#>
-meta id="designverify.unified" title="DesignVerify Unified Rulebook, Target-UI & Art-Reference Ontology" version="1.4.0" license="AGPL-3.0-only"
+meta id="designverify.unified" title="DesignVerify Unified Rulebook, Target-UI & Art-Reference Ontology" version="1.5.0" license="AGPL-3.0-only"
 prefix dv: <https://opsiclear-web.github.io/DesignVerify/ontology#>
 prefix ontopsy: <https://ontopsy.org/ns#>
 concept ArtPrimitive "Irreducible visual, acoustic, typographic, temporal or control-loop primitive (0D-4D)."

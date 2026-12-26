@@ -227,7 +227,7 @@ def build_ontopsy_ir(
         "meta": {
             "id": "designverify.unified",
             "title": "DesignVerify Unified Rulebook, Target-UI & Art-Reference Ontology",
-            "version": "1.4.0",
+            "version": "1.5.0",
             "license": "AGPL-3.0-only",
             "base_iri": "https://opsiclear-web.github.io/DesignVerify/ontology#",
             "prefixes": {
