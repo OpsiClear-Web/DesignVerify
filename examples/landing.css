@@ -1,0 +1,238 @@
+main { width: auto; }
+.landing { border-bottom: var(--site-line) solid var(--site-hairline); }
+.manifesto, .landing-cue, .intro, .method, .issues {
+  width: min(var(--site-width), 100% - 2 * var(--site-gutter));
+  margin-inline: auto;
+}
+
+#art {
+  --height: clamp(244px, 52svh, 600px);
+  --point: 42%;
+  height: var(--height);
+}
+/* The grid seam is where both fans meet. */
+.art-sheet {
+  position: relative;
+  display: grid;
+  grid-template: 100% / var(--point) minmax(0, 1fr);
+  width: min(100% - var(--site-space-8), var(--height) * 3.55, 1460px);
+  height: 84%;
+  margin-inline: auto;
+}
+.art-silk {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.art-silk:first-child { transform: scaleX(-1); }
+.art-silk path { vector-effect: non-scaling-stroke; }
+.art-wake {
+  transform-origin: 0 100%;
+  transform: scale(.93, .9) skewY(1.5deg);
+  opacity: .46;
+}
+#art-toggle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+/* Hold the finished drawing back while the script loads. If it never does, show it anyway. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  #art:not(.ready) .art-silk { animation: art-fallback 0s 1s backwards; }
+}
+@keyframes art-fallback { from { visibility: hidden; } }
+@media (max-width: 600px) {
+  #art { --height: clamp(216px, 30svh, 256px); }
+  .art-silk { stroke-width: .85px; }
+  .art-wake { display: none; }
+}
+@media (forced-colors: active) {
+  #art { forced-color-adjust: none; background: Canvas; }
+  .art-silk { stroke: CanvasText; }
+}
+@media print {
+  #art { --height: 30vw; break-inside: avoid; print-color-adjust: exact; }
+  #art-toggle { display: none; }
+}
+
+.manifesto {
+  display: grid;
+  /* Even halves, so that a late font moves nothing. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr);
+  gap: var(--site-space-16);
+  padding-block: clamp(var(--site-space-6), 13svh - var(--site-space-10), var(--site-space-20)) var(--site-space-4);
+}
+.manifesto h1 { margin: var(--site-space-2) 0 0 -.05em; font-size: var(--size-hero); }
+/* Without this, Roboto's f runs into the y. */
+.manifesto h1 span { margin-right: .045em; }
+.landing-links { display: flex; flex-wrap: wrap; gap: var(--site-space-1) var(--site-space-8); margin-top: var(--site-space-4); }
+.landing-links a { gap: var(--site-space-2); }
+.landing-links svg, .landing-cue svg, .chart svg {
+  flex: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.landing-cue { padding-bottom: var(--site-space-4); }
+.landing-cue a { gap: var(--site-space-2); color: var(--site-muted); }
+.landing-cue a:not(:hover, :active) { text-decoration: none; }
+.landing-cue a:hover { color: var(--site-ink); }
+.landing-cue a:active { color: var(--site-muted); }
+
+.intro, .method {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--site-space-16);
+}
+.intro { align-items: center; padding-block: clamp(var(--site-space-8), 6vh, var(--site-space-16)); }
+.intro > div p { margin-top: var(--site-space-5); }
+/* The columns already keep these lines short. */
+.landing .site-lead, .intro .site-lead { max-width: none; }
+.manifesto > :first-child .site-lead { text-wrap: balance; }
+
+/* Keep the branches in reading order, even when the charts stack. */
+.tree { padding: 0 0 0 var(--site-space-2); }
+.tree > li { position: relative; padding: var(--site-space-3) 0 0 var(--site-space-5); }
+.tree > li::before, .tree > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-left: var(--site-line) solid var(--site-muted);
+}
+.tree > li::before {
+  width: var(--site-space-3);
+  height: calc(var(--site-space-3) + .75rem);
+  border-bottom: var(--site-line) solid var(--site-muted);
+  border-bottom-left-radius: var(--site-radius);
+}
+.tree > li:not(:last-child)::after { bottom: 0; }
+
+#chart-check .landing-cue { width: auto; margin: var(--site-space-5) 0 0; padding-bottom: 0; }
+#contrast { --original: #999999; --ink: var(--original); container-type: inline-size; }
+.request, .chart { background: var(--site-paper); padding: var(--site-space-3); border-radius: var(--site-radius); }
+.request p, .request dl, .chart dl div, .observation, .adjust {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--site-space-1) var(--site-space-2);
+}
+.request dl, .chart dl { margin-top: var(--site-space-2); padding-top: var(--site-space-2); border-top: var(--site-line) solid var(--site-hairline); }
+:is(.request, .chart, .ratios) :is(dt, dd) { line-height: 1.4; }
+/* A record number split over two lines is easy to misread. */
+.record { white-space: nowrap; }
+.request div:first-child dd, .chart div:first-child dd, .chart p, .observation, .adjust label { font-weight: 700; }
+.charts { --gap: var(--site-space-6); }
+.charts > li::before { width: var(--site-space-5); height: calc(var(--site-space-7) + .65rem); }
+.chart p { display: flex; align-items: center; gap: var(--site-space-2); }
+.chart dl { display: grid; gap: var(--site-space-1); }
+@container (min-width: 16rem) {
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); padding: 0; }
+  /* Shared rows keep both charts level when one title wraps. */
+  .charts > li, .chart { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+  .charts > li { padding: var(--site-space-6) 0 0; }
+  .charts > li::before {
+    top: var(--site-space-3);
+    left: 50%;
+    width: calc(50% + var(--gap) / 2);
+    height: var(--site-space-3);
+    border-top: var(--site-line) solid var(--site-muted);
+    border-bottom: 0;
+    border-radius: var(--site-radius) 0 0;
+  }
+  .charts > li:last-child::before { left: calc(var(--gap) / -2); transform: scaleX(-1); }
+  .charts > li:not(:last-child)::after { left: calc(100% + var(--gap) / 2); height: var(--site-space-3); }
+}
+#contrast dt, .ratios :is(small, code) { display: block; color: var(--site-muted); font-size: var(--size-small); }
+#sample {
+  display: inline-block;
+  color: var(--ink);
+  background: var(--site-paper);
+  outline: var(--site-line) solid var(--site-ink);
+  outline-offset: 3px;
+  border-radius: var(--site-radius);
+}
+.observation { margin: var(--site-space-5) 0 var(--site-space-3); }
+#verdict { color: var(--site-good); }
+#verdict.below { color: var(--site-bad); }
+.ratios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: var(--site-space-2); }
+.ratios dd { font-size: var(--size-large); font-weight: 900; }
+.ratios small { font-weight: 400; }
+.ratios code::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--site-space-1);
+  background: var(--ink);
+  border-radius: 50%;
+}
+.original code { --ink: var(--original); }
+.adjust { align-items: center; margin-top: var(--site-space-3); gap: 0 var(--site-space-4); }
+.adjust label { display: flex; align-items: center; min-height: 44px; }
+#ink { flex: 1 1 8rem; min-width: 44px; min-height: 44px; cursor: pointer; }
+
+.method, .issues { border-top: var(--site-line) solid var(--site-hairline); }
+.method { padding-block: var(--site-space-12); }
+.method figure, .method > div > p { margin-top: var(--site-space-4); max-width: 56ch; }
+.method > div > .site-action { margin-block: var(--site-space-3) var(--site-space-2); }
+.method figcaption { display: flex; flex-wrap: wrap; column-gap: var(--site-space-7); margin-top: var(--site-space-2); }
+.source { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-2) var(--site-space-7); margin-top: var(--site-space-6); }
+.issues { padding-block: var(--site-space-8) var(--site-space-12); }
+.issues div { display: flex; flex-wrap: wrap; column-gap: var(--site-space-10); margin-block: var(--site-space-2); }
+
+/* In rem, so that larger text stacks the columns too. */
+@media (width < 60rem) {
+  .manifesto, .landing-cue, .intro, .method, .issues { max-width: 36rem; }
+  .manifesto, .intro, .method { grid-template-columns: minmax(0, 1fr); gap: var(--site-space-5); }
+  .manifesto { padding-block: clamp(var(--site-space-6), 5svh, var(--site-space-12)); }
+  .landing-cue { display: none; }
+  .intro { padding-block: var(--site-space-7) var(--site-space-10); }
+  .intro, .method { gap: var(--site-space-10); }
+  .issues div { flex-direction: column; align-items: flex-start; }
+}
+/* Stack each label over its value before one of them has to wrap, so that both charts stay level. */
+@container (max-width: 28rem) {
+  .charts { --gap: var(--site-space-4); }
+  .request, .chart { padding: var(--site-space-2); }
+  .chart dl div { display: block; }
+}
+@media (max-width: 22rem) {
+  .source .site-action { width: 100%; }
+}
+@media screen and (min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
+  /* Each stop fills the window. When one grows taller, snap.js drops the stops. */
+  :root { --glide: 300ms; scroll-behavior: smooth; }
+  /* Only while snap.js says so: on its own, this pulls each wheel turn back. */
+  :root.stops { scroll-snap-type: y mandatory; }
+  .landing, #chart-check, .closing { scroll-snap-align: start; scroll-snap-stop: always; }
+  #chart-check, .closing { min-height: 100svh; }
+  .closing { display: grid; grid-template: 1fr auto / minmax(0, 1fr); }
+  .closing .method { align-content: center; }
+  /* A link to the number should settle on the screen that holds it, not the next one. */
+  #sample { scroll-margin-top: 50svh; }
+  .landing {
+    /* The first stop is the top of the page, however tall the shared bar grows. */
+    scroll-margin-top: 50svh;
+    min-height: calc(100svh - max(72px, 2.75rem + 24px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+}
+@media (forced-colors: active) {
+  #sample, .ratios code::before { forced-color-adjust: none; }
+}
+@media print {
+  .manifesto, .landing-cue, .intro, .method, .issues { break-inside: avoid; padding-block: var(--site-space-4); }
+  .manifesto { grid-template-columns: 1fr; gap: var(--site-space-3); width: 100%; }
+  .manifesto h1 { font-size: 3rem; }
+  .interactive, .landing-cue { display: none; }
+  #sample { print-color-adjust: exact; }
+}

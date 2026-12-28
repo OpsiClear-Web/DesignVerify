@@ -1,0 +1,89 @@
+title: "Put the lamp back without losing a mug"
+lead: "Nia removes a gift-wrapped lamp from the bag she shares with Sam. She changes her mind just as Sam adds a second mug."
+steps:
+  - title: "Remove the wrapped lamp"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b class="ui-title">Shared bag</b><span class="ui-sub">Nia + Sam</span></div>
+        <div class="ui-list">
+          <div class="ui-stack">
+            <div class="ui-line">
+              <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+              <div class="ui-stack"><b>1 Arc lamp · $68</b><span>Gift wrap · $4</span></div>
+            </div>
+            <span class="ui-secondary" style="justify-self:start">Remove lamp and wrap</span>
+          </div>
+          <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>1 Dune mug · $24</b></div>
+        </div>
+        <div class="ui-row"><span>Subtotal</span><b class="ui-value">$96</b></div>
+      </div>
+    why: "The button names both parts of the $72 removal. Nia can tell that the mug will stay in the bag."
+    rule: "state-action-labels"
+  - title: "Hear Sam’s change before Undo"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b class="ui-title">Shared bag</b><span class="ui-sub">Nia + Sam</span></div>
+        <div class="ui-panel ui-stack">
+          <b>Arc lamp removed</b><span>Gift wrap removed too</span>
+          <span class="ui-action ui-focus">Undo lamp removal</span>
+        </div>
+        <div class="ui-line">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+          <div class="ui-stack"><b>2 Dune mugs</b><span>2 × $24</span></div>
+        </div>
+        <div class="ui-row"><span>Subtotal</span><b class="ui-value">$48</b></div>
+        <div class="ui-stack"><span class="ui-label">Spoken update</span><span>Sam changed Dune mugs from 1 to 2. Subtotal $48.</span></div>
+      </div>
+    why: "The status message names Sam’s change and the new subtotal while keyboard focus stays on Undo lamp removal."
+    rule: "state-announcements"
+  - title: "Reopen the shared bag"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b class="ui-title">Shared bag</b><span class="ui-sub">Nia + Sam</span></div>
+        <div class="ui-panel ui-stack">
+          <b class="ui-good">Lamp and wrap restored</b>
+          <div class="ui-line">
+            <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+            <div class="ui-stack"><b>1 Arc lamp · $68</b><span>Gift wrap · $4</span></div>
+          </div>
+        </div>
+        <div class="ui-line">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+          <div class="ui-stack"><b>2 Dune mugs</b><span>2 × $24</span></div>
+        </div>
+        <div class="ui-row"><span>Subtotal</span><b class="ui-value">$120</b></div>
+        <span class="ui-action">Review order</span>
+      </div>
+    why: "Undo brings back the $68 lamp and its $4 wrap. Both mugs stay, so the subtotal is $120, not the original $96."
+    rule: "state-undo-over-confirm"
+risk: "Replacing the whole bag would erase Sam’s second mug. If Sam edits the lamp too, check that Nia gets a choice rather than silently overwriting Sam’s edit."
+question: "Where should Undo appear after a removal?"
+options:
+  - title: "Keep the lamp’s place"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b class="ui-title">Shared bag</b><span class="ui-sub">Nia + Sam</span></div>
+        <div class="ui-panel ui-stack">
+          <b>Arc lamp removed</b><span>Gift wrap removed too</span>
+          <span class="ui-action">Undo lamp removal</span>
+        </div>
+        <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>2 Dune mugs</b><span>2 × $24</span></div></div>
+        <div class="ui-row"><span>Subtotal</span><b class="ui-value">$48</b></div>
+      </div>
+    why: "Nia can reverse a slip where it happened, but the notice can scroll out of sight in a long bag."
+    rule: "state-target-placement"
+  - title: "Group Undo with the subtotal"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b class="ui-title">Shared bag</b><span class="ui-sub">Nia + Sam</span></div>
+        <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>2 Dune mugs</b><span>2 × $24</span></div></div>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><span>Subtotal</span><b class="ui-value">$48</b></div>
+          <b>Arc lamp removed</b><span>Gift wrap removed too</span>
+          <span class="ui-action">Undo lamp removal</span>
+        </div>
+      </div>
+    why: "Nia can fix the bag while checking the total, but she has to leave the lamp’s old position to find Undo."
+    rule: "space-common-region"
+choice: "Start in the old row if shoppers usually undo a slip immediately. A change of mind at checkout may favour the subtotal instead."
+check: "Try both layouts in long bags, immediately and after scrolling to the total. Listen for Sam’s update without focus leaving Undo. Reload both accounts and check the order at review. After Undo, expect one wrapped lamp and two mugs for $120. If Nia meant to remove the lamp, she should reach review with just two mugs for $48, without dismissing appeals to keep it. Switch to the subtotal if it cuts missed restores without slowing quick fixes or causing unwanted restores."

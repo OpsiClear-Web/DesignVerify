@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wkeuPkRQCX9UDtDw2cIwfxVVkWrz86SuV6XY3mtglbo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://api.microlink.io https://pagespeedonline.googleapis.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audit a design · DesignVerify</title>
+  <link rel="icon" href="icon.svg">
+  <meta name="description" content="Enter a web address or paste a page to find measurable design flaws: low contrast, small controls, missing names and broken layout. A pasted page stays in your browser.">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="examples/audit.css">
+  <script data-mono>
+// Show the page in Roboto if it's here within a second. Otherwise in Arial, made as wide and as high, for the whole visit:
+// either way nothing moves. This stands in each page itself, after site.css, so that no other file can hold it back.
+{
+  const root = document.documentElement;
+  const fonts = ['400 1em Roboto', '700 1em Roboto', '900 1em Roboto'];
+  if ('mono' in document.currentScript.dataset) fonts.push('1em "Roboto Mono"');
+  const show = font => { root.dataset.font ||= font; };
+  root.dataset.font = '';
+  // On a slow line, a second after opening the page is all it gets. Elsewhere a busy computer is what takes time, so be patient.
+  // Judge the line by how long the server takes to answer. Looking up its address can take seconds on a fast line.
+  const visit = performance.getEntriesByType('navigation')[0];
+  const slow = visit?.responseStart - visit?.requestStart > 100;
+  setTimeout(show, slow ? 1000 - performance.now() : 1000, 'arial');
+  // When it's too late, this still puts it in the browser's cache for the next page.
+  Promise.all(fonts.map(font => document.fonts.load(font))).then(() => show('roboto'), () => show('arial'));
+}
+</script>
+  <script defer src="tools/colour.js"></script>
+  <script defer src="tools/pagecheck.js"></script>
+  <script defer src="tools/findings.js"></script>
+  <script defer src="examples/audit-meta.js"></script>
+  <script defer src="examples/audit-frame.js"></script>
+  <script defer src="examples/audit-findings.js"></script>
+  <script defer src="examples/audit-address.js"></script>
+  <script defer src="examples/audit-preview.js"></script>
+  <script defer src="examples/demos.js"></script>
+  <script defer src="examples/audit.js"></script>
+</head>
+<body class="site">
+  <a class="site-skip" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-bar">
+      <a class="site-brand" href="index.html">DesignVerify</a>
+      <nav class="site-links" aria-label="Main">
+        <a href="audit.html" aria-current="page">Audit</a>
+        <a href="views/rules.html">Rules</a>
+        <a href="views/cases.html">Cases</a>
+        <a href="views/constitution.html">Reference</a>
+        <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="split start" aria-labelledby="title">
+      <div>
+        <h1 id="title">Audit a design</h1>
+        <p class="site-lead">Find hidden, measurable flaws in a web address or a page. This tool checks formal rules, not style. The <a href="#full-audit">full audit</a> is free and runs on your computer.</p>
+      </div>
+      <div class="tool">
+        <!-- Without autocomplete="off", browsers write what is typed here to disk, so that they can restore the tab. -->
+        <form id="source" class="site-panel" autocomplete="off" novalidate inert>
+          <fieldset class="choice">
+            <legend class="unseen">What to check</legend>
+            <label id="address-label"><input type="radio" name="source" value="address" checked>Web address</label>
+            <label id="html-label"><input type="radio" name="source" value="html">Page HTML</label>
+          </fieldset>
+          <div class="field">
+            <input id="source-address" class="by-address" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" aria-labelledby="address-label" aria-describedby="audit-error address-note">
+            <textarea id="source-html" class="by-html" rows="10" autocomplete="off" spellcheck="false" autocapitalize="off" aria-labelledby="html-label" aria-describedby="audit-error source-note"></textarea>
+            <p id="audit-error" class="error" role="alert"></p>
+            <p id="address-note" class="site-note by-address"><strong id="address-sent">The address</strong> goes to an outside service, which opens it in Chrome. Public pages only. <span id="address-query" hidden>The part after the ? may be private, or work only once.</span> <span id="address-part" hidden>The part after the # isn’t sent. If the page needs it, paste its HTML instead.</span></p>
+            <button id="address-all" class="site-action quiet by-address" type="button" aria-expanded="false" aria-controls="address-sent" hidden></button>
+            <p id="source-note" class="site-note by-html">Put your CSS in a &lt;style&gt; element. Linked files aren’t fetched. Nothing is uploaded or saved.</p>
+          </div>
+          <div class="actions">
+            <button id="audit" class="site-action" type="submit"><span class="by-address">Check this address</span><span class="by-html">Check this page</span></button>
+            <button id="sample" class="site-action quiet" type="button">Try a page with faults</button>
+            <button id="cancel" class="site-action quiet" type="button" hidden>Cancel</button>
+          </div>
+          <p id="progress" class="site-note" role="status"></p>
+          <div class="field file by-html">
+            <label for="source-file">Or check a local file</label>
+            <input id="source-file" type="file" accept=".html,.htm" autocomplete="off" aria-describedby="file-error file-note">
+            <p id="file-error" class="error" role="alert"></p>
+            <p id="file-note" class="site-note">A .html or .htm file, saved as UTF-8, up to 4 MiB.</p>
+          </div>
+        </form>
+        <p id="unready" class="site-panel"><strong>The quick check needs JavaScript.</strong> If it doesn’t appear in a moment, reload the page or run the full audit below.</p>
+      </div>
+    </section>
+
+    <section id="results" class="split" aria-labelledby="findings-title" hidden>
+      <div>
+        <h2 id="findings-title" tabindex="-1"></h2>
+        <p id="stale" role="status"></p>
+        <p id="detour"></p>
+        <p id="measured" class="site-note"></p>
+        <p id="unmeasured"></p>
+        <div class="results-actions">
+          <a class="site-action quiet" href="#full-audit">Run the full audit</a>
+          <button id="copy-summary" class="audit-link" type="button" hidden>Copy summary</button>
+          <button id="download-json" class="audit-link" type="button" hidden>Download JSON</button>
+          <button id="download-sarif" class="audit-link" type="button" hidden>Download SARIF</button>
+          <span id="copy-summary-status" class="site-note" role="status"></span>
+        </div>
+        <details id="abductive-summary" hidden>
+          <summary>Likely root causes (advisory hypotheses)</summary>
+          <div id="abductive-list"></div>
+        </details>
+        <div id="findings"></div>
+      </div>
+      <figure id="page-preview" class="site-panel preview"></figure>
+    </section>
+
+    <section id="full-audit" class="split" aria-labelledby="full-audit-title" tabindex="-1">
+      <div>
+        <h2 id="full-audit-title">Run the full audit on your computer</h2>
+        <p class="site-lead">This quick check tests part of at most 63 of 244 rules. The full audit is free. It covers every rule that applies to your design (including 101 automated static, live, declared-look and ui-model checks). It records evidence and gives a verdict.</p>
+      </div>
+      <div>
+        <div class="command">
+          <h3 id="prompt-label">With your coding agent</h3>
+          <pre id="agent-prompt" tabindex="-1">Audit this project with DesignVerify. Follow https://github.com/OpsiClear-Web/DesignVerify/<wbr>blob/main/skills/designverify/SKILL.md</pre>
+          <button class="site-action quiet" type="button" data-copy="agent-prompt" aria-describedby="prompt-label" hidden>Copy</button>
+          <span role="status"></span>
+        </div>
+        <div class="command">
+          <h3 id="command-label">By hand</h3>
+          <pre id="agent-command" tabindex="-1">uvx --from git+https://github.com/<wbr><span class="keep">OpsiClear-Web</span>/DesignVerify@v0.1.0 designverify audit page.html</pre>
+          <button class="site-action quiet" type="button" data-copy="agent-command" aria-describedby="command-label" hidden>Copy</button>
+          <span role="status"></span>
+        </div>
+        <p>You need Git, Google Chrome and <a href="https://docs.astral.sh/uv/">uv</a>, which runs Python programs. See the <a href="views/constitution.html">constitution</a> for how rules and verdicts are defined.</p>
+      </div>
+    </section>
+    <footer class="audit-footer">
+      <a href="views/rules.html">Browse rules</a>
+      <a href="views/cases.html">Explore cases</a>
+      <a href="views/constitution.html">Reference &amp; proofs</a>
+    </footer>
+  </main>
+</body>
+</html>

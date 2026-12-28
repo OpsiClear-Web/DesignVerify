@@ -1,0 +1,83 @@
+{
+  "viewport": {"w": 1200, "h": 800},
+  "items": [
+    {"id": "title",  "x": 24,  "y": 24,  "w": 1152, "h": 32, "text_px": 18, "weight": 600, "foreground": "#222222", "background": ["#FFFFFF"],              "rank": 1, "order": 1, "interactive": false},
+    {"id": "a1",     "x": 24,  "y": 80,  "w": 560,  "h": 96, "text_px": 14, "weight": 400, "foreground": "#333333", "background": ["#FFFFFF", "#00000008"], "rank": 2, "order": 2, "group": "a", "interactive": true},
+    {"id": "b1",     "x": 616, "y": 80,  "w": 560,  "h": 96, "text_px": 14, "weight": 400, "foreground": "#333333", "background": ["#FFFFFF", "#00000008"], "rank": 2, "order": 3, "group": "b", "interactive": true},
+    {"id": "a2",     "x": 24,  "y": 192, "w": 560,  "h": 96, "text_px": 14, "weight": 400, "foreground": "#333333", "background": ["#FFFFFF", "#00000008"], "rank": 2, "order": 4, "group": "a", "interactive": true},
+    {"id": "b2",     "x": 616, "y": 192, "w": 560,  "h": 96, "text_px": 14, "weight": 400, "foreground": "#333333", "background": ["#FFFFFF", "#00000008"], "rank": 2, "order": 5, "group": "b", "interactive": true},
+    {"id": "a3",     "x": 24,  "y": 304, "w": 560,  "h": 96, "text_px": 14, "weight": 400, "foreground": "#333333", "background": ["#FFFFFF", "#00000008"], "rank": 2, "order": 6, "group": "a", "interactive": true},
+    {"id": "b3",     "x": 616, "y": 304, "w": 560,  "h": 96, "text_px": 14, "weight": 400, "foreground": "#333333", "background": ["#FFFFFF", "#00000008"], "rank": 2, "order": 7, "group": "b", "interactive": true},
+    {"id": "status", "x": 24,  "y": 744, "w": 1152, "h": 32, "text_px": 14, "weight": 400, "foreground": "#757575", "background": ["#FFFFFF"],              "rank": 3, "order": 8, "interactive": false}
+  ],
+  "composition": {
+    "items": ["title", "a1", "b1", "status"],
+    "cues": {
+      "title":  {"form": "heading-line", "role": "heading", "offers": [], "signals": []},
+      "a1":     {"form": "raised-card", "role": "command", "offers": ["collapse-group"], "signals": ["collapse-group"]},
+      "b1":     {"form": "raised-card", "role": "command", "offers": ["clear-filters"], "signals": ["clear-filters"]},
+      "status": {"form": "caption", "role": "status", "offers": [], "signals": []}
+    }
+  },
+  "ablation": {
+    "removed": "second border between columns",
+    "tasks": {"fold": ["collapse-group"], "reset": ["clear-filters"]},
+    "with": {
+      "fold":  {"available": ["collapse-group"], "completed": true, "errors": 0, "ms": 820},
+      "reset": {"available": ["clear-filters"], "completed": true, "errors": 0, "ms": 940}
+    },
+    "without": {
+      "fold":  {"available": ["collapse-group"], "completed": true, "errors": 0, "ms": 780},
+      "reset": {"available": ["clear-filters"], "completed": true, "errors": 0, "ms": 940}
+    }
+  },
+  "peers": [
+    {"id": "column-a", "items": ["a1", "a2", "a3"], "align": "left"},
+    {"id": "column-b", "items": ["b1", "b2", "b3"], "align": "left"},
+    {"id": "cards", "items": ["a1", "b1", "a2", "b2", "a3", "b3"]}
+  ],
+  "edges": [["a1", "b1"], ["a2", "b2"], ["a3", "b3"]],
+  "events": [
+    {"kind": "frame", "ms": 12}, {"kind": "frame", "ms": 14}, {"kind": "frame", "ms": 15}, {"kind": "frame", "ms": 16},
+    {"kind": "input", "ms": 40}, {"kind": "input", "ms": 55}, {"kind": "input", "ms": 70}, {"kind": "input", "ms": 90},
+    {"kind": "command", "outcome": "completed", "ms": 180}, {"kind": "command", "outcome": "completed", "ms": 240},
+    {"kind": "command", "outcome": "completed", "ms": 310}, {"kind": "command", "outcome": "completed", "ms": 520}
+  ],
+  "actions": [
+    {"id": "move-node", "before": {"x": 0}, "after": {"x": 20}, "restored": {"x": 0}},
+    {"id": "collapse-group", "before": {"open": true}, "after": {"open": false}, "restored": {"open": true}},
+    {"id": "delete-edge", "before": {"edges": ["a-b"]}, "after": {"edges": []}, "restored": {"edges": ["a-b"]}},
+    {"id": "clear-filters", "before": {"filter": "new"}, "after": {"filter": null}, "restored": {"filter": "new"}},
+    {"id": "delete-project", "before": {"project": "Atlas", "files": ["report"]}, "after": {},
+     "target": "Atlas", "loss": "all files", "control": "delete-project", "confirmation": "Delete Atlas and all files?",
+     "intent": "activate", "committed_target": "Atlas", "confirmed_ms": 40, "committed_ms": 80}
+  ],
+  "study": "synthetic-tidy",
+  "experience": {
+    "goal": "Clear all filters and restore the full node list",
+    "cohort": "Synthetic first-time desktop editor users",
+    "window": "60 seconds from the task prompt",
+    "planned": ["t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08"],
+    "attempts": [
+      {"id": "t01", "outcome": "unaided",    "ms": 4500,  "satisfaction": 5},
+      {"id": "t02", "outcome": "unaided",    "ms": 5000,  "satisfaction": 4},
+      {"id": "t03", "outcome": "unaided",    "ms": 5500,  "satisfaction": 4},
+      {"id": "t04", "outcome": "unaided",    "ms": 6000,  "satisfaction": 3},
+      {"id": "t05", "outcome": "unaided",    "ms": null,  "satisfaction": 4},
+      {"id": "t06", "outcome": "assisted",   "ms": 13000, "satisfaction": 3},
+      {"id": "t07", "outcome": "failed",     "ms": 60000, "satisfaction": 2},
+      {"id": "t08", "outcome": "unobserved", "ms": null,  "satisfaction": null}
+    ]
+  },
+  "trial_plan": {"legibility": ["l1", "l2"], "predictability": ["p1", "p2"]},
+  "trials": {
+    "legibility": [
+      {"id": "l1", "participant": "A", "expected": "IO-01", "observed": "IO-01"},
+      {"id": "l2", "participant": "B", "expected": "node_A", "observed": "node_A"}
+    ],
+    "predictability": [
+      {"id": "p1", "participant": "A", "expected": "collapse-group", "observed": "collapse-group", "predicted_ms": 10, "acted_ms": 20, "outcome_ms": 30},
+      {"id": "p2", "participant": "B", "expected": "clear-filters", "observed": "clear-filters", "predicted_ms": 30, "acted_ms": 60, "outcome_ms": 80}
+    ]
+  }
+}

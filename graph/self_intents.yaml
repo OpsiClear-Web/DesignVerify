@@ -1,0 +1,105 @@
+# Self-dogfooded user intentions and journeys for DesignVerify's own web surfaces.
+schema_version: ui-intents/1
+provenance: declared
+
+intentions:
+  - id: intent:explore-site
+    actor: visitor
+    goal: "Navigate from the introduction page to the audit tool, rule directory, or cases."
+    safety_class: benign
+    target_outcomes:
+      - out:page-opened
+    max_steps: 2
+
+  - id: intent:audit-page
+    actor: auditor
+    goal: "Inspect a web page or local HTML file for measurable design flaws and review findings."
+    safety_class: benign
+    target_outcomes:
+      - out:findings-displayed
+    max_steps: 3
+
+  - id: intent:inspect-ontology
+    actor: architect
+    goal: "Read DesignVerify's axiom families, TBox ontology map, and inference calculi."
+    safety_class: benign
+    target_outcomes:
+      - out:ontology-inspected
+    max_steps: 2
+
+  - id: intent:browse-rules
+    actor: auditor
+    goal: "Browse DesignVerify's rule directory by symptom to locate applicable measurable rules."
+    safety_class: benign
+    target_outcomes:
+      - out:rule-located
+    max_steps: 2
+
+  - id: intent:inspect-proofs
+    actor: architect
+    goal: "Inspect DesignVerify's Lean 4 formal theorem statements and proof coverage."
+    safety_class: benign
+    target_outcomes:
+      - out:proofs-inspected
+    max_steps: 2
+
+journeys:
+  - id: journey:home-to-audit
+    realizes_intent: intent:explore-site
+    steps:
+      - id: step:open-nav
+        touchpoint: { role: navigation }
+        next:
+          - to: step:visit-audit
+            kind: happy
+      - id: step:visit-audit
+        touchpoint: { role: link, name: Audit }
+        expected_outcomes: [out:page-opened]
+
+  - id: journey:run-web-audit
+    realizes_intent: intent:audit-page
+    steps:
+      - id: step:audit-main
+        touchpoint: { role: main }
+        next:
+          - to: step:audit-input
+            kind: happy
+      - id: step:audit-input
+        touchpoint: { role: textbox }
+        next:
+          - to: step:audit-submit
+            kind: happy
+      - id: step:audit-submit
+        touchpoint: { role: button }
+        expected_outcomes: [out:findings-displayed]
+
+  - id: journey:read-constitution
+    realizes_intent: intent:inspect-ontology
+    steps:
+      - id: step:constitution-main
+        touchpoint: { role: main }
+        expected_outcomes: [out:ontology-inspected]
+
+  - id: journey:browse-rules
+    realizes_intent: intent:browse-rules
+    steps:
+      - id: step:rules-main
+        touchpoint: { role: main }
+        next:
+          - to: step:rules-heading
+            kind: happy
+      - id: step:rules-heading
+        touchpoint: { role: heading, name: "What’s going wrong?" }
+        expected_outcomes: [out:rule-located]
+
+  - id: journey:inspect-proofs
+    realizes_intent: intent:inspect-proofs
+    steps:
+      - id: step:lean-main
+        touchpoint: { role: main }
+        next:
+          - to: step:lean-heading
+            kind: happy
+      - id: step:lean-heading
+        touchpoint: { role: heading, name: "Lean theorems" }
+        expected_outcomes: [out:proofs-inspected]

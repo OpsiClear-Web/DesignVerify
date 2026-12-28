@@ -1,0 +1,423 @@
+- id: state-search-semantics
+  title: "Count interpreters across two rosters"
+  lead: "Search for LEA among active interpreters at two clinics. Léa works at both, and Leanne works at North only."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>My clinics · Given name</b>
+        <div class="ui-field ui-row"><b>LEA</b><span class="ui-tag">Active only</span></div>
+        <span>Contains · ignores case and accents</span>
+      </div>
+      <b>2 people · 3 assignments</b>
+      <div class="ui-panel ui-stack">
+        <b>North · 2</b>
+        <div class="ui-row"><span>R12</span><span><mark>Léa</mark></span></div>
+        <div class="ui-row"><span>R18</span><span><mark>Lea</mark>nne</span></div>
+      </div>
+      <div class="ui-stack"><span class="ui-secondary">Show South · 1 match</span><span>R12 also works here.</span></div>
+    </div>
+  why: "The search finds both spellings and counts R12 once as a person. The closed South roster accounts for the third assignment."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>My clinics · Given name</b>
+        <div class="ui-field ui-row"><b>LEA</b><span class="ui-tag">Active only</span></div>
+        <span>Contains · ignores case and accents</span>
+      </div>
+      <b>3 people</b>
+      <div class="ui-panel ui-stack">
+        <b>North · 2</b>
+        <div class="ui-row"><span>R12</span><span><mark>Léa</mark></span></div>
+        <div class="ui-row"><span>R18</span><span><mark>Lea</mark>nne</span></div>
+      </div>
+      <div class="ui-stack"><span class="ui-secondary">Show South · 1 match</span><span>R12 also works here.</span></div>
+    </div>
+  risk: "Adding the two roster counts makes Léa look like two different people available for cover."
+
+- id: state-active-filters
+  title: "Change the shift, not the clinic"
+  lead: "No afternoon reception shifts are open at East. Look for earlier starts there without reopening the filter panel."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-field ui-row"><b>Reception</b><span>Start ↑</span></div>
+      <div class="ui-row"><b>0 open shifts</b><span class="ui-sub">Filters closed</span></div>
+      <div class="ui-line"><span class="ui-secondary">East ×</span><span class="ui-secondary ui-focus">Afternoon ×</span></div>
+      <div class="ui-line">Click Afternoon × or press <span class="ui-key">Enter</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>Reception</b><span>Start ↑</span></div>
+        <span class="ui-secondary" style="justify-self:start">East ×</span>
+        <b>2 open shifts</b>
+        <div class="ui-row"><span>East desk</span><b>08:00</b></div>
+        <div class="ui-row"><span>East desk</span><b>11:30</b></div>
+      </div>
+    </div>
+  why: "Both limits stay visible even at zero results. Removing Afternoon keeps the East clinic, Reception search and earliest-first order."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-field ui-row"><b>Reception</b><span>Start ↑</span></div>
+      <div class="ui-row"><b>0 open shifts</b><span class="ui-sub">Filters closed</span></div>
+      <div class="ui-line"><span class="ui-secondary">East ×</span><span class="ui-secondary ui-focus">Afternoon ×</span></div>
+      <div class="ui-line">Click Afternoon × or press <span class="ui-key">Enter</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>Reception</b><span>Start ↑</span></div>
+        <span>All clinics</span>
+        <b>3 open shifts</b>
+        <div class="ui-row"><span>West desk</span><b>07:30</b></div>
+        <div class="ui-row"><span>East desk</span><b>08:00</b></div>
+        <div class="ui-row"><span>East desk</span><b>11:30</b></div>
+      </div>
+    </div>
+  risk: "Removing a time limit also drops East. The first shift now belongs to another clinic."
+
+- id: state-sort-stability
+  title: "Keep tied requests in reading order"
+  lead: "A clerk has just read Q07. A delayed request arrives, splitting two 09:15 requests across pages of two."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Received ↑ · Request ID ↑</div>
+      <div class="ui-stack">
+        <span class="ui-label">Before · Page 1</span>
+        <div class="ui-row"><b>Q07 · Last read</b><span>09:15</span></div>
+        <div class="ui-row"><span>Q09</span><span>09:15</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After refresh · Page 1</span>
+        <div class="ui-row"><span>Q06 · New</span><span>09:12</span></div>
+        <div class="ui-row"><b>Q07 · Last read</b><span>09:15</span></div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Page 2</span><div class="ui-row"><b>Q09</b><span>09:15</span></div></div>
+    </div>
+  why: "The earlier request shifts both rows down. At 09:15 the smaller ID still comes first, so the clerk can continue from Q07 to Q09."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Received ↑</div>
+      <div class="ui-stack">
+        <span class="ui-label">Before · Page 1</span>
+        <div class="ui-row"><b>Q07 · Last read</b><span>09:15</span></div>
+        <div class="ui-row"><span>Q09</span><span>09:15</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After refresh · Page 1</span>
+        <div class="ui-row"><span>Q06 · New</span><span>09:12</span></div>
+        <div class="ui-row"><span>Q09</span><span>09:15</span></div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Page 2</span><div class="ui-row"><b>Q07 · Last read</b><span>09:15</span></div></div>
+    </div>
+  risk: "The two tied requests trade places. Resuming after Q07 now skips unread Q09."
+
+- id: state-reversible-canvas
+  title: "Find Archive beyond the scan station"
+  lead: "On a read-only map of six document desks, a clerk selects Archive from the list while zoomed in on Mail and Scan."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Document route</b><span>250%</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 140" role="img" aria-label="Mail leads to Scan. The six-desk overview outlines those two desks on the left. Archive is at the lower right.">
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="9" width="78" height="40" rx="6"/><rect x="3" y="86" width="78" height="40" rx="6"/>
+          <path d="M42 49V83M35 74L42 83L49 74"/>
+          <rect x="94" y="9" width="121" height="98" rx="6"/>
+          <path d="M116 32V81H154V32H192V81"/>
+          <rect x="101" y="16" width="30" height="81" rx="4" stroke-dasharray="4 3"/>
+          <rect x="178" y="67" width="28" height="28" rx="4" stroke-width="3"/>
+          <path d="M192 95V114"/>
+        </g>
+        <path d="M107 32H125M107 81H125M145 32H163M145 81H163M183 32H201M183 81H201" stroke="currentColor" stroke-width="12"/>
+        <g fill="currentColor" font-size="17" text-anchor="middle"><text x="42" y="35">Mail</text><text x="42" y="112">Scan</text><text x="171" y="133">Archive</text></g>
+      </svg>
+      <div class="ui-stack"><b>Selected desk</b><span class="ui-field">Archive ▾</span></div>
+      <div class="ui-line"><span class="ui-action">Fit selection</span><span class="ui-secondary">Reset view</span></div>
+      <div class="ui-panel ui-stack"><b>Fit → Archive centred</b><span>Reset → All 6 desks in view</span></div>
+    </div>
+  why: "The overview locates the selection outside the dashed viewport. Fit centres Archive and Reset brings the whole route back."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Document route</b><span>250%</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 140" role="img" aria-label="Mail leads to Scan. Only these two desks are visible, with no indication of the selected Archive desk.">
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="9" width="78" height="40" rx="6"/><rect x="3" y="86" width="78" height="40" rx="6"/>
+          <path d="M42 49V83M35 74L42 83L49 74"/>
+        </g>
+        <g fill="currentColor" font-size="17" text-anchor="middle"><text x="42" y="35">Mail</text><text x="42" y="112">Scan</text></g>
+      </svg>
+      <div class="ui-stack"><b>Selected desk</b><span class="ui-field">Archive ▾</span></div>
+      <div class="ui-line"><span class="ui-secondary">Zoom out</span><span class="ui-secondary">Zoom in</span></div>
+      <div class="ui-panel ui-stack"><b>Archive outside view</b><span>Drag the map to find it.</span></div>
+    </div>
+  risk: "Selecting Archive changes the list but gives no direction to pan. The clerk must also reconstruct the overview by hand."
+
+- id: state-semantic-structure
+  title: "Hear which shift has one receptionist"
+  lead: "After the reception rota updates, a screen reader user checks the Tuesday afternoon headcount."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b class="ui-title">Reception rota</b>
+        <span>Staff on duty · Updated</span>
+        <table class="ui-table" aria-label="Staff on duty">
+          <thead><tr><th scope="col">Day</th><th class="ui-num" scope="col">AM</th><th class="ui-num" scope="col">PM</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Mon</th><td class="ui-num">2</td><td class="ui-num">3</td></tr>
+            <tr><th scope="row">Tue</th><td class="ui-num">4</td><td class="ui-num ui-highlight"><b>1</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader · Last cell</span><span>Staff on duty, table</span><b>Tue, PM, 1</b></div>
+    </div>
+  why: "The cell carries its day and shift, so the listener can identify Tuesday afternoon without counting across from the first column."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b class="ui-title">Reception rota</b>
+        <span>Staff on duty · Updated</span>
+        <table class="ui-table" role="presentation">
+          <thead><tr><td><b>Day</b></td><td class="ui-num"><b>AM</b></td><td class="ui-num"><b>PM</b></td></tr></thead>
+          <tbody>
+            <tr><td>Mon</td><td class="ui-num">2</td><td class="ui-num">3</td></tr>
+            <tr><td>Tue</td><td class="ui-num">4</td><td class="ui-num ui-highlight"><b>1</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader · Last value</span><b>1</b></div>
+    </div>
+  risk: "The visual grid survives the update but the table relationships do not. Hearing just ‘1’ leaves the day and shift uncertain."
+
+- id: state-bypass-blocks
+  title: "Jump past the diary’s date strip"
+  lead: "Each desk diary repeats the same date picker. Open the East diary for 16 June and reach its first visit with the keyboard."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-secondary">Skip to visits</span><span class="ui-key">Enter</span></div>
+      <div class="ui-stack">
+        <b>East diary · June</b>
+        <div class="ui-line"><span class="ui-toggle">15</span><span class="ui-toggle is-on">✓ 16</span><span class="ui-toggle">17</span></div>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">Focus after Enter ↓</span>
+        <b class="ui-title">Visits · 16 June</b>
+        <div class="ui-line"><span class="ui-key">Tab</span> → <span class="ui-action ui-focus">Open 09:15</span></div>
+        <span class="ui-secondary">Open 11:00</span>
+      </div>
+    </div>
+  why: "Enter moves focus to the visits heading. The next Tab opens a path into the first booking, not back through the calendar."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-secondary">Skip to visits</span><span class="ui-key">Enter</span></div>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <b>East diary · June</b>
+        <div class="ui-line"><span class="ui-toggle">15</span><span class="ui-toggle is-on ui-focus">✓ 16</span><span class="ui-toggle">17</span></div>
+        <div class="ui-line"><span class="ui-key">Tab</span> → Selected date, 16</div>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">Scroll after Enter ↓</span>
+        <b class="ui-title">Visits · 16 June</b>
+        <span class="ui-action">Open 09:15</span>
+        <span class="ui-secondary">Open 11:00</span>
+      </div>
+    </div>
+  risk: "The visits scroll into view but the next Tab returns to the date picker on every diary page."
+
+- id: state-nonvisual-graph
+  title: "Trace only the routes still on the map"
+  lead: "After filtering the East desk’s requests to Portal only, use a screen reader to trace the source and check who shares cover."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>East desk</b><span class="ui-tag">Source: Portal only</span></div>
+      <svg class="ui-plot" viewBox="0 0 216 154" role="img" aria-label="Requests come from Portal to East. East sends them to Files. The dashed line means East and West share cover.">
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="86" height="34" rx="5"/>
+          <rect x="3" y="60" width="86" height="34" rx="5" stroke-width="3"/>
+          <rect x="3" y="117" width="86" height="34" rx="5"/>
+          <rect x="127" y="60" width="86" height="34" rx="5"/>
+          <path d="M46 37V57M39 50L46 57L53 50M46 94V114M39 107L46 114L53 107"/>
+          <path d="M89 77H127" stroke-dasharray="5 3"/>
+        </g>
+        <g fill="currentColor" font-size="17" text-anchor="middle"><text x="46" y="26">Portal</text><text x="46" y="83" font-weight="700">East</text><text x="46" y="140">Files</text><text x="170" y="83">West</text></g>
+      </svg>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <b>Text view · East</b>
+        <span class="ui-secondary ui-focus">Receives from Portal</span>
+        <span class="ui-secondary">Sends to Files</span>
+        <span class="ui-secondary">Shares cover with West</span>
+      </div>
+      <div class="ui-line"><span class="ui-key">Enter</span> → Portal · Sends to East</div>
+    </div>
+  why: "The keyboard list follows the filter. It distinguishes the incoming route from filing and shared cover, and Enter opens the source."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>East desk</b><span class="ui-tag">Source: Portal only</span></div>
+      <svg class="ui-plot" viewBox="0 0 216 154" role="img" aria-label="Requests come from Portal to East. East sends them to Files. The dashed line means East and West share cover.">
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="86" height="34" rx="5"/>
+          <rect x="3" y="60" width="86" height="34" rx="5" stroke-width="3"/>
+          <rect x="3" y="117" width="86" height="34" rx="5"/>
+          <rect x="127" y="60" width="86" height="34" rx="5"/>
+          <path d="M46 37V57M39 50L46 57L53 50M46 94V114M39 107L46 114L53 107"/>
+          <path d="M89 77H127" stroke-dasharray="5 3"/>
+        </g>
+        <g fill="currentColor" font-size="17" text-anchor="middle"><text x="46" y="26">Portal</text><text x="46" y="83" font-weight="700">East</text><text x="46" y="140">Files</text><text x="170" y="83">West</text></g>
+      </svg>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <b>Text view · East</b>
+        <span class="ui-secondary ui-focus">Receives from Phone</span>
+        <span class="ui-secondary">Receives from Portal</span>
+        <span class="ui-secondary">Sends to Files</span>
+        <span class="ui-secondary">Shares cover with West</span>
+      </div>
+      <div class="ui-line"><span class="ui-key">Enter</span> → Phone · Outside filter</div>
+    </div>
+  risk: "Phone disappears from the map but survives as the first source in the text view. Following it takes the listener to a dead end."
+
+- id: state-keyboard
+  title: "Pick just the map from a scanned packet"
+  lead: "A records clerk needs to preview page two without the letter on page one. Select the map using only the keyboard."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Packet · 2 pages</b><span class="ui-secondary">Close</span></div>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <span class="ui-toggle">1 · Letter</span>
+        <span class="ui-toggle ui-focus">2 · Map</span>
+      </div>
+      <div class="ui-line"><span class="ui-key">Space</span> → Select page 2</div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <b>Selected: Map only</b>
+        <div class="ui-line"><span class="ui-key">Tab</span> → <span class="ui-action ui-focus">Preview 1 page</span></div>
+        <div class="ui-line"><span class="ui-key">Enter</span> → Map preview</div>
+      </div>
+    </div>
+  why: "The clerk can tab to the map, pause, select it with Space and open a one-page preview with Enter."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Packet · 2 pages</b><span class="ui-secondary">Close</span></div>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <span class="ui-toggle">1 · Letter</span>
+        <span class="ui-toggle ui-focus">2 · Map</span>
+      </div>
+      <div class="ui-line"><span class="ui-key">Space</span> → No selection</div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <b>Click a page to select it.</b>
+        <div class="ui-line"><span class="ui-key">Tab</span> → <span class="ui-action ui-focus">Preview all</span></div>
+        <div class="ui-line"><span class="ui-key">Enter</span> → Letter and map</div>
+      </div>
+    </div>
+  risk: "The map takes focus, but only a click can select it. The keyboard preview still includes the letter."
+
+- id: state-character-shortcuts
+  title: "Keep N inside the form list"
+  lead: "N advances to the next form when the list has focus. A clerk leaves the list to type North desk in a routing field."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><b>Form list · F12 of 18</b><div class="ui-line"><span class="ui-key">N</span> Next form in this list</div></div>
+      <div class="ui-line"><span class="ui-key">Tab</span> → Routing field</div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">Typing North desk</span>
+        <b>F12 · Route to</b>
+        <span class="ui-field ui-focus">North desk</span>
+        <span class="ui-action">Review F12</span>
+      </div>
+    </div>
+  why: "Once focus leaves the list, N starts the desk name instead of advancing to F13."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><b>Form list · F12 of 18</b><div class="ui-line"><span class="ui-key">N</span> Next form in this list</div></div>
+      <div class="ui-line"><span class="ui-key">Tab</span> → Routing field</div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">Typing North desk</span>
+        <div class="ui-line"><span class="ui-key">N</span> → Next form</div>
+        <b>F13 · Route to</b>
+        <span class="ui-field ui-focus">orth desk</span>
+        <span class="ui-action">Review F13</span>
+      </div>
+    </div>
+  risk: "The first letter triggers the shortcut from inside the field. The rest of the desk name lands on a different form."
+
+- id: state-focus-order
+  title: "Step back to the language choice"
+  lead: "Choosing Yes reveals a language field. From Review request, a clerk presses Shift+Tab to double-check the language."
+  do: |-
+    <div class="sample ui">
+      <span class="ui-label">Tab order · Interpreter request</span>
+      <div class="ui-stack"><b>1 · Interpreter needed?</b><div class="ui-line"><span class="ui-toggle is-on">✓ Yes</span><span class="ui-toggle">No</span></div></div>
+      <div class="ui-stack" style="gap:var(--sm)"><b>2 · Language</b><span class="ui-field ui-focus">Polish ▾</span></div>
+      <span class="ui-action">3 · Review request</span>
+      <div class="ui-panel ui-stack"><div class="ui-line"><span class="ui-key">Shift+Tab</span> 3 → 2</div><b>Review → Language</b><div class="ui-line"><span class="ui-key">Tab</span> Back to Review</div></div>
+    </div>
+  why: "The new field joins the keyboard path between Yes and Review. One backward step checks Polish and one forward step returns."
+  avoid: |-
+    <div class="sample ui">
+      <span class="ui-label">Tab order · Interpreter request</span>
+      <div class="ui-stack" style="gap:var(--sm)"><b>1 · Interpreter needed?</b><div class="ui-line"><span class="ui-toggle is-on ui-focus">✓ Yes</span><span class="ui-toggle">No</span></div></div>
+      <div class="ui-stack" style="gap:var(--sm)"><b>3 · Language</b><span class="ui-field">Polish ▾</span></div>
+      <span class="ui-action">2 · Review request</span>
+      <div class="ui-panel ui-stack"><div class="ui-line"><span class="ui-key">Shift+Tab</span> 2 → 1</div><b>Review → Yes</b><div class="ui-line"><span class="ui-key">Tab</span> Back to Review</div></div>
+    </div>
+  risk: "Language appears before Review but comes after it in the keyboard path. Moving back from Review skips the choice the clerk wants to check."
+
+- id: state-focus-recovery
+  title: "Return to the folder when a scan moves"
+  lead: "A colleague files scan S-8 while a clerk has it open. Back in the queue, the last item in Unfiled is gone."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Unfiled · 1 scan</b><span class="ui-secondary">Open S-8</span></div>
+      <div class="ui-box ui-stack"><b>S-8 · Filed by a colleague</b><span class="ui-action">Back to queue</span></div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">Focus on return</span>
+        <span class="ui-secondary ui-focus">Unfiled · 0</span>
+        <span class="ui-secondary">Filed · 3</span>
+        <div class="ui-line"><span class="ui-key">Tab</span> → Filed · 3</div>
+      </div>
+    </div>
+  why: "With no scan left to focus, Back returns to the enclosing folder. One Tab reaches Filed, where S-8 now lives."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Unfiled · 1 scan</b><span class="ui-secondary">Open S-8</span></div>
+      <div class="ui-box ui-stack"><b>S-8 · Filed by a colleague</b><span class="ui-action">Back to queue</span></div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">Focus on return</span>
+        <span class="ui-secondary ui-focus">Staff home</span>
+        <div class="ui-line"><span class="ui-key">Tab</span> → Staff profile</div>
+        <span class="ui-secondary">Unfiled · 0</span>
+        <span class="ui-secondary">Filed · 3</span>
+      </div>
+    </div>
+  risk: "When S-8 leaves the folder, focus restarts in the staff header. Tab now leads to the profile instead of the next folder."
+
+- id: state-modal-focus
+  title: "Keep the rota still behind the dialog"
+  lead: "Open Edit cover for 16 June. Try both ends of the dialog’s keyboard path, then cancel without changing days."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Rota · 16 June</b><span class="ui-sub">Background inactive</span></div>
+      <div class="ui-box ui-stack" style="gap:var(--sm)">
+        <b class="ui-title">Edit cover · 16 June</b>
+        <span class="ui-field ui-focus">Desk · East ▾</span>
+        <div class="ui-line"><span class="ui-secondary">Cancel</span><span class="ui-action">Review</span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-line"><span class="ui-key">Tab</span> Review → Desk</div>
+        <div class="ui-line"><span class="ui-key">Shift+Tab</span> Desk → Review</div>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <div class="ui-line"><span class="ui-key">Esc</span> Dialog closed</div>
+        <div class="ui-row"><b>16 June</b><span class="ui-secondary ui-focus">Edit cover</span></div>
+      </div>
+    </div>
+  why: "Focus starts on Desk and wraps inside the dialog in both directions. Escape returns to the 16 June button that opened it."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Rota · 16 June</b><span class="ui-secondary">Next day</span></div>
+      <div class="ui-box ui-stack" style="gap:var(--sm)">
+        <b class="ui-title">Edit cover · 16 June</b>
+        <span class="ui-field ui-focus">Desk · East ▾</span>
+        <div class="ui-line"><span class="ui-secondary">Cancel</span><span class="ui-action">Review</span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-line"><span class="ui-key">Tab</span> Review → Desk</div>
+        <div class="ui-line"><span class="ui-key">Shift+Tab</span> Desk → Next day</div>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <div class="ui-line"><span class="ui-key">Enter</span> Next day activated</div>
+        <b>Rota · 17 June</b>
+        <span>Edit cover · 16 June still open</span>
+      </div>
+    </div>
+  risk: "Forward Tab wraps, but Shift+Tab reaches Next day behind the dialog. Enter changes the rota while the editor still shows 16 June."

@@ -1,0 +1,302 @@
+- id: color-contrast
+  title: "Keep the wrapping fee in sight"
+  lead: "A shopper tabs to gift wrap for a $68 lamp. The $4 option has focus but is still unchecked."
+  do: |-
+    <div class="sample ui" style="background:#fff">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Arc lamp</b><span>$68</span></div></div>
+      <div class="ui-row" style="margin:5px;outline:3px solid #0008;outline-offset:4px;color:#0009"><span class="ui-line"><span style="width:18px;height:18px;border:2px solid #777;border-radius:3px"></span>Gift wrap</span><b>+ $4</b></div>
+      <div class="ui-row ui-box"><b>Subtotal</b><b>$68</b></div>
+    </div>
+  why: "On white, the wrap label and fee reach 5.74:1, and the focus ring clears 3:1."
+  avoid: |-
+    <div class="sample ui" style="background:#fff">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Arc lamp</b><span>$68</span></div></div>
+      <div class="ui-row" style="margin:5px;outline:3px solid #0006;outline-offset:4px;color:#0008"><span class="ui-line"><span style="width:18px;height:18px;border:2px solid #999;border-radius:3px"></span>Gift wrap</span><b>+ $4</b></div>
+      <div class="ui-row ui-box"><b>Subtotal</b><b>$68</b></div>
+    </div>
+  risk: "The translucent fee falls just short at 4.48:1, and the faint ring misses 3:1 at 2.85:1."
+  variants:
+    - key: rounding
+      title: "Check contrast before rounding"
+      lead: "The two greys may look alike on white. At one decimal place, both contrast ratios read 4.5:1."
+      do: |-
+        <div class="sample ui" style="background:#fff">
+          <div class="ui-row" style="color:#767676;font-size:1rem;font-weight:400"><span>Gift wrap</span><span>+ $4</span></div>
+          <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:10px">
+            <div class="ui-row"><span>Ink</span><b class="ui-mono">#767676</b></div>
+            <div class="ui-row"><span>Contrast</span><b>About 4.54:1</b></div>
+            <div class="ui-row"><span>One decimal</span><span>4.5:1</span></div>
+          </div>
+        </div>
+      why: "Compare the unrounded ratio with 4.5:1 for ordinary text. The darker grey clears that threshold."
+      avoid: |-
+        <div class="sample ui" style="background:#fff">
+          <div class="ui-row" style="color:#777777;font-size:1rem;font-weight:400"><span>Gift wrap</span><span>+ $4</span></div>
+          <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:10px">
+            <div class="ui-row"><span>Ink</span><b class="ui-mono">#777777</b></div>
+            <div class="ui-row"><span>Contrast</span><b>About 4.48:1</b></div>
+            <div class="ui-row"><span>One decimal</span><span>4.5:1</span></div>
+          </div>
+        </div>
+      risk: "The lighter grey falls short. Rounding up to 4.5:1 would give the fee a false pass."
+
+- id: color-polarity
+  title: "Offer a paper view of the receipt"
+  lead: "A customer checks the quantities on a digital receipt while unpacking an order."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Receipt #805</b><span class="ui-sub">Theme previews</span></div>
+      <div class="ui-box ui-stack" style="color:#1f222a;background:#fff;border-color:#6d798f"><b>Light</b><div class="ui-row"><span>2 × Dune mug</span><span>$48</span></div><div class="ui-row"><span>1 × Linen towel</span><span>$16</span></div></div>
+      <div class="ui-box ui-stack" style="color:#e6eaf0;background:#181a20;border-color:#727b8d"><b>Dark</b><div class="ui-row"><span>2 × Dune mug</span><span>$48</span></div><div class="ui-row"><span>1 × Linen towel</span><span>$16</span></div></div>
+    </div>
+  why: "The receipt offers a light view. In the dark view, off-white print stays within the guide’s 0.7–0.9 relative luminance target."
+  avoid: |-
+    <div class="sample ui" style="background:#000;color:#fff">
+      <div class="ui-row"><b>Receipt #805</b><span>Dark only</span></div>
+      <div class="ui-stack" style="padding:12px 0;border-block:1px solid #aaa"><div class="ui-row"><span>2 × Dune mug</span><span>$48</span></div><div class="ui-row"><span>1 × Linen towel</span><span>$16</span></div></div>
+      <div class="ui-row"><b>Subtotal</b><b>$64</b></div>
+    </div>
+  risk: "Pure white has a relative luminance of 1, above the guide’s target for dark themes. There’s no light view to switch to."
+
+- id: color-tokens
+  title: "Change the sale price in one place"
+  lead: "The shop designer switches sale prices from plum to copper for the autumn collection."
+  do: |-
+    <div class="sample ui" style="--sale-price:#99401c">
+      <div class="ui-row"><b>Autumn theme</b><span class="ui-tag" style="background:var(--sale-price);color:white">Sale price</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Collection</span><div class="ui-row"><b>Dune mug</b><span><s>$24</s> <b style="color:var(--sale-price)">$18</b></span></div><span class="ui-sub">Colour · Sale price</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Bag</span><div class="ui-row"><b>1 × Dune mug</b><b style="color:var(--sale-price)">$18</b></div><span class="ui-sub">Colour · Sale price</span></div>
+    </div>
+  why: "Both price components use the Sale price role, so the $18 offer stays copper all the way to the bag."
+  avoid: |-
+    <div class="sample ui" style="--sale-price:#99401c">
+      <div class="ui-row"><b>Autumn theme</b><span class="ui-tag" style="background:var(--sale-price);color:white">Sale price</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Collection</span><div class="ui-row"><b>Dune mug</b><span><s>$24</s> <b style="color:var(--sale-price)">$18</b></span></div><span class="ui-sub">Colour · Sale price</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Bag</span><div class="ui-row"><b>1 × Dune mug</b><b style="color:#773573">$18</b></div><span class="ui-sub">Colour · #773573</span></div>
+    </div>
+  risk: "The bag’s fixed plum value survives the theme change, making the same deal look different."
+
+- id: color-forced-colors
+  title: "Separate the chosen day from the next keypress"
+  lead: "With system colours on, a shopper tabs through pickup days without changing the booking."
+  do: |-
+    <div class="sample ui" style="background:#000;color:#fff">
+      <div class="ui-row"><b>Store pickup</b><span>June</span></div>
+      <div class="ui-grid" style="gap:14px;margin:5px">
+        <div class="ui-box ui-stack" style="border:2px solid currentColor"><b>Tue 9</b><span style="color:#8cffff">✓ Chosen</span></div>
+        <div class="ui-box ui-stack" style="border:2px solid currentColor;outline:3px dashed #ffed56;outline-offset:3px"><b>Wed 10</b><span>Free</span></div>
+      </div>
+      <div class="ui-line"><span class="ui-key" style="border-color:currentColor">Tab</span> Next day</div>
+    </div>
+  why: "Tuesday keeps its tick even when the dashed keyboard outline moves to Wednesday."
+  avoid: |-
+    <div class="sample ui" style="background:#000;color:#fff">
+      <div class="ui-row"><b>Store pickup</b><span>June</span></div>
+      <div class="ui-grid" style="gap:14px;margin:5px">
+        <div class="ui-stack" style="padding:12px"><b>Tue 9</b></div>
+        <div class="ui-stack" style="padding:12px"><b>Wed 10</b></div>
+      </div>
+      <div class="ui-line"><span class="ui-key" style="border-color:currentColor">Tab</span> Next day</div>
+    </div>
+  risk: "Once system colours replace fills and remove shadows, neither the booked day nor the keyboard position is visible."
+
+- id: color-accent-budget
+  title: "Save the brightest ink for checkout"
+  lead: "A shopper reviews a nearly sold-out towel before leaving the bag."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Bag</b><span class="ui-sub">1 item</span></div>
+      <div class="ui-box ui-stack"><div class="ui-row"><b>Linen towel</b><b>$16</b></div><b style="color:#a02a25">Only 2 left</b><div class="ui-row ui-sub"><span>Qty 1 ▾</span><u>Save for later</u></div></div>
+      <div class="ui-row"><span class="ui-sub">Store pickup</span><b>Free</b></div>
+      <span class="ui-action" style="width:100%">Checkout · $16</span>
+    </div>
+  why: "The stock warning and checkout button stand out while quantity, pickup and saving stay easy to find."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title" style="color:#6326c7">Bag</b><span class="ui-tag" style="background:#12638a;color:#fff">1 item</span></div>
+      <div class="ui-box ui-stack" style="border:2px solid #8c2eb7"><div class="ui-row"><b style="color:#0a5493">Linen towel</b><b style="color:#92316d">$16</b></div><b style="color:#a02a25">Only 2 left</b><div class="ui-row ui-sub"><span class="ui-tag" style="background:#03635a;color:#fff">Qty 1 ▾</span><u style="color:#5922c0">Save for later</u></div></div>
+      <div class="ui-row"><span style="color:#0a5493">Store pickup</span><b style="color:#006838">Free</b></div>
+      <span class="ui-action" style="width:100%">Checkout · $16</span>
+    </div>
+  risk: "The item count and quantity look as urgent as the warning that just two towels remain."
+
+- id: color-palette
+  title: "Compare finishes on the same background"
+  lead: "A shopper wants matching desk and wall lamps. Do the swatches look like one finish or two?"
+  do: |-
+    <div class="sample ui" style="--pewter:#808080;--swatch-ground:#f0f0f0">
+      <div class="ui-grid" style="text-align:center">
+        <div class="ui-stack">
+          <b>Desk lamp</b>
+          <div class="ui-stack" role="img" aria-label="Grey swatch on light grey" style="height:96px;place-items:center;background:var(--swatch-ground)"><span style="width:48px;height:48px;background:var(--pewter)"></span></div>
+          <span>Pewter · P4</span>
+        </div>
+        <div class="ui-stack">
+          <b>Wall lamp</b>
+          <div class="ui-stack" role="img" aria-label="Grey swatch on light grey" style="height:96px;place-items:center;background:var(--swatch-ground)"><span style="width:48px;height:48px;background:var(--pewter)"></span></div>
+          <span>Pewter · P4</span>
+        </div>
+      </div>
+    </div>
+  why: "Both lamps reuse the shop’s Pewter grey on the same neutral background. The P4 code confirms the match without relying on colour."
+  avoid: |-
+    <div class="sample ui" style="--pewter:#808080">
+      <div class="ui-grid" style="text-align:center">
+        <div class="ui-stack">
+          <b>Desk lamp</b>
+          <div class="ui-stack" role="img" aria-label="Grey swatch on cream" style="height:96px;place-items:center;background:#fff3d6"><span style="width:48px;height:48px;background:var(--pewter)"></span></div>
+          <span>Pewter · P4</span>
+        </div>
+        <div class="ui-stack">
+          <b>Wall lamp</b>
+          <div class="ui-stack" role="img" aria-label="Grey swatch on navy" style="height:96px;place-items:center;background:#102639"><span style="width:48px;height:48px;background:var(--pewter)"></span></div>
+          <span>Pewter · P4</span>
+        </div>
+      </div>
+    </div>
+  risk: "Only the backgrounds change. Does the same grey (#808080) look lighter on navy than on cream?"
+
+- id: color-light-theme
+  title: "Carry the address selection into daylight"
+  lead: "A shopper switches to light mode before editing the delivery address at checkout."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="background:#111216;color:#e6eaf0;padding:10px;border-radius:8px"><b>Dark · Deliver to</b><div class="ui-stack" style="background:#181a20;padding:9px"><div class="ui-box ui-row" style="background:#262b36;border-color:#727b8d"><b>✓ Home</b><u style="outline:2px solid #a8eaff;outline-offset:3px">Edit</u></div><span class="ui-box" style="background:#1f222a;border-color:#727b8d">Office</span></div></div>
+      <div class="ui-stack" style="background:#fff;color:#1f222a;padding:10px"><b>Light · Deliver to</b><div class="ui-stack" style="background:#f5f7fa;padding:9px"><div class="ui-box ui-row" style="background:#dce8f8;border-color:#6d798f"><b>✓ Home</b><u style="outline:2px solid #002a61;outline-offset:3px">Edit</u></div><span class="ui-box" style="background:#eaeff5;border-color:#6d798f">Office</span></div></div>
+    </div>
+  why: "Both themes show Home on its own selected surface, with a separate ring around Edit."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="background:#111216;color:#e6eaf0;padding:10px;border-radius:8px"><b>Dark · Deliver to</b><div class="ui-stack" style="background:#181a20;padding:9px"><div class="ui-box ui-row" style="background:#262b36;border-color:#727b8d"><b>✓ Home</b><u style="outline:2px solid #a8eaff;outline-offset:3px">Edit</u></div><span class="ui-box" style="background:#1f222a;border-color:#727b8d">Office</span></div></div>
+      <div class="ui-stack" style="background:#fff;color:#1f222a;padding:10px"><b>Light · Deliver to</b><div class="ui-stack" style="background:#f5f7fa;padding:9px"><div class="ui-box ui-row" style="background:#eaeff5;border-color:#6d798f"><b>✓ Home</b><u style="outline:2px solid #a8eaff;outline-offset:3px">Edit</u></div><span class="ui-box" style="background:#eaeff5;border-color:#6d798f">Office</span></div></div>
+    </div>
+  risk: "The light theme loses the selected fill and reuses a pale night-time ring that nearly disappears around Edit."
+
+- id: color-data-encoding
+  title: "Keep the stock key fixed when filtering"
+  lead: "A stockroom manager filters a three-day inventory snapshot to see the mugs alone."
+  do: |-
+    <div class="sample ui" style="--few:#e6edf9;--some:#95b3de;--many:#234d87">
+      <b>Units on hand</b>
+      <div class="ui-line"><span class="ui-tag" style="color:#151d30;background:var(--few)">0–4</span><span class="ui-tag" style="color:#151d30;background:var(--some)">5–9</span><span class="ui-tag" style="background:var(--many);color:white">10+</span></div>
+      <div class="ui-stack" style="grid-template-columns:1.5fr repeat(3,1fr);text-align:center;align-items:center">
+        <b>All</b><span>Mon</span><span>Tue</span><span>Wed</span>
+        <span>Mugs</span><b style="padding:6px 0;background:var(--some)">8</b><b style="padding:6px 0;background:var(--some)">6</b><b style="padding:6px 0;background:var(--few)">3</b>
+        <span>Lamps</span><b style="padding:6px 0;background:var(--many);color:white">15</b><b style="padding:6px 0;background:var(--many);color:white">12</b><b style="padding:6px 0;background:var(--some)">9</b>
+      </div>
+      <div class="ui-stack" style="grid-template-columns:1.5fr repeat(3,1fr);text-align:center;align-items:center;border-top:1px solid var(--line);padding-top:10px">
+        <b>Filtered</b><span>Mon</span><span>Tue</span><span>Wed</span>
+        <span>Mugs</span><b style="padding:6px 0;background:var(--some)">8</b><b style="padding:6px 0;background:var(--some)">6</b><b style="padding:6px 0;background:var(--few)">3</b>
+      </div>
+    </div>
+  why: "Darker tiles mean more stock in both views, and eight mugs stay in the middle band."
+  avoid: |-
+    <div class="sample ui" style="--few:#e6edf9;--some:#95b3de;--many:#234d87">
+      <b>Units on hand</b>
+      <div class="ui-line"><span class="ui-tag" style="color:#151d30;background:var(--few)">0–4</span><span class="ui-tag" style="color:#151d30;background:var(--some)">5–9</span><span class="ui-tag" style="background:var(--many);color:white">10+</span></div>
+      <div class="ui-stack" style="grid-template-columns:1.5fr repeat(3,1fr);text-align:center;align-items:center">
+        <b>All</b><span>Mon</span><span>Tue</span><span>Wed</span>
+        <span>Mugs</span><b style="padding:6px 0;background:var(--some)">8</b><b style="padding:6px 0;background:var(--some)">6</b><b style="padding:6px 0;background:var(--few)">3</b>
+        <span>Lamps</span><b style="padding:6px 0;background:var(--many);color:white">15</b><b style="padding:6px 0;background:var(--many);color:white">12</b><b style="padding:6px 0;background:var(--some)">9</b>
+      </div>
+      <div class="ui-stack" style="grid-template-columns:1.5fr repeat(3,1fr);text-align:center;align-items:center;border-top:1px solid var(--line);padding-top:10px">
+        <b>Filter</b><span>Mon</span><span>Tue</span><span>Wed</span>
+        <span>Mugs</span><b style="padding:6px 0;background:var(--many);color:white">8</b><b style="padding:6px 0;background:var(--some)">6</b><b style="padding:6px 0;background:var(--few)">3</b>
+      </div>
+    </div>
+  risk: "After filtering, eight mugs get the darkest tile even though the key promises at least ten."
+
+
+- id: color-value-hierarchy
+  title: "Keep Add to bag stronger than Free returns"
+  lead: "A shopper scans a product card for the buying button beside a policy badge."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Ceramic pour-over mug</b><b>£28</b></div>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#111827;color:#fff">Add to bag</span>
+        <span class="ui-tag" style="background:#f3f4f6;color:#374151;border:1px solid #d1d5db">Free returns</span>
+      </div>
+    </div>
+  why: "The dark solid Add to bag control outranks the pale policy tag under colour or greyscale viewing."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Ceramic pour-over mug</b><b>£28</b></div>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#2563eb;color:#fff">Add to bag</span>
+        <span class="ui-tag" style="background:#0f766e;color:#fff">Free returns</span>
+      </div>
+    </div>
+  risk: "Both solid fills carry similar dark luminance, so the policy badge visually competes with the purchase button."
+
+- id: color-semantic-polarity
+  title: "Do not style Cancel plan as a green confirmation"
+  lead: "A customer opens the subscription dialog to check their renewal date."
+  do: |-
+    <div class="sample ui">
+      <b>End your monthly coffee plan?</b>
+      <div class="ui-line">
+        <span class="ui-secondary" style="background:#fff;color:#1f2937;border:1px solid #9ca3af">Keep plan</span>
+        <span class="ui-action" style="background:#991b1b;color:#fff">! Cancel plan</span>
+      </div>
+    </div>
+  why: "Keep plan reads as the neutral non-destructive path, and Cancel plan signals the irreversible loss."
+  avoid: |-
+    <div class="sample ui">
+      <b>End your monthly coffee plan?</b>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#b91c1c;color:#fff">× Keep plan</span>
+        <span class="ui-action" style="background:#15803d;color:#fff">✓ Cancel plan</span>
+      </div>
+    </div>
+  risk: "Inverted red and green cues nudge people who want to keep the subscription into cancelling it."
+
+- id: color-pattern-glare
+  title: "Keep promotional banner stripes gentle"
+  lead: "A shopper compares delivery prices beneath a site-wide seasonal pattern strip."
+  do: |-
+    <div class="sample ui"><div class="ui-box" style="background:repeating-linear-gradient(90deg,#f5f5f4 0 24px,#ebeae6 24px 48px)"><b>Free returns within 30 days</b></div><div class="ui-row"><span>Contrast</span><b>1.09:1 · 48 px period</b></div></div>
+  why: "Soft wide stripes frame the offer cleanly without interfering with price comparison."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box" style="background:repeating-linear-gradient(90deg,#fff 0 3px,#000 3px 6px)"><span style="background:#fff;padding:2px 4px"><b>Free returns within 30 days</b></span></div><div class="ui-row"><span>Contrast</span><b>21:1 · 6 px period</b></div></div>
+  risk: "Tight black-and-white bars produce harsh shimmer around the checkout copy."
+
+- id: color-protan-contrast
+  title: "Keep out-of-stock tags readable in protanopia"
+  lead: "A buyer with protanopia checks which linen shirts are sold out on a dark catalogue card."
+  do: |-
+    <div class="sample ui" style="background:#18181b;color:#e4e4e7"><div class="ui-row"><b>Linen Shirt · M</b><span class="ui-tag" style="background:#fecaca;color:#1f2937">Sold out</span></div><div class="ui-row"><span>Protanopia ratio</span><b>11.4:1</b></div></div>
+  why: "High-luminance pill tint with dark ink stays sharp even when red sensitivity drops."
+  avoid: |-
+    <div class="sample ui" style="background:#18181b;color:#e4e4e7"><div class="ui-row"><b>Linen Shirt · M</b><span class="ui-tag" style="background:#18181b;color:#dc2626">Sold out</span></div><div class="ui-row"><span>Protanopia ratio</span><b>1.9:1</b></div></div>
+  risk: "Saturated red on dark zinc vanishes under protanopia, letting buyers click dead sizes."
+
+- id: color-gamut-fallback
+  title: "Provide sRGB swatch fallbacks for wool coats"
+  lead: "A shopper inspects a dye swatch labelled “Scarlet” on a standard laptop screen."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Coat swatch</b><span class="ui-tag" style="background:#c81e1e;color:#fff">sRGB + P3</span></div><div class="ui-row"><span>Tone match</span><b>Consistent across displays</b></div></div>
+  why: "Pairing a tuned sRGB fallback with the P3 value keeps product swatches accurate."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Coat swatch</b><span class="ui-tag" style="background:#cbd5e1;color:#334155">No fallback</span></div><div class="ui-row"><span>Tone match</span><b>Drops to grey on sRGB</b></div></div>
+  risk: "Omitting the sRGB colour leaves buyers on older displays viewing blank or wrong swatches."
+
+- id: color-hdr-compositing
+  title: "Cap HDR photo brightness behind price badges"
+  lead: "A product gallery renders an HDR studio photo under white checkout overlay text."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Overlay scrim</b><b>45% dark gradient</b></div><div class="ui-row"><b>HDR ceiling</b><b class="ui-mono">dynamic-range-limit: constrained</b></div></div>
+  why: "Constraining HDR peak luminance and adding a scrim prevents specular highlights from washing out price text."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Overlay scrim</b><b>None</b></div><div class="ui-row"><b>HDR ceiling</b><b>Unbounded 1000 nits</b></div></div>
+  risk: "Unbounded HDR glare blinds shoppers scrolling in dim rooms and hides white price labels."
+
+- id: color-simultaneous-contrast
+  title: "Add gutters and readouts to dense sales heatmaps"
+  lead: "A merchant compares two $420 cells surrounded by pale versus dark neighbours."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><b>Cell A</b><b>$420 (2 px neutral gutter)</b></div><div class="ui-row"><b>Cell B</b><b>$420 (exact readout on focus)</b></div></div>
+  why: "Neutral gutters and exact values prevent dark surrounds from making equal figures look different."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><b>Cell A (dark border)</b><b>Looks pale</b></div><div class="ui-row"><b>Cell B (light border)</b><b>Looks dark (no labels)</b></div></div>
+  risk: "Simultaneous contrast shifts identical unbordered cells visually, inverting regional comparisons."

@@ -1,0 +1,63 @@
+title: "Find half an hour for a room and an interpreter"
+lead: "Draft the earliest 30-minute appointment on 18 June using the demo clinic’s two rooms. Both rooms have half an hour free, but only one shares that whole stretch with the interpreter."
+steps:
+  - title: "Line up the free times"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b class="ui-title">18 June · Free times</b><span>Each tick marks 15&nbsp;min.</span></div>
+        <svg class="ui-plot" viewBox="0 -6 216 152" role="img" aria-label="The interpreter is free from 09:15 to 10:00, Oak from 09:00 to 09:30 and Ash from 09:30 to 10:00.">
+          <g fill="none" stroke="currentColor" stroke-width="2"><path d="M24 26H192M24 21V31M66 21V31M108 21V31M150 21V31M192 21V31"/><rect x="66" y="38" width="126" height="30" rx="4"/><rect x="24" y="76" width="84" height="30" rx="4"/><rect x="108" y="114" width="84" height="30" rx="4"/></g>
+          <g fill="currentColor" text-anchor="middle" font-size="16"><text x="24" y="15">09:00</text><text x="108" y="15">09:30</text><text x="192" y="15">10:00</text><text x="129" y="59">Interpreter</text><text x="66" y="97">Oak</text><text x="150" y="135">Ash</text></g>
+        </svg>
+        <span class="ui-action">Compare shared times</span>
+      </div>
+    why: "The diagram and its text alternative give the same three free intervals, so either can be used to find the overlap."
+    rule: "shape-text-alternatives"
+  - title: "Count only shared minutes"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b>18 June · With interpreter</b><span>Need 30&nbsp;min together</span></div>
+        <div class="ui-list">
+          <div class="ui-stack"><div class="ui-row"><b>Oak</b><span>09:15–09:30</span></div><b class="ui-bad">15&nbsp;min · Too short</b></div>
+          <div class="ui-stack"><div class="ui-row"><b>Ash</b><span>09:30–10:00</span></div><b class="ui-good">30&nbsp;min · Fits</b></div>
+        </div>
+        <span class="ui-action">Draft 09:30 in Ash</span>
+      </div>
+    why: "The words “Too short” explain why Oak drops out even if the two status colours look identical."
+    rule: "color-not-alone"
+  - title: "Check the draft, not a booking"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>18 June</b><span class="ui-tag">Draft only</span></div>
+        <div class="ui-panel ui-stack"><b class="ui-title">09:30–10:00</b><div class="ui-row"><span>Room</span><b>Ash</b></div><div class="ui-row"><span>Interpreter</span><b>30&nbsp;min</b></div></div>
+        <span>Neither calendar has a hold.</span>
+        <span class="ui-secondary">Compare times again</span>
+      </div>
+    why: "The draft shows the joint slot without suggesting that either resource has been reserved."
+    rule: "state-component-states"
+risk: "The first free room looks like the earliest appointment. Starting in Oak at 09:00 would leave the first 15 minutes without an interpreter."
+question: "Should the comparison show just the overlap or the original schedules too?"
+options:
+  - title: "Lead with the overlaps"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b>18 June · With interpreter</b><span>Need 30&nbsp;min together</span></div>
+        <div class="ui-stack"><div class="ui-row"><b>Oak</b><span>09:15–09:30</span></div><span>15&nbsp;min · Too short</span></div>
+        <div class="ui-stack"><div class="ui-row"><b>Ash</b><span>09:30–10:00</span></div><span>30&nbsp;min · Fits</span></div>
+        <span class="ui-secondary">Show all three schedules</span>
+        <span class="ui-action">Draft 09:30 in Ash</span>
+      </div>
+    why: "A scheduler can pick the first fit quickly but must open the schedules to tell who is busy at 09:00."
+    rule: "state-staged-disclosure"
+  - title: "Show how each overlap was found"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b>18 June · Need 30&nbsp;min</b><span>Interpreter free 09:15–10:00</span></div>
+        <div class="ui-box ui-stack"><b>Oak free 09:00–09:30</b><span>Together 09:15–09:30</span><span>15&nbsp;min · Too short</span></div>
+        <div class="ui-box ui-stack"><b>Ash free 09:30–10:00</b><span>Together 09:30–10:00</span><span>30&nbsp;min · Fits</span></div>
+        <span class="ui-action">Draft 09:30 in Ash</span>
+      </div>
+    why: "Grouping each room’s window with its overlap explains the shortfall, but adds a second start time to scan in Oak."
+    rule: "space-common-region"
+choice: "Lead with overlaps for routine scheduling. Keep all three schedules visible if the desk often has to explain why a requested time won’t work."
+check: "Ask for the earliest draft and the reason 09:00 fails, then extend Oak’s free time to 09:45. Expect Ash at 09:30 first, then Oak at 09:15, each for 30 minutes with the interpreter. Check that neither draft blocks a calendar. Prefer the full schedules if more people identify the missing interpreter at 09:00 without making more wrong drafts."

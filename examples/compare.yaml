@@ -1,0 +1,14 @@
+# Map each Orders output to at most one matching, unoccupied Ledger input, and vice versa.
+# Orders, in order: ID (text), Tax (money), Total (money).
+# Ledger, in order: Reference (text), Returns / Amount (money), Sales / Amount (money).
+# Start with ID → Reference only. Both money pairings must work. Cancel, inspect and undo additions.
+# Start without a preselection. Preserve this order, and never reveal the requested answer in the UI.
+context:
+  platform: desktop
+  product: node-editor
+  density: high
+  input: [mouse, keyboard]
+  audience: professional
+  theme: dark
+  task: connect
+  goal: Connect Orders / Total to Ledger / Sales / Amount, check the direction, then undo only that connection.

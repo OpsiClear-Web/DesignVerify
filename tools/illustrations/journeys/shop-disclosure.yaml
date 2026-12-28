@@ -1,0 +1,104 @@
+title: "Check the price before the rug is cut"
+lead: "A shopper needs a 2.5 m hall runner. At $36 a metre they expect $90. The shop finishes both cut ends, bringing the price to $102."
+steps:
+  - title: "Set the finished length"
+    sample: |-
+      <div class="sample ui">
+        <b class="ui-title">Linen stripe runner</b>
+        <span>70 cm wide · $36 per metre</span>
+        <div class="ui-stack">
+          <b>Finished length</b>
+          <span class="ui-box">2.5 m · <u>Change length</u></span>
+        </div>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><b>Total</b><b>$102</b></div>
+          <span>Includes $12 to bind both ends.</span>
+          <span>Free delivery</span>
+          <u>Show price calculation</u>
+        </div>
+        <span>Cutting starts at payment. No length changes or change-of-mind returns after that.</span>
+        <span class="ui-action">Review runner</span>
+      </div>
+    why: "Even with the calculation closed, the shopper can check the length, total, binding charge and return limit. Review runner does not take payment."
+    rule: "state-staged-disclosure"
+  - title: "Explain the extra $12"
+    sample: |-
+      <div class="sample ui">
+        <b class="ui-title">Linen stripe runner</b>
+        <span>70 cm wide · $36 per metre</span>
+        <div class="ui-stack">
+          <b>Finished length</b>
+          <span class="ui-box">2.5 m · <u>Change length</u></span>
+        </div>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><b>Total</b><b>$102</b></div>
+          <span>Includes $12 to bind both ends.</span>
+          <span>Free delivery</span>
+          <u>Hide price calculation</u>
+          <div class="ui-row"><span>2.5 m × $36/m</span><b>$90</b></div>
+          <div class="ui-row"><span>2 ends × $6</span><b>$12</b></div>
+          <span>Binding covers the raw edges. It adds no length.</span>
+        </div>
+        <span>Cutting starts at payment. No length changes or change-of-mind returns after that.</span>
+        <span class="ui-action">Review runner</span>
+      </div>
+    why: "The worked example uses the length already entered. The shopper can check what binding adds to the price and size, close the calculation and choose Review runner."
+    rule: "state-contextual-help"
+  - title: "Check the cut before paying"
+    sample: |-
+      <div class="sample ui">
+        <span class="ui-label">Review runner</span>
+        <b class="ui-title">1 Linen stripe runner</b>
+        <span>70 cm × 2.5 m · <u>Change length</u></span>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><b>Total</b><b>$102</b></div>
+          <span>Includes $12 to bind both ends.</span>
+          <span>Free delivery</span>
+          <u>Show price calculation</u>
+        </div>
+        <span>Cutting starts at payment. No length changes or change-of-mind returns after that.</span>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Pay $102</span></div>
+      </div>
+    why: "Change length takes the shopper back to the measurement. Cancel ends the review without a charge or a cutting order. Only Pay $102 starts the cut."
+    rule: "state-consequences"
+risk: "After a correction, the old price or length can survive in the calculation, payment button or cutting order. The fabric cost changes, but binding still costs $12 for both ends."
+question: "After a change to 3 m, how much detail should the phone review show?"
+options:
+  - title: "Fold the arithmetic away"
+    sample: |-
+      <div class="sample ui">
+        <span class="ui-label">Review runner</span>
+        <b class="ui-title">1 Linen stripe runner</b>
+        <span>70 cm × 3 m · <u>Change length</u></span>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><b>Total</b><b>$120</b></div>
+          <span>Includes $12 to bind both ends.</span>
+          <span>Free delivery</span>
+          <u>Show price calculation</u>
+        </div>
+        <span>Cutting starts at payment. No length changes or change-of-mind returns after that.</span>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Pay $120</span></div>
+      </div>
+    why: "The new length, binding fee and cutting terms stay visible on a short screen. Checking the fabric subtotal takes one more action."
+    rule: "space-responsive-priority"
+  - title: "Open the calculation after an edit"
+    sample: |-
+      <div class="sample ui">
+        <span class="ui-label">Review runner</span>
+        <b class="ui-title">1 Linen stripe runner</b>
+        <span>70 cm × 3 m · <u>Change length</u></span>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><b>Total</b><b>$120</b></div>
+          <span>Includes $12 to bind both ends.</span>
+          <span>Free delivery</span>
+          <u>Hide price calculation</u>
+          <div class="ui-row"><span>3 m × $36/m</span><b>$108</b></div>
+          <div class="ui-row"><span>2 ends × $6</span><b>$12</b></div>
+        </div>
+        <span>Cutting starts at payment. No length changes or change-of-mind returns after that.</span>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Pay $120</span></div>
+      </div>
+    why: "Both rates are easy to check, but the extra rows can push Cancel and Pay below the fold. Keep their order and fills unchanged and leave Change length beside the size."
+    rule: "state-primary-actions"
+choice: "Start with A on phones to leave room for the cutting terms and a way out. The $120 total exceeds the shopper’s $110 budget even though the fabric alone fits."
+check: "Have shoppers change 2.5 m to 3 m on a $110 budget. Randomly show A or B at the same width. Before any taps, ask them to explain the total and what payment locks in. Then let them check the rates and act. Choose B only if more shoppers explain $108 plus $12 with no increase in missed restrictions, wrong lengths or failed cancellations. Verify that editing and cancelling produce no charge or cutting order. In a separate purchase, match the receipt, single $120 charge and 3 m cutting order to the review."

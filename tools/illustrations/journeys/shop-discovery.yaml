@@ -1,0 +1,91 @@
+title: "Dry dishes without a spare counter"
+lead: "With permission, watch a renter wash up before showing them the shop. A basket of dripping plates fills the sink, so this renter dries each plate by hand instead. Can the plates drain on their own with no spare counter and the sink clear again after dinner?"
+steps:
+  - title: "Start with the chore"
+    sample: |-
+      <div class="sample ui">
+        <b class="ui-title">Small kitchens</b>
+        <div class="ui-panel ui-stack">
+          <b>After dinner</b>
+          <u>Dry dishes</u>
+          <u>Store leftovers</u>
+          <u>Sort food scraps</u>
+        </div>
+        <div class="ui-stack"><b>Before cooking</b><u>Make room to chop</u><u>Keep pans in reach</u></div>
+      </div>
+    why: "The renter knows the chore, not the name of a product. Dry dishes makes sense whether they’re replacing a tea towel or a basket in the sink."
+    rule: "state-task-model"
+  - title: "Look for unused space"
+    sample: |-
+      <div class="sample ui">
+        <u>Small kitchens</u>
+        <b class="ui-title">Dry dishes</b>
+        <b>Where could they drip?</b>
+        <div class="ui-panel ui-stack">
+          <u>Across the sink</u><span>Rest a rack on opposite rims.</span>
+          <span class="ui-sub">Measure the opening between the rims.</span>
+          <span class="ui-secondary">Choose opening width</span>
+        </div>
+        <div class="ui-stack"><u>On the wall</u><span>Hang a shelf with a drip tray.</span></div>
+        <div class="ui-stack"><u>Beside the sink</u><span>Lay a mat on the counter.</span></div>
+      </div>
+    why: "The empty space over the water becomes a possible drying spot. The width prompt explains which distance matters before the renter measures."
+    rule: "state-contextual-help"
+  - title: "Find a rack that rolls up"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Dry dishes</b><span>2 matches</span></div>
+        <div class="ui-stack">
+          <span>Across the sink · <u>Remove</u></span>
+          <span>Opening: 42 cm · <u>Remove</u></span>
+        </div>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><u>Reed roll-up rack</u><b>$28</b></div>
+          <span>Fits 38–44 cm openings</span><span>Rolls up for a drawer.</span>
+        </div>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><u>Cove basket</u><b>$32</b></div>
+          <span>Fits 40–50 cm openings</span><span>Rigid frame. Lifts out in one piece.</span>
+        </div>
+      </div>
+    why: "Both racks span the 42 cm opening. Only one rolls up for the drawer where the renter keeps the tea towel. A wrong measurement is easy to remove without starting over."
+    rule: "state-active-filters"
+risk: "A shopper may compare the rack’s full length with the opening and buy one that falls through. Show the opening it can bridge, including the allowance for resting on the rims."
+question: "How should someone discover the space over the sink?"
+options:
+  - title: "Show three places"
+    sample: |-
+      <div class="sample ui">
+        <b class="ui-title">Dry dishes</b>
+        <div class="ui-line">
+          <svg width="72" height="52" viewBox="0 0 72 52" aria-hidden="true"><path d="M2 18h10v26h48V18h10" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M6 15h60M28 15l-5-12m16 12L34 3m16 12L45 3" fill="none" stroke="var(--blue)" stroke-width="3"/></svg>
+          <div class="ui-stack"><u>Across the sink</u><span>Rack on the rims</span></div>
+        </div>
+        <div class="ui-line">
+          <svg width="72" height="52" viewBox="0 0 72 52" aria-hidden="true"><path d="M8 2v44h60" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M8 21h48M22 21L17 6m16 15L28 6m16 15L39 6M8 28h48" fill="none" stroke="var(--blue)" stroke-width="3"/></svg>
+          <div class="ui-stack"><u>On the wall</u><span>Shelf with a tray</span></div>
+        </div>
+        <div class="ui-line">
+          <svg width="72" height="52" viewBox="0 0 72 52" aria-hidden="true"><path d="M2 44h22V24h46" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M27 21h40M33 21V9h12v12m6 0V9h12v12" fill="none" stroke="var(--blue)" stroke-width="3"/></svg>
+          <div class="ui-stack"><u>Beside the sink</u><span>Mat on the counter</span></div>
+        </div>
+      </div>
+    why: "The renter can recognise a layout that works at home. They have to rule out the other two themselves."
+    rule: "state-recognition"
+  - title: "Ask about the counter"
+    sample: |-
+      <div class="sample ui">
+        <b class="ui-title">Dry dishes</b>
+        <div class="ui-stack"><b>Room beside the sink?</b><span>No · <u>Change answer</u></span></div>
+        <div class="ui-panel ui-stack">
+          <b>Try the space above it</b>
+          <span>A rack rests on opposite rims.</span>
+          <span class="ui-action">Browse sink racks</span>
+        </div>
+        <span class="ui-secondary">Browse wall shelves</span>
+        <u>See all drying options</u>
+      </div>
+    why: "The answer leads to two named destinations that need no counter. It costs a question before the renter sees either one."
+    rule: "state-action-labels"
+choice: "Start with the three places. A shopper can spot an unfamiliar use for familiar space without answering a question first."
+check: "Give both groups the same kitchen and wet plates, not a product name. Watch where the plates drip and how people clear the sink. Compare the space and hands-on time with their usual method. If the towel works better, a sale proves little. Try a 46 cm opening too: only the basket fits. Switch to the question if more people find a suitable rack unaided without taking longer or making more width mistakes."

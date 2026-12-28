@@ -1,0 +1,92 @@
+title: "Send just eight seconds to a singer"
+lead: "Share the harmony from Nightfall, Mix 7, with Noor’s band account. Noor opens the link on a phone still signed in to a personal account."
+steps:
+  - title: "Check the invitation"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg>
+          <div class="ui-stack"><b class="ui-title">Nightfall</b><span>Mix 7 · Harmony</span></div>
+        </div>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><b>Clip only</b><span>8&nbsp;s</span></div>
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+          <div class="ui-row"><span>01:04</span><span>01:12</span></div>
+        </div>
+        <div class="ui-stack">
+          <div class="ui-row"><b>Noor · Band</b><u>Edit access</u></div>
+          <span>Listen only · No download</span>
+          <span class="ui-sub">Until you remove access</span>
+        </div>
+        <div class="ui-row"><span class="ui-action">Invite Noor</span><u>Cancel</u></div>
+      </div>
+    why: "The producer can check the account, clip limits and listening rights before sending, or change them without sending anything."
+    rule: "state-consequences"
+  - title: "Switch accounts on the phone"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Player</b><span class="ui-tag">Personal</span></div>
+        <div class="ui-panel ui-stack">
+          <b class="ui-title">Can’t open this link</b>
+          <span>This account doesn’t have access.</span>
+        </div>
+        <span>Sign in with the account that received the invitation.</span>
+        <span class="ui-action">Switch account</span>
+        <u>Back to my library</u>
+      </div>
+    why: "Noor can switch accounts or leave. The personal account sees no song title, artwork, audio or recipient name."
+    rule: "state-permissions"
+  - title: "Open the invited clip"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Noor · Band</b><u>Library</u></div>
+        <div class="ui-line">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg>
+          <div class="ui-stack"><b class="ui-title">Nightfall</b><span>Mix 7 · Harmony</span></div>
+        </div>
+        <div class="ui-stack">
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+          <div class="ui-row"><span>01:04</span><span>01:12</span></div>
+        </div>
+        <span class="ui-sub">Listen only · No download</span>
+        <span class="ui-action">Play 8-second clip</span>
+      </div>
+    why: "The same link now opens Harmony at 01:04 in Mix 7, not the latest mix or the start of the song."
+    rule: "state-direct-links"
+risk: "A player can show eight seconds of waveform while loading the whole song. Check what audio reaches each account, not just where the player stops."
+question: "How should the player tell Noor how much audio will play?"
+options:
+  - title: "Put the duration on Play"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Noor · Band</b><span class="ui-sub">Listen only</span></div>
+        <div class="ui-line">
+          <svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#studio-cover"/></svg>
+          <div class="ui-stack"><b>Nightfall · Mix 7</b><span>Harmony</span></div>
+        </div>
+        <div class="ui-stack">
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+          <div class="ui-row"><span>01:04</span><span>01:12</span></div>
+        </div>
+        <span class="ui-action">Play 8-second clip</span>
+      </div>
+    why: "The button alone gives the duration, but Noor has to look at the waveform for the stop time."
+    rule: "state-action-labels"
+  - title: "Explain where Play stops"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Noor · Band</b><span class="ui-sub">Listen only</span></div>
+        <div class="ui-line">
+          <svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#studio-cover"/></svg>
+          <div class="ui-stack"><b>Nightfall · Mix 7</b><span>Harmony</span></div>
+        </div>
+        <div class="ui-stack">
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+          <div class="ui-row"><span>01:04</span><span>01:12</span></div>
+        </div>
+        <div class="ui-stack"><span class="ui-action">Play harmony</span><span class="ui-sub">Stops after 8&nbsp;s at 01:12.</span></div>
+      </div>
+    why: "The note ties eight seconds to the song clock, but someone reading only the button misses the limit."
+    rule: "state-contextual-help"
+choice: "Start with the duration on Play for a quick listen. Try the note for singers following a timed cue sheet."
+check: "Before playback, ask which part will play. Prefer the note if more singers predict both limits correctly, counting blanks as misses. Confirm the band account receives only 01:04–01:12 of Mix 7. Reopen with the personal account and after revocation; neither should get song details or audio."

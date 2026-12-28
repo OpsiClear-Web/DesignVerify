@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "designverify"
+version = "0.1.0"
+description = "Find hidden, measurable flaws in human or AI-made interfaces with formal rules. Does not choose a style."
+readme = "README.md"
+license = "AGPL-3.0-only"
+requires-python = ">=3.10"
+dependencies = ["PyYAML==6.0.5", "playwright==1.56.0"]
+
+[project.scripts]
+designverify = "designverify:main"
+
+[dependency-groups]
+dev = ["fonttools==4.61.1"]
+
+# Preserve the checkout's relative paths under a single installed package.
+[tool.setuptools]
+packages = ["designverify"]
+package-dir = {designverify = "."}
+include-package-data = false
+
+[tool.setuptools.package-data]
+designverify = [
+    "index.html", "audit.html", "icon.svg", "*.css", "views/*.html", "views/*.json", "views/*.js", "views/*.ontopsy",
+    "fonts/*.woff2", "fonts/*-OFL.txt",
+    "examples/*.html", "examples/*.css", "examples/*.js",
+    "graph/*.yaml", "profiles/default.yaml", "EpistemicKernel.lean", "DesignVerify.lean",
+    "tools/*.py", "tools/*.js", "tools/verification/*.py",
+]
+
+[tool.setuptools.exclude-package-data]
+designverify = ["tools/test_*.py", "tools/smoke*.py", "tools/capture.py", "tools/release.py", "tools/review.py", "tools/run_tests.py"]

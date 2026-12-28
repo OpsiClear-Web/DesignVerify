@@ -1,0 +1,83 @@
+title: "Turn the phone without losing a lunch order"
+lead: "Three riders want lunch boxes for the 09:12 to Kyoto. With two boxes in the order, the buyer turns the phone upright to add a second tofu box, then turns it back to check pickup before boarding."
+steps:
+  - title: "Start in landscape"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar">Tokyo → Kyoto · 09:12</div>
+        <div class="ui-row"><b>Lunch boxes</b><span>14 May</span></div>
+        <div class="ui-grid" style="align-items:start">
+          <div class="ui-list">
+            <div class="ui-stack"><b>Salmon</b><span>¥1,200 each</span><span class="ui-sub">Quantity</span><span class="ui-field">1</span></div>
+            <div class="ui-stack"><b>Tofu</b><span>¥900 each</span><span class="ui-sub">Quantity</span><span class="ui-field ui-focus">1</span></div>
+          </div>
+          <div class="ui-panel ui-stack" style="padding:var(--sm)">
+            <b>Pickup</b><span>Tokyo</span><span>Kiosk 3</span><span>08:50</span><u>Directions</u>
+            <div class="ui-stack" style="margin-top:var(--sm)"><span>2 boxes</span><b>¥2,100 total</b><span class="ui-action">Review</span></div>
+          </div>
+        </div>
+      </div>
+    why: "With room for two columns, the quantities sit on the left and pickup and the running total stay on the right. The buyer is editing Tofu."
+    rule: "space-zones"
+  - title: "Stack the order in portrait"
+    sample: |-
+      <div class="sample ui" style="max-width:13.5rem;justify-self:center">
+        <div class="ui-bar">Tokyo → Kyoto · 09:12</div>
+        <div class="ui-row"><b>Lunch boxes</b><span>14 May</span></div>
+        <div class="ui-list">
+          <div class="ui-stack"><div class="ui-row"><b>Salmon</b><span>¥1,200 each</span></div><div class="ui-row"><span class="ui-sub">Quantity</span><span class="ui-field">1</span></div></div>
+          <div class="ui-stack"><div class="ui-row"><b>Tofu</b><span>¥900 each</span></div><div class="ui-row"><span class="ui-sub">Quantity</span><span class="ui-field ui-focus">1</span></div></div>
+        </div>
+        <div class="ui-panel ui-stack">
+          <b>Pickup · Tokyo</b><span>Kiosk 3 · 08:50</span><u>Directions</u>
+          <div class="ui-row" style="margin-top:var(--sm)"><span>2 boxes</span><b>¥2,100 total</b></div>
+          <span class="ui-action">Review</span>
+        </div>
+      </div>
+    why: "Pickup moves below the food instead of squeezing the fields. Both quantities survive, focus stays on Tofu and a downward scroll reaches Directions and Review."
+    rule: "type-user-scaling"
+  - title: "Turn back with three boxes"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar">Tokyo → Kyoto · 09:12</div>
+        <div class="ui-row"><b>Lunch boxes</b><span>14 May</span></div>
+        <div class="ui-grid" style="align-items:start">
+          <div class="ui-list">
+            <div class="ui-stack"><b>Salmon</b><span>¥1,200 each</span><span class="ui-sub">Quantity</span><span class="ui-field">1</span></div>
+            <div class="ui-stack"><b>Tofu</b><span>¥900 each</span><span class="ui-sub">Quantity</span><span class="ui-field ui-focus">2</span></div>
+          </div>
+          <div class="ui-panel ui-stack" style="padding:var(--sm)">
+            <b>Pickup</b><span>Tokyo</span><span>Kiosk 3</span><span>08:50</span><u>Directions</u>
+            <div class="ui-stack" style="margin-top:var(--sm)"><span>3 boxes</span><b>¥3,000 total</b><span class="ui-action">Review</span></div>
+          </div>
+        </div>
+      </div>
+    why: "The buyer changes Tofu to 2 in portrait. Back in landscape, Review is still available for the new ¥3,000 order at the same kiosk and time."
+    rule: "space-device-orientation"
+risk: "Rebuilding the form on rotation can restore an old quantity or move focus to Salmon. Even a correct order is little use if the buyer can’t find the kiosk before departure."
+question: "How much pickup guidance belongs in the narrow order?"
+options:
+  - title: "Keep directions one tap away"
+    sample: |-
+      <div class="sample ui" style="max-width:13.5rem;justify-self:center">
+        <div class="ui-bar">Tokyo → Kyoto · 09:12</div>
+        <div class="ui-stack"><b>14 May · Lunch boxes</b><span>1 salmon · 2 tofu</span><u>Edit quantities</u></div>
+        <div class="ui-panel ui-stack"><b>Pickup · Tokyo</b><span>Kiosk 3 · 08:50</span><u>Directions</u></div>
+        <div class="ui-row"><span>3 boxes</span><b>¥3,000 total</b></div>
+        <span class="ui-action">Review</span>
+      </div>
+    why: "Keep the kiosk and time in view. Collapse the walking route first so Review comes sooner, but leave a labelled way to open it."
+    rule: "space-responsive-priority"
+  - title: "Put the route with pickup"
+    sample: |-
+      <div class="sample ui" style="max-width:13.5rem;justify-self:center">
+        <div class="ui-bar">Tokyo → Kyoto · 09:12</div>
+        <div class="ui-stack"><b>14 May · Lunch boxes</b><span>1 salmon · 2 tofu</span><u>Edit quantities</u></div>
+        <div class="ui-panel ui-stack"><b>Pickup · Tokyo</b><span>Kiosk 3 · 08:50</span><span>Inside the south gate, turn left at the ticket office.</span></div>
+        <div class="ui-row"><span>3 boxes</span><b>¥3,000 total</b></div>
+        <span class="ui-action">Review</span>
+      </div>
+    why: "The route sits with the kiosk and time, so a first-time visitor can read them together. Longer directions push Review farther down."
+    rule: "space-common-region"
+choice: "Keep Directions one tap away for regular commuters who know the station. Keep the kiosk and pickup time visible in either layout."
+check: "Rotate both ways while editing Tofu. Separately try 320 CSS px wide and 200% text. Require the same focus and quantities, one scroll direction, and a review of 1 salmon and 2 tofu for ¥3,000 at Tokyo Kiosk 3 at 08:50. Ask riders to find the turn from the south gate and open Review. Show the route inline if it reduces wrong turns without slowing correct reviews."

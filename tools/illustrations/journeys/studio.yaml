@@ -1,0 +1,87 @@
+title: "Finish both Nightfall exports"
+lead: "Export the dry vocal and the full mix from Nightfall, Mix 12. The Hall reverb fails to load partway through."
+steps:
+  - title: "Choose both outputs"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall · Mix 12</b><span>Whole song · 2:38</span></div></div>
+        <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        <div class="ui-panel ui-stack">
+          <b>2 of 2 selected · None hidden</b>
+          <div class="ui-row"><b>Dry vocal</b><span>No effects</span></div>
+          <div class="ui-row"><b>Full mix</b><span>Hall send −12 dB</span></div>
+        </div>
+        <span class="ui-action">Export 2 WAVs</span>
+      </div>
+    why: "Both files cover the whole song, but the selection shows that only the full mix depends on Hall."
+    rule: "state-bulk-actions"
+  - title: "Resume only the full mix"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar">Nightfall · Mix 12</div>
+        <div class="ui-stack"><span class="ui-label">1 of 2 saved</span><div class="ui-row"><b>Dry vocal.wav</b><b class="ui-good">Saved</b></div></div>
+        <div class="ui-box ui-stack">
+          <b class="ui-bad">Full mix.wav · Paused</b>
+          <span>Hall unavailable. No mix file written.</span>
+          <div class="ui-row"><span>Hall send</span><b>−12 dB</b></div>
+          <span class="ui-action">Reload Hall</span>
+          <span>Resumes Full mix.wav only.</span>
+        </div>
+      </div>
+    why: "The queue shows which file was saved and which one still needs Hall. Reload Hall resumes only the full mix with its −12 dB send."
+    rule: "state-progressive-failure"
+  - title: "Reopen the two WAVs"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall · Mix 12</b><span>2 of 2 reopened</span></div></div>
+        <div class="ui-list">
+          <div class="ui-row"><div class="ui-stack"><b class="ui-mono">Dry vocal.wav</b><span>Original · 2:38</span></div><span class="ui-secondary">Play</span></div>
+          <div class="ui-row"><div class="ui-stack"><b class="ui-mono">Full mix.wav</b><span>Resumed · 2:38</span></div><span class="ui-secondary">Play</span></div>
+        </div>
+        <div class="ui-panel ui-stack"><span class="ui-label">Full mix · Render log</span><b>Vocals → Hall · −12 dB</b></div>
+      </div>
+    why: "Play both files against Mix 12. Listen for Hall in the full mix but not the dry vocal, then check the send in the log. Hearing reverb alone can’t confirm its level."
+    rule: "state-export-fidelity"
+risk: "A retry against the current session could pair a newer mix with the original vocal. Both layouts must tie recovery to Full mix.wav from Mix 12, restore the −12 dB Hall send and keep the first dry file."
+question: "When the full mix pauses, should the inspector sit to the right of the queue or below it?"
+options:
+  - title: "Keep the inspector docked"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall · Mix 12</b><span class="ui-tag">1 of 2 saved</span></div>
+        <div style="display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px">
+          <div class="ui-stack" style="align-content:start">
+            <span class="ui-label">Queue</span>
+            <div class="ui-list">
+              <div class="ui-stack"><b>Dry vocal</b><span class="ui-good">Saved</span></div>
+              <div class="ui-stack"><b>Full mix</b><span class="ui-bad">Paused</span></div>
+            </div>
+          </div>
+          <div class="ui-panel ui-stack" style="padding:8px">
+            <span class="ui-label">Inspector</span><b>Full mix</b>
+            <span>Hall unavailable</span><span>Hall send −12 dB</span>
+            <span class="ui-action">Reload Hall</span>
+          </div>
+        </div>
+      </div>
+    why: "The inspector stays beside the queue as jobs change. In the narrow panel, the Hall level sits below the fault."
+    rule: "space-zones"
+  - title: "Use the space below the files"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall · Mix 12</b><span class="ui-tag">1 of 2 saved</span></div>
+        <div class="ui-stack">
+          <span class="ui-label">Queue</span>
+          <div class="ui-row"><b>Dry vocal</b><span class="ui-good">Saved</span></div>
+          <div class="ui-row"><b>Full mix</b><span class="ui-bad">Paused</span></div>
+        </div>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><span class="ui-label">Inspector</span><b>Full mix</b></div>
+          <div class="ui-row"><span>Hall unavailable</span><span>Hall send −12 dB</span></div>
+          <span class="ui-action">Reload Hall</span>
+        </div>
+      </div>
+    why: "A wider inspector gives the fault and level room together, but a growing queue can put the recovery action farther down the window."
+    rule: "space-balance"
+choice: "Start on the right if engineers often switch jobs in a busy queue. For a short queue, compare a wider inspector opened below the files by the engineer, not moved automatically when Hall fails."
+check: "Try both layouts with short and long queues. Switch jobs, then recover by keyboard and pointer. Count scrolls and wrong-file attempts and time the correct retry. Choose the lower inspector for short queues if it cuts scrolling without slower recovery or more wrong-file attempts. Edit the session before retrying. Reopen both WAVs and verify the dry file is unchanged and the mix still matches Mix 12 with Hall at −12 dB."

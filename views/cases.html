@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cases · DesignVerify</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../samples.css">
+<link rel="stylesheet" href="../directories.css">
+<script>
+// Show the page in Roboto if it's here within a second. Otherwise in Arial, made as wide and as high, for the whole visit:
+// either way nothing moves. This stands in each page itself, after site.css, so that no other file can hold it back.
+{
+  const root = document.documentElement;
+  const fonts = ['400 1em Roboto', '700 1em Roboto', '900 1em Roboto'];
+  if ('mono' in document.currentScript.dataset) fonts.push('1em "Roboto Mono"');
+  const show = font => { root.dataset.font ||= font; };
+  root.dataset.font = '';
+  // On a slow line, a second after opening the page is all it gets. Elsewhere a busy computer is what takes time, so be patient.
+  // Judge the line by how long the server takes to answer. Looking up its address can take seconds on a fast line.
+  const visit = performance.getEntriesByType('navigation')[0];
+  const slow = visit?.responseStart - visit?.requestStart > 100;
+  setTimeout(show, slow ? 1000 - performance.now() : 1000, 'arial');
+  // When it's too late, this still puts it in the browser's cache for the next page.
+  Promise.all(fonts.map(font => document.fonts.load(font))).then(() => show('roboto'), () => show('arial'));
+}
+</script>
+</head>
+<body class="site">
+<a class="site-skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html">DesignVerify</a><nav class="site-links" aria-label="Main"><a href="../audit.html">Audit</a> <a href="rules.html">Rules</a> <a href="cases.html" aria-current="page">Cases</a> <a href="constitution.html">Reference</a> <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="shop-mug" viewBox="0 0 80 80">
+       <rect width="80" height="80" rx="9" fill="#faead7"/>
+       <path d="M0 45 80 29V71Q80 80 71 80H9Q0 80 0 71Z" fill="#efd5b5"/>
+       <ellipse cx="43" cy="62" rx="31" ry="6" fill="#ab6139" opacity=".19"/>
+       <ellipse cx="37" cy="62" rx="19" ry="3.5" fill="#823c20" opacity=".24"/>
+       <path d="M52 30C75 19 74 49 51 50" stroke="#a34729" stroke-width="7" fill="none"/>
+       <path d="M54 28Q67 23 68 34" stroke="#e78655" stroke-width="2" fill="none"/>
+       <path d="M14 23H56L54 51Q53 63 35 63T16 51Z" fill="url(#shop-glaze)"/>
+       <path d="M17 55Q35 63 53 55Q50 64 35 64T17 55" fill="#cb915f"/>
+       <ellipse cx="35" cy="23" rx="21" ry="7.5" fill="#ffbb86"/>
+       <ellipse cx="35" cy="23" rx="18.5" ry="5.5" fill="#88361f"/>
+       <path d="M20 26Q34 20 51 26Q36 31 20 26" fill="#bb5532"/>
+       <path d="M19 31 20 46" stroke="#ffd29e" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+       <path d="M24 35h.1M39 33h.2M44 39h.1M26 48h.3M35 42h.1M49 48h.2M32 53h.1M23 41h.2M41 50h.1" stroke="#77321f" stroke-linecap="round" stroke-width="1.4" opacity=".65"/>
+     </symbol>
+<linearGradient id="shop-glaze">
+       <stop stop-color="#b54b2d"/><stop offset=".24" stop-color="#e78958"/>
+       <stop offset=".62" stop-color="#ca603a"/><stop offset="1" stop-color="#923921"/>
+     </linearGradient>
+<symbol id="rail" viewBox="0 0 24 24">
+      <rect x="5" y="2.5" width="14" height="16" rx="4"/><path d="M5 11h14M8 6h8M9 15h.1M15 15h.1M8 18l-3 4m11-4 3 4"/>
+    </symbol>
+</defs></svg>
+<header class="intro">
+<h1>Cases</h1>
+<div><p class="site-lead">Small flaws break real tasks. Follow one of four failures, then practise the recovery.</p>
+<nav class="claims" aria-label="Cases">
+<ul>
+<li><a href="#case-ehr">Medical EHR</a></li>
+<li><a href="#case-rail">Rail</a></li>
+<li><a href="#case-shop">Online shop</a></li>
+<li><a href="#case-studio">Audio studio</a></li>
+<li><a href="#public-reports">Public site reports</a></li>
+</ul></nav></div>
+</header>
+<section class="case" id="case-ehr" data-domain="ehr" tabindex="-1" aria-labelledby="title-case-ehr">
+<div class="band">
+<header><p class="product site-kicker">Medical EHR (electronic health record)</p><h2 id="title-case-ehr">Find the right chart</h2></header>
+<figure class="site-panel" id="ehr-journey" tabindex="-1">
+<div class="sample ui" aria-hidden="true">
+  <div class="ui-stack"><b>Request · Mira Bell</b><span>Born 12&nbsp;Feb&nbsp;1988</span><span>Medical record number (MRN) <span style="white-space:nowrap">D-1042</span></span></div>
+  <div class="ui-panel ui-stack"><b>Open chart · Mira Bell</b><span>Born 3&nbsp;Nov&nbsp;1970</span><span>MRN D-2071</span></div>
+  <div class="ui-stack"><b class="ui-bad">Wrong chart · Nothing saved</b><span>The date of birth and MRN don’t match.</span></div>
+  <span class="ui-action">Choose another chart</span>
+</div>
+<figcaption><strong>The open chart belongs to a different Mira Bell.</strong> <a href="examples.html#ehr-journey">All 3 steps: Find the right chart</a></figcaption>
+</figure>
+<div class="next"><p class="site-lead">Two patients share one name. You’re recording a call to one of them, so check more than the name before you save the note.</p><a class="site-action" href="../examples/ehr.html">Practise: Find the right chart</a></div>
+</div>
+<h3>More from Medical EHR</h3>
+<ul class="more site-rows">
+<li id="ehr-journey-comparison" tabindex="-1"><a href="examples.html#ehr-journey-comparison">Find half an hour for a room and an interpreter</a> <span class="row-meta site-note">Comparison and decision-making</span></li>
+<li id="ehr-journey-density" tabindex="-1"><a href="examples.html#ehr-journey-density">Find the last signed form, not the last upload</a> <span class="row-meta site-note">Information-dense workflows</span></li>
+<li id="ehr-journey-accessibility" tabindex="-1"><a href="examples.html#ehr-journey-accessibility">Move the map ahead of the checklist without dragging</a> <span class="row-meta site-note">Accessible alternatives</span></li>
+<li id="ehr-journey-change" tabindex="-1"><a href="examples.html#ehr-journey-change">Cancel a move without cancelling the appointment</a> <span class="row-meta site-note">Change and undo</span></li>
+<li id="ehr-journey-handoff" tabindex="-1"><a href="examples.html#ehr-journey-handoff">Recover a missing page without a second request</a> <span class="row-meta site-note">Handoff</span></li>
+<li><a href="examples.html#ehr-screen-economy">Browse 8 Medical EHR screens</a> <span class="row-meta site-note">One at a time, starting with Visual economy</span></li>
+</ul>
+</section>
+<section class="case" id="case-rail" data-domain="rail" tabindex="-1" aria-labelledby="title-case-rail">
+<div class="band">
+<header><p class="product site-kicker">Rail</p><h2 id="title-case-rail">Keep two seats together</h2></header>
+<figure class="site-panel" id="journey" tabindex="-1">
+<div class="sample ui" aria-hidden="true">
+  <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo → Kyoto</span></div>
+  <div class="ui-stack"><b class="ui-bad">Offline · Request not sent</b><span>No seats held. Nothing queued.</span></div>
+  <div class="ui-panel ui-stack">
+    <span><b>Draft</b> · 14 May · 09:12</span>
+    <div class="ui-row"><b>Car 4 · 8A, 8B</b><span class="ui-secondary">Edit pair</span></div>
+  </div>
+  <div class="ui-stack"><b>Pass PIN not saved</b><span>When you’re back online, re-enter your PIN to check both seats.</span></div>
+</div>
+<figcaption><strong>Nothing was sent, so neither seat is held.</strong> <a href="examples.html#journey">All 3 steps: Keep two seats together</a></figcaption>
+</figure>
+<div class="next"><p class="site-lead">The signal drops while you book seats 8A and 8B. Keep the pair, check it again, then pay once.</p><a class="site-action" href="../examples/rail.html">Practise: Keep two seats together</a></div>
+</div>
+<h3>More from Rail</h3>
+<ul class="more site-rows">
+<li id="journey-comparison" tabindex="-1"><a href="examples.html#journey-comparison">Find the cheapest train that makes it by noon</a> <span class="row-meta site-note">Comparison and decision-making</span></li>
+<li id="journey-density" tabindex="-1"><a href="examples.html#journey-density">Set a platform alert for the right train</a> <span class="row-meta site-note">Information-dense workflows</span></li>
+<li id="journey-responsive" tabindex="-1"><a href="examples.html#journey-responsive">Turn the phone without losing a lunch order</a> <span class="row-meta site-note">Responsive adaptation</span></li>
+<li id="journey-change" tabindex="-1"><a href="examples.html#journey-change">Undo a gate change without losing a new meeting time</a> <span class="row-meta site-note">Change and undo</span></li>
+<li id="journey-handoff" tabindex="-1"><a href="examples.html#journey-handoff">Share a pickup plan, not a ticket</a> <span class="row-meta site-note">Handoff</span></li>
+<li><a href="examples.html#screen-economy">Browse 8 Rail screens</a> <span class="row-meta site-note">One at a time, starting with Visual economy</span></li>
+</ul>
+</section>
+<section class="case" id="case-shop" data-domain="shop" tabindex="-1" aria-labelledby="title-case-shop">
+<div class="band">
+<header><p class="product site-kicker">Online shop</p><h2 id="title-case-shop">Pay once for two mugs</h2></header>
+<figure class="site-panel" id="shop-journey" tabindex="-1">
+<div class="sample ui" aria-hidden="true">
+  <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>2 Dune mugs</b><span>East Market</span><span>20 Oak Street</span></div></div>
+  <div class="ui-stack">
+    <span class="ui-label">Payment history</span>
+    <span>First Enter · Request sent</span>
+    <span>Second Enter · Repeat ignored</span>
+  </div>
+  <div class="ui-box ui-stack"><b class="ui-bad">Now · No reply</b><span>The $48 charge may have gone through.</span><span class="ui-action">Retry same payment</span></div>
+</div>
+<figcaption><strong>Nobody can say yet whether the $48 was charged.</strong> <a href="examples.html#shop-journey">All 3 steps: Pay once for two mugs</a></figcaption>
+</figure>
+<div class="next"><p class="site-lead">You pay $48, but no reply arrives. Find out whether it went through without paying twice.</p><a class="site-action" href="../examples/shop.html">Practise: Pay once for two mugs</a></div>
+</div>
+<h3>More from Online shop</h3>
+<ul class="more site-rows">
+<li id="shop-journey-discovery" tabindex="-1"><a href="examples.html#shop-journey-discovery">Dry dishes without a spare counter</a> <span class="row-meta site-note">Discovery and exploration</span></li>
+<li id="shop-journey-disclosure" tabindex="-1"><a href="examples.html#shop-journey-disclosure">Check the price before the rug is cut</a> <span class="row-meta site-note">Progressive disclosure</span></li>
+<li id="shop-journey-storytelling" tabindex="-1"><a href="examples.html#shop-journey-storytelling">Will the books stay in this tote?</a> <span class="row-meta site-note">Visual storytelling</span></li>
+<li id="shop-journey-change" tabindex="-1"><a href="examples.html#shop-journey-change">Put the lamp back without losing a mug</a> <span class="row-meta site-note">Change and undo</span></li>
+<li id="shop-journey-handoff" tabindex="-1"><a href="examples.html#shop-journey-handoff">Hand over a return, not the whole order</a> <span class="row-meta site-note">Handoff</span></li>
+<li><a href="examples.html#shop-screen-economy">Browse 8 Online shop screens</a> <span class="row-meta site-note">One at a time, starting with Visual economy</span></li>
+</ul>
+</section>
+<section class="case" id="case-studio" data-domain="studio" tabindex="-1" aria-labelledby="title-case-studio">
+<div class="band">
+<header><p class="product site-kicker">Audio studio</p><h2 id="title-case-studio">Finish both Nightfall exports</h2></header>
+<figure class="site-panel" id="studio-journey" tabindex="-1">
+<div class="sample ui" aria-hidden="true">
+  <div class="ui-bar">Nightfall · Mix 12</div>
+  <div class="ui-stack"><span class="ui-label">1 of 2 saved</span><div class="ui-row"><b>Dry vocal.wav</b><b class="ui-good">Saved</b></div></div>
+  <div class="ui-box ui-stack">
+    <b class="ui-bad">Full mix.wav · Paused</b>
+    <span>Hall unavailable. No mix file written.</span>
+    <div class="ui-row"><span>Hall send</span><b>−12 dB</b></div>
+    <span class="ui-action">Reload Hall</span>
+    <span>Resumes Full mix.wav only.</span>
+  </div>
+</div>
+<figcaption><strong>The full mix was never written. The dry vocal is safe. “Hall send” is the level going to the reverb.</strong> <a href="examples.html#studio-journey">All 3 steps: Finish both Nightfall exports</a></figcaption>
+</figure>
+<div class="next"><p class="site-lead">One of two exports fails: the full mix stops when its reverb won’t load. Finish it without redoing the dry vocal.</p><a class="site-action" href="../examples/studio.html">Practise: Finish both Nightfall exports</a></div>
+</div>
+<h3>More from Audio studio</h3>
+<ul class="more site-rows">
+<li id="studio-journey-onboarding" tabindex="-1"><a href="examples.html#studio-journey-onboarding">Put a snare on two and four</a> <span class="row-meta site-note">First-time onboarding</span></li>
+<li id="studio-journey-motion" tabindex="-1"><a href="examples.html#studio-journey-motion">Check a handclap against the click</a> <span class="row-meta site-note">Motion and spatial continuity</span></li>
+<li id="studio-journey-accessibility" tabindex="-1"><a href="examples.html#studio-journey-accessibility">Send talkback only to the booth</a> <span class="row-meta site-note">Accessible alternatives</span></li>
+<li id="studio-journey-change" tabindex="-1"><a href="examples.html#studio-journey-change">Bring back the first guitar note</a> <span class="row-meta site-note">Change and undo</span></li>
+<li id="studio-journey-handoff" tabindex="-1"><a href="examples.html#studio-journey-handoff">Send just eight seconds to a singer</a> <span class="row-meta site-note">Handoff</span></li>
+<li><a href="examples.html#studio-screen-economy">Browse 8 Audio studio screens</a> <span class="row-meta site-note">One at a time, starting with Visual economy</span></li>
+</ul>
+</section>
+<section class="case public-reports" id="public-reports" tabindex="-1" aria-labelledby="title-public-reports">
+<header class="public-reports-head">
+<p class="site-kicker">Real-world static checks</p>
+<h2 id="title-public-reports">Public site reports</h2>
+<p class="site-lead">Point-in-time static checks (JavaScript disabled, screenshots included). Zero failures never certifies a site; corrections are advisory hypotheses to verify independently.</p>
+</header>
+<ul class="report-list site-rows">
+<li>
+<div class="report-head">
+<div>
+<h3>W3C</h3>
+<p class="site-note">Static verdict: unverified · 0 FAIL · 12 REVIEW · 6 UNKNOWN · 94 text / 47 targets</p>
+</div>
+<div class="report-links">
+<a href="../web-example/w3c/report.html">View report</a>
+<a href="../web-example/w3c/report.json">JSON</a>
+</div>
+</div>
+<dl class="report-pair">
+<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. Top REVIEW: state-target-size (4), type-user-scaling (2), color-polarity (1). 6 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls. Use distinct elevated surface lightness steps, subtle hairline borders on dark menus, and softened off-white body ink. Keep native focus order, render a high-contrast :focus-visible outline, trap focus in modals, and restore focus on close.</dd></div>
+</dl>
+</li>
+<li>
+<div class="report-head">
+<div>
+<h3>GOV.UK</h3>
+<p class="site-note">Static verdict: unverified · 0 FAIL · 45 REVIEW · 5 UNKNOWN · 120 text / 82 targets</p>
+</div>
+<div class="report-links">
+<a href="../web-example/gov-uk/report.html">View report</a>
+<a href="../web-example/gov-uk/report.json">JSON</a>
+</div>
+</div>
+<dl class="report-pair">
+<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. Top REVIEW: state-target-size (43), color-contrast (1), state-focus-visible (1). 5 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls. Increase scrim opacity to guarantee worst-case contrast and swap translucent layers to solid surfaces when transparency is reduced. Keep native focus order, render a high-contrast :focus-visible outline, trap focus in modals, and restore focus on close.</dd></div>
+</dl>
+</li>
+<li>
+<div class="report-head">
+<div>
+<h3>MDN Web Docs</h3>
+<p class="site-note">Static verdict: unverified · 0 FAIL · 54 REVIEW · 7 UNKNOWN · 71 text / 75 targets</p>
+</div>
+<div class="report-links">
+<a href="../web-example/mdn/report.html">View report</a>
+<a href="../web-example/mdn/report.json">JSON</a>
+</div>
+</div>
+<dl class="report-pair">
+<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. Top REVIEW: state-target-size (43), color-polarity (2), type-user-scaling (2). 7 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls. Use distinct elevated surface lightness steps, subtle hairline borders on dark menus, and softened off-white body ink. Align peers on shared scan axes, group with whitespace before boxes, and allocate space where content wraps or compares.</dd></div>
+</dl>
+</li>
+<li>
+<div class="report-head">
+<div>
+<h3>Python.org</h3>
+<p class="site-note">Static verdict: unverified · 0 FAIL · 79 REVIEW · 10 UNKNOWN · 273 text / 0 targets</p>
+</div>
+<div class="report-links">
+<a href="../web-example/python-org/report.html">View report</a>
+<a href="../web-example/python-org/report.json">JSON</a>
+</div>
+</div>
+<dl class="report-pair">
+<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. 0 of 141 control targets sized (stylesheet unavailable). Top REVIEW: color-contrast (72), state-focus-order (2), state-accessible-names (1). 10 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls. Increase scrim opacity to guarantee worst-case contrast and swap translucent layers to solid surfaces when transparency is reduced. Keep native focus order, render a high-contrast :focus-visible outline, trap focus in modals, and restore focus on close.</dd></div>
+</dl>
+</li>
+<li>
+<div class="report-head">
+<div>
+<h3>Hacker News</h3>
+<p class="site-note">Static verdict: failed · 241 FAIL · 186 REVIEW · 4 UNKNOWN · 365 text / 201 targets</p>
+</div>
+<div class="report-links">
+<a href="../web-example/hacker-news/report.html">View report</a>
+<a href="../web-example/hacker-news/report.json">JSON</a>
+</div>
+</div>
+<dl class="report-pair">
+<div><dt class="site-kicker">Detection</dt><dd>241 FAIL: color-contrast (241) (for example 3.54:1). Top REVIEW: state-target-size (111), color-contrast (67), color-protan-contrast (1). 4 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Darken text ink or lighten backing tokens until all ordinary text meets &gt;= 4.5:1 and large/UI cues meet &gt;= 3:1. Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls. Replace generic containers with semantic HTML (&lt;main&gt;, &lt;nav&gt;, &lt;h1&gt;-&lt;h6&gt;, &lt;button&gt;, &lt;ul&gt;, &lt;table&gt;, &lt;label&gt;).</dd></div>
+</dl>
+</li>
+</ul>
+</section>
+<footer><a href="../audit.html">Audit a design</a><a href="rules.html">Browse rules</a></footer>
+</main>
+<script src="../examples/demos.js" defer></script>
+<script>
+// A reload, or Back without the browser's page cache, starts afresh. This entry in the history remembers
+// what was open and what was pressed last. The browser restores the scroll position.
+const lists = [...document.querySelectorAll('main details')];
+const stops = [...document.querySelectorAll('main a, main summary')];
+function keep(at = history.state?.at) {
+  history.replaceState({ ...history.state, open: lists.flatMap((list, i) => list.open ? i : []), at }, '');
+}
+function revealHash() {
+  const id = location.hash.slice(1);
+  if (!id) return false;
+  let target;
+  try { target = document.getElementById(decodeURIComponent(id)); } catch { return false; }
+  if (!target) return false;
+  let opened = false;
+  for (let node = target; node; node = node.parentElement) {
+    if (node.tagName === 'DETAILS' && !node.open) {
+      node.open = true;
+      opened = true;
+    }
+  }
+  return opened;
+}
+function resume() {
+  revealHash();
+  if (!history.state) return;
+  const place = stops[history.state.at] ?? document.getElementById(location.hash.slice(1));
+  place?.focus({ preventScroll: true });
+}
+if (history.state?.open) lists.forEach((list, i) => { list.open = history.state.open.includes(i); });
+resume();
+addEventListener('popstate', resume);
+addEventListener('hashchange', () => { revealHash(); keep(-1); });
+document.addEventListener('toggle', event => {
+  if (event.target.closest('dialog')) return;
+  keep();
+}, true);
+document.addEventListener('click', event => {
+  if (event.target.closest('dialog')) return;
+  const stop = event.target.closest('a, summary');
+  if (stop) {
+    return keep(stops.indexOf(stop));
+  }
+  // The buttons drawn on a case can't work, so the drawing leads to the exercise where they do.
+  // The link beside it does the same for a keyboard or a screen reader.
+  const drawing = event.target.closest('.case :is(.sample, .field-map)');
+  if (drawing && getSelection().isCollapsed)
+    drawing.closest('.case').querySelector('.site-action').dispatchEvent(new MouseEvent('click', event));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,393 @@
+- id: color-contrast
+  title: "Darken the record number"
+  lead: "Two patients share the name Mira Bell. Can you read the number you need to compare with the call slip?"
+  do: |-
+    <div class="sample ui" style="background:#fff">
+      <div class="ui-stack">
+        <strong class="ui-title">Mira Bell</strong>
+        <div class="ui-row"><span>Born</span><span>12 Feb 1988</span></div>
+        <div class="ui-row"><span>Record number</span><span style="font-size:1rem;font-weight:400;color:#555555">D-1042</span></div>
+      </div>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:10px">
+        <div class="ui-row"><span>Number ink</span><span class="ui-mono">#555555</span></div>
+        <div class="ui-row"><span>Contrast on white</span><b>7.46:1</b></div>
+      </div>
+    </div>
+  why: "At 7.46:1 on white, D-1042 clears the 4.5:1 minimum for ordinary text. You can check the digits as well as the name."
+  avoid: |-
+    <div class="sample ui" style="background:#fff">
+      <div class="ui-stack">
+        <strong class="ui-title">Mira Bell</strong>
+        <div class="ui-row"><span>Born</span><span>12 Feb 1988</span></div>
+        <div class="ui-row"><span>Record number</span><span style="font-size:1rem;font-weight:400;color:#999999">D-1042</span></div>
+      </div>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:10px">
+        <div class="ui-row"><span>Number ink</span><span class="ui-mono">#999999</span></div>
+        <div class="ui-row"><span>Contrast on white</span><b>2.85:1</b></div>
+      </div>
+    </div>
+  risk: "The number falls to 2.85:1. The easiest detail to read is the one both charts share."
+  variants:
+    - key: blended-background
+      title: "Measure the letter after selection"
+      lead: "Selecting a cover letter adds a 20% black tint over white. Does the reference still pass on the grey that results?"
+      do: |-
+        <div class="sample ui" style="background:#fff">
+          <div class="ui-stack">
+            <div class="ui-row"><b>At rest</b><span>5.74:1</span></div>
+            <div class="ui-box" style="color:#666666;font-size:1rem;font-weight:400">R-28 · Cover letter</div>
+            <div class="ui-sub">#666666 on white</div>
+          </div>
+          <div class="ui-stack">
+            <div class="ui-row"><b>Selected</b><span>4.64:1</span></div>
+            <div class="ui-box" style="background:#0003;color:#555555;font-size:1rem;font-weight:400">R-28 · Cover letter</div>
+            <div class="ui-sub">#555555 on #CCCCCC</div>
+          </div>
+        </div>
+      why: "The tint turns white into #CCCCCC. Darkening the selected text to #555555 keeps R-28 above 4.5:1."
+      avoid: |-
+        <div class="sample ui" style="background:#fff">
+          <div class="ui-stack">
+            <div class="ui-row"><b>At rest</b><span>5.74:1</span></div>
+            <div class="ui-box" style="color:#666666;font-size:1rem;font-weight:400">R-28 · Cover letter</div>
+            <div class="ui-sub">#666666 on white</div>
+          </div>
+          <div class="ui-stack">
+            <div class="ui-row"><b>Selected</b><span>3.58:1</span></div>
+            <div class="ui-box" style="background:#0003;color:#666666;font-size:1rem;font-weight:400">R-28 · Cover letter</div>
+            <div class="ui-sub">#666666 on #CCCCCC</div>
+          </div>
+        </div>
+      risk: "Testing only on white gives the letter a pass at 5.74:1. The same ink drops to 3.58:1 just when you select it."
+
+- id: color-polarity
+  title: "Offer a light page for the handover log"
+  lead: "A clerk opens the log in a dim office, then moves to a window desk and wants dark text on a light page."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Log theme</b><div class="ui-line"><span class="ui-toggle">Light</span><span class="ui-toggle is-on">✓ Dark</span></div></div>
+      <div class="ui-stack" style="background:#14242b;color:#e6e6e6;padding:12px;border-radius:8px">
+        <strong>Desk handover</strong>
+        <div class="ui-row"><span>08:00</span><span>Open East desk</span></div>
+        <div class="ui-row"><span>08:30</span><span>Collect mail</span></div>
+      </div>
+    </div>
+  why: "The clerk can switch to Light. In Dark, the log text has a relative luminance of 0.79, inside the guide’s 0.7–0.9 target."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Log theme</b><span class="ui-toggle is-on">✓ Dark only</span></div>
+      <div class="ui-stack" style="background:#14242b;color:#fff;padding:12px;border-radius:8px">
+        <strong>Desk handover</strong>
+        <div class="ui-row"><span>08:00</span><span>Open East desk</span></div>
+        <div class="ui-row"><span>08:30</span><span>Collect mail</span></div>
+      </div>
+    </div>
+  risk: "Pure white has a relative luminance of 1, above that target. At the window desk there’s no light page to choose."
+
+- id: color-tokens
+  title: "Update both keyboard rings together"
+  lead: "The clinic changes its keyboard focus colour from teal to plum. Tab from the subject of a notice to its instructions."
+  do: |-
+    <div class="sample ui" style="--keyboard-focus:#6b2984">
+      <div class="ui-row"><strong>Notice editor</strong><span class="ui-tag" style="background:var(--keyboard-focus);color:#fff">Keyboard focus</span></div>
+      <div class="ui-stack" style="gap:9px;padding:5px">
+        <b>1 · Subject</b>
+        <span class="ui-field" style="outline:3px solid var(--keyboard-focus);outline-offset:2px">Room change</span>
+        <span class="ui-sub">Ring uses Keyboard focus</span>
+      </div>
+      <div class="ui-stack" style="gap:9px;padding:5px">
+        <b>2 · Instructions</b>
+        <span class="ui-field" style="outline:3px solid var(--keyboard-focus);outline-offset:2px">Use the west entrance.</span>
+        <span class="ui-sub">Ring uses Keyboard focus</span>
+      </div>
+    </div>
+  why: "Both fields take their ring from the Keyboard focus role. The plum outline follows you into Instructions."
+  avoid: |-
+    <div class="sample ui" style="--keyboard-focus:#6b2984">
+      <div class="ui-row"><strong>Notice editor</strong><span class="ui-tag" style="background:var(--keyboard-focus);color:#fff">Keyboard focus</span></div>
+      <div class="ui-stack" style="gap:9px;padding:5px">
+        <b>1 · Subject</b>
+        <span class="ui-field" style="outline:3px solid var(--keyboard-focus);outline-offset:2px">Room change</span>
+        <span class="ui-sub">Ring uses Keyboard focus</span>
+      </div>
+      <div class="ui-stack" style="gap:9px;padding:5px">
+        <b>2 · Instructions</b>
+        <span class="ui-field" style="outline:3px solid #006657;outline-offset:2px">Use the west entrance.</span>
+        <span class="ui-sub">Ring uses #006657</span>
+      </div>
+    </div>
+  risk: "The second field stores the old teal value directly. The plum cue you’re following disappears when you reach Instructions."
+
+- id: color-forced-colors
+  title: "Find the rejected packet number in system colours"
+  lead: "A clerk tabs through a scan import form. With fills replaced and shadows gone, which field needs a correction and which one has focus?"
+  do: |-
+    <div class="sample ui" style="background:#000;color:#fff">
+      <strong>Import blocked</strong>
+      <div class="ui-stack" style="margin:5px">
+        <b>Packet number</b>
+        <span class="ui-field" style="background:transparent;border:2px solid currentColor">718</span>
+        <strong style="color:#ffed56">Error: enter four digits.</strong>
+      </div>
+      <div class="ui-stack" style="margin:5px;gap:10px">
+        <b>Scanner ID</b>
+        <span class="ui-field" style="background:transparent;border:2px solid currentColor;outline:3px dashed #8cffff;outline-offset:3px">402</span>
+      </div>
+    </div>
+  why: "‘Enter four digits’ identifies Packet number as the problem. The dashed outline around Scanner ID shows where the next keystroke will go."
+  avoid: |-
+    <div class="sample ui" style="background:#000;color:#fff">
+      <strong>Import blocked</strong>
+      <div class="ui-stack" style="margin:5px">
+        <b>Packet number</b>
+        <span class="ui-field" style="background:transparent;border:2px solid transparent">718</span>
+      </div>
+      <div class="ui-stack" style="margin:5px;gap:10px">
+        <b>Scanner ID</b>
+        <span class="ui-field" style="background:transparent;border:2px solid transparent">402</span>
+      </div>
+    </div>
+  risk: "Both numbers have three digits. Without the error fill or the focus shadow, the clerk could change a valid scanner ID instead."
+
+- id: color-accent-budget
+  title: "Reserve the strongest fill for Resume"
+  lead: "A scan import paused after eight pages. Find the control that continues with the remaining four."
+  do: |-
+    <div class="sample ui">
+      <strong class="ui-title">Scan import paused</strong>
+      <div class="ui-list">
+        <div class="ui-row"><span>Referral</span><span class="ui-tag" style="background:var(--well);color:var(--secondary)">R-28</span></div>
+        <div class="ui-row"><span>File type</span><span class="ui-tag" style="background:var(--well);color:var(--secondary)">PDF</span></div>
+        <div class="ui-row"><span>Pages imported</span><span class="ui-tag" style="background:var(--well);color:var(--secondary)">8 of 12</span></div>
+      </div>
+      <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Resume</span></div>
+    </div>
+  why: "Only Resume has a solid blue fill. The referral number, file type and page count are easy to read without looking like more actions."
+  avoid: |-
+    <div class="sample ui">
+      <strong class="ui-title">Scan import paused</strong>
+      <div class="ui-list">
+        <div class="ui-row"><span>Referral</span><span class="ui-tag" style="background:var(--blue);color:#fff">R-28</span></div>
+        <div class="ui-row"><span>File type</span><span class="ui-tag" style="background:var(--blue);color:#fff">PDF</span></div>
+        <div class="ui-row"><span>Pages imported</span><span class="ui-tag" style="background:var(--blue);color:#fff">8 of 12</span></div>
+      </div>
+      <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Resume</span></div>
+    </div>
+  risk: "There’s still only one accent colour, but three badges repeat the button fill. The page count now looks as clickable as Resume."
+
+- id: color-palette
+  title: "Separate imported values from filing errors"
+  lead: "An intake form needs a signature. Does the date copied from the scan also need fixing?"
+  do: |-
+    <div class="sample ui" style="--from-scan:#59408f;--error:#a02636">
+      <div class="ui-row"><strong class="ui-title">Intake form</strong><b style="color:var(--error)">1 error</b></div>
+      <div class="ui-stack">
+        <span>Received</span>
+        <div class="ui-field ui-row" style="border:2px solid var(--from-scan)"><span>18 June</span><b style="color:var(--from-scan)">From scan</b></div>
+      </div>
+      <div class="ui-stack">
+        <span>Signature</span>
+        <div class="ui-field ui-row" style="border:2px solid var(--error)"><b style="color:var(--error)">! Missing signature</b></div>
+      </div>
+    </div>
+  why: "Violet marks a value copied from the scan. Only the missing signature shares the red used for the error count."
+  avoid: |-
+    <div class="sample ui" style="--error:#a02636">
+      <div class="ui-row"><strong class="ui-title">Intake form</strong><b style="color:var(--error)">1 error</b></div>
+      <div class="ui-stack">
+        <span>Received</span>
+        <div class="ui-field ui-row" style="border:2px solid var(--error)"><span>18 June</span><b style="color:var(--error)">From scan</b></div>
+      </div>
+      <div class="ui-stack">
+        <span>Signature</span>
+        <div class="ui-field ui-row" style="border:2px solid var(--error)"><b style="color:var(--error)">! Missing signature</b></div>
+      </div>
+    </div>
+  risk: "The scan label borrows the error red. Two fields look wrong even though the form reports just one error."
+
+- id: color-light-theme
+  title: "Keep the clinic lock visible at night"
+  lead: "A scheduler switches to dark mode while editing a room booking. Which value is locked?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="background:#f3f7f6;color:#152824">
+        <b>Light · Edit booking</b>
+        <div class="ui-row"><span>Clinic</span><span class="ui-field ui-row" style="width:112px;background:#e1eae8;border-color:#61746f">East<svg role="img" aria-label="Locked" width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="2" style="color:#29433d"><rect x="2" y="8" width="14" height="11" rx="2"/><path d="M5 8V5A4 4 0 0 1 13 5V8M9 12V16"/></svg></span></div>
+        <div class="ui-row"><span>Room</span><span class="ui-field" style="width:112px;background:#fff;border-color:#61746f">204</span></div>
+      </div>
+      <div class="ui-panel ui-stack" style="background:#11221f;color:#e6eeeb">
+        <b>Dark · Edit booking</b>
+        <div class="ui-row"><span>Clinic</span><span class="ui-field ui-row" style="width:112px;background:#203733;border-color:#98b1aa">East<svg role="img" aria-label="Locked" width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="2" style="color:#c4dcd6"><rect x="2" y="8" width="14" height="11" rx="2"/><path d="M5 8V5A4 4 0 0 1 13 5V8M9 12V16"/></svg></span></div>
+        <div class="ui-row"><span>Room</span><span class="ui-field" style="width:112px;background:#152a26;border-color:#98b1aa">204</span></div>
+      </div>
+    </div>
+  why: "The lock has a light ink for the dark field and a dark ink for the light field. In either theme, East is fixed and Room can change."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="background:#f3f7f6;color:#152824">
+        <b>Light · Edit booking</b>
+        <div class="ui-row"><span>Clinic</span><span class="ui-field ui-row" style="width:112px;background:#e1eae8;border-color:#61746f">East<svg role="img" aria-label="Locked" width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="2" style="color:#29433d"><rect x="2" y="8" width="14" height="11" rx="2"/><path d="M5 8V5A4 4 0 0 1 13 5V8M9 12V16"/></svg></span></div>
+        <div class="ui-row"><span>Room</span><span class="ui-field" style="width:112px;background:#fff;border-color:#61746f">204</span></div>
+      </div>
+      <div class="ui-panel ui-stack" style="background:#11221f;color:#e6eeeb">
+        <b>Dark · Edit booking</b>
+        <div class="ui-row"><span>Clinic</span><span class="ui-field ui-row" style="width:112px;background:#203733;border-color:#98b1aa">East<svg role="img" aria-label="Locked" width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="2" style="color:#29433d"><rect x="2" y="8" width="14" height="11" rx="2"/><path d="M5 8V5A4 4 0 0 1 13 5V8M9 12V16"/></svg></span></div>
+        <div class="ui-row"><span>Room</span><span class="ui-field" style="width:112px;background:#152a26;border-color:#98b1aa">204</span></div>
+      </div>
+    </div>
+  risk: "The dark theme reuses the light theme’s lock ink. The icon nearly disappears against the field, making East look editable."
+
+- id: color-data-encoding
+  title: "Follow phone bookings when the ranking flips"
+  lead: "The desk lists the busiest booking channel first each day. Did phone bookings rise or fall on Tuesday?"
+  do: |-
+    <div class="sample ui" style="--phone:var(--blue);--web:#683994">
+      <strong class="ui-title">Bookings by channel</strong>
+      <div class="ui-row"><b style="color:var(--phone)">● Phone</b><b style="color:var(--web)">◆ Web</b></div>
+      <svg class="ui-plot" viewBox="0 0 244 182" role="img" aria-label="Monday: 9 phone bookings and 6 web bookings. Tuesday: 10 web and 5 phone. The blue circle stays with Phone and the violet diamond stays with Web.">
+        <g fill="currentColor" font-size="16">
+          <g font-weight="700"><text x="1" y="18">Monday</text><text x="1" y="112">Tuesday</text></g>
+          <text x="1" y="45">Phone</text><text x="1" y="74">Web</text><text x="1" y="139">Web</text><text x="1" y="168">Phone</text>
+          <g text-anchor="end"><text x="241" y="45">9</text><text x="241" y="74">6</text><text x="241" y="139">10</text><text x="241" y="168">5</text></g>
+        </g>
+        <g style="color:var(--phone)" fill="currentColor"><circle cx="62" cy="39" r="6"/><rect x="76" y="31" width="117" height="16"/><circle cx="62" cy="162" r="6"/><rect x="76" y="154" width="65" height="16"/></g>
+        <g style="color:var(--web)" fill="currentColor"><path d="M62 60L70 68L62 76L54 68ZM62 125L70 133L62 141L54 133Z"/><rect x="76" y="60" width="78" height="16"/><rect x="76" y="125" width="130" height="16"/></g>
+      </svg>
+    </div>
+  why: "Follow the blue circles from the first row on Monday to the second on Tuesday. Phone bookings fell from nine to five."
+  avoid: |-
+    <div class="sample ui" style="--phone:var(--blue);--web:#683994">
+      <strong class="ui-title">Bookings by channel</strong>
+      <div class="ui-row"><b style="color:var(--phone)">● Phone</b><b style="color:var(--web)">◆ Web</b></div>
+      <svg class="ui-plot" viewBox="0 0 244 182" role="img" aria-label="Monday: 9 phone bookings and 6 web bookings. Tuesday: 10 web and 5 phone. The Tuesday colours and symbols contradict the key: Web has the blue circle and Phone the violet diamond.">
+        <g fill="currentColor" font-size="16">
+          <g font-weight="700"><text x="1" y="18">Monday</text><text x="1" y="112">Tuesday</text></g>
+          <text x="1" y="45">Phone</text><text x="1" y="74">Web</text><text x="1" y="139">Web</text><text x="1" y="168">Phone</text>
+          <g text-anchor="end"><text x="241" y="45">9</text><text x="241" y="74">6</text><text x="241" y="139">10</text><text x="241" y="168">5</text></g>
+        </g>
+        <g style="color:var(--phone)" fill="currentColor"><circle cx="62" cy="39" r="6"/><rect x="76" y="31" width="117" height="16"/><circle cx="62" cy="133" r="6"/><rect x="76" y="125" width="130" height="16"/></g>
+        <g style="color:var(--web)" fill="currentColor"><path d="M62 60L70 68L62 76L54 68ZM62 154L70 162L62 170L54 162Z"/><rect x="76" y="60" width="78" height="16"/><rect x="76" y="154" width="65" height="16"/></g>
+      </svg>
+    </div>
+  risk: "The circle follows first place instead of Phone. Trusting the key suggests a rise from nine to ten, but Tuesday’s ten bookings came from the web."
+
+
+- id: color-value-hierarchy
+  title: "Separate allergy warnings from routine ward tags"
+  lead: "A nurse glances across a patient banner before handing over medication."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>M. Sato · D-1042</b><span class="ui-tag" style="background:#991b1b;color:#fff">! Penicillin allergy</span></div>
+      <div class="ui-row"><span class="ui-sub">Ward 4B · Dr. Lin</span><span class="ui-tag" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1">Routine care</span></div>
+    </div>
+  why: "In greyscale the dark warning fill stays sharply distinct from the pale bordered ward tag."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>M. Sato · D-1042</b><span class="ui-tag" style="background:#dc2626;color:#fff">Penicillin allergy</span></div>
+      <div class="ui-row"><span class="ui-sub">Ward 4B · Dr. Lin</span><span class="ui-tag" style="background:#0284c7;color:#fff">Routine care</span></div>
+    </div>
+  risk: "Both solid fills share similar luminance (~4.6:1 on white), so the allergy tag collapses into routine metadata in greyscale."
+
+- id: color-ordered-scale
+  title: "Keep hourly fever heatmaps monotonic in lightness"
+  lead: "A clinician scans four hours of ward temperatures to spot the peak reading."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Temp · Bed 12</b><span class="ui-sub">°C (36–40)</span></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center">
+        <b style="background:#fef3c7;color:#111;padding:6px 0">36.8</b>
+        <b style="background:#fdba74;color:#111;padding:6px 0">37.6</b>
+        <b style="background:#ea580c;color:#fff;padding:6px 0">38.7</b>
+        <b style="background:#7c2d12;color:#fff;padding:6px 0">39.8</b>
+      </div>
+      <div class="ui-row ui-sub"><span>Cooler / lighter</span><span>Hotter / darker</span></div>
+    </div>
+  why: "Each higher temperature is strictly darker, so the 39.8 °C peak stands out immediately."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Temp · Bed 12</b><span class="ui-sub">°C (36–40)</span></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center">
+        <b style="background:#00ff00;color:#111;padding:6px 0">36.8</b>
+        <b style="background:#ffff00;color:#111;padding:6px 0">37.6</b>
+        <b style="background:#ff8000;color:#111;padding:6px 0">38.7</b>
+        <b style="background:#ff0000;color:#fff;padding:6px 0">39.8</b>
+      </div>
+      <div class="ui-row ui-sub"><span>HSL L=50% ramp</span><span>Peak 39.8</span></div>
+    </div>
+  risk: "At equal HSL lightness 50%, 37.6 °C yellow looks far brighter than the actual 39.8 °C fever peak."
+
+- id: color-unique-target-cue
+  title: "Reserve one unshared cue for critical unread labs"
+  lead: "A resident scans incoming lab results for the rare result that is both critical and unread."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-list">
+        <div class="ui-row"><span>Na+ 140 · Routine</span><span class="ui-sub">Reviewed</span></div>
+        <div class="ui-row"><span>WBC 11.2 · Routine</span><span class="ui-sub">Unread</span></div>
+        <div class="ui-row"><span>K+ 6.1 · Critical</span><span class="ui-sub">Reviewed</span></div>
+        <div class="ui-row" style="border-left:5px solid #991b1b;padding-left:8px"><b>K+ 6.4 · Critical</b><b style="color:#991b1b">● Unread</b></div>
+      </div>
+    </div>
+  why: "The solid red marker belongs only to Critical + Unread, eliminating conjunction scanning under low prevalence."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-list">
+        <div class="ui-row"><span>K+ 6.1</span><span class="ui-tag" style="border:2px solid #b91c1c;color:#b91c1c;background:#fff">Critical · Reviewed</span></div>
+        <div class="ui-row"><span>WBC 11.2</span><span class="ui-tag" style="background:#1d4ed8;color:#fff">Routine · Unread</span></div>
+        <div class="ui-row"><span>Na+ 140</span><span class="ui-tag" style="border:2px solid #1d4ed8;color:#1d4ed8;background:#fff">Routine · Reviewed</span></div>
+        <div class="ui-row"><span>K+ 6.4</span><span class="ui-tag" style="background:#b91c1c;color:#fff">Critical · Unread</span></div>
+      </div>
+    </div>
+  risk: "Red and solid fill both appear on routine or reviewed labs, forcing slower row-by-row conjunction checks."
+
+- id: color-semantic-polarity
+  title: "Keep safe and destructive cues uninverted"
+  lead: "A clinician closes an unsaved discharge note and decides whether to discard it."
+  do: |-
+    <div class="sample ui">
+      <b>Discard unsaved discharge draft?</b>
+      <div class="ui-line">
+        <span class="ui-secondary" style="background:#fff;color:#1e293b;border:1px solid #94a3b8">Keep editing</span>
+        <span class="ui-action" style="background:#991b1b;color:#fff">! Discard draft</span>
+      </div>
+    </div>
+  why: "Safe Keep editing stays neutral while irreversible Discard draft uses the warning colour and symbol."
+  avoid: |-
+    <div class="sample ui">
+      <b>Discard unsaved discharge draft?</b>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#b91c1c;color:#fff">× Keep editing</span>
+        <span class="ui-action" style="background:#15803d;color:#fff">✓ Discard draft</span>
+      </div>
+    </div>
+  risk: "Green with a tick encourages clicking the irreversible discard action, inverting learned safety polarity."
+
+- id: color-pattern-glare
+  title: "Tone down the quarantine stripe overlay"
+  lead: "A nurse scans allergy rows laid over a tiled pending-lab background pattern."
+  do: |-
+    <div class="sample ui"><div class="ui-box" style="background:repeating-linear-gradient(135deg,#f8fafc 0 20px,#edf2f7 20px 40px)"><b>Penicillin allergy · Confirmed</b></div><div class="ui-row"><span>Pattern</span><b>Soft 40 px · 1.08:1</b></div></div>
+  why: "Subtle wide hatching signals provisional status without fatiguing clinicians reading allergies."
+  avoid: |-
+    <div class="sample ui"><div class="ui-box" style="background:repeating-linear-gradient(135deg,#fff 0 4px,#111 4px 8px)"><span style="background:#fff;padding:2px 4px"><b>Penicillin allergy · Confirmed</b></span></div><div class="ui-row"><span>Pattern</span><b>Harsh 8 px · 18.9:1</b></div></div>
+  risk: "High-contrast fine diagonal stripes cause visual flicker across dense clinical tables."
+
+- id: color-protan-contrast
+  title: "Keep critical lab flags legible in protanopia"
+  lead: "A physician with protanopia reviews potassium alerts on a night-shift dark chart theme."
+  do: |-
+    <div class="sample ui" style="background:#101620;color:#e5e7eb"><div class="ui-row"><b>Potassium 6.4 mmol/L</b><span class="ui-tag" style="background:#fde68a;color:#111">HIGH</span></div><div class="ui-row"><span>Protanopia ratio</span><b>13.7:1</b></div></div>
+  why: "Light amber fill with dark text preserves unmistakable urgency under protanopia."
+  avoid: |-
+    <div class="sample ui" style="background:#101620;color:#e5e7eb"><div class="ui-row"><b>Potassium 6.4 mmol/L</b><span class="ui-tag" style="background:#101620;color:#b91c1c">HIGH</span></div><div class="ui-row"><span>Protanopia ratio</span><b>1.6:1</b></div></div>
+  risk: "Dark crimson text drops into the charcoal background for red-blind clinicians."
+
+- id: color-gamut-fallback
+  title: "Keep severity pills distinct in sRGB charts"
+  lead: "A ward terminal without wide-gamut support renders critical and warning pills."
+  do: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-tag" style="background:#b91c1c;color:#fff">Critical</span><span class="ui-tag" style="background:#b45309;color:#fff">Warning</span></div><div class="ui-row"><span>sRGB separation</span><b>Both explicit</b></div></div>
+  why: "Explicit sRGB colours ensure critical and warning states stay distinct on every hospital monitor."
+  avoid: |-
+    <div class="sample ui"><div class="ui-row"><span class="ui-tag" style="background:#e2e8f0;color:#334155">Critical</span><span class="ui-tag" style="background:#e2e8f0;color:#334155">Warning</span></div><div class="ui-row"><span>sRGB fallback</span><b>Omitted (P3 only)</b></div></div>
+  risk: "P3-only tokens lose distinction on standard sRGB clinical workstations."

@@ -1,0 +1,95 @@
+title: "Hand over a return, not the whole order"
+lead: "Noor wants $68 back for an Arc lamp. Noor authorises Eli Park to drop it off once, not to see other purchases or manage the refund."
+steps:
+  - title: "Review what Eli can do"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b class="ui-title">Return R17</b><span class="ui-sub">Noor</span></div>
+        <div class="ui-line">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+          <div class="ui-stack"><b>1 Arc lamp · $68</b><span>Hill desk</span></div>
+        </div>
+        <div class="ui-panel ui-stack">
+          <span class="ui-label">Drop-off pass</span>
+          <div class="ui-row"><b>Eli Park</b><u>Change</u></div>
+          <span>@eli.park</span>
+          <span>One use by 6 pm Friday. No access to your order or refund.</span>
+        </div>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Send pass</span></div>
+      </div>
+    why: "Noor can check the recipient, lamp, desk and expiry, change the recipient or cancel before sending anything."
+    rule: "state-consequences"
+  - title: "Open the link on Eli’s phone"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><span class="ui-label">Signed in as Eli Park</span><b class="ui-title">Drop-off pass R17</b></div>
+        <div class="ui-line">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+          <div class="ui-stack"><b>1 Arc lamp</b><span>Hill desk</span></div>
+        </div>
+        <div class="ui-panel ui-stack"><b>1 use left</b><span>Expires Friday at 6 pm</span><span class="ui-action">Show drop-off code</span></div>
+      </div>
+    why: "Eli sees only the pass. Other accounts get “This account can’t open this link” and a way back to the shop, without return details."
+    rule: "state-direct-links"
+  - title: "Recover Noor’s return receipt"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b class="ui-title">Return R17</b><span class="ui-sub">Noor</span></div>
+        <div class="ui-line">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+          <div class="ui-stack"><b>1 Arc lamp · $68</b><span>Hill desk</span></div>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-label">After the scan</span>
+          <b>No reply from Hill desk</b>
+          <span class="ui-action">Check return R17</span>
+        </div>
+        <div class="ui-panel ui-stack">
+          <span class="ui-label">Recovered receipt · R17</span>
+          <b>Drop-off accepted Friday at 4:25 pm</b>
+          <span>Pass used and closed</span>
+          <b>Refund pending</b>
+          <span>Hill’s returns team will inspect the lamp. $68 if it passes.</span>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-label">Monday · Receipt R17</span>
+          <b>Inspection passed</b>
+          <span class="ui-good">$68 credited to Noor</span>
+        </div>
+      </div>
+    why: "Hill accepted the lamp before the connection dropped, so Noor can follow the same receipt from pending inspection to credit without opening another return."
+    rule: "state-operational-states"
+risk: "Eli’s phone may still show a revoked pass. Cancel before sending: no pass should arrive. Try the wrong account, expiry, revocation after opening and a second scan at the desk. None should reveal protected details or issue another receipt."
+question: "How should Noor choose between two contacts named Eli before review?"
+options:
+  - title: "Pick from known contacts"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Drop-off pass R17</b><span>1 Arc lamp · Hill desk</span></div></div>
+        <div class="ui-stack">
+          <span class="ui-label">Eligible contacts</span>
+          <div class="ui-list">
+            <div class="ui-row"><div class="ui-stack"><b>Eli Page</b><span class="ui-sub">@eli.page</span></div><span class="ui-secondary">Review</span></div>
+            <div class="ui-row"><div class="ui-stack"><b>Eli Park</b><span class="ui-sub">@eli.park</span></div><span class="ui-secondary">Review</span></div>
+          </div>
+        </div>
+        <span class="ui-sub">Review won’t send the pass.</span>
+      </div>
+    why: "Noor can recognise Eli Park without typing a handle, but two similar names sit a tap apart."
+    rule: "state-recognition"
+  - title: "Match an exact handle"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Drop-off pass R17</b><span>1 Arc lamp · Hill desk</span></div></div>
+        <div class="ui-stack">
+          <b>Contact’s shop handle</b>
+          <span class="ui-sub">Copy it from their profile. Only eligible contacts can match.</span>
+          <span class="ui-field">@eli.park</span>
+        </div>
+        <div class="ui-row"><b>Eli Park</b><span class="ui-action">Review</span></div>
+        <span class="ui-sub">Review won’t send the pass.</span>
+      </div>
+    why: "The hint tells Noor where to get the exact handle. Only one match appears, but finding the handle may mean leaving the form."
+    rule: "state-contextual-help"
+choice: "Start with contacts when people usually know the recipient by name. Keep the handle visible at review so Noor can catch a wrong pick."
+check: "Try both routes with two Elis. Eli’s drop-off is planned; count staff picking the contact or finding the code as assistance. Prefer exact handles if fewer people review the wrong Eli without more help or abandonment. Disconnect just after Hill accepts the lamp but before the reply. Can Noor recover R17, name who inspects the lamp next and tell pending from paid? Verify one case, one receipt and, after a passing inspection, exactly one $68 credit on Noor’s statement by the refund deadline. A receipt alone fails."

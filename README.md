@@ -1,0 +1,112 @@
+# DesignVerify
+
+Websites made by humans or AI can look good and still hide small flaws. These flaws are hard to see by eye. Examples include low contrast, small buttons, missing names, broken zoom layout and unclear states.
+
+DesignVerify finds measurable flaws with 244 formal rules. Each rule has a basis and a test. DesignVerify does not choose a style or make a design look good. Use it to audit an existing page, or give the rules to a designer or coding agent first.
+
+- **[The full audit](#run-the-full-audit) runs on your computer,** with your coding agent or by hand. It covers every rule that applies to your design, keeps your evidence and gives a verdict.
+- **[The website](#use-the-website) is a quick check.** It tests part of a few rules on a web address or a page.
+
+**[See one fault proven](https://opsiclear-web.github.io/DesignVerify/)** · [Rules as text](views/rules.md) · [Sources](views/evidence.md)
+
+## Run the full audit
+
+**With your coding agent.** Paste this into it:
+
+```text
+Audit this project with DesignVerify. Follow https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md
+```
+
+Designing something new? Ask your agent to load the required rules as constraints first, then audit the result. [The skill](skills/designverify/SKILL.md) covers both, including how to work alongside another design skill.
+
+**By hand.** Expect to test about seventy rules for one page. You need [uv](https://docs.astral.sh/uv/), [Git](https://git-scm.com/), [Google Chrome](https://www.google.com/chrome/) and your page's HTML file:
+
+```sh
+uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v0.1.0 designverify audit page.html
+```
+
+This shows what is wrong with the page and writes a blank brief that asks what the page is for. It ends with the next command to run. So does each command after it, [until you have a verdict](docs/guide.md#verify-with-evidence).
+
+If the page uses files from a folder above it, such as `../site.css`, add `--root` with the site's folder.
+
+## Zero trust, applied to design
+
+1. **Nothing passes by eye or on trust.** Appearance, author, AI model, design system and past results are not proof.
+2. **Untested is not a pass.** Every rule that applies starts as unverified.
+3. **Evidence, not opinion.** Say what was observed, where and how, so someone else can repeat it.
+4. **Evidence expires.** Change the page, the brief or the rules and it has to be checked again. Naming another feature in the brief only adds rules to check.
+5. **The maker doesn't sign it off.** Whoever made or fixed a design can't verify it.
+
+The idea comes from [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/final). DesignVerify isn't a security product and doesn't claim to conform to it. See [what you still have to trust](docs/guide.md#what-you-still-have-to-trust).
+
+## Use the command line
+
+Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v0.1.0 designverify`. In a checkout, `uv run designverify` is enough. `check`, `audit`, `decompose` and `compose` need Chrome.
+
+| Command | What it does |
+| --- | --- |
+| `audit PAGE` | Starts the full audit of a local page: what is wrong with it, a blank brief and what to run next (also supports `--pixels`, `--live`, `--steps`) |
+| `audit PAGE --for BRIEF.yaml` | [Tracks evidence](docs/guide.md#verify-with-evidence) for every rule that applies to that page: failed, unverified or verified (`--start`, `--blind`, `--compact`, `--validate-evidence`) |
+| `evidence record` | Records one evidence entry cleanly into an evidence YAML file without manual editing |
+| `check PAGE` | Measures a local HTML file or public HTTPS page (`--pixels`, `--live`, `--steps`, `--ax`, `--sarif`, `--baseline`, `--report`) |
+| `brief` | Generates a compact design brief from a `brief.yaml` context for authoring or agent handoff |
+| `rules --for BRIEF.yaml` | Lists the rules [your design needs](docs/guide.md#get-a-design-brief) and asks about what the brief leaves out |
+| `look` | Lists the looks a design can claim, such as minimal or monochrome. `look minimal` shows [how to test one](docs/guide.md#check-a-claimed-look) |
+| `explain RULE` | Gives one rule's requirement, test, sources and remedy (batch mode supports `--for BRIEF.yaml --compact`) |
+| `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) (`compose --preset` adds opt-in scale, composition and palette targets) |
+| `diagnose PAGE` | Runs deductive, inductive, abductive and analogical diagnosis (`--intents`, `--explore`, `--no-ui`) |
+| `verify-fix PAGE` | Checks that a fix reduces automated FAILs without regressions (`--before PREV.json` or `--before-page OLD.html`) |
+| `ui [PAGE]` | Audits UI logic trees, multi-page folders (`--max-pages N`), state transitions, journeys, backend route links (`--link-code REPO`), or non-web exports (`--explore`, `--from FILE --adapter`, `--export-umlxx`) |
+| `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--completeness`, `--diff OLD_FILE`, `--format jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay\|ontopsy-ir\|ontopsy-dsl\|dot\|mermaid`) |
+| `benchmark` | Runs the held-out Gate #4 calibration benchmark across synthetic and realistic pages |
+| `self-verify` | Runs closed-loop self-verification across ontology, public surfaces, live exploration and repair convergence (`--with-benchmark`) |
+| `mcp` | Starts a local Model Context Protocol server exposing DesignVerify checks and lookups to agents |
+| `guide` | Opens the website locally; `guide audit` opens the audit page |
+
+`@v0.1.0` names a release, so you choose when to take changes to the code and the rules. Moving to a release with changed rules expires your evidence.
+
+DesignVerify runs standalone with no external ontology or verification runtime required. It exports open interchange representations — `views/ontology.json`, `views/ontology-ir.json`, `views/ontology.ontopsy.json` and `views/ontology.ontopsy` — so separately installed external engines (such as Ontopsy, KernelVerify or umlxx) can consume them directly.
+
+## Use the website
+
+- **[Audit a design](https://opsiclear-web.github.io/DesignVerify/audit.html):** a quick check of a web address or a page. An address goes to an outside checking service. A pasted page isn't uploaded. For a verdict, [run the full audit](#run-the-full-audit).
+- **[Rules](https://opsiclear-web.github.io/DesignVerify/views/rules.html):** start from a symptom, such as “People tap the wrong button.”
+- **[Cases](https://opsiclear-web.github.io/DesignVerify/views/cases.html):** follow a failure in one of four products, then practise the recovery.
+
+To use it offline, clone the repository and open `index.html`.
+
+## Read the results
+
+- **FAIL:** measured, and it falls short of the rule.
+- **REVIEW:** a person needs to judge it.
+- **UNKNOWN:** it couldn't be measured. This is never a pass.
+
+`audit` calls these failed, to review and not measured.
+
+`check` and `audit` measure one static page, and only part of a few rules; `designverify rules` shows which. They don't run scripts, sign in or try the task. The other rules need an agent or a person. No result certifies a design or shows that it meets a standard. [Inputs, limits and exit codes](docs/measurements.md#inspect-one-page).
+
+## A worked example: which chart?
+
+Two fictional patients are called Mira Bell. You need to save a note to record **D-1042**.
+
+1. **Measure it.** The record number is `#999999` on white, a contrast of **2.85:1**. The [contrast rule](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-color-contrast) needs **4.5:1**. `#555555` gives **7.46:1**.
+2. **Check the task.** A readable number can still belong to the wrong person. [Compare the two charts](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-screen-economy).
+3. **Practise the recovery.** [Save the note to the right chart](https://opsiclear-web.github.io/DesignVerify/examples/ehr.html).
+
+This is interface practice, not clinical advice.
+
+## Go deeper
+
+- [Review a design](docs/guide.md): briefs, trade-offs, studies and what the Lean proofs cover
+- [Measurements](docs/measurements.md): page checks, layouts and observations
+- [Real-world public site reports](web-example/README.md): point-in-time static automated checks and diagnosis reports across well-known websites
+- **Formal diagnosis & ontology:** run `designverify diagnose page.html` for deductive (verdict, conflicts, caveats, prerequisite chains), inductive (cluster-aware pessimistic coverage bounds), abductive (Kraft-valid MDL root-cause hypotheses & VoI tests), and analogical (advisory structure-mapping probes) reasoning, or `designverify ontology` to inspect the ontology schema, rule neighborhoods, analogies, mechanisms, and sample-size feasibility (`views/constitution.html` in the browser)
+- [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths
+- [Research strategy and art-history atlas](docs/research_strategy.md): bottom-up primitive × failure-operator coverage methodology (13 × 8 matrix, 25 historical lineages) and pure-Python completeness verification
+- [Live constitution summary](views/constitution.md) (`views/constitution.html` in the browser): generated tier, axiom, proof-depth and automation tables
+- [Release verification](docs/release.md): optional approval and evidence for a specific build
+- [Change DesignVerify](docs/authoring.md): sources, builds and tests
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). The site bundles [Roboto](fonts/Roboto-OFL.txt) and [Roboto Mono](fonts/RobotoMono-OFL.txt) under the SIL Open Font License 1.1.

@@ -1,0 +1,196 @@
+- id: state-unsaved-work
+  title: "Bring back the delivery note"
+  lead: "Jo leaves Checkout to check the size of the Arc lamp, then reopens the shop."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Delivery</b><span class="ui-tag">Unsaved changes</span></div>
+      <div class="ui-field">Use the side entrance</div>
+      <div class="ui-stack"><b>Save before leaving?</b><div class="ui-line"><span class="ui-secondary">Cancel</span><span class="ui-action">Save draft</span></div><u class="ui-bad">Discard draft</u></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After saving and returning</span><b>Jo’s private draft</b><span>Use the side entrance</span><span class="ui-sub">Re-enter door code</span></div>
+    </div>
+  why: "Jo gets the directions back in Checkout and knows to add the door code again."
+  avoid: |-
+    <div class="sample ui">
+      <b>Delivery</b>
+      <div class="ui-field">Use the side entrance</div>
+      <div class="ui-line"><span class="ui-action">View Arc lamp</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Back in Checkout</span><span class="ui-field ui-sub">Add instructions</span><b>Leave at front door</b></div>
+    </div>
+  risk: "The shop silently drops Jo’s directions and switches back to the front door."
+- id: state-editing-history
+  title: "Undo just the pasted finish"
+  lead: "A seller types a listing title, pastes a finish and moves the mug photo to the front."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Edit listing</div>
+      <div class="ui-field">Dune mug<span class="ui-tag"> · Satin</span></div>
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Photo moved to 1</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After two undos</span><b>Photo back at 3</b><span class="ui-field">Dune mug</span><u>Undo typing “Dune mug”</u><u>Redo paste “ · Satin”</u></div>
+    </div>
+  why: "Two steps reverse the drag and paste, leaving the typed product name intact."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Edit listing</div>
+      <div class="ui-field">Dune mug<span class="ui-tag"> · Satin</span></div>
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Photo moved to 1</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After two undos</span><b>Photo back at 3</b><span class="ui-field ui-sub">Enter title</span><span>Undo · Redo</span></div>
+    </div>
+  risk: "The second undo wipes out the whole title, and Redo gives no clue what will return."
+- id: state-edit-conflict
+  title: "Compare competing prices"
+  lead: "Two sellers change the same Linen towel price from $16 in separate sessions."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Linen towel · Set price</div>
+      <b>Price changed from $16 while you edited</b>
+      <div class="ui-grid"><div class="ui-box ui-stack"><span>Ari saved</span><b class="ui-value">$18</b><u>Keep $18</u></div><div class="ui-panel ui-stack"><span>Your edit</span><b class="ui-value">$14</b><span class="ui-action">Use $14</span></div></div>
+      <div class="ui-box ui-stack"><span class="ui-label">After saving your edit</span><b>Price on reload · $14</b></div>
+    </div>
+  why: "The second seller sees Ari’s increase before committing the sale price."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Linen towel · Set price</div>
+      <div class="ui-row"><span>Ari’s session</span><b>$18 · Saved</b></div>
+      <div class="ui-panel ui-stack"><span>Your session · Was $16</span><span class="ui-field">$14</span><b class="ui-good">Saved</b></div>
+      <div class="ui-row"><span>Ari reloads</span><b>$14</b></div>
+    </div>
+  risk: "Both sellers see success, but the second save silently replaces Ari’s price."
+- id: state-duplicate-submission
+  title: "Retry payment without buying twice"
+  lead: "A shopper presses Enter twice on a $48 order and loses the connection before the receipt appears."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>2 Dune mugs</b><span>$24 each</span></div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Payment history</span>
+        <span>Enter twice · Payment pending</span>
+        <span>No reply · Charge unconfirmed</span>
+        <span>Retried the same payment</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Receipt after retry</span>
+        <b>Order 482 · 2 mugs</b>
+        <div class="ui-row"><span>1 charge</span><b class="ui-value">$48</b></div>
+      </div>
+      <span class="ui-secondary" style="justify-self:start">Buy again</span>
+    </div>
+  why: "The retry finds order 482, and only Buy again starts a new purchase."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>2 × Dune mug</b><b>$48</b></div>
+      <div class="ui-row"><span class="ui-key">Enter × 2</span><span class="ui-action">Pay $48</span></div>
+      <div class="ui-box ui-row"><span>No reply</span><span class="ui-action">Retry payment</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Orders after retry</span><span>482 · 483 · 484</span><b class="ui-bad">6 mugs · $144 charged</b></div>
+    </div>
+  risk: "Each keypress and the retry place a separate order, costing an extra $96."
+- id: state-clipboard
+  title: "Copy the whole return reference"
+  lead: "A shopper pastes a return ID and the selected colour name into a support message."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-mono">RT-26…917</b><span class="ui-action">Copy ID</span></div>
+      <div class="ui-line">Linen towel · <span class="ui-tag">Sea glass</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Message · Plain text</span><div class="ui-field ui-mono">RT-2604-8917<br>Sea glass</div></div>
+    </div>
+  why: "Support can look up the full ID, and the selected colour pastes without the product name."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-mono">RT-26…917</b><span class="ui-action">Copy ID</span></div>
+      <div class="ui-line">Linen towel · <span class="ui-tag">Sea glass</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Message · Plain text</span><div class="ui-field ui-mono">RT-26…917<br>Linen towel · Sea glass</div><b class="ui-bad">Return not found</b></div>
+    </div>
+  risk: "The ellipsis replaces digits needed for lookup, while copying the colour grabs the entire row."
+- id: state-export-fidelity
+  title: "Pack the parts hidden inside a kit"
+  lead: "A picker exports today’s paid breakfast kit with its contents folded shut: two mugs and one towel."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Export kits · Today · Paid</div>
+      <div class="ui-stack"><b>▸ Breakfast kit · KIT-018</b><span class="ui-sub">1 kit · 2 hidden product lines</span></div>
+      <span class="ui-action">Export kits and parts</span>
+      <div class="ui-panel ui-stack"><span class="ui-label">Reopened pick file</span><b>1 × KIT-018</b><div class="ui-row"><span>MUG-024</span><b>2 mugs</b></div><div class="ui-row"><span>TWL-016</span><b>1 towel</b></div></div>
+    </div>
+  why: "The file lists both product lines under KIT-018, with three items to pack in total."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Kits · Today · Paid</div>
+      <div class="ui-row"><b>▸ Breakfast kit</b><span class="ui-tag">2 hidden parts</span></div>
+      <span class="ui-action">Export</span>
+      <div class="ui-panel ui-stack"><span class="ui-label">Reopened pick file</span><div class="ui-row"><span>KIT-018</span><b>1 kit</b></div><span class="ui-sub">End of file</span></div>
+    </div>
+  risk: "Exporting only the visible row leaves the picker without the two mugs and one towel to pack."
+- id: state-sensitive-data
+  title: "Keep the pickup code out of previews"
+  lead: "Nia forwards a pickup receipt to a friend who needs the locker location but not access to it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Pickup · Locker 12</div>
+      <div class="ui-row"><b>Code ••••</b><span class="ui-action">Verify to reveal</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">After verification</span><div class="ui-row"><b class="ui-mono">4826</b><span class="ui-secondary">Hide code</span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Share preview</span><b>Market Hall · Locker 12</b><span>Code withheld</span></div>
+      <span class="ui-sub">Back in Orders · Code ••••</span>
+    </div>
+  why: "Nia can check and hide the code. The share preview gives the friend the locker location without the code."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Pickup · Locker 12</div>
+      <div class="ui-row"><b>Code ••••</b><span class="ui-action">Share receipt</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Share preview</span><b>Market Hall · Locker 12</b><span class="ui-value">Code 4826</span></div>
+    </div>
+  risk: "The order masks the code, but anyone receiving the receipt could open the locker."
+- id: state-error-message
+  title: "Show how many lamps can ship"
+  lead: "A shopper tries to check out with three Arc lamps when only two are available."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp · $68</b></div>
+      <div class="ui-row"><span>Quantity</span><span class="ui-field">3</span></div>
+      <div class="ui-box ui-stack"><b class="ui-bad">Only 2 lamps in stock</b><span>Your bag is saved. You haven’t been charged.</span></div>
+      <span class="ui-action">Change to 2 · $136</span>
+    </div>
+  why: "The shopper can fix the quantity and see the new subtotal before trying Checkout again."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp · $68</b></div>
+      <div class="ui-row"><span>Quantity</span><span class="ui-field">3</span></div>
+      <div class="ui-box ui-stack"><b class="ui-bad">Checkout unavailable</b><span>Please try again later.</span></div>
+      <span class="ui-action">Retry · $204</span>
+    </div>
+  risk: "The message sounds like an outage and invites the shopper to retry an impossible quantity."
+- id: state-action-labels
+  title: "Name the remedy for a broken mug"
+  lead: "A shopper wants a replacement for a chipped Dune mug rather than a refund."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · $24</b></div>
+      <b>Chipped on arrival</b>
+      <div class="ui-stack"><span class="ui-label">Choose one remedy</span><span class="ui-action">Send replacement mug</span><span class="ui-secondary">Refund $24 to card</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After choosing replacement</span><b>Replacement mug ordered</b><span>Arrives Friday · $0</span></div>
+    </div>
+  why: "The two buttons name different remedies. The replacement confirmation shows no charge."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · $24</b></div>
+      <b>Resolve this return?</b>
+      <div class="ui-line"><span class="ui-action">Yes</span><span>No</span></div>
+      <div class="ui-panel"><b>$24 refunded to card</b><br>Return closed</div>
+    </div>
+  risk: "Yes closes the return with a refund when the shopper expected another mug."
+- id: state-provenance
+  title: "Show the maths behind a restock"
+  lead: "A seller checks whether the suggested towel order will cover the next week."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Linen towel · Reorder</div>
+      <div class="ui-stack"><span class="ui-label">Stock ledger · Today</span><b>9 on hand · 0 incoming</b><span>Last 7 days: 21 sold</span><div class="ui-line"><u>Review ledger</u><u>Correct stock</u></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">If sales stay level</span><span>Next 7 days: 21 needed</span><span>21 − 9 on hand = 12</span><b class="ui-title">Suggested: 12 towels</b><span class="ui-action">Edit order quantity</span></div>
+    </div>
+  why: "The seller can check the 12-towel suggestion against the ledger and adjust the quantity if sales slow."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Linen towel · Reorder</div>
+      <div class="ui-row"><span>On hand</span><b>9</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Confirmed shortage</span><b class="ui-value">12 towels</b><span>Next 7 days</span></div>
+      <span class="ui-action">Order 12 towels</span>
+    </div>
+  risk: "A forecast reads like a verified shortage, with no sales history or assumptions to explain the 12 towels."
