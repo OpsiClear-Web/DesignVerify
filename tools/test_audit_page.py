@@ -317,6 +317,17 @@ class PastedPageTests(Page):
     def choose(self, name, html):
         self.page.locator("#source-file").set_input_files({"name": name, "mimeType": "text/html", "buffer": html.encode()})
 
+    def test_dark_only_text_is_measured_and_its_failure_can_be_exported(self):
+        html = page(FAINT, "p {display:none} @media (prefers-color-scheme:dark) {p {display:block}}")
+        self.assertIn("1 failed", self.audit(html))
+        self.expect("#measured").to_contain_text("1 piece of text")
+        with self.page.expect_download() as download:
+            self.page.locator("#download-json").click()
+        report = json.loads(Path(download.value.path()).read_text(encoding="utf-8"))
+        failure, = [r for r in report["findings"] if r["status"] == "FAIL"]
+        self.assertEqual(failure["rule"], "color-contrast")
+        self.assertIn("in the dark theme", failure["detail"])
+
     def test_a_failed_check_keeps_the_last_findings_and_says_whose_they_are(self):
         self.paste("")
         self.choose("good.html", page(FAINT))
@@ -619,6 +630,13 @@ class PastedPageTests(Page):
         }""")
         self.assertTrue(any("forced-colors: active" in text for text in media_texts), media_texts)
         self.assertFalse(any("width < 0px" in text for text in media_texts), media_texts)
+
+    def test_lighthouse_badges_distinguish_normative_and_heuristic_rules_and_name_the_axiom(self):
+        self.audit_address()
+        self.expect('#findings a[href$="shape-text-alternatives"] + .rule-meta').to_have_text("Required · Tier 0-N")
+        self.expect('#findings a[href$="state-link-purpose"] + .rule-meta').to_have_text("Required · Tier 2 (H6)")
+        self.page.get_by_role("link", name="Make controls big enough to tap or click", exact=True).press("Enter")
+        self.expect(".subject-axiom").to_have_attribute("title", f"Axiom {catalog.AXIOMS['A5']}")
 
     def test_zoom_overflow_dark_keying_unmeasured_and_rule_ordering(self):
         result = self.page.evaluate("""() => {

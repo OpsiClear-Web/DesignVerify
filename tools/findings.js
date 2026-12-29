@@ -95,7 +95,9 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         const runs = new Map(), targets = new Map(), unread = new Map(), missing = new Map();
         const unseen = new Set(), concealed = new Set(), overlaps = new Map();
         for (const screen of screens) {
-            for (const run of screen.runs) if (!runs.has(run.id)) runs.set(run.id, run);
+            // A pixel measurement settles the same text ID, but Python judges its contrast.
+            for (const run of screen.runs) if (!runs.get(run.id)) runs.set(run.id, run);
+            if (screen.pixel_ids) for (const id of screen.pixel_ids) if (!runs.has(id)) runs.set(id, null);
             for (const target of screen.targets) if (!targets.get(target.where)?.hit) targets.set(target.where, target);
             for (const [id, code] of screen.unread) if (code !== 'outside' || !unread.has(id)) unread.set(id, code);
             for (const [where, code] of screen.missing) {
@@ -145,21 +147,29 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         noscript: ['shown only without scripts', floor => `at least ${floor}:1 for people without scripts`,
             'Check it in a browser with scripts turned off.']
     };
-    function judgeText({id: where, x, y, w, h, foreground, background, text_px, weight, review: doubt}, scheme) {
-        const floor = contrastFloor({text_px, weight}, limits), {fg, back} = overLayers(foreground, background);
-        const fgL = luminanceOf(fg), bgL = luminanceOf(back);
-        const ratio = (Math.max(fgL, bgL) + .05) / (Math.min(fgL, bgL) + .05);
-        const review = unstyled ? 'styles' : doubt;
-        observations.text_runs.push({where, x, y, w, h, scheme, foreground, background, text_px, weight, ratio,
-            criterion: review ? 'unclassified' : floor === limits.ui_ratio ? 'large_text' : 'text', minimum_ratio: review ? null : floor});
-        if (!review && !unstyled && text_px < 24 && bgL <= 0.03 && fgL > (limits.ink_max ?? 0.9))
+    function judgeText(run, scheme, previous) {
+        const {id: where, x, y, w, h, foreground, background, text_px, weight} = run;
+        const floor = contrastFloor(run, limits), review = unstyled ? 'styles' : run.review;
+        const same = previous && previous.foreground === foreground && (unstyled || previous.review === review) &&
+            contrastFloor(previous, limits) === floor && previous.background.length === background.length &&
+            background.every((layer, i) => previous.background[i] === layer);
+        // A change of size can also trigger an optical review without changing the contrast floor.
+        const body = !review && text_px < 24 && (!same || previous.text_px >= 24);
+        const small = !review && text_px < 18 && (!same || previous.text_px >= 18);
+        if (same && !body && !small) return;
+        const {fg, back} = overLayers(foreground, background), fgL = luminanceOf(fg), bgL = luminanceOf(back);
+        if (body && bgL <= 0.03 && fgL > (limits.ink_max ?? 0.9))
             halation[scheme].push({where, fgL, bgL});
         const isSatRed = ([r, g, b]) => r >= 200 && g <= 60 && b <= 60;
         const isSatBlue = ([r, g, b]) => b >= 200 && r <= 60 && g <= 60;
-        if (!review && !unstyled && text_px < 18 && ((isSatRed(fg) && isSatBlue(back)) || (isSatBlue(fg) && isSatRed(back))))
+        if (small && ((isSatRed(fg) && isSatBlue(back)) || (isSatBlue(fg) && isSatRed(back))))
             chromo[scheme].push(where);
+        if (same) return;
+        const ratio = (Math.max(fgL, bgL) + .05) / (Math.min(fgL, bgL) + .05);
+        observations.text_runs.push({where, x, y, w, h, scheme, foreground, background, text_px, weight, ratio,
+            criterion: review ? 'unclassified' : floor === limits.ui_ratio ? 'large_text' : 'text', minimum_ratio: review ? null : floor});
         const isRedDominant = ([r, g, b]) => r > g * 1.4 && r > b * 1.4 && r >= 100;
-        if (!review && !unstyled && ratio >= floor && (isRedDominant(fg) || isRedDominant(back))) {
+        if (!review && ratio >= floor && (isRedDominant(fg) || isRedDominant(back))) {
             const pFgL = protanLuminanceOf(fg), pBgL = protanLuminanceOf(back);
             const protanRatio = (Math.max(pFgL, pBgL) + .05) / (Math.min(pFgL, pBgL) + .05);
             // The projected minimum is 3:1 even for ordinary text. The sRGB floor above is unchanged.
@@ -380,18 +390,29 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
 
     // Text outside the current contrast sample. Only native inactivity supports the exception.
     const unshown = {hidden: 'out of sight', folded: 'in folded details', disabled: 'in disabled controls'};
+    let text_runs = day.runs.size, text_unmeasured = 0, text_skipped = 0;
     // Say once per reason what wasn't measured, and where. In the dark scheme, say only what is new.
     function judgeGaps(shot, known) {
         const rows = new Map(), prefix = known ? 'dark scheme: ' : '', scheme = known ? 'dark' : 'light';
         const record = (code, where) => rows.has(code) ? rows.get(code).push(where) : rows.set(code, [where]);
         for (const [code, places] of shot.missing)
             for (const where of places) if (!known?.missing.get(code)?.has(where)) record(code, where);
-        for (const [id, code] of shot.unread) if (known?.unread.get(id) !== code) record(code, id);
+        const other = known || night;
+        for (const [id, code] of shot.unread) {
+            const also = other?.unread.get(id);
+            if (known && also === code) continue;
+            if (code in unshown) {
+                // Hidden in one theme is not an extra skipped run if visible in the other.
+                if (other?.runs.has(id) || also && !(also in unshown)) continue;
+                if (!known || !also) text_skipped++;
+            } else if (!known || !also || also in unshown) text_unmeasured++;
+            record(code, id);
+        }
         const disabled = rows.get('disabled');
         rows.delete('disabled');
         const obscured = Object.keys(unshown).filter(code => rows.has(code)).map(code => [code, rows.get(code)]);
         for (const [code] of obscured) rows.delete(code);
-        if (!known && !shot.runs.size && !rows.size) record('empty', 'document');
+        if ((!night || known) && !text_runs && !text_unmeasured && !day.missing.size && !night?.missing.size) record('empty', 'document');
 
         for (const [reason, places] of rows) {
             const count = places[0] === 'document' ? 0 : elements(places);
@@ -422,11 +443,11 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         }
     }
 
-    for (const run of day.runs.values()) judgeText(run, 'light');
-    if (night) for (const run of night.runs.values()) {
-        // Repeat only the pairs that the dark scheme changes.
-        const same = day.runs.get(run.id);
-        if (same?.foreground !== run.foreground || same.background.join() !== run.background.join()) judgeText(run, 'dark');
+    for (const run of day.runs.values()) if (run) judgeText(run, 'light');
+    if (night) for (const [id, run] of night.runs) {
+        const previous = day.runs.get(id);
+        if (previous === undefined) text_runs++;
+        if (run) judgeText(run, 'dark', previous);
     }
     for (const scheme of ['light', 'dark']) {
         const hits = halation[scheme];
@@ -599,8 +620,7 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         add('UNKNOWN', 'state-orientation', 'document', 'only a section of a page', 'a whole page',
             'Check the whole page for its title, language, phone setting, headings and links within the page.', {reason: 'section', count: 0});
 
-    const skipped = [...day.unread.values()].filter(code => code in unshown).length;
-    const counts = {text_runs: day.runs.size, text_unmeasured: day.unread.size - skipped, text_skipped: skipped,
+    const counts = {text_runs, text_unmeasured, text_skipped,
                     targets: observations.targets.length,
                     targets_unmeasured: day.unseen.size + unloaded.length + unstyledBoxes.length, FAIL: 0, REVIEW: 0, UNKNOWN: 0};
     for (const finding of findings) counts[finding.status]++;

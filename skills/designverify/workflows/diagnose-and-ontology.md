@@ -12,7 +12,7 @@ Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every 
 ## Ontology and calibration
 
 - `uv run designverify ontology` (or MCP `query_ontology`) inspects or exports the formal ontology (`--ui`, `--check`, `--diff OLD_FILE`, `--completeness`, `--closure`, `--format json|umlxx-ir|umlxx-overlay|jsonld|turtle|clif|ontopsy-ir|ontopsy-dsl|dot|mermaid`, `--rule RULE`, `--analogies RULE`, `--overlap-audit`, `--mechanism MECH`, `--for brief.yaml`, or `--sample-size MIN --max-width W`). Open IR exports (`views/ontology.json`, `views/ontology-ir.json`, `views/ontology.ontopsy.json`, `views/ontology.ontopsy`) are standalone and consumable by separately installed external tools.
-- `uv run designverify benchmark` runs the held-out Gate #4 calibration benchmark across synthetic, realistic, and real-world clean/flawed slices.
+- `uv run designverify benchmark` runs held-out Gate #4 calibration and separate detector regressions. Incomplete calibration pages block Gate #4 rather than counting as clean. Look for `gate4.incomplete_ids` in JSON.
 - `uv run designverify self-verify --with-benchmark` checks DesignVerify itself (formal ontology, surface audit with AI-slop gate, live exploration, deterministic repair convergence, and Gate #4).
 
 ## Encode lessons in structure

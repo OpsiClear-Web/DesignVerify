@@ -3297,7 +3297,7 @@ def resolveIdRef (ids : List Nat) (target : Nat) : Option Nat := …
   const qInput = document.getElementById('ref-query');
   const kindSel = document.getElementById('ref-kind');
   const status = document.getElementById('ref-status');
-  const items = [...document.querySelectorAll('[data-filter-item]')];
+  const items = document.querySelectorAll('[data-filter-item]');
   const disclosures = [...document.querySelectorAll('details.const-disclosure')].filter(d => d.querySelector('[data-filter-item]'));
   if (qInput && status && items.length) {
     const total = items.length;
@@ -3307,8 +3307,9 @@ def resolveIdRef (ids : List Nat) (target : Nat) : Option Nat := …
       const filtering = Boolean(q || kind);
       let shown = 0;
       for (const item of items) {
-        const ok = (!q || item.textContent.toLowerCase().includes(q) || (item.id || '').toLowerCase().includes(q))
-          && (!kind || item.dataset.kind === kind);
+        const ok = (!kind || item.dataset.kind === kind)
+          && (!q || item.textContent.toLowerCase().includes(q)
+            || (item.id || item.querySelector('h2[id]')?.id || '').toLowerCase().includes(q));
         item.hidden = !ok;
         if (ok) shown++;
       }

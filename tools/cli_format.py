@@ -432,20 +432,6 @@ def _ontology_lines(report):
             f"invalidated_rules={len(report.get('invalidated_rule_ids') or ())}."
         )
         return
-    if "@context" in report and "@graph" in report:
-        import json as _json
-
-        yield _json.dumps(report, indent=2, allow_nan=False)
-        return
-    if report.get("schema_version") == 1 and "concepts" in report:
-        yield (
-            f"Unified Ontology IR (umlxx schema_version=1): "
-            f"{len(report['concepts'])} concepts, {len(report['relations'])} relations, "
-            f"{len(report['disjoint_pairs'])} disjoint pairs, {len(report['property_chains'])} property chains, "
-            f"{len(report['caveats'])} caveats, {len(report['rules'])} rules, "
-            f"{len(report['mechanisms'])} mechanisms, {len(report['glossary'])} glossary terms."
-        )
-        return
     if "analogies" in report and "theorems" in report:
         yield f"Analogies for {report['rule']} (axiom: {report['axiom'] or 'none'}):"
         for item in report["analogies"]:
@@ -521,6 +507,9 @@ def _ontology_lines(report):
         yield f"Masked by caveats: {', '.join(c['caveat'] for c in report['masked_by']) or 'none'}"
         return
     s = report["stats"]
+    if report.get("scope") == "ui":
+        yield _ui_ontology_summary(s)
+        return
     yield (f"Ontology: {s['classes']} classes, {s['relations']} relations, {s['rules']} rules, "
            f"{s['mechanisms']} mechanisms ({s['mechanism_covered_rules']}/{s['rules']} covered), "
            f"{s['caveats']} caveats, {s['prerequisite_edges']} prerequisite edges, {s['triples']} triples.")
@@ -528,11 +517,14 @@ def _ontology_lines(report):
     yield f"Proof ceilings: {s['proof_ceilings']}"
 
 
+def _ui_ontology_summary(stats):
+    return (f"Target-UI ontology: {stats['classes']} classes, {stats['relations']} relations, "
+            f"{stats['property_chains']} property chains.")
+
+
 def _ui_lines(report):
     if "schema_versions" in report and "snapshot_contract" in report:
-        s = report["ontology"]["stats"]
-        yield (f"Target-UI ontology: {s['classes']} classes, {s['relations']} relations, "
-               f"{s['property_chains']} property chains.")
+        yield _ui_ontology_summary(report["ontology"]["stats"])
         yield f"Schemas: {report['schema_versions']}"
         yield "Provenance rules:"
         for key, text in report["epistemic_rules"].items():
@@ -617,6 +609,11 @@ def _benchmark_lines(report):
         for name, row in by_slice.items():
             yield f"  slice {name} ({row['count']}): TP={row['tp']} FN={row['fn']} FP={row['fp']} TN={row['tn']}"
     for page in report["pages"]:
+        if not page["complete"]:
+            if page.get("paint_gap") and page["id"] not in report["regressions"]["failed_ids"]:
+                yield f"  - {page['id']}: detector only; {page['paint_gap']} contrast unmeasured"
+            else:
+                yield f"  - {page['id']}: incomplete measurements"
         if page["missed_rules"] or page["false_positive_rules"]:
             yield f"  - {page['id']}: missed={page['missed_rules']} fp={page['false_positive_rules']}"
 
@@ -637,6 +634,8 @@ def _self_verify_lines(report):
         f"(pages={sa['pages_checked']}, unwaived_fails={sa['unwaived_fails']}, "
         f"waived_specimens={sa['waived_specimens']}, unresolved_touchpoints={sa['unresolved_touchpoints']})"
     )
+    for issue in sa["journey_details"]:
+        yield f"    - {issue['rule']} at {issue['where']}: {issue['observed']}"
     for row in sa["pages"]:
         if not row["passed"]:
             detail = row.get("error") or f"{row['unwaived_fails']} unwaived FAIL(s)"
@@ -678,18 +677,14 @@ def _verify_fix_lines(report):
         f"fixed={len(report['fixed_fails'])}, remaining={len(report['remaining_fails'])}, "
         f"regressions={len(report['regressions'])})"
     )
-    if report["fixed_fails"]:
-        yield "  Fixed:"
-        for f in report["fixed_fails"][:10]:
-            yield f"    - {f['rule']} at {f['where']}: {f['observed']}"
-    if report["regressions"]:
-        yield "  Regressions:"
-        for f in report["regressions"][:10]:
-            yield f"    - {f['rule']} at {f['where']}: {f['observed']}"
-    if report["remaining_fails"]:
-        yield "  Remaining:"
-        for f in report["remaining_fails"][:10]:
-            yield f"    - {f['rule']} at {f['where']}: {f['observed']}"
+    for reason in report["incomplete_reasons"]:
+        yield f"  Incomplete: {reason}"
+    for key, label in (("fixed_fails", "Fixed"), ("regressions", "Regressions"),
+                       ("remaining_fails", "Remaining"), ("unverified_fails", "Unverified")):
+        if report[key]:
+            yield f"  {label}:"
+            for f in report[key][:10]:
+                yield f"    - {f['rule']} at {f['where']}: {f['observed']}"
     if report["review_regressions"]:
         yield f"  New REVIEW items: {len(report['review_regressions'])}"
     pc = report.get("premise_check") or {}

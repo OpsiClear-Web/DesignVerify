@@ -7,14 +7,13 @@ from math import comb
 
 import measure
 import primitives
+from lean_emit import _bool, _rat, _rational, id_term
 from verification.scopecheck import names, record, require
-from verification.trace_sets import _group, _term
+from verification.trace_sets import _group
 
 
 def _axis(items, viewport, position, size, observations):
     if observations is not None:
-        from formal_cases import _rat, _rational
-
         # Bound the original components too, before cancellation at a midpoint.
         exact = _rational
         samples = []
@@ -113,9 +112,6 @@ def _differences(by_item):
 
 
 def _cues(items, cues, observations):
-    if observations is not None:
-        from formal_cases import _bool
-
     missing, unsupported = {}, {}
     forms, roles = defaultdict(dict), defaultdict(dict)
     offer_count = signal_count = 0
@@ -141,7 +137,7 @@ def _cues(items, cues, observations):
             source, visible = cue["offers"], cue["signals"]
             if not source:
                 source, visible = visible, source
-            observations.append((_term("projectionOK", source, [], visible), _bool(offers == signals)))
+            observations.append((id_term("projectionOK", source, [], visible), _bool(offers == signals)))
 
         form, role = cue["form"], cue["role"]
         forms[form].setdefault(role, []).append(name)

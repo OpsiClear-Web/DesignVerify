@@ -6,6 +6,7 @@ from functools import lru_cache
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
+from model_checks import _BINDINGS
 from primitives import load_yaml, nonblank
 
 
@@ -18,11 +19,22 @@ _VOCAB_KEYS = (
     "evidence_kinds", "tiers", "axioms", "proof_ceilings",
     "verification_calculi", "inference_calculi",
 )
-_EXHAUSTIVE_VIAS = frozenset({
-    "profile", "graph", "brief", "model", "range", "order", "preserve",
-    "projection", "transition", "edit", "scale", "partition", "browser",
-})
+# Abstract theorems take no product input. Accounting routes check the supplied
+# sample against a plan, not every possible product outcome.
+_EXHAUSTIVE_VIAS = frozenset({"profile", "graph", "brief", "browser"})
 GENERIC_TRACE_VIAS = frozenset({"projection", "range", "transition", "preserve", "order", "partition", "edit", "scale"})
+
+# State and time usually need histories, but not every model about them does.
+# These conclusions use snapshots, source/output pairs or finite signal bounds.
+_DIRECT_STATE_TIME_PROOFS = frozenset({
+    "anchored_overlay_clamps_in_viewport", "seen_together_exact", "hit_box_congruence_iff",
+    "magnified_disjoint_if_far", "scroll_region_unreachable_without_focus", "reading_order_inversion_witness",
+    "idref_resolution_exact", "dependency_precedes", "false_affordance_misleads_decoder",
+    "search_exact", "clipboard_selection", "export_roundtrip", "citation_quote_substring_injective",
+    "ratio_scale_invariant", "tenfold_slips_blocked_iff", "uncalibrated_precision_misleads",
+    "uniform_gain_preserves_snr", "asymmetric_av_window_witness", "caption_cue_rate_exact",
+    "muted_projection_collapses_audio_only",
+})
 
 
 @lru_cache(maxsize=4)
@@ -81,28 +93,33 @@ VERIFICATION_CALCULI = _DEFAULT_VOCABS["VERIFICATION_CALCULI"]
 INFERENCE_CALCULI = _DEFAULT_VOCABS["INFERENCE_CALCULI"]
 
 
-def proof_ceiling(rule):
-    """Map an adopted rule deterministically to its honest proof ceiling (A, B, C or D)."""
+def _model_via(rule):
     model = rule.get("model")
-    via = model.get("via") if isinstance(model, dict) else None
-    if (
-        rule.get("check") == "user-test"
-        or via == "release"
-        or model is None
-        or (rule.get("tier") == "tier0-normative" and via in GENERIC_TRACE_VIAS)
-    ):
+    return model.get("via") if isinstance(model, dict) else None
+
+
+def proof_ceiling(rule):
+    """Classify the evidence the invariant needs, independently of automation."""
+    via = _model_via(rule)
+    tier = rule.get("tier")
+    if rule.get("check") == "user-test" or via in (None, "release"):
         return "D"
     if via in GENERIC_TRACE_VIAS:
-        return "C"
-    if rule.get("tier") in ("tier0", "tier1") and via not in GENERIC_TRACE_VIAS and via != "release":
-        return "A"
-    return "B"
+        return "D" if tier == "tier0-normative" else "C"
+    if tier not in ("tier0", "tier1"):
+        return "B"
+    elements = rule.get("elements", ())
+    if via == "model" and ("state" in elements or "time" in elements):
+        # Raw YAML has no derived proofs yet; use the same audited binding.
+        proofs = rule.get("proofs") or _BINDINGS.get(rule.get("id"), ())
+        if _DIRECT_STATE_TIME_PROOFS.isdisjoint(proofs):
+            return "B"
+    return "A"
 
 
 def verification_calculus(rule):
     """Classify an adopted rule's Popperian verification calculus."""
-    model = rule.get("model")
-    via = model.get("via") if isinstance(model, dict) else None
+    via = _model_via(rule)
     if (
         rule.get("check") == "user-test"
         or via == "release"

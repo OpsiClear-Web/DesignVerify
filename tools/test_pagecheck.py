@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 import importlib.util
 import json
@@ -9,7 +10,7 @@ import socket
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from threading import Event, Thread
+from threading import Barrier, Event
 from time import monotonic, sleep
 import unittest
 from unittest.mock import patch
@@ -17,8 +18,11 @@ from urllib.parse import urljoin
 
 import chrome
 import ledger
+import livecheck
 import pagecheck
 from test_browser import shared_chrome
+from test_ledger import linked_path
+from test_pixelcheck import make_png
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,15 +66,14 @@ class PageSourceTests(LocalPage):
 
     def test_linked_styles_cannot_escape_the_page_folder(self):
         self.page.write_text("<!doctype html>", encoding="utf-8")
-        outside = self.root / "private.css"
+        outside = self.root / "private" / "style.css"
+        outside.parent.mkdir()
         outside.write_text("p{color:red}", encoding="utf-8")
-        try:
-            (self.site / "link.css").symlink_to(outside)
-        except OSError:
-            self.skipTest("Symlink creation unavailable")
+        link = linked_path(self.site / "link.css", outside)
+        self.assertTrue(link.samefile(outside))
         home, _, read = pagecheck._source(str(self.page))
-        with self.assertRaises(ValueError):
-            read(urljoin(home, "link.css"), "text/css", 1024)
+        with self.assertRaisesRegex(ValueError, "Linked path"):
+            read(urljoin(home, link.relative_to(self.site).as_posix()), "text/css", 1024)
 
     def test_a_site_root_contains_the_page_and_every_resource(self):
         self.page.write_text("<!doctype html>", encoding="utf-8")
@@ -122,12 +125,8 @@ class PageSourceTests(LocalPage):
             self.assertNotIn("private", str(failed.exception))
 
     def test_new_output_cannot_traverse_a_linked_directory(self):
-        link = self.site / "alias"
-        try:
-            link.symlink_to(self.root, target_is_directory=True)
-        except OSError:
-            self.skipTest("Symlink creation unavailable")
-        with self.assertRaises(ValueError):
+        link = linked_path(self.site / "alias", self.root)
+        with self.assertRaisesRegex(ValueError, "Linked path"):
             pagecheck.local_path(link / "output.html", (".html",), new=True)
 
     def test_only_a_public_address_gets_a_connection(self):
@@ -149,25 +148,38 @@ class PageSourceTests(LocalPage):
 @unittest.skipUnless(os.name == "nt", "Only Windows is slow to remove an ended Chrome")
 class TurnTests(unittest.TestCase):
     def test_checks_wait_for_a_place_and_say_so_when_there_is_none(self):
-        name, full, done = f"designverify-test-{os.getpid()}", Event(), Event()
+        name, ready, done = f"designverify-test-{os.getpid()}", Barrier(4), Event()
 
-        def check():
-            chrome.wait_for_turn(5, name)
-            if places.append(1) or len(places) == 4:
-                full.set()
-            done.wait()
+        def hold():
+            with chrome.wait_for_turn(5, name):
+                ready.wait(5)
+                done.wait()
 
-        places, checks = [], [Thread(target=check) for _ in range(4)]
-        for one in checks:
-            one.start()
-        self.assertTrue(full.wait(5))
-        with self.assertRaisesRegex(ValueError, "already running here"):
-            chrome.wait_for_turn(0.1, name)
-        # A check that ends in any way at all gives up its place.
-        done.set()
-        chrome.wait_for_turn(5, name)
-        for one in checks:
-            one.join()
+        def fail():
+            with chrome.wait_for_turn(0.1, name):
+                raise RuntimeError("failed check")
+
+        # Three checks stay open. The main thread and a persistent worker must share the fourth place.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            checks = [pool.submit(hold) for _ in range(3)]
+            try:
+                ready.wait(5)
+                with chrome.wait_for_turn(5, name):
+                    with self.assertRaisesRegex(ValueError, "already running here"):
+                        pool.submit(fail).result()
+                with self.assertRaisesRegex(RuntimeError, "failed check"):
+                    pool.submit(fail).result()
+                with chrome.wait_for_turn(5, name):
+                    with self.assertRaisesRegex(ValueError, "already running here"):
+                        pool.submit(fail).result()
+            finally:
+                done.set()
+            for check in checks:
+                check.result()
+
+    def test_invalid_mutex_name_does_not_admit_a_check(self):
+        with self.assertRaises(OSError), chrome.wait_for_turn(0, r"invalid\name"):
+            self.fail("A check ran without a Windows mutex")
 
 
 class RecheckTests(unittest.TestCase):
@@ -702,18 +714,12 @@ class PageObservationTests(LocalPage):
     def check(self, html, *, head='<html lang="en"><title>Sample</title><meta name=viewport content="width=device-width">', touch=False, decompose=False, root=None, looks=(), pixels=False):
         """Do what inspect_page does, except that Chrome is already open. Without a head, check only a section of a page."""
         self.page.write_text(html if html.startswith("<!doctype") or head is None else "<!doctype html>" + head + html, encoding="utf-8")
-        kept = list(self.browser.contexts)
-        try:
-            report = self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(self.page), root),
-                                                  pagecheck.limits(TARGETS, touch=touch), touch=touch, decompose=decompose,
-                                                  looks=looks, pixels=pixels))
-            # Only the names quote the page. The command line prints them, and leaves them out of its JSON.
-            self.names = report.pop("names")
-            return report
-        finally:
-            for context in self.browser.contexts:
-                if context not in kept:
-                    self.wait(context.close())
+        report = self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(self.page), root),
+                                              pagecheck.limits(TARGETS, touch=touch), touch=touch, decompose=decompose,
+                                              looks=looks, pixels=pixels))
+        # Only the names quote the page. The command line prints them, and leaves them out of its JSON.
+        self.names = report.pop("names")
+        return report
 
     def found(self, report, rule, *statuses):
         return [row for row in report["findings"] if row["rule"] == rule and (not statuses or row["status"] in statuses)]
@@ -1195,6 +1201,23 @@ class PageObservationTests(LocalPage):
         # Text that looks the same in both schemes counts once.
         same = self.check(page("p {background:#fff;color:#ccc} @media (prefers-color-scheme:dark) {html {background:#000}}", "<p>Text</p>"))
         self.assertEqual(self.rows(same, "color-contrast", "FAIL"), ["1.61:1"])
+
+    def test_same_colours_can_have_different_contrast_requirements_in_the_dark(self):
+        html = page("""
+            p {color:#777} .large {font-size:24px} .bold {font-size:19px; font-weight:700}
+            .icon {font-family:"Material Icons"} .night {display:none}
+            .ordinary {color:red; background:blue; font-size:18px}
+            @media (prefers-color-scheme:dark) {
+                .large {font-size:16px} .bold {font-weight:400} .icon {font-family:Arial}
+                .night {display:block} .ordinary {font-size:17px}
+            }""", '<p class="large">Large</p><p class="bold">Bold</p><p class="icon">Save</p>'
+                  '<p class="night">Night</p><p class="ordinary">Same requirement</p>')
+        for report in (self.check(html), self.wait(self.tab().evaluate(AUDIT, html))):
+            rows = [r for r in self.found(report, "color-contrast") if "ratio" in r]
+            self.assertEqual([(r["scheme"], r["status"]) for r in rows],
+                             [("light", "REVIEW"), ("light", "FAIL")] + [("dark", "FAIL")] * 4)
+            self.assertEqual([r["scheme"] for r in report["findings"] if r.get("audit") == "chromostereopsis-pair"], ["dark"])
+            self.assertEqual((report["counts"]["text_runs"], report["counts"]["text_skipped"]), (5, 0))
 
     def test_text_cut_off_at_the_narrow_width_is_reviewed_unless_it_scrolls(self):
         # The outer box hides whatever sticks out. A row that scrolls inside it still shows everything.
@@ -1716,6 +1739,28 @@ class PageObservationTests(LocalPage):
         self.assertEqual(hit[0]["status"], "FAIL")
         self.assertEqual(pix["counts"]["text_unmeasured"], 0)
         self.assertEqual(pix["counts"]["text_coverage"], 1.0)
+
+    def test_static_pixels_skip_omitted_pictures_but_live_pixels_use_them(self):
+        (self.site / "black.png").write_bytes(make_png(1, 1, [(0, 0, 0)]))
+        html = page("""
+            p {color:white} .photo {background:#fff url(black.png)}
+            .layers {background-image:linear-gradient(transparent,transparent), image-set("black.png" 1x)}
+            .gradient {background:linear-gradient(#000,#000)}
+            """, '<p class="photo">On a photo</p><div class="layers"><p>On layers</p></div><p class="gradient">On CSS</p>')
+        static = self.check(html, pixels=True)
+        self.assertEqual(self.found(static, "color-contrast", "FAIL"), [])
+        self.assertEqual((static["counts"]["text_runs"], static["counts"]["text_unmeasured"]), (1, 2))
+        self.assertEqual([r["count"] for r in static["findings"] if r.get("reason") == "background"], [2])
+        self.assertEqual([r["min_ratio"] for r in static["observations"]["pixel_runs"]], [21])
+        live = self.wait(livecheck._inspect_live_async(str(self.page), pagecheck.limits(TARGETS), browser=self.browser))
+        self.assertEqual([r["min_ratio"] for r in live["observations"]["pixel_runs"]], [21, 21, 21])
+
+    def test_pixel_and_flat_observations_count_the_same_text_once_across_schemes(self):
+        html = page("p {background:linear-gradient(#fff,#eee)} @media (prefers-color-scheme:dark) {p:first-child {background:white}}",
+                    "<p>Becomes flat</p><p>Still shaded</p>")
+        report = self.check(html, pixels=True)
+        self.assertEqual((report["counts"]["text_runs"], report["counts"]["text_coverage"]), (2, 1))
+        self.assertEqual(report["counts"]["UNKNOWN"], 0)
 
     def test_chromostereopsis_trigger_is_narrow_and_spares_aaa_yellow_on_blue(self):
         html = page(

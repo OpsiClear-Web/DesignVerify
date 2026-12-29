@@ -13,8 +13,8 @@ Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/deci
 | Evidence nodes | 402 |
 | Check methods | 4 |
 | Claimed looks | 8 |
-| Automated by `pagecheck` (FAIL-capable) | 13 |
-| Automated by `pagecheck` (REVIEW-only) | 55 |
+| Automated by `pagecheck` (FAIL-capable) | 16 |
+| Automated by `pagecheck` (REVIEW-only) | 52 |
 | Automated by `pagecheck` (total) | 68 |
 | Automated by `lookcheck` | 11 |
 | Automated by `livecheck` | 27 |
@@ -71,8 +71,8 @@ Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/deci
 
 | Ceiling | Scope of proof | Must | Should | Total |
 | --- | --- | ---: | ---: | ---: |
-| `A` | Direct mathematical, geometric, or mechanical | 67 | 38 | 105 |
-| `B` | State-trace, profile, or protocol invariant | 13 | 29 | 42 |
+| `A` | Direct mathematical, geometric, or mechanical | 42 | 34 | 76 |
+| `B` | State-trace, profile, or protocol invariant | 38 | 33 | 71 |
 | `C` | Accounting or checklist wrapper | 49 | 30 | 79 |
 | `D` | Empirical human task or normative judgment | 11 | 11 | 22 |
 
@@ -80,8 +80,8 @@ Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/deci
 
 | Calculus | Popperian verdict structure | Must | Should | Total |
 | --- | --- | ---: | ---: | ---: |
-| `deductive_exhaustive` | Closed finite check (profile, graph, or bounded static scope) | 47 | 34 | 81 |
-| `deductive_falsifiable` | One verified witness proves FAIL; PASS rests on finite coverage | 89 | 68 | 157 |
+| `deductive_exhaustive` | Closed finite check (profile, graph, or bounded static scope) | 8 | 8 | 16 |
+| `deductive_falsifiable` | One verified witness proves FAIL; PASS rests on finite coverage | 128 | 94 | 222 |
 | `inductive_empirical` | Finite-sample user trials or runtime timing distributions | 4 | 6 | 10 |
 
 ## Proof depth, scope, and automation
@@ -95,8 +95,8 @@ Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/deci
 | External citations | 216 | Adopted rules citing at least one source in `evidence.yaml` |
 | House rules | 32 | Adopted rules with no external source |
 | Carry `chosen: true` | 177 | Local numbers or extensions beyond cited sources |
-| Automated by `pagecheck` (FAIL-capable) | 13 | Static Chrome checks capable of emitting FAIL directly |
-| Automated by `pagecheck` (REVIEW-only) | 55 | Static Chrome flags requiring human review |
+| Automated by `pagecheck` (FAIL-capable) | 16 | Static Chrome checks capable of emitting FAIL directly |
+| Automated by `pagecheck` (REVIEW-only) | 52 | Static Chrome flags requiring human review |
 | Automated by `pagecheck` (total) | 68 | Static Chrome checks in `tools/pagecheck.py` |
 | Automated by `lookcheck` | 11 | Claimed-look checks in `tools/lookcheck.py` |
 | Automated by `livecheck` | 27 | Interactive/keyboard checks in `tools/livecheck.py` |

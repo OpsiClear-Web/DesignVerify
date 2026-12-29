@@ -12,7 +12,7 @@ Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every 
 
 ## Sequence work into verifiable units
 
-Fix one root cause at a time. After each change, remeasure under the same conditions. Compare the affected states and neighbouring controls, including the distinctions you meant to preserve:
+Fix one root cause at a time. Remeasure under the same conditions. If the result is `incomplete`, restore coverage before counting a fix. Compare affected states and neighbouring controls:
 
 ```sh
 # Fast static regression check after a single edit slice:

@@ -130,6 +130,10 @@ def validate_ui_ontology(ui_ont: dict | None = None) -> list[str]:
     """Validate graph/ui_ontology.yaml TBox typing, roles, property chains, and vocabularies."""
     if ui_ont is None:
         ui_ont = load_ui_ontology()
+    return _vocabulary_errors(ui_ont) + _graph_errors(ui_ont.get("tbox") or {}, {}, ())
+
+
+def _vocabulary_errors(ui_ont: dict) -> list[str]:
     errors: list[str] = []
     voc = ui_ont.get("vocabularies")
     required_voc = ("provenances", "safety_classes", "step_branch_kinds", "outcome_kinds", "action_kinds", "node_roles")
@@ -146,18 +150,20 @@ def validate_ui_ontology(ui_ont: dict | None = None) -> list[str]:
                 roles = node_roles.get(kind)
                 if not isinstance(roles, list) or not roles or not all(nonblank(r) for r in roles):
                     errors.append(f"vocabularies.node_roles.{kind}: must be a non-empty list of role names")
+    return errors
 
-    tbox_spec = ui_ont.get("tbox") or {}
-    tbox_errors, _ = tbox_mod.validate_tbox_and_abox(
+
+def _graph_errors(tbox_spec: dict, members: dict, triples) -> list[str]:
+    errors, _ = tbox_mod.validate_tbox_and_abox(
         tbox_spec.get("classes") or (),
         tbox_spec.get("relations") or (),
         tbox_spec.get("property_chains") or (),
-        {},
-        (),
+        members,
+        triples,
         allowed_roles=_ALLOWED_UI_ROLES,
         disjoint_groups=tbox_spec.get("disjoint_groups") or (),
+        direct_members=members,
     )
-    errors.extend(tbox_errors)
     return errors
 
 
@@ -241,38 +247,26 @@ def load_json_or_yaml(path: Path) -> dict:
     return doc
 
 
-def _node_children_and_descendants(snapshot: dict) -> tuple[dict[str, list[str]], dict[str, set[str]]]:
-    children: dict[str, list[str]] = defaultdict(list)
-    ids = set()
-    for node in snapshot.get("nodes") or ():
-        if isinstance(node, dict) and nonblank(node.get("id")):
-            ids.add(node["id"])
-    for node in snapshot.get("nodes") or ():
-        if not isinstance(node, dict) or not nonblank(node.get("id")):
-            continue
+def _children(nodes) -> dict[str, list[dict]]:
+    children = defaultdict(list)
+    for node in nodes:
         pid = node.get("parent_id")
-        if nonblank(pid) and pid in ids:
-            children[pid].append(node["id"])
+        if nonblank(pid):
+            children[pid].append(node)
+    return children
 
-    descendants: dict[str, set[str]] = {}
 
-    def _collect(nid: str, active: set[str]) -> set[str]:
-        if nid in descendants:
-            return descendants[nid]
-        if nid in active:
-            return set()
-        active.add(nid)
-        out: set[str] = set()
-        for ch in children.get(nid, ()):
-            out.add(ch)
-            out.update(_collect(ch, active))
-        active.remove(nid)
-        descendants[nid] = out
-        return out
-
-    for nid in ids:
-        _collect(nid, set())
-    return dict(children), descendants
+def _subtree(children: dict[str, list[dict]], roots) -> set[str]:
+    """Include each selected root and its descendants once, even for nested regions."""
+    found = set(roots)
+    pending = list(found)
+    while pending:
+        for node in children.get(pending.pop(), ()):
+            nid = node["id"]
+            if nid not in found:
+                found.add(nid)
+                pending.append(nid)
+    return found
 
 
 def validate_snapshot(snapshot: dict) -> list[str]:
@@ -585,33 +579,40 @@ def resolve_touchpoint(
     descendants: dict[str, set[str]] | None = None,
 ) -> tuple[list[str], str]:
     """Resolve a concrete node_id or semantic {role, name?, region?} locator against a UISnapshot."""
-    node_map = {n["id"]: n for n in (snapshot.get("nodes") or ()) if isinstance(n, dict) and nonblank(n.get("id"))}
+    nodes = {n["id"]: n for n in (snapshot.get("nodes") or ()) if isinstance(n, dict) and nonblank(n.get("id"))}
+    return _resolve_touchpoint(locator, nodes, descendants)
+
+
+def _resolve_touchpoint(locator, node_map, descendants=None) -> tuple[list[str], str]:
     if isinstance(locator, str):
         return ([locator], "node_id") if locator in node_map else ([], "node_id")
     if not isinstance(locator, dict):
         return ([], "invalid")
 
-    if descendants is None:
-        _, descendants = _node_children_and_descendants(snapshot)
-
     role_want = _norm_text(locator.get("role"))
     name_want = _norm_text(locator.get("name"))
     region_want = _norm_text(locator.get("region"))
 
-    pool = set(node_map)
+    pool = node_map.keys()
     if region_want:
-        region_pool: set[str] = set()
+        roots = []
         for nid, node in node_map.items():
             if node.get("kind") != "UIRegion":
                 continue
             sem = node.get("semantics") or {}
             if _norm_text(sem.get("name")) == region_want or _norm_text(sem.get("role")) == region_want:
-                region_pool.add(nid)
-                region_pool.update(descendants.get(nid, ()))
-        pool = region_pool
+                roots.append(nid)
+        if not roots:
+            return [], "semantic"
+        if descendants is None:
+            pool = _subtree(_children(node_map.values()), roots)
+        else:
+            pool = set(roots)
+            for nid in roots:
+                pool.update(descendants.get(nid, ()))
 
     matches: list[str] = []
-    for nid in sorted(pool):
+    for nid in pool:
         node = node_map[nid]
         sem = node.get("semantics") or {}
         if role_want and _norm_text(sem.get("role")) != role_want:
@@ -622,6 +623,7 @@ def resolve_touchpoint(
             if name_want != cand_name and name_want not in cand_name and name_want != cand_text:
                 continue
         matches.append(nid)
+    matches.sort()
     return matches, "semantic"
 
 
@@ -633,40 +635,46 @@ def build_ui_abox(
     findings: list[dict] | tuple[dict, ...] = (),
 ) -> dict:
     """Materialize typed ABox members and triples, validate against TBox, and derive fixpoint closure."""
+    graph = _ui_graph(ui_ont, snapshots, behavior, intents)
+    errors, closure = _finish_graph(graph, findings)
+    return {
+        "members": {k: sorted(v) for k, v in sorted(graph["members"].items())},
+        "triples": list(graph["triples"]),
+        "validation_errors": errors,
+        "closure": closure,
+    }
+
+
+def _ui_graph(ui_ont, snapshots, behavior, intents) -> dict:
     members: dict[str, set[str]] = defaultdict(set)
-    triples: list[tuple[str, str, str]] = []
-    seen_triples: set[tuple[str, str, str]] = set()
+    triples: dict[tuple[str, str, str], None] = {}
 
     def add_triple(s: str, p: str, o: str) -> None:
-        key = (s, p, o)
-        if key not in seen_triples:
-            seen_triples.add(key)
-            triples.append(key)
+        triples[s, p, o] = None
 
-    snap_by_state: dict[str, dict] = {}
-    desc_by_state: dict[str, dict[str, set[str]]] = {}
+    journeys = (intents or {}).get("journeys") or ()
+    nodes_by_state = {}
     global_node_kind: dict[str, str] = {}
 
     for snap in snapshots:
         sid = snap["state_id"]
-        snap_by_state[sid] = snap
-        _, desc = _node_children_and_descendants(snap)
-        desc_by_state[sid] = desc
         members["UIState"].add(sid)
-
-        node_ids = set()
-        for node in snap.get("nodes") or ():
+        nodes = snap.get("nodes") or ()
+        node_map = {}
+        if journeys:
+            nodes_by_state[sid] = node_map
+        for node in nodes:
             nid = node["id"]
+            node_map[nid] = node
             scoped_id = f"{sid}::{nid}"
-            node_ids.add(nid)
             kind = node["kind"]
             global_node_kind[scoped_id] = kind
             members[kind].add(scoped_id)
             add_triple(scoped_id, "present_in", sid)
 
-        for node in snap.get("nodes") or ():
+        for node in nodes:
             pid = node.get("parent_id")
-            if pid and pid in node_ids:
+            if pid and pid in node_map:
                 add_triple(f"{sid}::{pid}", "contains", f"{sid}::{node['id']}")
 
         for edge in snap.get("edges") or ():
@@ -704,11 +712,13 @@ def build_ui_abox(
                 members["UIOutcome"].add(oid)
                 add_triple(iid, "requires_outcome", oid)
 
-        for j in intents.get("journeys") or ():
+        for j in journeys:
             jid = j["id"]
             members["UserJourney"].add(jid)
             add_triple(jid, "realizes_intent", j["realizes_intent"])
             entry = j.get("entry_state") or (behavior or {}).get("initial_state_id")
+            search_states = [entry] if entry and entry in nodes_by_state else []
+            search_states.extend(sid for sid in nodes_by_state if sid != entry)
             for st in j.get("steps") or ():
                 st_id = f"{jid}::{st['id']}"
                 members["JourneyStep"].add(st_id)
@@ -721,19 +731,19 @@ def build_ui_abox(
                     members["UIOutcome"].add(oid)
                     add_triple(st_id, "produces_outcome", oid)
 
-                # Bind touchpoint to node(s) across entry state first, then all snapshots.
-                search_snaps = []
-                if entry and entry in snap_by_state:
-                    search_snaps.append(snap_by_state[entry])
-                search_snaps.extend(s for sid, s in snap_by_state.items() if sid != entry)
                 locator = st.get("node_id") or st.get("touchpoint")
-                for snap in search_snaps:
-                    matched, _ = resolve_touchpoint(locator, snap, desc_by_state[snap["state_id"]])
+                for sid in search_states:
+                    matched, _ = _resolve_touchpoint(locator, nodes_by_state[sid])
                     if matched:
                         for mid in matched[:3]:
-                            add_triple(st_id, "uses_touchpoint", f"{snap['state_id']}::{mid}")
+                            add_triple(st_id, "uses_touchpoint", f"{sid}::{mid}")
                         break
 
+    return {"tbox": ui_ont["tbox"], "members": members, "triples": triples}
+
+
+def _finish_graph(graph: dict, findings, closure=None) -> tuple[list[str], dict]:
+    tbox, members, triples = graph["tbox"], graph["members"], graph["triples"]
     for f in findings:
         rid = f.get("rule")
         if not nonblank(rid):
@@ -741,26 +751,20 @@ def build_ui_abox(
         members["Rule"].add(rid)
         entity = f.get("entity_id")
         if entity and any(entity in s for cls, s in members.items() if cls != "Rule"):
-            add_triple(entity, "violates_rule", rid)
+            triples[entity, "violates_rule", rid] = None
 
-    tbox_spec = ui_ont["tbox"]
-    errors, _ = tbox_mod.validate_tbox_and_abox(
-        tbox_spec["classes"],
-        tbox_spec["relations"],
-        tbox_spec["property_chains"],
-        members,
-        triples,
-        allowed_roles=_ALLOWED_UI_ROLES,
-        disjoint_groups=tbox_spec.get("disjoint_groups") or (),
-        direct_members=members,
-    )
-    closure = tbox_mod.derive_closure({"tbox": tbox_spec, "triples": triples})
-    return {
-        "members": {k: sorted(v) for k, v in sorted(members.items())},
-        "triples": triples,
-        "validation_errors": errors,
-        "closure": closure,
-    }
+    errors = _graph_errors(tbox, members, triples)
+    # The bridge is terminal unless a custom TBox uses it in a chain or transitive rule.
+    if closure is not None and len(triples) != closure["asserted_count"]:
+        if any(isinstance(c, dict) and "violates_rule" in (c.get("first"), c.get("second"), c.get("implies"))
+               for c in tbox.get("property_chains") or ()) or any(
+            isinstance(r, dict) and r.get("id") == "violates_rule" and "transitive" in (r.get("properties") or ())
+            for r in tbox.get("relations") or ()
+        ):
+            closure = None
+        else:
+            closure["asserted_count"] = len(triples)
+    return errors, closure if closure is not None else tbox_mod.derive_closure(graph)
 
 
 def _adopted_rule_ids() -> frozenset[str]:
@@ -777,7 +781,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
         vp_area = (vp["w"] * vp["h"]) if (_finite_num(vp.get("w")) and _finite_num(vp.get("h")) and vp["w"] > 0 and vp["h"] > 0) else None
         nodes = snap.get("nodes") or ()
         node_map = {n["id"]: n for n in nodes}
-        _, descendants = _node_children_and_descendants(snap)
+        children = None
 
         labels_in: dict[str, list[str]] = defaultdict(list)
         labels_out: dict[str, list[str]] = defaultdict(list)
@@ -821,11 +825,6 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
 
         visible_controls = []
         has_landmark = False
-        siblings_by_parent: dict[str, list[dict]] = defaultdict(list)
-        for _n in nodes:
-            _pid = _n.get("parent_id")
-            if _pid:
-                siblings_by_parent[_pid].append(_n)
 
         for node in nodes:
             nid = node["id"]
@@ -851,8 +850,8 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                 is_form_label = role == "label" and any(
                     node_map.get(dst, {}).get("kind") == "UIControl" for dst in labels_out.get(nid, ())
                 )
-                in_control = has_ancestor(nid, lambda p: p.get("kind") == "UIControl")
-                if kind in ("UIContent", "UIRegion") and (looks is True or ptr is True) and not is_form_label and not in_control:
+                if (kind in ("UIContent", "UIRegion") and (looks is True or ptr is True) and not is_form_label
+                        and not has_ancestor(nid, lambda p: p.get("kind") == "UIControl")):
                     emit(
                         rule="shape-signifiers",
                         audit="fake-control",
@@ -971,26 +970,26 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                 area = (rect[2] * rect[3]) if _valid_rect(rect) else None
                 large = True if area is None else area >= 10_000
                 if large:
-                    has_semantic_child = any(
-                        node_map.get(d, {}).get("kind") in ("UIControl", "UIContent")
-                        for d in descendants.get(nid, ())
-                    )
-                    has_described = bool(name and describes_in.get(nid))
+                    if name and (describes_in.get(nid) or (role == "img" and area is not None and area < 25_000)):
+                        continue
+                    if children is None:
+                        children = _children(nodes)
                     pid_cur = node.get("parent_id") or ""
-                    sibs = [s for s in siblings_by_parent.get(pid_cur, ()) if s["id"] != nid]
+                    sibs = [s for s in children.get(pid_cur, ()) if s["id"] != nid]
                     has_structured_mirror = any(
                         ((s.get("semantics") or {}).get("role") or "").lower() in ("treegrid", "grid", "table", "list")
                         for s in sibs
                     )
-                    is_small_named_img = bool(role == "img" and name and area is not None and area < 25_000)
-                    has_live_sibling = any(
+                    if has_structured_mirror or any(
+                        node_map[d]["kind"] in ("UIControl", "UIContent")
+                        for d in _subtree(children, (nid,)) if d != nid
+                    ):
+                        continue
+                    if name and any(
                         bool((s.get("semantics") or {}).get("live"))
                         or ((s.get("semantics") or {}).get("role") or "").lower() == "status"
                         for s in sibs
-                    )
-                    if has_semantic_child or has_described or has_structured_mirror or is_small_named_img:
-                        pass
-                    elif name and has_live_sibling:
+                    ):
                         emit(
                             rule="state-nonvisual-graph",
                             audit="canvas-mirror-unverified",
@@ -1031,18 +1030,20 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
             )
 
         # Prover 4b: Modal focus escape (matches EpistemicKernel.modal_focus_escape).
-        modal_ids: list[str] = []
-        if snap.get("active_modal_id") and snap["active_modal_id"] in node_map:
-            modal_ids.append(snap["active_modal_id"])
-        for n in nodes:
-            if (
-                n["id"] not in modal_ids
+        modal_ids = []
+        if focus_edges:
+            active = snap.get("active_modal_id")
+            if active:
+                modal_ids.append(active)
+            modal_ids.extend(
+                n["id"] for n in nodes if n["id"] != active
                 and (n.get("visual") or {}).get("visible") is not False
                 and ((n.get("semantics") or {}).get("states") or {}).get("modal") is True
-            ):
-                modal_ids.append(n["id"])
+            )
         for mid in modal_ids:
-            in_modal = {mid} | descendants.get(mid, set())
+            if children is None:
+                children = _children(nodes)
+            in_modal = _subtree(children, (mid,))
             for src, dst in focus_edges:
                 if src in in_modal and dst not in in_modal:
                     emit(
@@ -1107,14 +1108,15 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
 
 
 def _check_behavior_and_intents(
-    snapshots: list[dict],
+    snap_by_state: dict[str, dict],
+    first_snapshot: dict | None,
     behavior: dict | None,
     intents: dict | None,
-    abox: dict,
+    triples: dict,
+    closure: dict | None,
     emit,
 ) -> dict:
     """Provers 6-9, 11-12: state-machine, intent reachability, dead-ends, guards, dead controls, focus recovery."""
-    snap_by_state = {s["state_id"]: s for s in snapshots}
     summary: dict[str, Any] = {
         "reachable_states": [],
         "reachable_outcomes": [],
@@ -1441,17 +1443,17 @@ def _check_behavior_and_intents(
                         )
 
     # Prover 7b & 8b: Structural checks on declared UserJourneys & IntentJourneySpec.
-    if intents:
-        intent_map = {it["id"]: it for it in intents.get("intentions") or ()}
-        i_prov = intents.get("provenance", "declared")
+    if closure is not None:
+        intent_map = {it["id"]: it for it in intents["intentions"]}
+        i_prov = intents["provenance"]
+        bound_steps = {s for s, p, _ in triples if p == "uses_touchpoint"}
         achieved_by_journey: dict[str, set[str]] = defaultdict(set)
-        for s, p, o in abox["triples"]:
-            if p == "achieves_outcome":
-                achieved_by_journey[s].add(o)
-        for item in abox["closure"]["derived"]:
+        for item in closure["derived"]:
             pred, s, o = item["fact"]
             if pred == "achieves_outcome":
                 achieved_by_journey[s].add(o)
+            elif pred == "uses_touchpoint":
+                bound_steps.add(s)
 
         for j in intents.get("journeys") or ():
             jid = j["id"]
@@ -1479,14 +1481,7 @@ def _check_behavior_and_intents(
                     )
 
             # Check whether snapshots exist to verify touchpoint bindings.
-            if snapshots:
-                bound_steps = {
-                    s for s, p, _ in abox["triples"] if p == "uses_touchpoint" and s.startswith(f"{jid}::")
-                }
-                for d in abox["closure"]["derived"]:
-                    pred, s, _ = d["fact"]
-                    if pred == "uses_touchpoint" and s.startswith(f"{jid}::"):
-                        bound_steps.add(s)
+            if first_snapshot is not None:
                 for st in steps:
                     full_st = f"{jid}::{st['id']}"
                     if full_st not in bound_steps:
@@ -1496,7 +1491,7 @@ def _check_behavior_and_intents(
                             where=full_st,
                             entity_id=full_st,
                             state=j.get("entry_state") or "unresolved",
-                            provenance=snapshots[0]["provenance"],
+                            provenance=first_snapshot["provenance"],
                             observed=f"journey step {st['id']!r} touchpoint {st.get('node_id') or st.get('touchpoint')!r} matched zero nodes in provided snapshots",
                             expected="every step touchpoint resolves to a real node in the UI tree",
                             next_action="Ensure the required control/region exists with matching role and accessible name.",
@@ -1549,7 +1544,7 @@ def _check_cross_view_consistency(snapshots: list[dict], emit) -> None:
     nav_pages: list[dict[str, Any]] = []
     for route_key, snap in route_snaps.items():
         nodes = snap.get("nodes") or ()
-        _, descendants = _node_children_and_descendants(snap)
+        children = None
         for node in nodes:
             if node.get("kind") != "UIRegion":
                 continue
@@ -1560,7 +1555,9 @@ def _check_cross_view_consistency(snapshots: list[dict], emit) -> None:
             nav_name = str(sem.get("name") or "")
             if nav_name and skip_nav_re.search(nav_name):
                 continue
-            desc_ids = descendants[node["id"]]
+            if children is None:
+                children = _children(nodes)
+            desc_ids = _subtree(children, (node["id"],))
             items = []
             # Keep the actual link nodes in snapshot order, even when their IDs repeat on other pages.
             for link in nodes:
@@ -1688,8 +1685,8 @@ def audit_ui_model(
     if intents is not None:
         ir_errors.extend(validate_intents(intents))
 
-    ui_ont_errors = validate_ui_ontology(ui_ont)
     if ir_errors:
+        ui_ont_errors = validate_ui_ontology(ui_ont)
         return {
             "schema_version": "ui-audit/1",
             "epistemic": {"authority": "invalid", "can_certify_pass": False, "provenances": []},
@@ -1702,9 +1699,6 @@ def audit_ui_model(
             "reachability": {"reachable_states": [], "reachable_outcomes": [], "unreachable_intents": []},
             "scope": "Invalid UI model input; no semantic checks executed.",
         }
-
-    # Pre-build ABox for step touchpoint resolution and closure.
-    abox = build_ui_abox(ui_ont, snapshots, behavior=behavior, intents=intents)
 
     findings: list[dict] = []
     seen_keys: set[tuple[str, ...]] = set()
@@ -1754,12 +1748,14 @@ def audit_ui_model(
 
     _check_snapshots(snapshots, emit)
     _check_cross_view_consistency(snapshots, emit)
-    reach = _check_behavior_and_intents(snapshots, behavior, intents, abox, emit)
+    graph = _ui_graph(ui_ont, snapshots, behavior, intents)
+    closure = tbox_mod.derive_closure(graph) if intents and intents.get("journeys") else None
+    reach = _check_behavior_and_intents(
+        snap_by_state, snapshots[0] if snapshots else None, behavior, intents, graph["triples"], closure, emit,
+    )
     annotate(findings)
-
-    # Rebuild ABox with violates_rule bridge triples attached to findings.
-    abox_final = build_ui_abox(ui_ont, snapshots, behavior=behavior, intents=intents, findings=findings)
-    all_ont_errors = [*ui_ont_errors, *abox_final["validation_errors"]]
+    graph_errors, closure = _finish_graph(graph, findings, closure)
+    all_ont_errors = _vocabulary_errors(ui_ont) + graph_errors
 
     fail_count = sum(1 for f in findings if f["status"] == "FAIL")
     review_count = sum(1 for f in findings if f["status"] == "REVIEW")
@@ -1790,15 +1786,15 @@ def audit_ui_model(
             "axiom": "A1.1: inferred snapshots never certify PASS; observed checks find faults only within sampled coverage.",
         },
         "ontology_validation": {"ok": not all_ont_errors, "errors": all_ont_errors},
-        "closure": abox_final["closure"],
+        "closure": closure,
         "stats": {
             "snapshots": len(snapshots),
             "nodes": sum(len(s.get("nodes") or ()) for s in snapshots),
             "transitions": len((behavior or {}).get("transitions") or ()),
             "intents": len((intents or {}).get("intentions") or ()),
             "journeys": len((intents or {}).get("journeys") or ()),
-            "asserted_triples": abox_final["closure"]["asserted_count"],
-            "derived_triples": abox_final["closure"]["derived_count"],
+            "asserted_triples": closure["asserted_count"],
+            "derived_triples": closure["derived_count"],
         },
         "counts": {
             "FAIL": fail_count,

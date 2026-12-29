@@ -233,21 +233,15 @@ class CompareTests(unittest.TestCase):
             # Self-audit the generated HTML comparison report.
             bundle = catalog.load_bundle("default")
             bounds = pagecheck.limits(bundle["catalog"][0]["targets"])
-            chrome.wait_for_turn()
 
             async def _audit_report():
-                from playwright.async_api import async_playwright
+                async with self_verify._browser() as browser:
+                    return await pagecheck._inspect(
+                        browser, pagecheck._source(str(report_html), str(tdir)), bounds, pixels=True,
+                    )
 
-                async with async_playwright() as p:
-                    browser = await chrome.launch(p, offline=True)
-                    try:
-                        return await pagecheck._inspect(
-                            browser, pagecheck._source(str(report_html), str(tdir)), bounds, pixels=True,
-                        )
-                    finally:
-                        await chrome.close_async(browser)
-
-            pc = asyncio.run(_audit_report())
+            with chrome.wait_for_turn():
+                pc = asyncio.run(_audit_report())
             fails = [f for f in pc["findings"] if f.get("status") == "FAIL"]
             slop = [f for f in pc["findings"] if self_verify._is_ai_slop_finding(f)]
             self.assertEqual(fails, [], f"Compare report self-audit FAILs: {fails}")

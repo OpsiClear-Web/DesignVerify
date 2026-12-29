@@ -15,13 +15,13 @@ from urllib.parse import quote
 import webbrowser
 
 import catalog as catalog_mod
-from decisions import (QUESTIONS, blank_brief, context_from, implied, load_brief, load_decisions, load_looks, look_switch, owners, scope_label,
-                       select)
-from profile_checks import targets as profile_targets
+from decisions import QUESTIONS, blank_brief, context_from, implied, load_brief, look_switch, scope_label, select
 import intent
 import ledger
+import livecheck
+import pagecheck
 import presets
-from livecheck import automation_sets
+from profile_checks import targets as profile_targets
 from rulebook import automated_by, describe, intent_guidance, proof_ceiling, verification_calculus
 
 
@@ -30,14 +30,9 @@ RECOGNISED = ("glass", "monochrome", "dark", "soft")
 WHERE = ("Each finding names an element by its tag, its ID or first class, and how its text begins. With --json, `where` "
          "is its CSS selector instead. A text finding adds ` [childNodes[N]]` for the text node: drop that suffix to get "
          "the selector. `document` and the 320 px viewport stand for the whole page.")
-_LISTED, _FEW = 20, 3
 _ADDRESS = re.compile(r"[a-z][a-z0-9+.-]+:", re.I)
 SKILL = "https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md"
 _ROOT = "the site's folder, if the page uses files from above its own folder; links that start with / begin there"
-
-
-_STATUS_RANK = {"FAIL": 0, "UNKNOWN": 1, "REVIEW": 2}
-_LEVEL_RANK = {"must": 0, "should": 1}
 _ONLY_SECTIONS = ("failed", "unverified", "open", "outside", "not_counted")
 
 
@@ -46,7 +41,7 @@ def _pkg_version():
 
 
 def _rule_fields(rid, rule, decision=None, *, sets=None):
-    sets = sets or automation_sets()
+    sets = sets or livecheck.automation_sets()
     method = rule.get("check", "")
     fields = dict(
         tier=rule.get("tier"),
@@ -85,7 +80,6 @@ def explain_rule(rid, rules, decisions, evidence, checks, *, sets=None, compact=
     return entry
 
 
-
 def _guide(name, no_open):
     page = catalog_mod.ROOT / f"{name or 'index'}.html"
     if not page.is_file():
@@ -105,14 +99,12 @@ def _check_exit(counts):
 
 
 def _file(name, suffixes, *, new=False):
-    from pagecheck import local_path
-
     try:
-        return local_path(Path(name), suffixes, new=new)
+        return pagecheck.local_path(Path(name), suffixes, new=new)
     except (OSError, ValueError) as exc:
         if new:
             try:
-                local_path(Path(name), suffixes)
+                pagecheck.local_path(Path(name), suffixes)
             except (OSError, ValueError):
                 pass
             else:
@@ -132,27 +124,27 @@ def _save(path, data):
         raise ValueError("Could not create the output. Use a new file in a writable local directory.") from None
 
 
+def _measure(args, target, profile, *, touch, root, looks, steps):
+    if args.live:
+        return livecheck.inspect_live(target, profile, touch=touch, root=root, looks=looks, steps=steps)
+    options = dict(touch=touch, root=root, looks=looks)
+    if args.pixels:
+        options["pixels"] = True
+    if getattr(args, "ax", False):
+        options["ax"] = True
+    if getattr(args, "report", None) and not getattr(args, "start", None):
+        options["screenshot"] = True
+    return pagecheck.inspect_page(target, profile, **options)
+
+
 def _inspect(args, profile, *, looks=()):
-    from pagecheck import HTML_LIMIT, inspect_page
-
-    if args.command in ("check", "audit", "diagnose") and getattr(args, "live", False):
-        import livecheck
-
-        return livecheck.inspect_live(args.target, profile, touch=args.touch, root=args.root,
-                                      looks=looks, steps_path=args.steps)
     if args.command in ("check", "audit", "diagnose"):
-        kwargs = dict(touch=args.touch, root=args.root)
-        if getattr(args, "pixels", False):
-            kwargs["pixels"] = True
-        if getattr(args, "ax", False):
-            kwargs["ax"] = True
-        if getattr(args, "report", None):
-            kwargs["screenshot"] = True
-        return inspect_page(args.target, profile, **kwargs)
+        steps = livecheck.load_steps(args.steps) if args.steps is not None else ()
+        return _measure(args, args.target, profile, touch=args.touch, root=args.root, looks=looks, steps=steps)
 
     if args.command == "decompose":
         output = _file(args.out, (".json",), new=True)
-        report = inspect_page(args.target, profile, touch=args.touch, decompose=True, root=args.root)
+        report = pagecheck.inspect_page(args.target, profile, touch=args.touch, decompose=True, root=args.root)
         pattern = report.pop("blueprint")
         if not pattern["content"]["items"]:
             raise ValueError("No usable visible content in the static viewport. No blueprint written.")
@@ -175,11 +167,11 @@ def _inspect(args, profile, *, looks=()):
             preset=args.preset, scale=args.scale, composition=args.composition, harmony=args.harmony,
         )
         data = html.encode("utf-8")
-        if len(data) > HTML_LIMIT:
+        if len(data) > pagecheck.HTML_LIMIT:
             raise ValueError("Generated HTML exceeds the 4 MiB inspection limit. No page written.")
         _save(output, data)
         try:
-            report = inspect_page(output, profile, touch=args.touch)
+            report = pagecheck.inspect_page(output, profile, touch=args.touch)
         except ValueError as exc:
             raise ValueError(f"HTML written but not measured. {exc}") from None
         measured = "generated HTML"
@@ -245,7 +237,7 @@ def _selection(brief, level, rules, checks, decisions, *, tier=None, axiom=None,
     if brief is not None:
         context = context_from(brief, decisions)
         decisions = select(context, decisions)
-    sets = automation_sets()
+    sets = livecheck.automation_sets()
     static_rules, look_rules, live_rules = sets
     measured_static = static_rules | look_rules
 
@@ -299,7 +291,7 @@ def _look(name, looks, rules, checks, evidence, decisions=None):
         return dict(looks=[{key: look[key] for key in ("id", "name", "means", "set_by")} for look in looks.values()])
     if name not in looks:
         raise ValueError(f"unknown look {name!r}. Choose from: {', '.join(looks)}.")
-    sets = automation_sets()
+    sets = livecheck.automation_sets()
 
     def row(rid):
         decision = decisions.get(rid) if decisions else None
@@ -364,8 +356,30 @@ def _launcher():
 
 def _command(verb, args, brief="", evidence=(), start="", touch=False):
     """A whole command for this page, ready to copy."""
-    options = (("--root", args.root), ("--for", brief), *(("--evidence", name) for name in evidence), ("--start", start))
-    given = chain([args.target], *(option for option in options if option[1]), ["--touch"] * touch)
+    given = [args.target]
+    if args.root:
+        given.extend(("--root", args.root))
+    if args.live:
+        given.append("--live")
+        if args.steps:
+            given.extend(("--steps", args.steps))
+    if args.pixels:
+        given.append("--pixels")
+    if getattr(args, "diagnose", False):
+        given.append("--diagnose")
+    if verb == "check":
+        if touch:
+            given.append("--touch")
+        if getattr(args, "ax", False):
+            given.append("--ax")
+    elif brief:
+        given.extend(("--for", brief))
+        for name in evidence:
+            given.extend(("--evidence", name))
+        if start:
+            given.extend(("--start", start))
+    elif args.step0_brief:
+        given.extend(("--brief", args.step0_brief))
     return f"  {_launcher()} {verb} {' '.join(map(_quoted, given))}"
 
 
@@ -400,19 +414,21 @@ def _brief_here(decisions, brief_path=None):
 def _first_step(args, page, brief, state, report, decisions, looks, rules=None):
     """Write a blank brief, unless there is one, and say what to do with it."""
     written = not state
+    path = args.step0_brief or brief.name
     if written:
         try:
             blank = blank_brief(decisions, looks.values(), [look["id"] for look in report["looks"]], rules=rules)
-            _save(_file(brief, (".yaml",), new=True), blank.encode("utf-8"))
+            _save(_file(brief, (".yaml", ".yml"), new=True), blank.encode("utf-8"))
         except ValueError:
             args.target, args.root = str(page), args.root and os.path.abspath(args.root)
-            return dict(brief=None, written=False, next=["Couldn't write brief.yaml here. Go to a folder where you can create "
-                                                         "files, then run:", _command("audit", args)])
+            args.steps = args.steps and os.path.abspath(args.steps)
+            advice = ("Choose a writable --brief path" if args.step0_brief else "Go to a folder where you can create files")
+            return dict(brief=None, written=False, next=[f"Couldn't write {path} here. {advice}, then run:", _command("audit", args)])
         state = f"Wrote {brief}, which asks what this page is for. Fill it in."
     fix = f"If you are going to fix {'what that shows' if report['above'] else 'what failed'}, do it first: a changed page needs new evidence."
     return dict(brief=str(brief), written=written, next=[
         state, *([fix] if report["above"] or report["verdict"] == "failed" else []), "When that is done, run:",
-        _command("audit", args, brief.name, start=_next_evidence(brief.name))])
+        _command("audit", args, path, start=_next_evidence(path))])
 
 
 def _evidence_from_dir(folder_arg):
@@ -488,11 +504,24 @@ def _validate_evidence(active, questions, claimed, book, wording, current, sourc
     ), 2
 
 
+def _apply_baseline(args, report):
+    if name := getattr(args, "baseline", None):
+        import ci_report
+
+        ci_report.apply_baseline(report, json.loads(_file(name, (".json",)).read_text(encoding="utf-8")))
+
+
+def _label_findings(findings, names):
+    for finding in findings:
+        where = finding["where"]
+        finding["where_label"] = names.get(where, where.partition(" [childNodes[")[0])
+
+
 def _audit_filter(report, *, summary=False, only=None):
     """Return a compact summary or requested subset of sections for `audit --for`."""
     base_keys = ("verdict", "counts", "version", "measured", "files", "not_covered", "missing",
                  "caveats", "looks", "sources", "implied", "outside", "next", "limit", "scope",
-                 "check", "next_action", "names")
+                 "check", "next_action", "names", "baseline")
     if not summary and not only:
         return report
     filtered = {key: report[key] for key in base_keys if key in report}
@@ -500,10 +529,8 @@ def _audit_filter(report, *, summary=False, only=None):
     if sections:
         filtered["only"] = sections
         for section in sections:
-            if section == "failed":
-                filtered["failed"] = [row for row in report["rules"] if row["status"] == "failed"]
-            elif section == "unverified":
-                filtered["unverified"] = [row for row in report["rules"] if row["status"] == "unverified"]
+            if section in ("failed", "unverified"):
+                filtered[section] = [row for row in report["rules"] if row["status"] == section]
             elif section == "open":
                 filtered["open"] = [row for row in report["questions"] if row["absent"] is None]
             elif section == "outside":
@@ -524,35 +551,35 @@ def _audit_filter(report, *, summary=False, only=None):
 
 def _audit(args, page, site, catalog, decisions, looks, *, diagnose_fn=None):
     """Select as `rules --for`, measure as `check`, then let the ledger judge the evidence."""
-    from pagecheck import inspect_page
-
     profile, _, _, _, checks, rules = catalog
 
     brief = load_brief(Path(args.brief))
     selected = _selection(brief, None, rules, checks, decisions)
     active, questions = selected["rules"], selected["questions"]
-    claimed = [_claimed(looks[name], {row["id"] for row in active}) for name in selected["looks"]]
+    claimed = []
+    if selected["looks"]:
+        listed = {row["id"] for row in active}
+        claimed = [_claimed(looks[name], listed) for name in selected["looks"]]
     book = _selection(None, None, rules, checks, decisions)["rules"]
     evidence_paths = [*args.evidence, *_evidence_from_dir(args.evidence_dir)]
-    ours = [name for name in (args.brief, args.start, *evidence_paths) if name]
+    ours = [name for name in (args.brief, args.start, args.steps, *evidence_paths) if name]
     covered = ledger.files(page, ours, site)
-    contents, _ = covered.pop("contents"), covered.pop("beyond")
-    mode = "live" if getattr(args, "live", False) else "pixels" if getattr(args, "pixels", False) else None
-    steps_hash = None
-    if getattr(args, "steps", None):
-        steps_file = _file(args.steps, (".yaml", ".yml"))
-        steps_hash = sha256(steps_file.read_bytes()).hexdigest()
+    contents = covered.pop("contents")
+    covered.pop("beyond")
+    steps, steps_hash = (), None
+    if args.steps is not None:
+        data = _file(args.steps, (".yaml", ".yml")).read_bytes()
+        steps, steps_hash = livecheck.parse_steps(data), sha256(data).hexdigest()
     current = ledger.version(
         covered.pop("hash"), brief, book,
         site and Path(os.path.relpath(site, page.parent)).as_posix(),
-        mode=mode, steps=steps_hash,
+        profile=profile, mode="live" if args.live else "pixels" if args.pixels else None, steps=steps_hash,
     )
     methods = {rid: rule["check"] for rid, rule in rules.items() if "check" in rule}
-    user_test_must = [row["id"] for row in active if row["level"] == "must" and methods.get(row["id"]) == "user-test"]
     sources = [ledger.read(path, number, rules, (*QUESTIONS, *RECOGNISED)) for number, path in enumerate(evidence_paths, 1)]
-    wording = [*QUESTIONS.values(), *(rule[key] for rule in rules.values() for key in ("title", "rule", "metric", "why") if key in rule),
-               *(decision[key] for decision in decisions for key in ("intent", "symptom", "remedy")),
-               *(look[key] for look in looks.values() for key in ("means", "beware"))]
+    wording = chain(QUESTIONS.values(), (rule[key] for rule in rules.values() for key in ("title", "rule", "metric", "why") if key in rule),
+                    (decision[key] for decision in decisions for key in ("intent", "symptom", "remedy")),
+                    (look[key] for look in looks.values() for key in ("means", "beware")))
     if args.validate_evidence:
         return _validate_evidence(active, questions, claimed, book, wording, current, sources, methods, covered)
     # Without the files from above the page, nothing here could count, and the advice would be to start again.
@@ -560,52 +587,32 @@ def _audit(args, page, site, catalog, decisions, looks, *, diagnose_fn=None):
         folder = _typed(args, Path(os.path.normpath(page.parent / rooted[0]["version"]["root"])))
         raise ValueError(f"{rooted[0]['name']} was recorded with --root, so it can't count without it. Add --root {_quoted(folder)} to this command.")
     touch = "touch" in brief["context"]["input"]
+    if not args.start or args.with_check:
+        with TemporaryDirectory() as folder:
+            folder = Path(folder).resolve()
+            ledger.copy(contents, folder)
+            measured = _measure(args, folder / covered["files"][0], profile, touch=touch,
+                                root=site and folder, looks=selected["looks"], steps=steps)
+        if ledger.files(page, ours, site)["hash"] != current["page"]:
+            raise ValueError("The page or a file it loads changed while it was being checked. Run the audit again.")
     if args.start:
-        check_hints = None
-        if args.with_check:
-            with TemporaryDirectory() as folder:
-                folder = Path(folder).resolve()
-                ledger.copy(contents, folder)
-                if args.live:
-                    import livecheck
-
-                    measured = livecheck.inspect_live(folder / covered["files"][0], profile, touch=touch,
-                                                      root=site and folder, looks=selected["looks"], steps_path=args.steps)
-                else:
-                    measured = inspect_page(folder / covered["files"][0], profile, touch=touch,
-                                            root=site and folder, looks=selected["looks"], pixels=args.pixels)
-            check_hints = _build_check_hints(measured)
         output = _file(args.start, (".yaml", ".yml"), new=True)
         blank, records = ledger.template(
             current, active, questions, claimed, methods, book, selected["implied"],
             [name for name in RECOGNISED if name not in selected["looks"]], sources,
             recommended=args.recommended, scripted="scripts" in covered["caveats"],
-            compact=args.compact, blind=args.blind, check_hints=check_hints,
+            compact=args.compact, blind=args.blind, check_hints=_build_check_hints(measured) if args.with_check else None,
         )
         _save(output, blank.encode("utf-8"))
-        return dict(verdict="unverified", version=current, evidence=str(output), files=covered["files"],
-                    not_covered=covered["not_covered"], missing=covered["missing"], user_test_must=user_test_must,
-                    **records, next=[
-                        f"Someone who didn't make the design fills it in, or their coding agent with the skill: {SKILL}",
-                        "It counts only for these exact files. For the verdict, or to see what is still open, run:",
-                        _command("audit", args, args.brief, (*evidence_paths, args.start))]), 2
-    with TemporaryDirectory() as folder:
-        folder = Path(folder).resolve()
-        ledger.copy(contents, folder)
-        if args.live:
-            import livecheck
-
-            measured = livecheck.inspect_live(folder / covered["files"][0], profile, touch=touch,
-                                              root=site and folder, looks=selected["looks"], steps_path=args.steps)
-        else:
-            kwargs = dict(touch=touch, root=site and folder, looks=selected["looks"])
-            if args.pixels:
-                kwargs["pixels"] = True
-            if getattr(args, "report", None):
-                kwargs["screenshot"] = True
-            measured = inspect_page(folder / covered["files"][0], profile, **kwargs)
-    if ledger.files(page, ours, site)["hash"] != current["page"]:
-        raise ValueError("The page or a file it loads changed while it was being checked. Run the audit again.")
+        command = _command("audit", args, args.brief, (*evidence_paths, args.start))
+        report = dict(verdict="unverified", version=current, evidence=str(output), files=covered["files"],
+                      not_covered=covered["not_covered"], missing=covered["missing"], **records,
+                      user_test_must=[row["id"] for row in active if row["level"] == "must" and methods[row["id"]] == "user-test"],
+                      next=[f"Someone who didn't make the design fills it in, or their coding agent with the skill: {SKILL}",
+                            "It counts only for these exact files. For the verdict, or to see what is still open, run:", command])
+        if args.include_names:
+            report["next_action"] = dict(command=command.strip(), suggested_root=None, unloaded=[])
+        return report, 2
     shown = {row["look"]: row["says"] for row in measured["looks"]}
     questions += [_unclaimed(looks[name], says, brief["context"], rules) for name, says in shown.items()
                   if name not in selected["looks"]]
@@ -618,34 +625,27 @@ def _audit(args, page, site, catalog, decisions, looks, *, diagnose_fn=None):
     if new is not None:
         start = _next_evidence(args.brief) if new else ""
         advice.append(_command("audit", args, args.brief, evidence_paths, start))
-    full_report = report | covered | dict(version=current, implied=selected["implied"], outside=selected["outside"], next=advice,
-                                          check=_command("check", args, touch=touch))
+    full_report = report | covered
+    full_report.update(version=current, implied=selected["implied"], outside=selected["outside"], next=advice,
+                       check=_command("check", args, touch=touch))
+    # Filter the presentation only. The verdict, next step and diagnosis use the full ledger.
+    _apply_baseline(args, full_report)
     if args.include_names:
-        next_cmd = next((line.strip() for line in reversed(advice) if line.startswith("  ")), full_report["check"].strip())
-        full_report["next_action"] = dict(command=next_cmd, suggested_root=None, unloaded=[])
-        names_map = full_report.get("names", {})
-        for rule_row in full_report.get("rules", ()):
-            for finding in rule_row.get("findings", ()):
-                finding["where_label"] = names_map.get(finding["where"], finding["where"].partition(" [childNodes[")[0])
+        command = advice[-1] if new is not None else full_report["check"]
+        full_report["next_action"] = dict(command=command.strip(), suggested_root=None, unloaded=[])
+        for rule in chain(full_report["rules"], full_report["outside_failures"]):
+            _label_findings(rule["findings"], full_report["names"])
     filtered = _audit_filter(full_report, summary=args.summary, only=args.only)
     if getattr(args, "diagnose", False) and diagnose_fn is not None:
-        filtered["diagnosis"] = diagnose_fn(
-            catalog, decisions, looks, measured,
-            brief=brief, audit_report=report, live=args.live,
-        )
+        filtered["diagnosis"] = diagnose_fn(catalog, decisions, looks, measured, brief=brief, audit_report=report)
         filtered["diagnosis"]["counts"] = measured.get("counts", {})
-    if getattr(args, "baseline", None):
-        import ci_report
-
-        base_path = _file(args.baseline, (".json",))
-        base_doc = json.loads(base_path.read_text(encoding="utf-8"))
-        ci_report.apply_baseline(filtered, base_doc)
     if measured.get("_screenshot"):
         filtered["_screenshot"] = measured["_screenshot"]
     return filtered, ledger.EXIT[report["verdict"]]
 
 
-def _report(args, *, diagnose_fn=None):
+def _report(args, *, diagnose_fn=None, bundle=None):
+    """Run a core command, optionally reusing a validated default catalogue bundle."""
     if args.command == "compose" and args.list_presets:
         return presets.list_presets(), 0
     if args.command == "brief":
@@ -668,10 +668,9 @@ def _report(args, *, diagnose_fn=None):
             data = design.report(ns)
         return data, {"guidance": 0, "blocked": 1, "unusable": 2}[data["status"]]
 
-    catalog = catalog_mod.catalog("default")
-    profile, elements, principles, evidence, checks, rules = catalog
     if args.command == "evidence":
         target = _file(args.file, (".yaml", ".yml"))
+        rules = (bundle["catalog"] if bundle is not None else catalog_mod.catalog("default"))[-1]
         methods = {rid: rule["check"] for rid, rule in rules.items() if "check" in rule}
         absent = dict(args.absent) if args.absent else None
         doc = ledger.record_entry(
@@ -701,11 +700,11 @@ def _report(args, *, diagnose_fn=None):
             record_count=len(doc.get("records") or ()),
         ), 0
 
-    authored = load_decisions(catalog_mod.GRAPH / "decisions.yaml", rules)
-    decisions = owners(authored)
-    sets = automation_sets()
-    if args.command in ("look", "rules", "audit", "check"):
-        looks = {look["id"]: look for look in load_looks(catalog_mod.GRAPH / "looks.yaml", authored, evidence)}
+    if bundle is None:
+        bundle = catalog_mod.load_bundle("default")
+    catalog = bundle["catalog"]
+    profile, _, _, evidence, checks, rules = catalog
+    authored, decisions, looks = bundle["decisions"], bundle["by_rule"], bundle["looks"]
     if args.command in ("look", "rules"):
         if args.command == "look":
             return _look(args.look, looks, rules, checks, evidence, decisions), 0
@@ -718,6 +717,7 @@ def _report(args, *, diagnose_fn=None):
             report["looks"] = [_claimed(looks[name], listed) for name in report["looks"]]
         return report, 0
 
+    sets = livecheck.automation_sets()
     if args.command == "explain":
         if args.brief:
             selected = _selection(
@@ -752,59 +752,25 @@ def _report(args, *, diagnose_fn=None):
             details[rid] = explain_rule(rid, rules, decisions, evidence, checks, sets=sets)
     report["rules"] = details
     seen = report.pop("looks")
-    above = None
-    if args.command in ("check", "audit", "compose", "decompose"):
-        from pagecheck import RULES
+    report["verdict"] = "failed" if report["counts"]["FAIL"] else "unverified"
+    report["rules_not_tested"] = len(decisions) - len(pagecheck.sampled_rules(report))
+    if args.command not in ("check", "audit"):
+        return report, _check_exit(report["counts"])
 
-        tested = RULES
-        if args.command in ("check", "audit") and getattr(args, "live", False):
-            import livecheck
-
-            tested = RULES | livecheck.LIVE_RULES
-        report["verdict"] = "failed" if report["counts"]["FAIL"] else "unverified"
-        report["rules_not_tested"] = len(decisions) - len(tested)
-    if args.command in ("check", "audit"):
-        report["looks"] = [dict(id=row["look"], name=looks[row["look"]]["name"], says=row["says"]) for row in seen]
-        report["unloaded"], above = _unloaded(args)
-        if getattr(args, "include_names", False):
-            names_map = report.get("names", {})
-            for finding in report["findings"]:
-                finding["where_label"] = names_map.get(finding["where"], finding["where"].partition(" [childNodes[")[0])
-            suggested_root = _typed(args, above) if above else None
-            report["next_action"] = dict(
-                command=_command("check" if args.command == "check" else "audit", args, touch=args.touch).strip(),
-                suggested_root=suggested_root,
-                unloaded=list(report["unloaded"]),
-            )
+    report["looks"] = [dict(id=row["look"], name=looks[row["look"]]["name"], says=row["says"]) for row in seen]
+    report["unloaded"], above = _unloaded(args)
+    if getattr(args, "diagnose", False) and diagnose_fn is not None:
+        report["diagnosis"] = diagnose_fn(catalog, authored, looks, report)
+    _apply_baseline(args, report)
     if args.command == "audit":
-        if getattr(args, "baseline", None):
-            import ci_report
-
-            base_path = _file(args.baseline, (".json",))
-            base_doc = json.loads(base_path.read_text(encoding="utf-8"))
-            ci_report.apply_baseline(report, base_doc)
-            report["verdict"] = "failed" if report["counts"]["FAIL"] else "unverified"
         report["above"] = bool(above)
         if above:
             args.root = _typed(args, above)
         report["check"] = _command("check", args, touch=args.touch)
-        first = _first_step(args, page, brief, state, report, authored, looks, rules=rules)
-        if getattr(args, "include_names", False):
-            next_cmd = next((line.strip() for line in reversed(first["next"]) if line.startswith("  ")), report["check"].strip())
-            report["next_action"] = dict(
-                command=next_cmd,
-                suggested_root=_typed(args, above) if above else None,
-                unloaded=list(report["unloaded"]),
-            )
-        if getattr(args, "diagnose", False) and diagnose_fn is not None:
-            report["diagnosis"] = diagnose_fn(catalog, authored, looks, report, live=getattr(args, "live", False))
-        return report | first, ledger.EXIT[report["verdict"]]
-    if args.command == "check" and getattr(args, "diagnose", False) and diagnose_fn is not None:
-        report["diagnosis"] = diagnose_fn(catalog, authored, looks, report, live=getattr(args, "live", False))
-    if args.command == "check" and getattr(args, "baseline", None):
-        import ci_report
-
-        base_path = _file(args.baseline, (".json",))
-        base_doc = json.loads(base_path.read_text(encoding="utf-8"))
-        ci_report.apply_baseline(report, base_doc)
-    return report, _check_exit(report["counts"])
+        report.update(_first_step(args, page, brief, state, report, authored, looks, rules=rules))
+    if args.include_names:
+        _label_findings(report["findings"], report.get("names", {}))
+        command = report["next"][-1] if args.command == "audit" else _command("check", args, touch=args.touch)
+        report["next_action"] = dict(command=command.strip(), suggested_root=_typed(args, above) if above else None,
+                                     unloaded=report["unloaded"])
+    return report, ledger.EXIT[report["verdict"]] if args.command == "audit" else _check_exit(report["counts"])

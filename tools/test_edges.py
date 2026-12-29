@@ -1588,6 +1588,17 @@ class ExampleTests(unittest.TestCase):
         page = self.render([self.rule], highlights={"shop": [dict(self.samples["shop"], do=marked, why="It says 切符.")]})
         self.assertIn('It says <span lang="ja">切符</span>.', self.section(page, "lesson", "shop-fare"))
 
+    def test_references_distinguish_derivations_from_design_principles(self):
+        source = dict(kind="principle", claim="Angle varies with distance.", cite="Geometry")
+        page = views_html._references_page({}, {"clarity": self.principles["clarity"]}, {"visual-angle": source})
+        options = {label: key for key, label in re.findall(r'<option value="([^"]*)">([^<]+)</option>', page)}
+        self.assertNotEqual(options["Principles"], options["Derivation"])
+        for section, label, anchor in (("ref-principles", "Principles", "principle-clarity"),
+                                       ("ref-sources", "Derivation", "evidence-visual-angle")):
+            group = page.split(f'id="{section}"', 1)[1].split("</details>", 1)[0]
+            self.assertEqual(re.findall(r'data-kind="([^"]+)"', group), [options[label]])
+            self.assertIn(f'id="{anchor}"', group)
+
     def test_shared_check_and_diagnostic_sources_are_navigable_but_not_rule_support(self):
         self.principles = {**self.principles, "review": {
             "name": "Review", "definition": "Does the total match?",

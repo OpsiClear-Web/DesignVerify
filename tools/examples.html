@@ -20,30 +20,18 @@
     n: ['consistency', 'Consistency and efficiency'],
     e: ['expression', 'Visual consistency and declared-look fidelity'],
   };
-  const TIER_LABELS = {
-    tier0: ['T0', 'Tier 0 · Hard invariant (see Constitution)'],
-    'tier0-normative': ['T0', 'Tier 0 · Normative standard (see Constitution)'],
-    tier1: ['T1', 'Tier 1 · Empirical threshold (see Constitution)'],
-    H2: ['T2', 'Tier 2 · Heuristic guidance (see Constitution)'],
-    H6: ['T2', 'Tier 2 · House rule (see Constitution)'],
-  };
-  const AXIOM_TITLES = {
-    A1: 'Axiom A1 · Epistemic integrity',
-    A2: 'Axiom A2 · Perceptual & cognitive load',
-    A3: 'Axiom A3 · Contrast & legibility',
-    A4: 'Axiom A4 · Spatial & layout geometry',
-    A5: 'Axiom A5 · Temporal & motion fidelity',
-    A6: 'Axiom A6 · State & error tolerance',
-    A7: 'Axiom A7 · Agency & comprehension',
-  };
+  const [TIER_LABELS, AXIOM_TITLES] = /* BADGE_LABELS */;
+  function badge(node, code, title) {
+    node.hidden = !code;
+    node.textContent = code;
+    node.title = title;
+    node.setAttribute('aria-label', title);
+  }
   // The rule or topic stays put while its tabs change the product below it. A journey is a case with a name of its own.
   function showSubject(section) {
     const [kicker, title, metaBar, tabs] = document.querySelector('.subject').children;
     const { domain, rule, products, place } = section.dataset;
-    const meta = rule && globalThis.__dvRuleMeta?.get(rule);
-    const tier = section.dataset.tier || meta?.tier || '';
-    const axiomRaw = section.dataset.axiom || meta?.axiom || '';
-    const axiom = axiomRaw === 'none' ? '' : axiomRaw;
+    const [priority, tier, axiom] = rule ? section.dataset.meta.split(' ') : [];
     const available = products.split(' ');
     for (const tab of tabs.children) {
       const key = tab.dataset.domain;
@@ -60,14 +48,10 @@
       metaBar.hidden = !rule;
       if (rule) {
         const [idEl, copyBtn, tierEl, axiomEl] = metaBar.children;
-        const tInfo = TIER_LABELS[tier];
         idEl.textContent = rule;
-        tierEl.textContent = tInfo ? tInfo[0] : tier;
-        tierEl.title = tInfo ? tInfo[1] : '';
-        tierEl.hidden = !tier;
-        axiomEl.textContent = axiom || '';
-        axiomEl.title = AXIOM_TITLES[axiom] || '';
-        axiomEl.hidden = !axiom;
+        const label = TIER_LABELS[tier] || tier;
+        badge(tierEl, label.split(' · ', 1)[0].replace(/^Tier /, 'T'), label);
+        badge(axiomEl, axiom, axiom ? `Axiom ${AXIOM_TITLES[axiom]}` : '');
         copyBtn.dataset.copyId = rule;
       }
     }
@@ -75,7 +59,7 @@
     if (crumb) {
       const [rootLink, , parentLink] = crumb.children;
       if (rule) {
-        const pInfo = PRIORITY_INFO[section.dataset.p];
+        const pInfo = PRIORITY_INFO[priority];
         rootLink.href = 'rules.html';
         rootLink.textContent = 'Rules';
         parentLink.href = pInfo ? 'rules.html#priority-' + pInfo[0] : 'rules.html';
@@ -124,6 +108,7 @@
 </style>
 <link rel="stylesheet" href="../samples.css">
 <link rel="stylesheet" href="../reader.css">
+<link rel="stylesheet" href="../search.css">
 </head>
 <body class="site">
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -308,7 +293,7 @@
   </div>
   <main id="content" tabindex="-1">
     <nav class="reader-crumb" aria-label="Breadcrumb" hidden><a class="crumb-root" href="rules.html">Rules</a><span class="site-note" aria-hidden="true">›</span><a class="crumb-parent" href="rules.html"></a></nav>
-    <header class="subject"><p class="kicker site-kicker"></p><h1 tabindex="-1"></h1><div class="subject-meta" hidden><code class="subject-id"></code><button type="button" class="copy-id site-label" aria-label="Copy rule ID">Copy ID</button><span class="subject-tier"></span><span class="subject-axiom"></span></div></header>
+    <header class="subject"><p class="kicker site-kicker"></p><h1 tabindex="-1"></h1><div class="subject-meta" hidden><code class="subject-id"></code><button type="button" class="copy-id site-label" aria-label="Copy rule ID">Copy ID</button><span class="subject-tier" role="term"></span><span class="subject-axiom" role="term"></span></div></header>
     <script>
       // The product shortcuts of the continuous guide become the tabs of one subject.
       {

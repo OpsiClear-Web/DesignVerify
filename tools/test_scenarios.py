@@ -6,7 +6,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from verification.scenarios import SCENARIOS, verify_scenarios
+from verification.scenarios import SCENARIOS, scenario_scopes, verify_scenarios
 from verification.scopecheck import digest
 
 
@@ -19,7 +19,9 @@ class ScenarioTests(unittest.TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
+        edit = dict(mode="concurrent", local=[dict(path=["note"], unit="note")], remote=[dict(path=["tag"], unit="tag")])
         self.case = dict(tags=["boundary", "high-risk"], device=dict(reduced_motion=True, forced_colors=True),
+                         expected=dict(actions={"edit": edit}),
                          conditions=dict(accessibility="forced text-200%", input="keyboard", data="virtualized aggregated",
                                          lifecycle="revoked-restore", environment="offline concurrent"))
         self.spec = dict(exclude={})
@@ -28,7 +30,8 @@ class ScenarioTests(unittest.TestCase):
         self.run = dict(build="B1", capture_id="capture-1", scenarios={})
 
     def verify(self):
-        verify_scenarios(self.plan, self.run, {"edit": self.case}, self.root, TODAY)
+        scopes = scenario_scopes(self.plan, {"edit": self.case}, TODAY)
+        verify_scenarios(scopes, self.run, {"edit": digest(self.case)}, self.root)
 
     def pin(self, name, data):
         (self.root / name).write_bytes(data)

@@ -464,23 +464,13 @@ window.AuditFindings = (() => {
     };
   }
 
-  // Optional generated metadata (window.AuditMeta) with safe standalone fallback.
-  const fallbackMeta = {anchors: {}, meta: {}};
-  const metaSource = () => (typeof window !== 'undefined' && window.AuditMeta) || fallbackMeta;
-  function anchor(rule) {
-    const raw = metaSource().anchors?.[rule];
-    if (!raw) return `views/examples.html#ehr-${rule}`;
-    return raw.startsWith('#') ? `views/examples.html${raw}` : raw;
-  }
-  const levelLabels = {must: 'Required', should: 'Recommended'};
-  const tierLabels = {tier0: 'Tier 0', 'tier0-normative': 'Tier 0', tier1: 'Tier 1', H2: 'Tier 2', H6: 'Tier 2'};
+  // Without generated metadata the reader still resolves legacy EHR fragments.
+  const anchor = rule => `views/examples.html#${window.AuditMeta?.anchors[rule] || `ehr-${rule}`}`;
   function ruleMeta(rule) {
-    const entry = metaSource().meta?.[rule];
+    const entry = window.AuditMeta?.meta[rule];
     if (!entry) return '';
-    if (typeof entry === 'string') return entry;
-    const level = levelLabels[entry.level] || entry.level;
-    const tier = tierLabels[entry.tier] || entry.tier;
-    return [level, tier].filter(Boolean).join(' · ');
+    const [level, tier] = entry;
+    return `${level} · ${window.AuditMeta.tiers[tier]}`;
   }
 
   return {rules, titles, failures, reviews, faults, reasons: Object.keys({...reasons, ...facts}), group, lighthouse, plural, cut, shorten, anchor, ruleMeta};

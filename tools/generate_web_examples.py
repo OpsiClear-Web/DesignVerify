@@ -63,6 +63,33 @@ def _compact_report(report: dict, diag: dict, af_res: dict, target_url: str, *, 
     return out
 
 
+def _compact_snapshot(report: dict) -> dict:
+    """Trim a published web example without changing the source report or its diagnosis."""
+    out = report.copy()
+    diagnosis = report["diagnosis"]
+    deduction = diagnosis.get("deduction", {})
+    findings = report["findings"]
+    nested = deduction.get("findings")
+    # Live reports share the list. For saved reports, distinguish JSON booleans from numbers.
+    if nested is not None and (
+        nested is findings or json.dumps(nested, sort_keys=True) == json.dumps(findings, sort_keys=True)
+    ):
+        deduction = {k: v for k, v in deduction.items() if k != "findings"}
+        out["diagnosis"] = diagnosis | {"deduction": deduction}
+
+    preview = report["autofix"]
+    groups = (
+        findings, deduction.get("findings", ()), preview["after_report"].get("findings", ()),
+        preview["authored_changes"], preview["rejected_changes"],
+    )
+    used = {row.get("rule") for group in groups for row in group}
+    used.update(deduction.get("rule_truths", ()))
+    used.update(deduction.get("compromised_downstream", ()))
+    used.update(probe["target_rule"] for probe in diagnosis.get("analogy", {}).get("analogical_probes", ()))
+    out["rules"] = {rid: meta for rid, meta in report["rules"].items() if rid in used}
+    return out
+
+
 async def _generate_one(
     browser, slug: str, site_name: str, target: str, bounds: dict, ont_data: dict, rules_meta: dict,
 ) -> None:
@@ -88,7 +115,7 @@ async def _generate_one(
     after = af_res["after_report"]
 
     diag = calculus.diagnose(ont_data, findings=before.get("findings") or (), check_result=before)
-    before["diagnosis"] = diag
+    before = before | {"diagnosis": diag}
     compact = _compact_report(before, diag, af_res, target_url, site_name=site_name)
     compact["rules"] = rules_meta
     preview = compact["autofix"]
@@ -113,7 +140,7 @@ async def _generate_one(
     html_path.write_text(html_out, encoding="utf-8", newline="\n")
 
     json_path.write_text(
-        json.dumps(compact, separators=(",", ":"), ensure_ascii=False, allow_nan=False) + "\n",
+        json.dumps(_compact_snapshot(compact), separators=(",", ":"), ensure_ascii=False, allow_nan=False) + "\n",
         encoding="utf-8", newline="\n",
     )
 
@@ -147,18 +174,19 @@ async def main() -> int:
     bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
 
     generated = 0
-    async with async_playwright() as p:
-        browser = await chrome.launch(p, offline=True)
-        try:
-            for slug, site_name, target in TARGETS:
-                print(f"Generating {slug} ({site_name}) ...", flush=True)
-                try:
-                    await _generate_one(browser, slug, site_name, target, bounds, ont_data, rules_meta)
-                    generated += 1
-                except Exception as exc:
-                    print(f"  ERROR {slug}: {exc}", flush=True)
-        finally:
-            await chrome.close_async(browser)
+    playwright = await async_playwright().start()
+    browser = None
+    try:
+        browser = await chrome.launch(playwright, offline=True)
+        for slug, site_name, target in TARGETS:
+            print(f"Generating {slug} ({site_name}) ...", flush=True)
+            try:
+                await _generate_one(browser, slug, site_name, target, bounds, ont_data, rules_meta)
+                generated += 1
+            except Exception as exc:
+                print(f"  ERROR {slug}: {exc}", flush=True)
+    finally:
+        await chrome.close_async(browser, playwright)
 
     print(f"Generated {generated}/{len(TARGETS)} reports.")
     return 0 if generated == len(TARGETS) else 1

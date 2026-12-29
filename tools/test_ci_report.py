@@ -14,6 +14,7 @@ import zlib
 import axcheck
 import ci_report
 import cli
+import cli_analysis
 import generate_web_examples
 import pagecheck
 
@@ -60,6 +61,35 @@ class CIReportTests(unittest.TestCase):
         self.assertEqual(current["findings"][0]["rule"], "state-dead-controls")
         self.assertEqual(current["counts"], {"FAIL": 1, "REVIEW": 0, "UNKNOWN": 0})
         self.assertEqual(current["baseline"], {"previous_total": 2, "suppressed": 1, "new_count": 1, "resolved_count": 1})
+
+    def test_baseline_consumes_identical_occurrences_once(self):
+        row = self._sample_report()["findings"][0]
+        for old, now in ((1, 2), (2, 1)):
+            current = {"findings": [row] * now}
+            ci_report.apply_baseline(current, {"findings": [row] * old})
+            self.assertEqual(current["findings"], [row] * (now - 1))
+            self.assertEqual(current["counts"]["FAIL"], now - 1)
+            self.assertEqual(current["baseline"], dict(previous_total=old, suppressed=1, new_count=now - 1, resolved_count=old - 1))
+
+    def test_compact_baseline_tracks_places_without_pinning_text_node_indices(self):
+        row = dict(rule="state-accessible-names", audit="button-name", status="FAIL", where="button.a",
+                   places=["button.a", "button.b [childNodes[0]]"], state="cart")
+        base = cli_analysis.summarize_check_report({"findings": [row]})
+        current = {"names": {"button.c": "Save"}, "findings": [
+            dict(row, places=["button.a", "button.c", "button.b [childNodes[1]]"], where_label="Add")
+        ]}
+        ci_report.apply_baseline(current, base)
+        self.assertEqual(current["findings"], [dict(row, where="button.c", places=["button.c"], where_label="Save")])
+        self.assertEqual(current["baseline"], dict(previous_total=2, suppressed=2, new_count=1, resolved_count=0))
+
+    def test_baseline_distinguishes_live_states_and_supported_exceptions(self):
+        review = dict(status="REVIEW", rule="color-contrast", reason="skipped", where="button", state="edit")
+        exempt = dict(review, disposition="exempt", disposition_reason="Disabled.")
+        new = [review, dict(exempt, state="submit"), dict(exempt, disposition="intentional")]
+        current = {"findings": [*new, exempt]}
+        ci_report.apply_baseline(current, {"findings": [exempt]})
+        self.assertEqual(current["findings"], new)
+        self.assertEqual(current["counts"]["REVIEW"], 3)
 
     def test_html_report_escapes_untrusted_text_and_draws_svg_annotations(self):
         report = self._sample_report()
@@ -258,6 +288,17 @@ class CIReportTests(unittest.TestCase):
         self.assertEqual(len(audit_doc["rules"]), 1)
         self.assertEqual(audit_doc["rules"][0]["id"], "type-line-height")
         self.assertEqual(audit_doc["baseline"], {"previous_total": 1, "suppressed": 1, "new_count": 1, "resolved_count": 0})
+
+    def test_baseline_keeps_new_measurements_under_failed_rules_and_preserves_verdict(self):
+        old, new = self._sample_report()["findings"][0], dict(status="FAIL", where="p.new")
+        rule = dict(id=old["rule"], status="failed", findings=[old])
+        outside = dict(id="state-forms", status="failed")
+        current = dict(verdict="failed", rules=[dict(rule, findings=[old, new])], outside_failures=[outside])
+        ci_report.apply_baseline(current, dict(rules=[rule], outside_failures=[outside]))
+        self.assertEqual(current["rules"][0]["findings"], [dict(new, rule=old["rule"])])
+        self.assertEqual(current["outside_failures"], [])
+        self.assertEqual(current["verdict"], "failed")
+        self.assertEqual(current["baseline"], dict(previous_total=2, suppressed=2, new_count=1, resolved_count=0))
 
     def test_ledger_failure_does_not_reclassify_nested_measurements(self):
         finding = {
@@ -560,6 +601,15 @@ class CIReportTests(unittest.TestCase):
         self.assertIn("Styles not loaded", html)
         self.assertNotIn("<script>bad()", html)
         self.assertNotIn('data-jump-idx="', html)
+
+    def test_preview_does_not_pair_same_selector_across_states(self):
+        row = dict(rule="state-forms", status="REVIEW", where="input", state="edit")
+        html = ci_report.render_html_report({"findings": [row]}, "form.html", after_report={
+            "findings": [dict(row, state="submit", status="FAIL")],
+        })
+        self.assertIn(">Introduced</span>", html)
+        self.assertIn("REVIEW → FAIL in a different finding", html)
+        self.assertNotIn(">Escalated</span>", html)
 
     def test_preview_reserves_exact_matches_and_counts_duplicate_occurrences(self):
         review = {"status": "REVIEW", "rule": "state-focus-order", "audit": "focus-obscured", "where": "a"}

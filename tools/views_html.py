@@ -10,7 +10,7 @@ from urllib.parse import quote
 from catalog import ROOT, adopted
 from decisions import PRIORITIES, look_groups, look_switch, scope_label
 from livecheck import automation_sets
-from policy import LIMITS, render
+from policy import render
 from rulebook import (
     AXIOMS, EVIDENCE_KINDS, GENERIC_TRACE_VIAS, INFERENCE_CALCULI, PROOF_CEILINGS,
     TIERS, VERIFICATION_CALCULI, automated_by, proof_ceiling,
@@ -24,10 +24,13 @@ PAGECHECK_FAIL_RULES = frozenset({
     "color-not-alone",
     "shape-text-alternatives",
     "state-accessible-names",
+    "state-aria-reference-integrity",
     "state-bypass-blocks",
     "state-dead-controls",
     "state-forms",
+    "state-keyboard",
     "state-orientation",
+    "state-placeholder-content",
     "state-platform-conventions",
     "state-scrollable-region-keyboard",
     "state-semantic-structure",
@@ -130,8 +133,8 @@ def _reference_link(kind, key, label, *, local=False):
 
 
 def _reference(kind, key, label, title, parts, *, data_kind=None):
-    kind_attr = f' data-kind="{escape(data_kind or kind)}"'
-    return (f'<article class="reference"{kind_attr}>\n<span class="kicker site-kicker">{label}</span>\n'
+    return (f'<article class="reference" data-filter-item data-kind="{escape(data_kind or kind)}">\n'
+            f'<span class="kicker site-kicker">{label}</span>\n'
             f'<h2 id="{kind}-{escape(key)}" tabindex="-1">{escape(title)}</h2>\n'
             + "\n".join(parts) + "\n</article>")
 
@@ -163,16 +166,20 @@ def _example_source(ref, source):
         parts.append(f'<p><strong>Limits:</strong> {escape(source["scope"])}</p>')
     parts.append(f'<p><strong>Source:</strong> <span class="citation">{cite}</span></p>')
     return _reference("evidence", ref, EVIDENCE_KINDS[source["kind"]], _source_name(source), parts,
-                      data_kind=source["kind"])
+                      data_kind=f'evidence-{source["kind"]}')
 
 
-def _example_references(checks, principles, evidence, *, local=True):
+def _example_references(checks, principles, evidence):
+    articles = []
     for key, check in checks.items():
         parts = [f'<p class="site-lead">{escape(check["definition"])}</p>']
         if check.get("evidence"):
-            parts.append(_example_citations((evidence[ref] for ref in check["evidence"]), "Check sources", local=local))
+            parts.append(_example_citations((evidence[ref] for ref in check["evidence"]), "Check sources", local=True))
             parts.append("<p>These sources inform the check, not the rule’s basis.</p>")
-        yield _reference("check", key, "Check method", check["name"], parts, data_kind="check")
+        articles.append(_reference("check", key, "Check method", check["name"], parts))
+    yield "ref-checks", "Check methods", articles
+
+    articles = []
     for key, principle in principles.items():
         parts = [f'<p class="site-lead">{escape(principle["definition"])}</p>']
         if "review" in principle:
@@ -190,11 +197,11 @@ def _example_references(checks, principles, evidence, *, local=True):
                 f'<p><strong>Limits:</strong> {escape(m["limits"])}</p>',
             ))
             if m.get("evidence"):
-                parts.append(_example_citations((evidence[ref] for ref in m["evidence"]), "Diagnostic sources", local=local))
+                parts.append(_example_citations((evidence[ref] for ref in m["evidence"]), "Diagnostic sources", local=True))
                 parts.append("<p>These sources inform the diagnostic, not the rule’s basis.</p>")
-        yield _reference("principle", key, "Principle", principle["name"], parts, data_kind="principle")
-    for ref, source in evidence.items():
-        yield _example_source(ref, source)
+        articles.append(_reference("principle", key, "Principle", principle["name"], parts))
+    yield "ref-principles", "Principles", articles
+    yield "ref-sources", "Cited sources", [_example_source(ref, source) for ref, source in evidence.items()]
 
 
 def _level(entry):
@@ -402,6 +409,7 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, automati
 {chr(10).join(sections)}
 <p class="site-note rules-glossary">{RULE_LABELS}</p>
 <footer><a href="../audit.html">Audit a design</a><a href="cases.html">Explore cases</a></footer>""",
+        styles=("site.css", "directories.css", "search.css"),
         extra_script='\n<script defer src="../tools/search-core.js"></script>\n<script defer src="rules-search.js"></script>\n<script defer src="../tools/rules-search-ui.js"></script>',
         mono=True)
 
@@ -440,7 +448,7 @@ _REF_BACK_AND_FILTER_SCRIPT = """
   const qInput = document.getElementById('ref-query');
   const kindSel = document.getElementById('ref-kind');
   const status = document.getElementById('ref-status');
-  const items = [...document.querySelectorAll('[data-filter-item]')];
+  const items = document.querySelectorAll('[data-filter-item]');
   const disclosures = [...document.querySelectorAll('details.const-disclosure')].filter(d => d.querySelector('[data-filter-item]'));
   if (qInput && status && items.length) {
     const total = items.length;
@@ -450,8 +458,9 @@ _REF_BACK_AND_FILTER_SCRIPT = """
       const filtering = Boolean(q || kind);
       let shown = 0;
       for (const item of items) {
-        const ok = (!q || item.textContent.toLowerCase().includes(q) || (item.id || '').toLowerCase().includes(q))
-          && (!kind || item.dataset.kind === kind);
+        const ok = (!kind || item.dataset.kind === kind)
+          && (!q || item.textContent.toLowerCase().includes(q)
+            || (item.id || item.querySelector('h2[id]')?.id || '').toLowerCase().includes(q));
         item.hidden = !ok;
         if (ok) shown++;
       }
@@ -551,30 +560,22 @@ _REF_BACK_AND_FILTER_SCRIPT = """
 
 
 def _references_page(checks, principles, evidence):
-    articles = list(_example_references(checks, principles, evidence, local=True))
-    tagged = [art.replace('<article class="reference"', '<article class="reference" data-filter-item', 1)
-              for art in articles]
-    check_arts = [art for art in tagged if 'data-kind="check"' in art]
-    principle_arts = [art for art in tagged if 'data-kind="principle"' in art]
-    evidence_arts = [art for art in tagged if 'data-kind="check"' not in art and 'data-kind="principle"' not in art]
     kind_opts = (
         '<option value="">All entries</option>'
         '<option value="check">Check methods</option>'
         '<option value="principle">Principles</option>'
-        + "".join(f'<option value="{escape(k)}">{escape(v)}</option>' for k, v in EVIDENCE_KINDS.items())
+        + "".join(f'<option value="evidence-{escape(k)}">{escape(v)}</option>' for k, v in EVIDENCE_KINDS.items())
     )
     sections = []
-    for sec_id, label, group, is_open in (
-        ("ref-checks", f"Check methods ({len(check_arts)})", check_arts, True),
-        ("ref-principles", f"Principles ({len(principle_arts)})", principle_arts, False),
-        ("ref-sources", f"Cited sources ({len(evidence_arts)})", evidence_arts, False),
-    ):
+    total = 0
+    for sec_id, label, group in _example_references(checks, principles, evidence):
         if not group:
             continue
-        open_attr = " open" if is_open else ""
+        total += len(group)
+        open_attr = " open" if sec_id == "ref-checks" else ""
         sections.append(
             f'<details class="disclosure const-disclosure" id="{sec_id}"{open_attr}>'
-            f'<summary>{escape(label)}</summary>'
+            f'<summary>{label} ({len(group)})</summary>'
             f'<div class="references-list">\n{chr(10).join(group)}\n</div>'
             f'</details>'
         )
@@ -588,7 +589,7 @@ def _references_page(checks, principles, evidence):
 <label>Search title, claim, citation or ID<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. WCAG, luminance, Fitts"></label>
 <label>Kind<select id="ref-kind" autocomplete="off">{kind_opts}</select></label>
 </div>
-<p class="ref-filter-status" id="ref-status" role="status">{len(tagged)} entries</p>
+<p class="ref-filter-status" id="ref-status" role="status">{total} entries</p>
 </section>
 {chr(10).join(sections)}
 <footer><a href="constitution.html">Constitution &amp; ontology</a><a href="lean.html">Lean theorems</a><a href="../audit.html">Audit a design</a></footer>"""
@@ -1300,40 +1301,29 @@ def _rules_index_json(rules, by_rule, primaries, automation, descriptions):
     return json.dumps(items, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
-def _audit_meta_js(rules, by_rule, primaries, mechanisms=None):
+def _audit_meta_js(ont_data, primaries):
+    entities = ont_data["entities"]
+    rules = entities["rules"]
     page_rules, _, _ = automation_sets()
-    tested = sorted(rid for rid in page_rules if rid in by_rule and adopted(rules[rid]))
-    titles = {rid: rules[rid]["title"] for rid in sorted(by_rule) if adopted(rules[rid])}
-    anchors = {rid: f"#{primaries[rid]}" for rid in sorted(by_rule) if rid in primaries}
-    meta = {
-        rid: {
-            "level": rules[rid]["level"],
-            "tier": rules[rid].get("tier", ""),
-            "axiom": rules[rid].get("axiom"),
-        }
-        for rid in sorted(by_rule) if adopted(rules[rid])
-    }
+    # Keyboard focus is a notice, not a measured finding. Lighthouse adds two rules.
+    reported = (page_rules - {"state-focus-visible"}) | {"state-permissions", "state-no-focus-stealing"}
+    meta = {rid: (OBLIGATIONS[r["level"]], r["tier"]) for rid, r in rules.items() if rid in reported}
+    mechanisms = []
+    for m in ont_data["mechanisms"].values():
+        primary = [rid for rid in m["primary"] if rid in meta]
+        secondary = [rid for rid in m["secondary"] if rid in meta]
+        if primary or secondary:
+            mechanisms.append({
+                "id": m["id"], "name": m["name"], "primary": primary, "secondary": secondary,
+                "summary": m["summary"], "remedy": m["remedy"],
+            })
     payload = {
-        "limits": dict(LIMITS),
-        "titles": titles,
-        "anchors": anchors,
+        "total": len(rules),
         "meta": meta,
-        "total": len(by_rule),
-        "tested": sum(1 for r in tested if r != "state-focus-visible"),
-        "tested_cli": len(tested),
+        "tiers": {tier: entities["tiers"][tier] for _, tier in meta.values()},
+        "anchors": {rid: primaries[rid] for rid in meta if primaries[rid] != f"ehr-{rid}"},
+        "mechanisms": mechanisms,
     }
-    if mechanisms:
-        payload["mechanisms"] = [
-            {
-                "id": mid,
-                "name": m["name"],
-                "primary": list(m.get("primary") or ()),
-                "secondary": list(m.get("secondary") or ()),
-                "summary": m.get("summary", ""),
-                "remedy": m.get("remedy", ""),
-            }
-            for mid, m in sorted(mechanisms.items())
-        ]
     return "window.AuditMeta = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
 
@@ -1393,8 +1383,6 @@ def _public_site_reports_section():
 
         fail_by_rule = Counter(f.get("rule") for f in findings if f.get("status") == "FAIL" and f.get("rule"))
         rev_by_rule = Counter(f.get("rule") for f in findings if f.get("status") == "REVIEW" and f.get("rule"))
-        unk_by_rule = Counter(f.get("rule") for f in findings if f.get("status") == "UNKNOWN" and f.get("rule"))
-        fail_rule_set = set(fail_by_rule)
 
         det_bits = []
         if fail_by_rule:
@@ -1411,7 +1399,7 @@ def _public_site_reports_section():
         if rev_by_rule:
             top_rev = ", ".join(f"{r} ({n})" for r, n in rev_by_rule.most_common(3))
             det_bits.append(f"Top REVIEW: {top_rev}.")
-        if unk_by_rule:
+        if unk_n:
             det_bits.append(f"{unk_n} UNKNOWN caveat{'s' if unk_n != 1 else ''}.")
         detection = " ".join(det_bits)
 
@@ -1423,24 +1411,21 @@ def _public_site_reports_section():
             for m in (abd.get("candidate_mechanisms") or ())
             if isinstance(m, dict) and m.get("id")
         }
-        remedy_rows = []
-        for idx, mid in enumerate(top_hyp.get("mechanisms") or ()):
-            m = cand_map.get(str(mid))
-            if m and m.get("remedy"):
-                covered = set(m.get("covered") or ())
-                remedy_rows.append((not bool(fail_rule_set & covered), idx, str(m["remedy"]).strip()))
-        if not remedy_rows:
-            for idx, text in enumerate(top_hyp.get("remedies") or ()):
-                if text:
-                    remedy_rows.append((True, idx, str(text).strip()))
-        remedy_rows.sort()
-        unique_remedies = []
-        for _, _, text in remedy_rows:
-            if text not in unique_remedies:
-                unique_remedies.append(text)
-            if len(unique_remedies) == 1:
+        # Show one remedy, preferring the first that addresses a measured failure.
+        correction = ""
+        for mid in top_hyp.get("mechanisms") or ():
+            candidate = cand_map.get(str(mid), {})
+            remedy = (candidate.get("remedy") or "").strip()
+            if not remedy:
+                continue
+            if any(rid in fail_by_rule for rid in candidate.get("covered") or ()):
+                correction = remedy
                 break
-        correction = " ".join(unique_remedies) or "Re-run with --live or inspect unmeasured caveats manually."
+            correction = correction or remedy
+        if not correction:
+            correction = next((text.strip() for text in top_hyp.get("remedies") or () if text),
+                              "Re-run with --live or inspect unmeasured caveats manually.")
+
         def _delta_txt(before_v: int, after_v: int) -> str:
             return f"{before_v} → {after_v}" if before_v != after_v else f"{after_v}"
         preview = data.get("autofix") or {}

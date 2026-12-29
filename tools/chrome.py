@@ -1,5 +1,6 @@
 """Start Google Chrome for a page check, and leave none of it behind."""
 import asyncio
+from contextlib import contextmanager
 from functools import lru_cache
 import os
 from time import monotonic
@@ -19,18 +20,43 @@ def launch(playwright, *, offline=True):
     return playwright.chromium.launch(channel="chrome", chromium_sandbox=True, timeout=0, args=args)
 
 
+async def _close(target, timeout, owner):
+    if target is None:
+        return
+    # Playwright cancels a pending protocol reply when the task that sent it is cancelled.
+    # wait_for alone can instead time out inside the task that still has to stop the driver.
+    try:
+        await asyncio.wait_for(asyncio.create_task(target.close()), timeout)
+    except asyncio.TimeoutError:
+        if owner is None:
+            raise  # No enclosing browser or driver to finish the close.
+
+
+async def _stop(playwright, timeout):
+    # Playwright 1.56's pipe reader completes stop() only after draining and reaping the driver.
+    # Cancelling stop() cancels the reader's completion future, not the subprocess.
+    stopping = asyncio.create_task(playwright.stop())
+    try:
+        await asyncio.wait((stopping,), timeout=timeout)
+    finally:
+        if not stopping.done():
+            # Only the driver we started, never a borrowed browser or the caller's other children.
+            driver = playwright._impl_obj._connection._transport._proc
+            if driver.returncode is None:
+                driver.kill()
+        await asyncio.wait_for(stopping, timeout=5)
+
+
 async def close_async(browser=None, playwright=None, *, context=None, context_timeout=10, browser_timeout=15, stop_timeout=15):
-    """Close Playwright context, browser, and driver with bounded timeouts on Windows."""
-    for target, method, limit in (
-        (context, "close", context_timeout),
-        (browser, "close", browser_timeout),
-        (playwright, "stop", stop_timeout),
-    ):
-        if target is not None:
-            try:
-                await asyncio.wait_for(getattr(target, method)(), timeout=limit)
-            except Exception:
-                pass
+    """Close only the supplied resources, keeping the loop alive through driver shutdown."""
+    try:
+        await _close(context, context_timeout, browser or playwright)
+    finally:
+        try:
+            await _close(browser, browser_timeout, playwright)
+        finally:
+            if playwright is not None:
+                await _stop(playwright, stop_timeout)
 
 
 @lru_cache
@@ -42,6 +68,7 @@ def _windows():
     kernel = ctypes.WinDLL("kernel32")
     for name, result, *arguments in (
             ("CreateMutexW", c_void_p, c_void_p, c_int, c_wchar_p),
+            ("ReleaseMutex", c_int, c_void_p),
             ("WaitForMultipleObjects", c_uint32, c_uint32, c_void_p, c_int, c_uint32),
             ("WaitForSingleObject", c_uint32, c_void_p, c_uint32),
             ("CreateJobObjectW", c_void_p, c_void_p, c_wchar_p),
@@ -64,16 +91,41 @@ def _windows():
     return ctypes, kernel
 
 
+@contextmanager
 def wait_for_turn(seconds=30, name="designverify"):
-    """Don't let checks pile up on Windows, which can take minutes to remove a Chrome when the computer is busy."""
+    """Hold one place until the check has closed its browser, not until the calling thread exits."""
     if os.name != "nt":
+        yield
         return
     ctypes, kernel = _windows()
-    # Windows frees a place by itself when the process that holds it is gone.
-    places = (ctypes.c_void_p * _AT_ONCE)(*(kernel.CreateMutexW(None, False, f"Local\\{name}-{n}") for n in range(_AT_ONCE)))
-    if kernel.WaitForMultipleObjects(_AT_ONCE, places, False, int(seconds * 1000)) == 0x102:
-        raise ValueError(f"{_AT_ONCE} page checks are already running here, or Windows is still closing their browsers. "
-                         "Nothing was measured. Wait a minute, then try again.")
+    places = (ctypes.c_void_p * _AT_ONCE)()
+    try:
+        for n in range(_AT_ONCE):
+            places[n] = kernel.CreateMutexW(None, False, f"Local\\{name}-{n}")
+            if not places[n]:
+                raise ctypes.WinError()
+        index = kernel.WaitForMultipleObjects(_AT_ONCE, places, False, int(seconds * 1000))
+        if index == 0x102:
+            raise ValueError(f"{_AT_ONCE} page checks are already running here, or Windows is still closing their browsers. "
+                             "Nothing was measured. Wait a minute, then try again.")
+        # WAIT_ABANDONED_0 also grants ownership: the previous worker exited while holding its place.
+        if 0x80 <= index < 0x80 + _AT_ONCE:
+            index -= 0x80
+        if index >= _AT_ONCE:
+            raise ctypes.WinError()
+        owned, places[index] = places[index], None
+    finally:
+        for place in places:
+            if place:
+                kernel.CloseHandle(place)
+    try:
+        yield
+    finally:
+        try:
+            if not kernel.ReleaseMutex(owned):
+                raise ctypes.WinError()
+        finally:
+            kernel.CloseHandle(owned)
 
 
 def tie_children():

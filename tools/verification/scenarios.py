@@ -1,7 +1,7 @@
 """Preapproved interactions whose outcomes need a separate, reviewed capture."""
 from primitives import parse_json
 from .observations import artifact
-from .scopecheck import day, digest, record, require
+from .scopecheck import day, record, require
 
 
 # A condition is an explicit token in an approved inventory label, not an
@@ -62,7 +62,19 @@ def _scope(sid, approval, scopes, cases, today):
             require(case["device"][token] is True, f"{sid}: requires device.{token}=true")
         else:
             require(token in case["conditions"][axis].split(), f"{sid}: requires {axis} token {token}")
+    if sid == "undo-concurrent-edit":
+        require(any(isinstance(mode, dict) and mode["mode"] in ("concurrent", "resolve")
+                    for mode in case["expected"]["actions"].values()),
+                f"{sid}: {scope} needs an approved concurrent action")
     return scope
+
+
+def scenario_scopes(plan, cases, today):
+    """Bind every policy scenario to a qualifying case or a current exclusion."""
+    approvals = plan.get("scenarios")
+    require(isinstance(approvals, dict) and approvals.keys() == SCENARIOS.keys(),
+            "plan.scenarios must cover exactly the policy scenarios")
+    return {sid: _scope(sid, approval, plan["scopes"], cases, today) for sid, approval in approvals.items()}
 
 
 def _proof(root, row, binding):
@@ -75,24 +87,18 @@ def _proof(root, row, binding):
     artifact(root, {"artifact": proof["attachment"], "sha256": proof["sha256"]})
 
 
-def verify_scenarios(plan, run, cases, root, today):
-    """After inventory/reviewer and rule applicability checks, require each combined outcome."""
-    approvals, reviews = plan.get("scenarios"), run.get("scenarios")
-    require(isinstance(approvals, dict) and approvals.keys() == SCENARIOS.keys(),
-            "plan.scenarios must cover exactly the policy scenarios")
+def verify_scenarios(scenarios, run, hashes, root):
+    """Check this capture against the approved scenario scopes and inventory hashes."""
+    reviews = run.get("scenarios")
     require(isinstance(reviews, dict), "run.scenarios must be an object")
-    hashes = {}
-    for sid, approval in approvals.items():
-        scope = _scope(sid, approval, plan["scopes"], cases, today)
+    for sid, scope in scenarios.items():
         if scope is None:
             require(sid not in reviews, f"{sid}: unexpected review for excluded scenario")
             continue
         require(sid in reviews, f"{sid}: missing scenario review")
-        if scope not in hashes:
-            hashes[scope] = digest(cases[scope])
         try:
             _proof(root, reviews[sid], dict(build=run["build"], capture_id=run["capture_id"],
                                            scope=scope, case_sha256=hashes[scope], scenario=sid))
         except (ValueError, OSError, RuntimeError) as exc:
             raise ValueError(f"{sid}: {exc}") from exc
-    require(reviews.keys() <= approvals.keys(), "run.scenarios includes an unknown scenario")
+    require(reviews.keys() <= scenarios.keys(), "run.scenarios includes an unknown scenario")

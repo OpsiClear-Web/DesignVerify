@@ -2,7 +2,11 @@
 from __future__ import annotations
 
 import asyncio
-import math
+from collections import defaultdict
+from collections.abc import Iterable
+from contextlib import asynccontextmanager
+from hashlib import sha256
+from itertools import chain
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -10,6 +14,7 @@ from typing import Any
 import benchmark
 import catalog
 import chrome
+import intent
 import livecheck
 import ontology
 import pagecheck
@@ -93,6 +98,8 @@ def _is_ai_slop_finding(finding: dict) -> bool:
     )
 
 
+# A read-only textbox has measurable DOM text. Native input paint would
+# make both static renderings incomplete, irrespective of the label fix.
 _FLAWED_CONVERGENCE_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -103,7 +110,7 @@ _FLAWED_CONVERGENCE_HTML = """<!doctype html>
   .muted { color: #9a9a9a; background: #ffffff; }
   .big { font-size: 28px; font-weight: 700; margin: 0 0 12px; }
   .fake { cursor: pointer; display: inline-block; padding: 12px 16px; border: 1px solid #1a1f24; }
-  input { min-height: 44px; padding: 8px; border: 1px solid #1a1f24; display: block; margin-top: 12px; }
+  [role=textbox] { padding: 12px; border: 1px solid #1a1f24; margin-bottom: 12px; }
 </style></head>
 <body>
   <main>
@@ -114,7 +121,8 @@ _FLAWED_CONVERGENCE_HTML = """<!doctype html>
     <p>Lorem ipsum dolor sit amet for {{account.tier}} preview.</p>
     <p><a href="javascript:void(0)">Reset preferences</a></p>
     <form>
-      <input type="text" placeholder="Display name" aria-describedby="missing-account-hint">
+      <span>Display name</span>
+      <div role="textbox" aria-readonly="true" tabindex="0" aria-describedby="missing-account-hint">Alex Chen</div>
       <div class="fake" onclick="void 0">Save changes</div>
       <div role="button">Manage tokens</div>
     </form>
@@ -129,8 +137,7 @@ _REPAIRED_CONVERGENCE_HTML = """<!doctype html>
   body { margin: 0; font-family: Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #1a1f24; background: #ffffff; }
   main { max-width: 720px; margin: 0 auto; padding: 24px; }
   h1 { font-size: 28px; font-weight: 700; line-height: 1.25; margin: 0 0 12px; }
-  label { display: block; margin-top: 12px; margin-bottom: 4px; }
-  input { font: inherit; min-height: 44px; padding: 8px; border: 1px solid #1a1f24; display: block; margin-bottom: 12px; width: 100%; box-sizing: border-box; }
+  [role=textbox] { padding: 12px; border: 1px solid #1a1f24; margin-bottom: 12px; }
   button { font: inherit; min-height: 44px; min-width: 44px; padding: 8px 16px; border: 1px solid #1a1f24; background: #f2f5f7; color: #1a1f24; cursor: pointer; }
   .panel { background: #f2f5f7; padding: 16px; border: 1px solid #7b8794; margin-top: 12px; }
 </style></head>
@@ -142,8 +149,9 @@ _REPAIRED_CONVERGENCE_HTML = """<!doctype html>
     <p>Second paragraph copy for median typography measurement.</p>
     <p>Account tier details load from the active workspace settings.</p>
     <form>
-      <label for="display-name">Display name</label>
-      <input id="display-name" name="display-name" type="text" autocomplete="name" aria-describedby="display-name-hint">
+      <span id="display-label">Display name</span>
+      <div role="textbox" aria-readonly="true" tabindex="0" aria-labelledby="display-label display-value"
+           aria-describedby="display-name-hint"><span id="display-value">Alex Chen</span></div>
       <span id="display-name-hint">Shown on team activity logs.</span>
       <button type="submit">Save changes</button>
       <button type="button">Reset preferences</button>
@@ -166,29 +174,19 @@ _CONVERGENCE_SEEDED_RULES: tuple[str, ...] = (
 )
 
 
-def _sanitize_json(value: Any) -> Any:
-    if isinstance(value, float):
-        return None if not math.isfinite(value) else value
-    if isinstance(value, dict):
-        return {k: _sanitize_json(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_sanitize_json(v) for v in value]
-    return value
-
-
-def _compact_fail(finding: dict) -> dict[str, Any]:
-    return {
-        "rule": finding.get("rule"),
-        "audit": finding.get("audit"),
-        "where": finding.get("where"),
-        "observed": finding.get("observed"),
-        "next": finding.get("next"),
-    }
+def _compact_finding(finding: dict, where: str | None = None) -> dict[str, Any]:
+    out = {k: finding.get(k) for k in ("status", "rule", "audit", "where", "observed", "next")}
+    if where is not None:
+        out["where"] = where
+    for key in ("reason", "scheme", "state", "entity_id", "disposition", "disposition_reason"):
+        if key in finding:
+            out[key] = finding[key]
+    return out
 
 
 def partition_waived_fails(
     page_rel: str,
-    findings: list[dict] | tuple[dict, ...],
+    findings: Iterable[dict],
     names: dict[str, str] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Split FAIL findings into (unwaived, waived) using strictly bounded KNOWN_SPECIMENS."""
@@ -199,103 +197,107 @@ def partition_waived_fails(
     for f in findings:
         if f.get("status") != "FAIL":
             continue
-        matched_idx = None
         for idx, spec in enumerate(KNOWN_SPECIMENS):
-            if used[idx] >= spec["max_count"]:
+            if used[idx] >= spec["max_count"] or spec["page"] != norm_page or spec["rule"] != f.get("rule"):
                 continue
-            if spec["page"] != norm_page:
+            if any(k in spec and spec[k] != f.get(k) for k in ("observed", "foreground")):
                 continue
-            if spec["rule"] != f.get("rule"):
-                continue
-            if "observed" in spec and spec["observed"] != f.get("observed"):
-                continue
-            if "foreground" in spec and spec["foreground"] != f.get("foreground"):
-                continue
-            matched_idx = idx
-            break
-        if matched_idx is not None:
-            used[matched_idx] += 1
-            entry = dict(f)
-            entry["waiver_reason"] = KNOWN_SPECIMENS[matched_idx]["reason"]
+            used[idx] += 1
+            entry = f | {"waiver_reason": spec["reason"]}
             if names and f.get("where") in names:
                 entry["where_label"] = names[f["where"]]
             waived.append(entry)
+            break
         else:
             unwaived.append(f)
     return unwaived, waived
 
 
-async def _inspect_page_shared(
-    browser,
-    target: Path,
-    repo_root: Path | None,
-    bounds: dict,
-    *,
-    pixels: bool = False,
-    timeout_s: float = 240.0,
-) -> dict:
-    kept = list(browser.contexts)
+@asynccontextmanager
+async def _browser(*, live=False, targets=()):
+    from playwright.async_api import async_playwright
+
+    # Static HTTPS goes through pagecheck's bounded reader, never Chrome's network.
+    offline = not live or not any(t.lower().startswith(("https://", "http://")) for t in targets if t)
+    playwright = browser = None
     try:
-        return await asyncio.wait_for(
-            pagecheck._inspect(
-                browser,
-                pagecheck._source(str(target), str(repo_root) if repo_root is not None else None),
-                bounds,
-                pixels=pixels,
-            ),
-            timeout=timeout_s,
-        )
+        playwright = await async_playwright().start()
+        browser = await chrome.launch(playwright, offline=offline)
+        yield browser
     finally:
-        for ctx in list(browser.contexts):
-            if ctx not in kept:
-                await chrome.close_async(context=ctx)
+        await chrome.close_async(browser, playwright)
 
 
-async def _audit_html_combined_async(
-    browser, html_path: Path, bounds: dict, adopted_ids: frozenset[str]
-) -> list[dict]:
-    pc = await _inspect_page_shared(browser, html_path, None, bounds, pixels=False, timeout_s=120.0)
-    snaps, _ = await ui_extract._extract_async(str(html_path), browser=browser)
-    ui_rep = ui_model.audit_ui_model(snaps, adopted_rules=adopted_ids)
-    ui_model.require_valid_audit(ui_rep)
-    combined = list(pc.get("findings") or ()) + list(ui_rep.get("findings") or ())
-    return [f for f in combined if f.get("status") == "FAIL"]
+async def _inspect_page_shared(browser, target, root, bounds, *, timeout_s=120.0, **options):
+    return await asyncio.wait_for(
+        pagecheck._inspect(browser, pagecheck._source(target, root), bounds, **options),
+        timeout=timeout_s,
+    )
+
+
+async def _measure_target_async(
+    browser, target, root, bounds, adopted_ids, *, include_page=True, include_ui=True,
+    live=False, steps=(), explore=False, max_states=8, intents_doc=None,
+    touch=False, pixels=False, screenshot=False, looks=(), ax=False,
+):
+    """Keep the two detectors separate: a saved report may cover just one of them."""
+    page, ui = {}, {}
+    if include_page:
+        if live:
+            page = await livecheck._inspect_live_async(
+                target, bounds, root=root, touch=touch, steps=steps, browser=browser, looks=looks,
+            )
+        else:
+            page = await _inspect_page_shared(
+                browser, target, root, bounds, touch=touch, pixels=pixels, screenshot=screenshot, looks=looks, ax=ax,
+            )
+        # Discard geometry and labels before opening a second rendering.
+        page.pop("observations", None)
+        page.pop("names", None)
+    if include_ui:
+        snaps, behavior = await ui_extract._extract_async(
+            target, root=root, live=live, touch=touch, steps=steps, explore=explore,
+            max_states=max_states, browser=browser,
+        )
+        ui = ui_model.audit_ui_model(snaps, behavior=behavior, intents=intents_doc, adopted_rules=adopted_ids)
+        ui_model.require_valid_audit(ui)
+        ui.pop("closure")
+        ui.pop("obligations")
+    return page, ui
+
+
+def _findings(page, ui):
+    return chain(page.get("findings") or (), ui.get("findings") or ())
+
+
+def _complete(report):
+    counts = report.get("counts") or {}
+    return (
+        isinstance(report.get("findings"), list) and counts.get("complete") is True
+        and not (counts.get("UNKNOWN") or counts.get("text_unmeasured") or counts.get("targets_unmeasured"))
+    )
 
 
 async def _run_repair_convergence_async(
-    bounds: dict, adopted_ids: frozenset[str], *, browser=None
+    bounds: dict, adopted_ids: frozenset[str], *, browser
 ) -> dict[str, Any]:
     """Verify a deterministic 9-fault Flawed -> Diagnose -> Repair -> 0-FAIL convergence loop."""
-    from playwright.async_api import async_playwright
+    async def audit(html):
+        path.write_text(html, encoding="utf-8")
+        page, ui = await _measure_target_async(browser, str(path), None, bounds, adopted_ids)
+        fails = [f for f in _findings(page, ui) if f["status"] == "FAIL"]
+        return fails, _complete(page) and _complete(ui)
 
-    owns_browser = browser is None
-    playwright = None
-    try:
-        if owns_browser:
-            playwright = await async_playwright().start()
-            browser = await chrome.launch(playwright, offline=True)
-        with TemporaryDirectory(prefix="dv-converge-") as tmp:
-            page = Path(tmp) / "specimen.html"
-            page.write_text(_FLAWED_CONVERGENCE_HTML, encoding="utf-8")
-            initial_fails = await _audit_html_combined_async(browser, page, bounds, adopted_ids)
-            initial_rules = sorted({f["rule"] for f in initial_fails if f.get("rule")})
-            missing_seeded = [r for r in _CONVERGENCE_SEEDED_RULES if r not in initial_rules]
-            all_have_next = all(isinstance(f.get("next"), str) and f["next"].strip() for f in initial_fails)
+    with TemporaryDirectory(prefix="dv-converge-") as tmp:
+        path = Path(tmp) / "specimen.html"
+        initial_fails, initial_complete = await audit(_FLAWED_CONVERGENCE_HTML)
+        repaired_fails, repaired_complete = await audit(_REPAIRED_CONVERGENCE_HTML)
 
-            page.write_text(_REPAIRED_CONVERGENCE_HTML, encoding="utf-8")
-            repaired_fails = await _audit_html_combined_async(browser, page, bounds, adopted_ids)
-            repaired_rules = sorted({f["rule"] for f in repaired_fails if f.get("rule")})
-    finally:
-        if owns_browser:
-            await chrome.close_async(browser, playwright)
-
-    converged = (
-        len(initial_fails) > 0
-        and not missing_seeded
-        and all_have_next
-        and len(repaired_fails) == 0
-    )
-    out = {
+    initial_rules = sorted({f["rule"] for f in initial_fails})
+    missing_seeded = [r for r in _CONVERGENCE_SEEDED_RULES if r not in initial_rules]
+    all_have_next = all(isinstance(f.get("next"), str) and f["next"].strip() for f in initial_fails)
+    converged = initial_complete and repaired_complete and not missing_seeded and all_have_next and not repaired_fails
+    return {
         "passed": converged,
         "converged": converged,
         "seeded_rules": list(_CONVERGENCE_SEEDED_RULES),
@@ -304,20 +306,24 @@ async def _run_repair_convergence_async(
         "initial_fail_count": len(initial_fails),
         "initial_failed_rules": initial_rules,
         "repaired_fail_count": len(repaired_fails),
-        "repaired_failed_rules": repaired_rules,
-        "repaired_fails": [_compact_fail(f) for f in repaired_fails],
+        "repaired_failed_rules": sorted({f["rule"] for f in repaired_fails}),
+        "repaired_fails": [_compact_finding(f) for f in repaired_fails],
+        "initial_complete": initial_complete,
+        "repaired_complete": repaired_complete,
     }
-    return out
 
 
 def run_repair_convergence_loop(profile: dict, adopted_ids: frozenset[str]) -> dict[str, Any]:
     """Sync wrapper for the deterministic 9-fault Flawed -> Diagnose -> Repair -> 0-FAIL convergence loop."""
-    bounds = pagecheck.limits(profile["targets"])
-    chrome.wait_for_turn()
-    return asyncio.run(_run_repair_convergence_async(bounds, adopted_ids))
+    async def run():
+        async with _browser() as browser:
+            return await _run_repair_convergence_async(pagecheck.limits(profile["targets"]), adopted_ids, browser=browser)
+
+    with chrome.wait_for_turn():
+        return asyncio.run(run())
 
 
-def _check_formal_ontology(root: Path) -> dict[str, Any]:
+def _check_formal_ontology(root: Path) -> tuple[dict[str, Any], dict]:
     ont = ontology.load_ontology()
     rule_errors = ontology.validate_ontology(ont)
     ui_ont = ui_model.load_ui_ontology()
@@ -337,6 +343,111 @@ def _check_formal_ontology(root: Path) -> dict[str, Any]:
     return out, intents_doc
 
 
+def _surface_report(checks, ui_findings, pixels):
+    """One UI audit covers both state-scoped page findings and declared journeys."""
+    by_page = defaultdict(list)
+    journeys, unresolved, slop = [], [], []
+    for f in ui_findings:
+        # Snapshot entities are state::node or state itself. A journey can
+        # name a page as its entry state without being a fault on that page.
+        owner = f["entity_id"].partition("::")[0]
+        if f["audit"] == "cross-view-nav-drift" and _is_ai_slop_finding(f):
+            slop.append({"page": "cross-page", **_compact_finding(f)})
+        elif owner in checks:
+            by_page[owner].append(f)
+        else:
+            detail = _compact_finding(f)
+            if f["status"] == "FAIL":
+                journeys.append(detail)
+            if f["audit"] == "unresolved-touchpoint":
+                unresolved.append(detail)
+
+    pages = []
+    for state_id, rel in SELF_PAGES:
+        page = checks.get(state_id, ())
+        ui = by_page.get(state_id, ())
+        unwaived, waived = partition_waived_fails(rel, chain(page, ui))
+        start = len(slop)
+        slop.extend({"page": rel, **_compact_finding(f)} for f in chain(page, ui) if _is_ai_slop_finding(f))
+        row = {
+            "state_id": state_id,
+            "page": rel,
+            "passed": not unwaived and len(slop) == start,
+            "unwaived_fails": len(unwaived),
+            "waived_specimens": len(waived),
+            "ai_slop_findings": len(slop) - start,
+            "pagecheck_reviews": sum(f["status"] == "REVIEW" for f in page),
+            "ui_reviews": sum(f["status"] == "REVIEW" for f in ui),
+            "waived": [_compact_finding(f) | {"waiver_reason": f["waiver_reason"]} for f in waived],
+            "details": [_compact_finding(f) for f in unwaived],
+        }
+        if state_id not in checks:
+            row.update(passed=False, error=f"Missing file: {rel}", unwaived_fails=1)
+        pages.append(row)
+
+    failures = len(journeys) + sum(p["unwaived_fails"] for p in pages)
+    return {
+        "passed": not (failures or slop or unresolved),
+        "pixels_enabled": pixels,
+        "pages_checked": len(checks),
+        "unwaived_fails": failures,
+        "waived_specimens": sum(p["waived_specimens"] for p in pages),
+        "ai_slop_findings": len(slop),
+        "ai_slop_details": slop,
+        "unresolved_touchpoints": len(unresolved),
+        "unresolved_details": unresolved,
+        "journey_details": journeys,
+        "pages": pages,
+    }
+
+
+async def _audit_surfaces(browser, root, bounds, adopted_ids, intents_doc, pixels):
+    checks, snapshots = {}, []
+    for state_id, rel in SELF_PAGES:
+        target = root / rel
+        if not target.is_file():
+            continue
+        report = await _inspect_page_shared(
+            browser, str(target), str(root), bounds, pixels=pixels,
+            timeout_s=360.0 if rel == "views/examples.html" else 240.0,
+        )
+        checks[state_id] = report["findings"]
+        del report
+        snaps, _ = await ui_extract._extract_async(str(target), root=str(root), browser=browser)
+        snap = snaps[0]
+        snap["state_id"] = state_id
+        snapshots.append(snap)
+
+    ui = ui_model.audit_ui_model(snapshots, intents=intents_doc, adopted_rules=adopted_ids)
+    ui_model.require_valid_audit(ui)
+    return _surface_report(checks, ui["findings"], pixels)
+
+
+async def _audit_live(browser, root, bounds, adopted_ids, enabled, max_states):
+    pages = []
+    for rel in LIVE_EXPLORE_PAGES if enabled else ():
+        page, ui = await _measure_target_async(
+            browser, str(root / rel), str(root), bounds, adopted_ids, live=True, explore=True, max_states=max_states,
+        )
+        unwaived, waived = partition_waived_fails(rel, _findings(page, ui))
+        slop = sum(_is_ai_slop_finding(f) for f in _findings(page, ui))
+        pages.append({
+            "page": rel,
+            "passed": not unwaived and not slop,
+            "states_explored": ui["stats"]["snapshots"],
+            "transitions_explored": ui["stats"]["transitions"],
+            "unwaived_fails": len(unwaived),
+            "waived_specimens": len(waived),
+            "ai_slop_findings": slop,
+            "details": [_compact_finding(f) for f in unwaived],
+        })
+    totals = ("states_explored", "transitions_explored", "unwaived_fails", "waived_specimens", "ai_slop_findings")
+    return {
+        "enabled": enabled, "passed": all(p["passed"] for p in pages), "max_states": max_states, "pages": pages,
+        **{k: sum(p[k] for p in pages) for k in totals},
+    }
+
+
 async def _run_self_verification_async(
     repo_root: Path,
     bounds: dict,
@@ -347,230 +458,26 @@ async def _run_self_verification_async(
     max_states: int = 6,
     with_benchmark: bool = False,
 ) -> dict[str, Any]:
-    from playwright.async_api import async_playwright
-
-    # Loop 1: Formal ontology & self_intents validation.
-    formal_loop, intents_doc = _check_formal_ontology(repo_root)
-
-    playwright = browser = None
-    try:
-        playwright = await async_playwright().start()
-        browser = await chrome.launch(playwright, offline=True)
-
-        # Loop 2: All 8 public surfaces (pagecheck [+pixels] + ui_model + cross-page self_intents).
-        surface_rows: list[dict[str, Any]] = []
-        snapshots: list[dict[str, Any]] = []
-        total_unwaived = 0
-        total_waived = 0
-        total_ai_slop = 0
-        ai_slop_details: list[dict[str, Any]] = []
-        for state_id, rel in SELF_PAGES:
-            target = repo_root / rel
-            if not target.is_file():
-                surface_rows.append({
-                    "state_id": state_id,
-                    "page": rel,
-                    "passed": False,
-                    "error": f"Missing file: {rel}",
-                    "unwaived_fails": 1,
-                    "waived_specimens": 0,
-                    "ai_slop_findings": 0,
-                    "pagecheck_reviews": 0,
-                    "ui_reviews": 0,
-                    "details": [],
-                })
-                total_unwaived += 1
-                continue
-
-            timeout_s = 360.0 if rel == "views/examples.html" else 240.0
-            pc = await _inspect_page_shared(
-                browser, target, repo_root, bounds, pixels=pixels, timeout_s=timeout_s,
-            )
-            pc_findings = pc.get("findings") or ()
-            pc_unwaived, pc_waived = partition_waived_fails(rel, pc_findings, pc.get("names"))
-            pc_reviews = sum(1 for f in pc_findings if f.get("status") == "REVIEW")
-
-            snaps, _ = await ui_extract._extract_async(str(target), root=str(repo_root), browser=browser)
-            snap = snaps[0]
-            snap["state_id"] = state_id
-            snapshots.append(snap)
-            ui_rep = ui_model.audit_ui_model([snap], adopted_rules=adopted_ids)
-            ui_model.require_valid_audit(ui_rep)
-            ui_findings = ui_rep.get("findings") or ()
-            ui_unwaived, ui_waived = partition_waived_fails(rel, ui_findings)
-            ui_reviews = sum(1 for f in ui_findings if f.get("status") == "REVIEW")
-
-            page_slop = [f for f in (*pc_findings, *ui_findings) if _is_ai_slop_finding(f)]
-            total_ai_slop += len(page_slop)
-            for f in page_slop:
-                ai_slop_details.append({
-                    "page": rel,
-                    "status": f.get("status"),
-                    "rule": f.get("rule"),
-                    "audit": f.get("audit"),
-                    "where": f.get("where"),
-                    "observed": f.get("observed"),
-                    "next": f.get("next"),
-                })
-
-            unwaived = pc_unwaived + ui_unwaived
-            waived = pc_waived + ui_waived
-            total_unwaived += len(unwaived)
-            total_waived += len(waived)
-            surface_rows.append({
-                "state_id": state_id,
-                "page": rel,
-                "passed": len(unwaived) == 0 and len(page_slop) == 0,
-                "unwaived_fails": len(unwaived),
-                "waived_specimens": len(waived),
-                "ai_slop_findings": len(page_slop),
-                "pagecheck_reviews": pc_reviews,
-                "ui_reviews": ui_reviews,
-                "waived": [_compact_fail(f) | {"waiver_reason": f["waiver_reason"]} for f in waived],
-                "details": [_compact_fail(f) for f in unwaived],
-            })
-
-        cross_rep = ui_model.audit_ui_model(snapshots, intents=intents_doc, adopted_rules=adopted_ids)
-        ui_model.require_valid_audit(cross_rep)
-        cross_findings = cross_rep.get("findings") or ()
-        unresolved = [f for f in cross_findings if f.get("audit") == "unresolved-touchpoint"]
-        cross_slop = [
-            f for f in cross_findings
-            if f.get("audit") == "cross-view-nav-drift" and _is_ai_slop_finding(f)
-        ]
-        total_ai_slop += len(cross_slop)
-        for f in cross_slop:
-            ai_slop_details.append({
-                "page": "cross-page",
-                "status": f.get("status"),
-                "rule": f.get("rule"),
-                "audit": f.get("audit"),
-                "where": f.get("where"),
-                "observed": f.get("observed"),
-                "next": f.get("next"),
-            })
-        surface_passed = (
-            total_unwaived == 0
-            and total_ai_slop == 0
-            and len(unresolved) == 0
-            and all(r["passed"] for r in surface_rows)
-        )
-        surface_loop = {
-            "passed": surface_passed,
-            "pixels_enabled": pixels,
-            "pages_checked": len(snapshots),
-            "unwaived_fails": total_unwaived,
-            "waived_specimens": total_waived,
-            "ai_slop_findings": total_ai_slop,
-            "ai_slop_details": ai_slop_details,
-            "unresolved_touchpoints": len(unresolved),
-            "unresolved_details": [_compact_fail(f) for f in unresolved],
-            "pages": surface_rows,
+    formal, intents_doc = _check_formal_ontology(repo_root)
+    async with _browser() as browser:
+        loops = {
+            "formal_ontology": formal,
+            "surface_audit": await _audit_surfaces(browser, repo_root, bounds, adopted_ids, intents_doc, pixels),
+            "live_explore": await _audit_live(browser, repo_root, bounds, adopted_ids, live_explore, max_states),
+            "repair_convergence": await _run_repair_convergence_async(bounds, adopted_ids, browser=browser),
         }
-
-        # Loop 3: Live probes + autonomous BFS state exploration.
-        if live_explore:
-            live_rows: list[dict[str, Any]] = []
-            live_unwaived_total = 0
-            live_waived_total = 0
-            live_ai_slop_total = 0
-            total_states = 0
-            total_transitions = 0
-            for rel in LIVE_EXPLORE_PAGES:
-                target = repo_root / rel
-                lc = await livecheck._inspect_live_async(
-                    str(target), bounds, root=str(repo_root), browser=browser,
-                )
-                lc_findings = lc.get("findings") or ()
-                lc_unwaived, lc_waived = partition_waived_fails(rel, lc_findings, lc.get("names"))
-                snaps, beh = await ui_extract._extract_async(
-                    str(target), root=str(repo_root), live=True, explore=True, max_states=max_states, browser=browser,
-                )
-                ex_rep = ui_model.audit_ui_model(snaps, behavior=beh, adopted_rules=adopted_ids)
-                ui_model.require_valid_audit(ex_rep)
-                ex_findings = ex_rep.get("findings") or ()
-                ex_unwaived, ex_waived = partition_waived_fails(rel, ex_findings)
-                page_slop = [f for f in (*lc_findings, *ex_findings) if _is_ai_slop_finding(f)]
-                live_ai_slop_total += len(page_slop)
-                unwaived = lc_unwaived + ex_unwaived
-                waived = lc_waived + ex_waived
-                tr_count = len((beh or {}).get("transitions") or ())
-                live_unwaived_total += len(unwaived)
-                live_waived_total += len(waived)
-                total_states += len(snaps)
-                total_transitions += tr_count
-                live_rows.append({
-                    "page": rel,
-                    "passed": len(unwaived) == 0 and len(page_slop) == 0,
-                    "states_explored": len(snaps),
-                    "transitions_explored": tr_count,
-                    "unwaived_fails": len(unwaived),
-                    "waived_specimens": len(waived),
-                    "ai_slop_findings": len(page_slop),
-                    "details": [_compact_fail(f) for f in unwaived],
-                })
-            live_loop = {
-                "enabled": True,
-                "passed": live_unwaived_total == 0 and live_ai_slop_total == 0,
-                "max_states": max_states,
-                "states_explored": total_states,
-                "transitions_explored": total_transitions,
-                "unwaived_fails": live_unwaived_total,
-                "waived_specimens": live_waived_total,
-                "ai_slop_findings": live_ai_slop_total,
-                "pages": live_rows,
-            }
-        else:
-            live_loop = {
-                "enabled": False,
-                "passed": True,
-                "max_states": max_states,
-                "states_explored": 0,
-                "transitions_explored": 0,
-                "unwaived_fails": 0,
-                "waived_specimens": 0,
-                "ai_slop_findings": 0,
-                "pages": [],
-            }
-
-        # Loop 4: Deterministic repair convergence loop.
-        convergence_loop = await _run_repair_convergence_async(bounds, adopted_ids, browser=browser)
-
-        # Loop 5 (optional): Held-out Gate #4 calibration benchmark.
         if with_benchmark:
-            bench_res = await benchmark._run_benchmark_async(include_ui=True, browser=browser)
-            bench_loop: dict[str, Any] = {
-                "enabled": True,
-                "passed": bool(bench_res["passed"]),
-                "corpus_size": bench_res["corpus_size"],
-                "aggregate": bench_res["aggregate"],
-                "gate4": bench_res["gate4"],
-                "regressions": bench_res["regressions"],
-            }
+            bench = await benchmark._run_benchmark_async(include_ui=True, browser=browser)
+            keys = ("passed", "corpus_size", "aggregate", "gate4", "regressions")
+            loops["gate4_benchmark"] = {"enabled": True, **{key: bench[key] for key in keys}}
         else:
-            bench_loop = {"enabled": False, "passed": True}
-    finally:
-        await chrome.close_async(browser, playwright)
-
-    all_passed = (
-        formal_loop["passed"]
-        and surface_loop["passed"]
-        and live_loop["passed"]
-        and convergence_loop["passed"]
-        and bench_loop["passed"]
-    )
-    return _sanitize_json({
+            loops["gate4_benchmark"] = {"enabled": False, "passed": True}
+    return {
         "schema_version": "self-verify/1",
-        "passed": all_passed,
-        "loops": {
-            "formal_ontology": formal_loop,
-            "surface_audit": surface_loop,
-            "live_explore": live_loop,
-            "repair_convergence": convergence_loop,
-            "gate4_benchmark": bench_loop,
-        },
+        "passed": all(loop["passed"] for loop in loops.values()),
+        "loops": loops,
         "epistemic_boundary": EPISTEMIC_BOUNDARY,
-    })
+    }
 
 
 def run_self_verification(
@@ -589,16 +496,16 @@ def run_self_verification(
     profile = bundle["catalog"][0]
     bounds = pagecheck.limits(profile["targets"])
     adopted_ids = frozenset(bundle["by_rule"])
-    chrome.wait_for_turn()
-    return asyncio.run(_run_self_verification_async(
-        repo_root,
-        bounds,
-        adopted_ids,
-        pixels=pixels,
-        live_explore=live_explore,
-        max_states=max_states,
-        with_benchmark=with_benchmark,
-    ))
+    with chrome.wait_for_turn():
+        return asyncio.run(_run_self_verification_async(
+            repo_root,
+            bounds,
+            adopted_ids,
+            pixels=pixels,
+            live_explore=live_explore,
+            max_states=max_states,
+            with_benchmark=with_benchmark,
+        ))
 
 
 # ---------------------------------------------------------------------------
@@ -606,95 +513,132 @@ def run_self_verification(
 # ---------------------------------------------------------------------------
 
 def _is_placeholder_finding(finding: dict) -> bool:
-    if finding.get("rule") == "state-focus-visible" and finding.get("observed") == "keyboard interaction not exercised":
-        return True
-    if finding.get("rule") == "color-contrast" and finding.get("reason") == "skipped":
-        return True
-    return False
-
-
-def _finding_key(finding: dict) -> tuple[str, str, str]:
-    return (
-        str(finding.get("rule") or ""),
-        str(finding.get("audit") or ""),
-        str(finding.get("where") or ""),
+    return finding.get("status") == "REVIEW" and (
+        finding.get("rule") == "state-focus-visible" and finding.get("observed") == "keyboard interaction not exercised"
+        or finding.get("rule") == "color-contrast" and finding.get("reason") == "skipped"
     )
 
 
-def _extract_findings_from_report(report: dict) -> list[dict]:
-    """Extract normalized findings from check, diagnose, ui, audit, or raw {findings} reports."""
+def _before_evidence(report):
+    """Return observations and the page/UI scopes to replay, without counting merged rows twice."""
     if not isinstance(report, dict):
         raise ValueError("before_report must be a JSON object")
-    # A diagnosis already carries the merged observations, including the UI rows.
     diagnosis = report.get("diagnosis", report)
     if not isinstance(diagnosis, dict):
         raise ValueError("before_report diagnosis must be a JSON object")
     deduction = diagnosis.get("deduction")
-    if isinstance(deduction, dict) and isinstance(deduction.get("findings"), list):
-        findings = deduction["findings"]
-    else:
-        findings = report.get("findings")
-        ui = diagnosis.get("ui_audit") or report.get("ui")
-        if isinstance(ui, dict) and isinstance(ui.get("findings"), list):
-            findings = [*findings, *ui["findings"]] if isinstance(findings, list) else ui["findings"]
-        if findings is None and isinstance(report.get("rules"), list):
-            findings = []
-            for section in ("rules", "outside_failures"):
-                for row in report.get(section, ()):
-                    if not isinstance(row, dict) or not isinstance(row.get("findings"), list):
-                        raise ValueError("before_report audit rows must contain measured findings")
-                    findings.extend(row["findings"])
-    if not isinstance(findings, list) or not all(isinstance(f, dict) for f in findings):
+    merged = isinstance(deduction, dict) and isinstance(deduction.get("findings"), list)
+    rows = deduction["findings"] if merged else report.get("findings")
+    if rows is None and isinstance(report.get("rules"), list):
+        rows = []
+        for rule in chain(report["rules"], report.get("outside_failures", ())):
+            if not isinstance(rule, dict) or not isinstance(rule.get("findings"), list):
+                raise ValueError("before_report audit rows must contain measured findings")
+            rows.extend(rule["findings"])
+    ui = diagnosis.get("ui_audit", report.get("ui_audit", report.get("ui")))
+    if ui is not None and not isinstance(ui, dict):
+        raise ValueError("before_report UI audit must be a JSON object")
+    if rows is None and ui is not None and isinstance(ui.get("findings"), list):
+        return ui["findings"], None, ui
+    if not isinstance(rows, list):
         raise ValueError("before_report must contain measured findings or audit rules")
-    return findings
+    if report.get("schema_version") == "ui-audit/1":
+        return rows, None, report
+    if ui is None and "scope" not in report:
+        # Bare findings may be the only record of the UI detector.
+        entities = sum(isinstance(f, dict) and bool(f.get("entity_id")) for f in rows)
+        if entities:
+            return rows, report if entities != len(rows) else None, {}
+    if ui is not None and not merged:
+        if not isinstance(ui.get("findings"), list):
+            raise ValueError("before_report UI audit must contain measured findings")
+        rows = chain(rows, ui["findings"])
+    return rows, report, ui
 
 
-def compare_fix_findings(before_findings, after_findings, *, attempt: int = 1) -> dict[str, Any]:
-    """Compare before/after findings to detect fixed faults, remaining faults, and regressions."""
+def _occurrence_keys(row):
+    for where in row.get("places") or (None,):
+        yield intent.finding_key(row, where=where)
+
+
+def _site(key):
+    # A gap can have a different audit/reason from the measurement it replaced.
+    return (key[0], *key[2:6])
+
+
+def compare_fix_findings(before_findings, after_findings, *, attempt: int = 1, incomplete_reasons=()) -> dict[str, Any]:
+    """Compare individual occurrences; missing observations are not evidence of a repair."""
     if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 1:
         raise ValueError("attempt must be an integer >= 1")
-    def _index(seq, status: str) -> dict[tuple[str, str, str], dict]:
-        idx: dict[tuple[str, str, str], dict] = {}
-        for f in seq or ():
-            if not isinstance(f, dict) or f.get("status") != status or _is_placeholder_finding(f):
-                continue
-            key = _finding_key(f)
-            if key not in idx:
-                idx[key] = f
-        return idx
+    before = defaultdict(list)
+    before_rules, after_rules = set(), set()
+    for f in before_findings:
+        if (not isinstance(f, dict) or not isinstance(f.get("rule"), str) or not f["rule"]
+                or f.get("status") not in ("FAIL", "REVIEW", "UNKNOWN")):
+            raise ValueError("before_report must contain measured findings with a rule ID and status")
+        if f.get("status") == "FAIL":
+            before_rules.add(f["rule"])
+        elif f.get("status") != "REVIEW" or _is_placeholder_finding(f):
+            continue
+        for key in _occurrence_keys(f):
+            before[key].append(f)
 
-    b_fail = _index(before_findings, "FAIL")
-    a_fail = _index(after_findings, "FAIL")
-    b_rev = _index(before_findings, "REVIEW")
-    a_rev = _index(after_findings, "REVIEW")
+    reasons = set(incomplete_reasons)
+    if after_findings is None:
+        reasons.add("No findings were supplied for the repaired page.")
+    remaining, regressions, new_reviews = [], [], []
+    reviewed, failed = set(), set()
+    for f in after_findings or ():
+        if not isinstance(f, dict) or f.get("status") not in ("FAIL", "REVIEW"):
+            reasons.add("Some observations on the repaired page are unknown.")
+            continue
+        failure = f["status"] == "FAIL"
+        placeholder = not failure and _is_placeholder_finding(f)
+        if failure:
+            after_rules.add(f["rule"])
+        elif placeholder and f["rule"] not in before_rules:
+            continue
+        for key in _occurrence_keys(f):
+            (failed if failure else reviewed).add(_site(key))
+            if previous := before.get(key):
+                previous.pop()
+                if failure:
+                    remaining.append(_compact_finding(f, key[2]))
+            elif failure:
+                regressions.append(_compact_finding(f, key[2]))
+            elif not placeholder:
+                new_reviews.append(_compact_finding(f, key[2]))
 
-    fixed_keys = sorted(set(b_fail) - set(a_fail))
-    rem_keys = sorted(set(b_fail) & set(a_fail))
-    reg_keys = sorted(set(a_fail) - set(b_fail))
-    fixed_rev_keys = sorted(set(b_rev) - set(a_rev))
-    reg_rev_keys = sorted(set(a_rev) - set(b_rev))
+    fixed, unverified, fixed_reviews = [], [], []
+    for key, unmatched in before.items():
+        if not unmatched:
+            continue
+        if key[-2] == "FAIL":
+            bucket = unverified if reasons or _site(key) in reviewed else fixed
+        elif not reasons and _site(key) not in failed:
+            bucket = fixed_reviews
+        else:
+            continue
+        bucket.extend(_compact_finding(f, key[2]) for f in unmatched)
+    if unverified and not reasons:
+        reasons.add("A previous failure now needs review instead of a conclusive measurement.")
 
-    before_cnt = len(b_fail)
-    after_cnt = len(a_fail)
-    no_regressions = len(reg_keys) == 0
-    converged = after_cnt == 0 and no_regressions
-
-    if before_cnt == 0 and after_cnt == 0:
-        verdict = "clean"
-    elif before_cnt > 0 and after_cnt == 0:
-        verdict = "converged"
-    elif not no_regressions:
+    before_cnt = len(fixed) + len(unverified) + len(remaining)
+    after_cnt = len(remaining) + len(regressions)
+    if regressions:
         verdict = "regressed"
-    elif after_cnt < before_cnt:
-        verdict = "progressed"
+    elif reasons and (not after_cnt or unverified):
+        verdict = "incomplete"
+    elif not after_cnt:
+        verdict = "converged" if before_cnt else "clean"
     else:
-        verdict = "unchanged"
+        verdict = "progressed" if fixed else "unchanged"
 
     if attempt >= 2 and verdict in ("unchanged", "regressed"):
         premise_check: dict[str, Any] = {
             "triggered": True,
             "attempt": attempt,
-            "stuck_rules": sorted({k[0] for k in a_fail}),
+            "stuck_rules": sorted(after_rules),
             "reason": (
                 "Repeated fix attempt introduced regressions."
                 if verdict == "regressed"
@@ -711,121 +655,57 @@ def compare_fix_findings(before_findings, after_findings, *, attempt: int = 1) -
 
     return {
         "verdict": verdict,
-        "converged": converged,
-        "no_regressions": no_regressions,
+        "converged": verdict in ("clean", "converged"),
+        "no_regressions": not (regressions or reasons),
+        "incomplete_reasons": sorted(reasons),
         "attempt": attempt,
         "premise_check": premise_check,
         "before_fail_count": before_cnt,
         "after_fail_count": after_cnt,
-        "before_rules": sorted({k[0] for k in b_fail}),
-        "after_rules": sorted({k[0] for k in a_fail}),
-        "fixed_rules": sorted({k[0] for k in fixed_keys}),
-        "regressed_rules": sorted({k[0] for k in reg_keys}),
-        "fixed_fails": [_compact_fail(b_fail[k]) for k in fixed_keys],
-        "remaining_fails": [_compact_fail(a_fail[k]) for k in rem_keys],
-        "regressions": [_compact_fail(a_fail[k]) for k in reg_keys],
-        "fixed_reviews": [_compact_fail(b_rev[k]) for k in fixed_rev_keys],
-        "review_regressions": [_compact_fail(a_rev[k]) for k in reg_rev_keys],
+        "before_rules": sorted(before_rules),
+        "after_rules": sorted(after_rules),
+        "fixed_rules": sorted(before_rules - after_rules - {f["rule"] for f in unverified}),
+        "regressed_rules": sorted({f["rule"] for f in regressions}),
+        "fixed_fails": fixed,
+        "unverified_fails": unverified,
+        "remaining_fails": remaining,
+        "regressions": regressions,
+        "fixed_reviews": fixed_reviews,
+        "review_regressions": new_reviews,
     }
 
 
-async def _measure_target_findings_async(
-    browser,
-    target: str,
-    root: str | None,
-    bounds: dict,
-    adopted_ids: frozenset[str],
-    *,
-    pixels: bool = False,
-    live: bool = False,
-    steps: list[dict] = (),
-    explore: bool = False,
-    max_states: int = 8,
-    include_ui: bool = True,
-    intents_doc: dict | None = None,
-) -> list[dict]:
-    if live:
-        measured = await livecheck._inspect_live_async(
-            target, bounds, root=root, steps=steps, browser=browser,
-        )
-    else:
-        target_path = Path(target)
-        repo_root = Path(root).resolve() if root is not None else None
-        measured = await _inspect_page_shared(
-            browser, target_path, repo_root, bounds, pixels=pixels, timeout_s=120.0,
-        )
-    findings = list(measured.get("findings") or ())
-    if include_ui:
-        snaps, beh = await ui_extract._extract_async(
-            target,
-            root=root,
-            live=live,
-            steps=steps,
-            explore=explore,
-            max_states=max_states,
-            browser=browser,
-        )
-        ui_rep = ui_model.audit_ui_model(
-            snaps, behavior=beh, intents=intents_doc, adopted_rules=adopted_ids,
-        )
-        ui_model.require_valid_audit(ui_rep)
-        findings.extend(ui_rep.get("findings") or ())
-    return findings
-
-
-async def _run_verify_fix_async(
-    target: str,
-    *,
-    before_report: dict | None,
-    before_target: str | None,
-    root: str | None,
-    bounds: dict,
-    adopted_ids: frozenset[str],
-    pixels: bool,
-    live: bool,
-    steps: list[dict],
-    explore: bool,
-    max_states: int,
-    include_ui: bool,
-    intents_doc: dict | None,
-    attempt: int = 1,
-) -> dict[str, Any]:
-    from playwright.async_api import async_playwright
-
-    playwright = browser = None
-    try:
-        playwright = await async_playwright().start()
-        offline = not str(target).lower().startswith("https://")
-        browser = await chrome.launch(playwright, offline=offline)
-        if before_target is not None:
-            before_findings = await _measure_target_findings_async(
-                browser, before_target, root, bounds, adopted_ids,
-                pixels=pixels, live=live, steps=steps, explore=explore,
-                max_states=max_states, include_ui=include_ui, intents_doc=intents_doc,
-            )
-        else:
-            before_findings = _extract_findings_from_report(before_report or {})
-        after_findings = await _measure_target_findings_async(
-            browser, target, root, bounds, adopted_ids,
-            pixels=pixels, live=live, steps=steps, explore=explore,
-            max_states=max_states, include_ui=include_ui, intents_doc=intents_doc,
-        )
-    finally:
-        await chrome.close_async(browser, playwright)
-
-    diff = compare_fix_findings(before_findings, after_findings, attempt=attempt)
-    out = _sanitize_json({
-        "schema_version": "verify-fix/1",
-        "target": str(target),
-        "before_source": str(before_target) if before_target is not None else "report",
-        **diff,
-        "epistemic_boundary": (
-            "Per Constitution A1.1/A7.3, verify-fix confirms automated fault reduction and absence of "
-            "automated regressions only. It does not substitute for independent blind verification "
-            "or human comprehension testing."
-        ),
-    })
-    return out
+def _coverage_gaps(before_page, before_ui, page, ui, *, pixels, steps_hash):
+    if before_page is not None:
+        if not _complete(page):
+            yield "Page measurements are incomplete."
+        version = before_page.get("version") or {}
+        mode = version.get("mode")
+        if version.get("steps") and version["steps"] != steps_hash:
+            yield "The previous audit's interaction steps were not repeated."
+        if bool(before_page.get("live") or mode == "live") != bool(page.get("live")):
+            yield "The before and after reports use different static/live checks."
+        if before_page.get("states") and before_page["states"] != page.get("states"):
+            yield "The same live states were not exercised."
+        if not set(before_page.get("live_rules", ())).issubset(page.get("live_rules", ())):
+            yield "Some previous live checks were not exercised."
+        previous = before_page.get("counts") or {}
+        measured = page.get("counts") or {}
+        if any(previous.get(k) and not measured.get(k) for k in ("text_runs", "targets")):
+            yield "A previously sampled class of text or controls is now unmeasured."
+        if not pixels and not page.get("live"):
+            if mode == "pixels" or (before_page.get("observations") or {}).get("pixel_runs"):
+                yield "The previous pixel check was not repeated."
+    if before_ui is not None:
+        if not _complete(ui):
+            yield "The previous UI checks are missing or incomplete."
+            return
+        previous = before_ui.get("stats") or {}
+        states = (before_ui.get("reachability") or {}).get("reachable_states", ())
+        if not set(states).issubset(ui["reachability"]["reachable_states"]) or any(
+            previous.get(k, 0) > ui["stats"][k] for k in ("snapshots", "transitions", "intents", "journeys")
+        ):
+            yield "The UI audit did not cover the previous states, transitions, intents or journeys."
 
 
 def run_verify_fix(
@@ -846,7 +726,7 @@ def run_verify_fix(
     """Verify that fixing a page resolved automated FAILs without introducing new regressions."""
     if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 1:
         raise ValueError("attempt must be an integer >= 1")
-    if bool(before_report is not None) == bool(before_target is not None):
+    if (before_report is None) == (before_target is None):
         raise ValueError("Provide exactly one of before_report or before_target.")
     if steps_path and not live:
         raise ValueError("steps_path requires live=True")
@@ -855,26 +735,66 @@ def run_verify_fix(
     if not isinstance(max_states, int) or isinstance(max_states, bool) or not (1 <= max_states <= 25):
         raise ValueError("max_states must be an integer between 1 and 25")
 
-    bundle = catalog.load_bundle("default")
-    profile = bundle["catalog"][0]
-    bounds = pagecheck.limits(profile["targets"])
-    adopted_ids = frozenset(bundle["by_rule"])
-    steps = livecheck.load_steps(steps_path) if steps_path else []
-    intents_doc = ui_model.load_json_or_yaml(Path(intents_path)) if intents_path else None
-    chrome.wait_for_turn()
-    return asyncio.run(_run_verify_fix_async(
-        str(target),
-        before_report=before_report,
-        before_target=str(before_target) if before_target is not None else None,
-        root=root,
-        bounds=bounds,
-        adopted_ids=adopted_ids,
-        pixels=pixels,
-        live=live,
-        steps=steps,
-        explore=explore,
-        max_states=max_states,
-        include_ui=include_ui,
-        intents_doc=intents_doc,
-        attempt=attempt,
-    ))
+    target = str(target)
+    if before_target is not None:
+        before_target = str(before_target)
+        include_page, looks, ax = True, (), False
+    else:
+        prior, prior_page, prior_ui = _before_evidence(before_report)
+        include_page = prior_page is not None
+        include_ui = include_ui and prior_ui is not None
+        ax = "ax_tree" in (before_report.get("observations") or {})
+        scope = (before_report.get("deduction") or {}).get("scope_closure") or {}
+        looks = scope.get("active_looks") or tuple(row["id"] for row in before_report.get("looks", ()) if row.get("claim"))
+    if not include_ui and (intents_path or explore):
+        raise ValueError("intents_path and exploration require UI checks in both reports")
+
+    async def run():
+        bundle = catalog.load_bundle("default")
+        bounds = pagecheck.limits(bundle["catalog"][0]["targets"])
+        adopted_ids = frozenset(bundle["by_rule"]) if include_ui else None
+        steps_hash = None
+        if steps_path and before_report is not None and (before_report.get("version") or {}).get("steps"):
+            data = pagecheck.local_path(Path(steps_path), (".yaml", ".yml")).read_bytes()
+            steps = livecheck.parse_steps(data)
+            steps_hash = sha256(data).hexdigest()
+        else:
+            steps = livecheck.load_steps(steps_path) if steps_path else ()
+        intents_doc = ui_model.load_json_or_yaml(Path(intents_path)) if intents_path else None
+        async with _browser(live=live, targets=(target, before_target)) as browser:
+            async def measure(path):
+                return await _measure_target_async(
+                    browser, path, root, bounds, adopted_ids, include_page=include_page, include_ui=include_ui,
+                    live=live, steps=steps, explore=explore, max_states=max_states, intents_doc=intents_doc,
+                    pixels=pixels, looks=looks, ax=ax,
+                )
+
+            if before_target is not None:
+                old_page, old_ui = await measure(before_target)
+                rows = _findings(old_page, old_ui)
+                if not include_ui:
+                    old_ui = None
+            else:
+                rows, old_page, old_ui = prior, prior_page, prior_ui
+            page, ui = await measure(target)
+            return compare_fix_findings(
+                rows, _findings(page, ui), attempt=attempt,
+                incomplete_reasons=_coverage_gaps(old_page, old_ui, page, ui, pixels=pixels, steps_hash=steps_hash),
+            )
+
+    if include_page or include_ui:
+        with chrome.wait_for_turn():
+            diff = asyncio.run(run())
+    else:
+        diff = compare_fix_findings(prior, None, attempt=attempt, incomplete_reasons=("UI checks were excluded.",))
+    return {
+        "schema_version": "verify-fix/1",
+        "target": target,
+        "before_source": before_target if before_target is not None else "report",
+        **diff,
+        "epistemic_boundary": (
+            "Per Constitution A1.1/A7.3, verify-fix confirms automated fault reduction and absence of "
+            "automated regressions only. It does not substitute for independent blind verification "
+            "or human comprehension testing."
+        ),
+    }

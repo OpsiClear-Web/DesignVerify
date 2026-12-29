@@ -9,16 +9,16 @@ from __future__ import annotations
 import asyncio
 from collections import Counter
 from collections.abc import Iterable
-from itertools import chain
 from pathlib import Path
 from typing import Any
 
 import catalog
 import chrome
 import decisions as dec_mod
+import intent
+import livecheck
 import pagecheck
 import self_verify
-import ui_extract
 import ui_model
 
 
@@ -57,21 +57,6 @@ def _variant_labels(targets: list[str] | tuple[str, ...]) -> list[str]:
         used[cand] += 1
         labels.append(cand if used[cand] == 1 else f"{cand} #{used[cand]}")
     return labels
-
-
-def _compact_variant_finding(finding: dict) -> dict[str, Any]:
-    out = {
-        "status": finding.get("status"),
-        "rule": finding.get("rule"),
-        "audit": finding.get("audit"),
-        "where": finding.get("where"),
-        "observed": finding.get("observed"),
-        "next": finding.get("next"),
-    }
-    for key in ("reason", "scheme", "state", "disposition", "disposition_reason"):
-        if finding.get(key):
-            out[key] = finding[key]
-    return out
 
 
 def summarize_compare(report: dict) -> dict[str, Any]:
@@ -155,21 +140,11 @@ def _variant_row(
         if status == "UNKNOWN":
             reason = reason or str(f.get("observed") or "unknown")
             unknown_reasons.add(reason)
-        key = (
-            str(rule or ""),
-            str(f.get("audit") or ""),
-            str(f.get("where") or ""),
-            str(status or ""),
-            str(f.get("scheme") or ""),
-            str(f.get("state") or ""),
-            reason,
-            str(f.get("disposition") or ""),
-            str(f.get("disposition_reason") or ""),
-        )
+        key = (*intent.finding_key(f), reason, str(f.get("disposition_reason") or ""))
         if key in seen:
             continue
         seen.add(key)
-        findings.append(_compact_variant_finding(f))
+        findings.append(self_verify._compact_finding(f))
         if self_verify._is_ai_slop_finding(f):
             ai_slop_n += 1
         if status in counts:
@@ -238,73 +213,29 @@ def run_compare(
             if rules.get(rid, {}).get("level") == "must"
         }
 
-    steps: list[dict] = []
-    if steps_path:
-        import livecheck
-
-        steps = livecheck.load_steps(steps_path)
+    steps = livecheck.load_steps(steps_path) if steps_path else ()
     intents_doc = ui_model.load_json_or_yaml(Path(intents_path)) if intents_path else None
-    labels = _variant_labels(target_list)
-
     screenshots: dict[str, str] = {}
 
-    async def measure_variant(browser, target: str, label: str) -> dict[str, Any]:
-        if live:
-            import livecheck
-
-            measured = await livecheck._inspect_live_async(
-                target, bounds, touch=touch, root=root, steps=steps, browser=browser,
-            )
-        else:
-            kept = list(browser.contexts)
-            try:
-                measured = await asyncio.wait_for(
-                    pagecheck._inspect(
-                        browser, pagecheck._source(target, root), bounds,
-                        touch=touch, pixels=pixels, screenshot=capture_screenshots,
-                    ),
-                    timeout=120.0,
+    async def measure_all():
+        variants = []
+        async with self_verify._browser(live=live, targets=target_list) as browser:
+            for target, label in zip(target_list, _variant_labels(target_list)):
+                page, ui = await self_verify._measure_target_async(
+                    browser, target, root, bounds, adopted_ids, touch=touch, pixels=pixels, live=live, steps=steps,
+                    include_ui=include_ui, intents_doc=intents_doc, screenshot=capture_screenshots,
                 )
-                if shot := measured.get("_screenshot"):
+                if shot := page.get("_screenshot"):
                     screenshots[label] = shot
-            finally:
-                for ctx in list(browser.contexts):
-                    if ctx not in kept:
-                        await chrome.close_async(context=ctx)
+                variants.append(_variant_row(
+                    target, label, page["counts"], self_verify._findings(page, ui), active_must_rules,
+                ))
+        return variants
 
-        findings = measured.get("findings") or ()
-        if include_ui:
-            snaps, beh = await ui_extract._extract_async(
-                target, root=root, live=live, touch=touch, steps=steps, browser=browser,
-            )
-            ui_rep = ui_model.audit_ui_model(
-                snaps, behavior=beh, intents=intents_doc, adopted_rules=adopted_ids,
-            )
-            ui_model.require_valid_audit(ui_rep)
-            findings = chain(findings, ui_rep.get("findings") or ())
-        return _variant_row(target, label, measured["counts"], findings, active_must_rules)
-
-    async def measure_all() -> list[dict[str, Any]]:
-        from playwright.async_api import async_playwright
-
-        playwright = browser = None
-        try:
-            playwright = await async_playwright().start()
-            offline = not any(t.lower().startswith("https://") for t in target_list)
-            browser = await chrome.launch(playwright, offline=offline)
-            return [
-                await measure_variant(browser, target, label)
-                for target, label in zip(target_list, labels)
-            ]
-        finally:
-            await chrome.close_async(browser, playwright)
-
-    chrome.wait_for_turn()
-    touch, pixels, live = bool(touch), bool(pixels), bool(live)
-    include_ui, capture_screenshots = bool(include_ui), bool(capture_screenshots)
-    variants = asyncio.run(measure_all())
+    with chrome.wait_for_turn():
+        variants = asyncio.run(measure_all())
     rule_matrix, differing_rules = _build_rule_matrix(variants)
-    out = self_verify._sanitize_json({
+    out = {
         "schema_version": "compare/1",
         "brief": str(brief_path) if brief_path is not None else None,
         "variant_count": len(variants),
@@ -313,7 +244,7 @@ def run_compare(
         "differing_rules": differing_rules,
         "pareto_frontier": _compute_pareto_frontier(variants),
         "epistemic_boundary": EPISTEMIC_BOUNDARY,
-    })
+    }
     if screenshots:
         out["_screenshots"] = screenshots
     return out

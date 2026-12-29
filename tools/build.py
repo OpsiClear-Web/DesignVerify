@@ -27,7 +27,7 @@ from catalog import GRAPH, ROOT, STATUSES, VIEWS, index, refs  # noqa: E402
 from views_html import (  # noqa: E402
     EXAMPLE_DOMAINS, NO_LOOK_AUDIT, OBLIGATIONS, SCREEN_TOPICS,
     _audit_meta_js, _cases_directory, _constitution_page, _constitution_stats,
-    _example_anchor, _example_citations, _example_references, _lean_page, _level,
+    _example_anchor, _example_citations, _lean_page, _level,
     _reference_link, _references_page, _rules_directory, _rules_index_json, _scoped_level,
     _source_name,
 )
@@ -1032,16 +1032,11 @@ def _applications(rid, examples, applications):
             + "\n".join(parts) + "\n</nav>")
 
 
-# Both pages lead into the reader and back.
-
-
-# Moved to decisions.py (re-exported above) to keep CLI free of build imports.
-
-
 def view_examples(template, motion_css, first_screen, domains, goals, rows, screens, journeys, lessons):
     slots = {
         "/* MOTION_TOKENS */": motion_css,
         "/* FONTS */": (ROOT / "fonts" / "roboto.js").read_text(encoding="utf-8"),
+        "/* BADGE_LABELS */": json.dumps([TIERS, AXIOMS], ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"),
         "#FIRST_SCREEN": f"#{_example_anchor(next(iter(EXAMPLE_DOMAINS)), first_screen)}",
         "<!-- DOMAINS -->": "\n        ".join(domains),
         "<!-- GOALS -->": "\n".join(goals),
@@ -1128,7 +1123,7 @@ def _rules_search_js(decisions, rules, principles, evidence, descriptions, examp
             for case in _cases(examples[dom][key]):
                 anchor = _example_anchor(dom, key, case.get("key"))
                 ex_text = _plain_text(
-                    f"{case['title']} {case['lead']} {case['why']} {case['risk']} {case['do']} {case['avoid']}"
+                    f"{case['lead']} {case['why']} {case['risk']} {case['do']} {case['avoid']}"
                 )
                 ex_list.append([domain_idx[dom], anchor, case["title"], case.get("key", ""), ex_text])
         rule_items.append({
@@ -1186,7 +1181,7 @@ def _rules_search_js(decisions, rules, principles, evidence, descriptions, examp
 def view_directories(rules, elements, principles, decisions, evidence, checks, *,
                      reference_profile, looks=(), proof_lines=None, dependencies=None,
                      directory=Path(__file__).with_name("illustrations"), strict_universal=False,
-                     ont_data=None, art_ref=None, completeness=None):
+                     ont_data=None, art_ref=None, completeness=None, primaries=None):
     """Read the illustrations once. Each directory links to the reader's actual cases and anchors."""
     from decisions import PRIORITIES, owners
 
@@ -1245,7 +1240,9 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
             openers.setdefault(eid, key)
 
     # The reader follows the index; the continuous document is grouped by product.
-    rows, disclosures, primaries, initial = [], {}, {}, None
+    if primaries is None:
+        primaries = {}
+    rows, disclosures, initial = [], {}, None
     for key in order(openers):
         rule, entry = live[key], descriptions[key]
         disclosures[key] = _example_basis(rule, entry, checks, principles, proof_lines, dependencies,
@@ -1254,13 +1251,9 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         anchor = primaries[key] = _example_anchor(domain, key)
         initial = initial or anchor
         title = escape(examples[domain][key]["title"])
-        group = escape(rule["elements"][0])
         scope = escape(entry["applicability"])
-        tier_val = escape(rule.get("tier", ""))
-        axiom_val = escape(rule.get("axiom") or "")
         auto_val = escape(" ".join(automated_by(key, automation)))
-        rows.append(f'<li data-element="{group}" data-goal="{escape(ownership[key]["id"])}"'
-                    f' data-tier="{tier_val}" data-axiom="{axiom_val}" data-auto="{auto_val}">'
+        rows.append(f'<li data-goal="{escape(ownership[key]["id"])}" data-auto="{auto_val}">'
                     f'<p>{escape(rule["title"])}</p><code>{escape(key)}</code>'
                     f'<span class="obligation site-note"><strong>{OBLIGATIONS[entry["level"]]}</strong> · {scope}</span>'
                     f'<span class="source-kind site-kicker">{escape(entry["basis"])}</span>'
@@ -1278,8 +1271,11 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         for key in order(highlights[domain]):
             if key not in records:
                 continue
-            eid = live[key]["elements"][0]
+            rule = live[key]
+            eid = rule["elements"][0]
             rid, chapter, group = escape(key), escape(elements[eid]["name"]), escape(eid)
+            # Deep links paint before the index arrives. Keep the heading codes on the lesson.
+            meta = escape(" ".join((_PRIORITY_CODES[ownership[key]["priority"]], rule.get("tier", ""), rule.get("axiom") or "")))
             cases = [(_example_anchor(domain, key, case.get("key")), case) for case in _cases(records[key])]
             first = first or cases[0][0]
             origins = ""
@@ -1294,10 +1290,10 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
             for i, (anchor, example) in enumerate(cases):
                 variant = f' data-variant="{example["key"]}"' if i else ""
                 marker = " data-first" if anchor == initial else ""
-                lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}" data-p="{_PRIORITY_CODES[ownership[key]['priority']]}"{variant} data-kicker="{escape(kicker)}" data-products="{products}" data-place="{places[anchor]}" aria-labelledby="{anchor}-title"{marker}>
+                lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}" data-meta="{meta}"{variant} data-kicker="{escape(kicker)}" data-products="{products}" data-place="{places[anchor]}" aria-labelledby="{anchor}-title"{marker}>
 {origins if not i else ""}<a class="rule-id" href="rules.html#rule-{rid}">{rid}</a> <span class="kicker">Examples · <span class="product">{escape(product)}</span> · <span class="topic">{chapter}</span></span>
 {_variant_nav(cases, i)}<h2 id="{anchor}-title" tabindex="-1">{escape(example["title"])}</h2>
-<p class="rule-title">{escape(live[key]["title"])}</p>
+<p class="rule-title">{escape(rule["title"])}</p>
 <p class="site-lead">{_prose(example, "lead")}</p>
 {_example_pair(example, example["do"], example["avoid"])}{_continuation(anchor)}
 <div class="references">
@@ -1311,16 +1307,15 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         _reserve_anchor(anchors, f"tab-{domain}")
         domains.append(f'<a id="tab-{domain}" data-domain="{domain}" href="#{start}">{label}</a>')
 
-    references = [*_example_references(checks, principles, evidence, local=True)]
-    for where, parts in (("lessons", lessons), ("screens", [screens]), ("journeys", [journeys]), ("references", references)):
-        _filled("\n".join(parts), f"examples.html {where}")
+    for where, content in (("lessons", "\n".join(lessons)), ("screens", screens), ("journeys", journeys)):
+        _filled(content, f"examples.html {where}")
     return {
         "rules.html": _rules_directory(decisions, live, descriptions, primaries, looks,
                                        automation=automation),
         "examples.html": view_examples(template, motion_css, first_screen, domains, goals, rows,
                                        screens, journeys, lessons),
         "cases.html": _cases_directory(screens_by, journeys_by, template),
-        "references.html": _references_page(checks, principles, evidence),
+        "references.html": _filled(_references_page(checks, principles, evidence), "references.html"),
         "lean.html": _lean_page(proof_lines, lean, rules, primaries),
         "constitution.html": _constitution_page(rules, ownership, looks, evidence, checks, primaries,
                                                 ont_data=ont_data, art_ref=art_ref, completeness=completeness),
@@ -1759,8 +1754,6 @@ def main():
         if ont_errors:
             raise ValueError("ontology validation failed:\n  " + "\n  ".join(ont_errors))
         import ontology_ir
-        import tbox as tbox_mod
-        import ui_bridge
         import ui_model as ui_model_mod
 
         art_ref = ontology_ir.load_art_reference()
@@ -1801,21 +1794,17 @@ def main():
         if args.strict:
             dependencies = {}
             print(formal.verify(rules, decisions, profile, dependencies=dependencies))
+        primaries = {}
         views = view_directories(rules, elements, principles, decisions, evidence, checks, looks=looks,
                                  reference_profile=reference_profile, proof_lines=proof_lines, dependencies=dependencies,
-                                 strict_universal=True, ont_data=ont_data, art_ref=art_ref, completeness=comp)
+                                 strict_universal=True, ont_data=ont_data, art_ref=art_ref, completeness=comp,
+                                 primaries=primaries)
     except (ImportError, OSError, yaml.YAMLError, ValueError) as exc:
         print(f"Input error: {exc}", file=sys.stderr)
         return 1
 
-    ontopsy_ir = ontology_ir.build_ontopsy_ir(ont_data, ui_model_mod.load_ui_ontology(), art_ref)
+    combined_ir, ontopsy_ir = ontology_ir.build_irs(ont_data, ui_model_mod.load_ui_ontology())
     ontopsy_dsl = ontology_ir.export_ontopsy_dsl(ontopsy_ir)
-
-    combined_ir = tbox_mod.merge_umlxx_irs(
-        ont_mod.to_umlxx_ir(ont_data),
-        ui_bridge.to_umlxx_ontology_ir(),
-        union_relations=tbox_mod.UMLXX_CONTAINS_UNION,
-    )
     results = check_profile(profile, rules)
     evidence_md, unused = view_evidence(rules, evidence, checks, principles, looks)
     views.update({
@@ -1841,14 +1830,8 @@ def main():
     VIEWS.mkdir(exist_ok=True)
     for name, content in views.items():
         (VIEWS / name).write_text(content, encoding="utf-8", newline="\n")
-    primaries = {item["id"]: item["anchor"].split("#", 1)[1]
-                 for item in json.loads(views["rules-index.json"]) if item["status"] == "adopted"}
-    audit_meta_path = ROOT / "examples" / "audit-meta.js"
-    audit_meta_path.write_text(
-        _audit_meta_js(rules, by_rule, primaries, mechanisms=ont_data["mechanisms"]),
-        encoding="utf-8",
-        newline="\n",
-    )
+    (ROOT / "examples" / "audit-meta.js").write_text(
+        _audit_meta_js(ont_data, primaries), encoding="utf-8", newline="\n")
 
     live = len(by_rule)
     proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")

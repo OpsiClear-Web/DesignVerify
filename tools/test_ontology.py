@@ -271,6 +271,19 @@ class OntologyTests(unittest.TestCase):
         self.assertIn("closure_summary", exported)
         self.assertEqual(exported["closure_summary"]["derived_count"], closure["derived_count"])
 
+    def test_mcp_rejects_falsey_non_objects_and_preserves_ui_closure(self):
+        import mcp_server
+
+        state = mcp_server.ServerState()
+        for args in ([], False, None, {"sample_size": False}):
+            result, error = mcp_server.call_tool("query_ontology", args, state)
+            self.assertTrue(error, result)
+        ui, error = mcp_server.call_tool("query_ontology", {"ui": True, "closure": True}, state)
+        self.assertFalse(error, ui)
+        self.assertEqual(ui["scope"], "ui")
+        self.assertEqual(ui["derived"], [])
+        self.assertEqual(ui["schema_versions"]["snapshot"], "ui-snapshot/1")
+
     def test_ai_generated_brief_tensions_cli_and_mcp(self):
         from contextlib import redirect_stdout
         from io import StringIO

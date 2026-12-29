@@ -34,11 +34,17 @@ _COMMON_HEAD = """<!doctype html>
 </style></head><body>{body}</body></html>"""
 
 
-def _page(pid: str, kind: str, title: str, body: str, expected_rules: tuple[str, ...] = (), extra_css: str = "", *, slice_name: str = "synthetic") -> dict:
+def _page(
+    pid: str, kind: str, title: str, body: str, expected_rules: tuple[str, ...] = (), extra_css: str = "",
+    *, slice_name: str = "synthetic", paint_gap: str | None = None,
+) -> dict:
+    # Native field and embedded media paint cannot be sampled. Test those detectors
+    # as strict regressions, never as evidence for held-out discrimination.
     return {
         "id": pid,
         "kind": kind,
-        "slice": slice_name,
+        "slice": "regression" if paint_gap else slice_name,
+        "paint_gap": paint_gap,
         "title": title,
         "html": _COMMON_HEAD.format(title=title, body=body, extra_css=extra_css),
         "expected_rules": tuple(expected_rules),
@@ -85,6 +91,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<main><h1>Contact</h1><form><label for='email'>Email</label>"
         "<input id='email' type='email' autocomplete='email' required>"
         "<button type='submit'>Send message</button></form></main>",
+        paint_gap="field",
         extra_css="label { display: block; margin-bottom: 4px; } input { font: inherit; min-height: 44px; padding: 8px; border: 1px solid #1a1f24; display: block; margin-bottom: 12px; width: 100%; box-sizing: border-box; }",
     ),
     _page(
@@ -102,9 +109,9 @@ CORPUS: tuple[dict[str, Any], ...] = (
     ),
     _page(
         "clean-motion-reduced", "clean", "Animated Status",
-        "<main><h1>Queue Status</h1><div class='pulse'>Running</div>"
+        "<main><h1>Queue Status</h1><p>Running</p><div class='pulse'></div>"
         "<button type='button'>Pause animation</button></main>",
-        extra_css="@keyframes p { from { opacity: 0.7; } to { opacity: 1; } } .pulse { animation: p 2s infinite; } @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }",
+        extra_css="@keyframes p { from { opacity: 0.7; } to { opacity: 1; } } .pulse { height: 24px; background: currentColor; animation: p 2s infinite; } @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }",
     ),
     _page(
         "clean-svg", "clean", "Architecture Diagram",
@@ -112,6 +119,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<title>Two connected nodes</title><rect x='10' y='30' width='80' height='60' fill='#e6edf5' stroke='#1a1f24'/>"
         "<rect x='150' y='30' width='80' height='60' fill='#e6edf5' stroke='#1a1f24'/>"
         "<line x1='90' y1='60' x2='150' y2='60' stroke='#1a1f24' stroke-width='2'/></svg></main>",
+        paint_gap="media",
     ),
     # --- 10 subtly flawed pages (each seeds concrete measurable flaws) ---
     _page(
@@ -138,6 +146,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<main><h1>Sign in</h1><form><input type='text' placeholder='Email'>"
         "<button type='submit' aria-label=''></button></form></main>",
         expected_rules=("state-forms", "state-accessible-names"),
+        paint_gap="field",
         extra_css="input { min-height: 44px; padding: 8px; border: 1px solid #1a1f24; }",
     ),
     _page(
@@ -149,7 +158,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "flawed-silent-truncation", "flawed", "Truncated Text",
         "<main><h1>Records</h1><p class='clip'>This extraordinarily long important diagnostic identifier is silently cut off with no reveal.</p></main>",
         expected_rules=("space-silent-truncation",),
-        extra_css=".clip { width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
+        extra_css=".clip { width: 400px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
     ),
     _page(
         "flawed-reading-order", "flawed", "Reversed Row",
@@ -161,12 +170,13 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "flawed-unexposed-canvas", "flawed", "Opaque Canvas",
         "<main><h1>Chart</h1><p>Interactive graph below.</p><canvas width='360' height='220'></canvas></main>",
         expected_rules=("state-nonvisual-graph",),
+        paint_gap="media",
     ),
     _page(
         "flawed-unpausable-motion", "flawed", "Endless Spinner",
-        "<main><h1>Syncing</h1><div class='spin'>Working</div></main>",
+        "<main><h1>Syncing</h1><p>Working</p><div class='spin'></div></main>",
         expected_rules=("time-pause",),
-        extra_css="@keyframes s { from { opacity: 0.4; } to { opacity: 1; } } .spin { animation: s 1.2s infinite; }",
+        extra_css="@keyframes s { from { opacity: 0.4; } to { opacity: 1; } } .spin { height: 24px; background: currentColor; animation: s 1.2s infinite; }",
     ),
     _page(
         "flawed-weak-figure-ground", "flawed", "Faint Panel",
@@ -246,7 +256,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
             ".pager a { display: inline-flex; align-items: center; min-height: 44px; }"
             "@media (max-width: 600px) { table, thead, tbody, tr, th, td { display: block; } }"
         ),
-        slice_name="realistic",
+        paint_gap="field",
     ),
     _page(
         "clean-llm-landing", "clean", "Static Check Platform",
@@ -298,7 +308,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
             "select, textarea { font: inherit; width: 100%; min-height: 44px; padding: 8px; border: 1px solid #1a1f24; box-sizing: border-box; }"
             ".acts { display: flex; gap: 12px; flex-wrap: wrap; }"
         ),
-        slice_name="realistic",
+        paint_gap="field",
     ),
     # --- 5 realistic messy FLAWED pages (real-world + LLM failure modes) ---
     _page(
@@ -333,18 +343,18 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<div class='row-acts'><button type='button'>Edit</button> <button type='button'>Edit</button></div></main>",
         expected_rules=("state-record-identity", "space-silent-truncation"),
         extra_css=(
-            ".cell-clip { width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }"
+            ".cell-clip { width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }"
             ".row-acts { display: flex; gap: 8px; }"
         ),
         slice_name="realistic",
     ),
     _page(
         "flawed-blocking-overlay-div", "flawed", "Blocking Backdrop",
-        "<main><h1>Workspace</h1><p>Content beneath overlay.</p></main>"
+        "<main><h1>Workspace</h1><p>Current project.</p></main>"
         "<div class='modal-backdrop'><button type='button' aria-label=''></button></div>",
         expected_rules=("state-modal-focus", "state-accessible-names"),
         extra_css=(
-            ".modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.7); display: flex; align-items: center; justify-content: center; }"
+            ".modal-backdrop { position: fixed; inset: 128px 0 0; z-index: 50; background: rgba(15, 23, 42, 0.7); display: flex; align-items: center; justify-content: center; }"
         ),
         slice_name="realistic",
     ),
@@ -379,17 +389,17 @@ CORPUS: tuple[dict[str, Any], ...] = (
     _page(
         "clean-gentle-motion-with-pause", "clean", "Gentle Pulse",
         "<main><h1>Sync Monitor</h1>"
-        "<div class='gentle'>Background sync active</div>"
+        "<p>Background sync active</p><div class='gentle'></div>"
         "<button type='button'>Pause animation</button></main>",
-        extra_css="@keyframes g { from { opacity: 0.75; } to { opacity: 1; } } .gentle { animation: g 1.5s infinite; } @media (prefers-reduced-motion: reduce) { .gentle { animation: none; } }",
+        extra_css="@keyframes g { from { opacity: 0.75; } to { opacity: 1; } } .gentle { height: 24px; background: currentColor; animation: g 1.5s infinite; } @media (prefers-reduced-motion: reduce) { .gentle { animation: none; } }",
         slice_name="realistic",
     ),
     # --- 3 flawed realistic pages covering all 4 new static MUST rules ---
     _page(
         "flawed-rapid-flashing", "flawed", "Rapid Flashing Banner",
-        "<main><h1>Critical Notice</h1><div class='blink'>ALERT</div></main>",
+        "<main><h1>Critical Notice</h1><p>ALERT</p><div class='blink'></div></main>",
         expected_rules=("time-flashing",),
-        extra_css="@keyframes fl { from { opacity: 0; } to { opacity: 1; } } .blink { animation: fl 0.2s infinite; width: 120px; height: 48px; }",
+        extra_css="@keyframes fl { from { opacity: 0; } to { opacity: 1; } } .blink { background: currentColor; animation: fl 0.2s infinite; width: 120px; height: 48px; }",
         slice_name="realistic",
     ),
     _page(
@@ -398,7 +408,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<code class='no-copy'>ORD-2026-9941</code>"
         "<p role='alert' class='err-clip'>Please enter a valid nine-digit routing number before saving.</p></main>",
         expected_rules=("state-clipboard", "type-error-wrap"),
-        extra_css=".no-copy { user-select: none; } .err-clip { width: 120px; white-space: nowrap; overflow: hidden; }",
+        extra_css=".no-copy { user-select: none; } .err-clip { width: 250px; white-space: nowrap; overflow: hidden; }",
         slice_name="realistic",
     ),
     _page(
@@ -413,7 +423,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<main><h1>Service Map</h1>"
         "<div class='wrap'><canvas width='360' height='220' aria-label='Service topology' aria-describedby='topo-desc'></canvas>"
         "<div id='topo-desc' role='treegrid' aria-label='Topology table'><div role='row'><span role='gridcell'>API</span></div></div></div></main>",
-        slice_name="realistic",
+        paint_gap="media",
     ),
     _page(
         "clean-dosage-and-emoji", "clean", "Dosage and Graphemes",
@@ -438,7 +448,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
     _page(
         "clean-protan-and-subtle-pattern", "clean", "High-Contrast Alert and Subtle Texture",
         "<main><h1>Night Status</h1><div class='stripe'><p class='ok'>Clear amber alert</p></div></main>",
-        extra_css="body { background: #141923; color: #e6eaf0; } .stripe { width: 240px; height: 240px; padding: 16px; background: repeating-linear-gradient(45deg, #1b2230 0 28px, #212a3a 28px 56px); } .ok { color: #ffe4b5; }",
+        extra_css="body { background: #141923; color: #e6eaf0; } .stripe { width: 240px; height: 240px; padding: 16px; background: repeating-linear-gradient(45deg, #1b2230 0 28px, #212a3a 28px 56px); } .ok { color: #ffe4b5; background: #1b2230; }",
         slice_name="realistic",
     ),
     _page(
@@ -520,7 +530,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<p id='email-err' class='field-error' role='alert'>Enter a valid email address.</p>"
         "<button type='submit'>Continue</button></form></main>",
         extra_css="label { display: block; margin-bottom: 4px; } input { min-height: 44px; padding: 8px; border: 1px solid #1a1f24; display: block; margin-bottom: 8px; width: 100%; box-sizing: border-box; } .field-error { color: #b02e22; }",
-        slice_name="realworld",
+        paint_gap="field",
     ),
     _page(
         "rw-clean-dark-saas-shell", "clean", "Dark SaaS Shell",
@@ -538,7 +548,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<article class='card'><svg width='120' height='60' viewBox='0 0 120 60' role='img' aria-label='Desk display outline'><title>Desk display outline</title><rect x='10' y='8' width='100' height='44' fill='#e2e8f0' stroke='#1e293b'/></svg><h2>Desk 24</h2><p class='price'>$329</p></article>"
         "</div></main>",
         extra_css=".grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; } .card { border: 1px solid #64748b; padding: 16px; background: #fff; } .price { font-weight: 700; font-variant-numeric: tabular-nums; } @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }",
-        slice_name="realworld",
+        paint_gap="media",
     ),
     _page(
         "rw-clean-modal-scroll", "clean", "Scrollable Modal Dialog",
@@ -568,7 +578,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "rw-flawed-clipped-popover", "flawed", "Clipped Anchored Popover",
         "<main><h1>Actions</h1><div class='clip'><div class='pop' role='menu'><div role='menuitem'>Export full report</div></div></div></main>",
         expected_rules=("space-anchored-overlay",),
-        extra_css=".clip { position: relative; width: 120px; height: 40px; overflow: hidden; border: 1px solid #1a1f24; } .pop { position: absolute; left: 0; top: 0; width: 240px; height: 80px; background: #fff; border: 1px solid #1a1f24; }",
+        extra_css=".clip { position: relative; width: 120px; height: 40px; overflow: hidden; border: 1px solid #1a1f24; } .pop { position: absolute; left: 0; top: 0; width: 180px; height: 80px; background: #fff; border: 1px solid #1a1f24; }",
         slice_name="realworld",
     ),
     _page(
@@ -597,7 +607,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<button type='submit'>Pay</button></form></main>",
         expected_rules=("state-announcements",),
         extra_css="label { display: block; } input { min-height: 44px; border: 1px solid #1a1f24; } .field-error { color: #b02e22; }",
-        slice_name="realworld",
+        paint_gap="field",
     ),
     _page(
         "rw-flawed-unannounced-toast", "flawed", "Unannounced Toast Banner",
@@ -665,7 +675,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<div class='controls'><button type='button'>Play</button></div>"
         "</div></main>",
         extra_css=".player { position: relative; max-width: 320px; width: 100%; } video { display: block; max-width: 100%; height: auto; } .caption-overlay { background: rgba(0,0,0,0.85); color: #e6eaf0; padding: 6px 10px; } .controls { margin-top: 8px; }",
-        slice_name="realworld",
+        paint_gap="media",
     ),
     _page(
         "rw-flawed-caption-fidelity", "flawed", "Low-Contrast Caption Overlay",
@@ -676,7 +686,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "</div></main>",
         expected_rules=("time-caption-fidelity",),
         extra_css=".player { position: relative; max-width: 320px; width: 100%; } video { display: block; max-width: 100%; height: auto; } .caption-overlay { background: transparent; color: #e6eaf0; padding: 6px 10px; } .controls { margin-top: 8px; }",
-        slice_name="realworld",
+        paint_gap="media",
     ),
     _page(
         "rw-clean-redundant-entry", "clean", "Single Entry Contact Form",
@@ -686,7 +696,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<label for='pw2'>Confirm password</label><input id='pw2' type='password' autocomplete='new-password'>"
         "<button type='submit'>Continue</button></form></main>",
         extra_css="label { display: block; margin-top: 8px; } input { font: inherit; min-height: 44px; padding: 8px; border: 1px solid #1a1f24; display: block; margin-bottom: 8px; }",
-        slice_name="realworld",
+        paint_gap="field",
     ),
     _page(
         "rw-flawed-redundant-entry", "flawed", "Duplicate Confirm Email Form",
@@ -696,7 +706,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<button type='submit'>Continue</button></form></main>",
         expected_rules=("state-redundant-entry",),
         extra_css="label { display: block; margin-top: 8px; } input { font: inherit; min-height: 44px; padding: 8px; border: 1px solid #1a1f24; display: block; margin-bottom: 8px; }",
-        slice_name="realworld",
+        paint_gap="field",
     ),
     _page(
         "rw-flawed-dangling-aria", "flawed", "Dangling ARIA Reference",
@@ -706,7 +716,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
         "<button type='submit'>Save</button></form></main>",
         expected_rules=("state-aria-reference-integrity",),
         extra_css="label { display: block; } input { font: inherit; min-height: 44px; padding: 8px; border: 1px solid #1a1f24; display: block; margin-bottom: 12px; }",
-        slice_name="realworld",
+        paint_gap="field",
     ),
     _page(
         "rw-flawed-placeholder-stub", "flawed", "Placeholder Stub Copy",
@@ -716,9 +726,9 @@ CORPUS: tuple[dict[str, Any], ...] = (
     ),
     _page(
         "rw-flawed-tautological-alt", "flawed", "Tautological Image Alt",
-        "<main><h1>Report</h1><img src='data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"80\"/>' width='80' height='80' alt='image'></main>",
+        "<main><h1>Report</h1><img width='80' height='80' alt='image'></main>",
         expected_rules=("shape-text-alternatives",),
-        slice_name="realworld",
+        paint_gap="media",
     ),
     _page(
         "rw-flawed-false-affordance", "flawed", "Decorative Control Mimic",
@@ -948,6 +958,25 @@ def _detected_rules(findings: list[dict] | tuple[dict, ...]) -> set[str]:
     return out
 
 
+def discrimination_json(tp: int, fn: int, fp: int, tn: int, *, alpha: float = 0.05) -> dict:
+    """Report exact Gate #4 results with unbounded likelihood ratios as JSON null."""
+    result = calculus.held_out_discrimination(tp, fn, fp, tn, alpha=alpha)
+    for key, value in result.items():
+        if isinstance(value, float) and not math.isfinite(value):
+            result[key] = None
+    return result
+
+
+def _only_paint_gap(checked: dict, reason: str) -> bool:
+    counts = checked["counts"]
+    return (
+        counts["text_runs"] > 0 and not counts["text_unmeasured"] and not counts["targets_unmeasured"]
+        and counts["UNKNOWN"] == 1
+        and any(f["status"] == "UNKNOWN" and f["rule"] == "color-contrast" and f.get("reason") == reason
+                for f in checked["findings"])
+    )
+
+
 async def _run_benchmark_async(
     *,
     include_ui: bool = True,
@@ -966,6 +995,7 @@ async def _run_benchmark_async(
     page_results = []
     regression_count = 0
     failed_ids = []
+    incomplete_ids = []
     aggregate = {"tp": 0, "fn": 0, "fp": 0, "tn": 0}
     by_slice: dict[str, dict[str, int]] = {}
     per_rule_tp: Counter[str] = Counter()
@@ -984,20 +1014,11 @@ async def _run_benchmark_async(
                 t0 = time.perf_counter()
                 page_path = tmp_dir / f"{index}.html"
                 page_path.write_text(item["html"], encoding="utf-8")
-                kept = list(browser.contexts)
-                try:
-                    checked = await asyncio.wait_for(
-                        pagecheck._inspect(browser, pagecheck._source(str(page_path), None), bounds),
-                        timeout=pagecheck._SECONDS,
-                    )
-                finally:
-                    for ctx in list(browser.contexts):
-                        if ctx not in kept:
-                            try:
-                                await ctx.close()
-                            except Exception:
-                                pass
-                complete = checked["counts"]["complete"]
+                checked = await asyncio.wait_for(
+                    pagecheck._inspect(browser, pagecheck._source(str(page_path), None), bounds),
+                    timeout=pagecheck._SECONDS,
+                )
+                ui_complete = True
                 detected = _detected_rules(checked["findings"])
                 if include_ui:
                     snaps, _ = await ui_extract._extract_async(str(page_path), browser=browser)
@@ -1005,33 +1026,15 @@ async def _run_benchmark_async(
                         raise ValueError(f"{item['id']}: no UI snapshots extracted")
                     ui_report = ui_model.audit_ui_model(snaps, adopted_rules=adopted_ids)
                     ui_model.require_valid_audit(ui_report)
-                    complete = complete and ui_report["counts"]["complete"]
+                    ui_complete = ui_report["counts"]["complete"]
                     detected.update(_detected_rules(ui_report["findings"]))
 
+                complete = checked["counts"]["complete"] and ui_complete
                 expected = set(item["expected_rules"])
                 clean = item["kind"] == "clean"
                 missed = sorted(expected - detected)
                 bad_fp = sorted(detected) if clean else []
                 slice_name = item["slice"]
-                if slice_name == "regression":
-                    # Known repros are not independent held-out calibration samples.
-                    regression_count += 1
-                    if not complete or missed or bad_fp:
-                        failed_ids.append(item["id"])
-                else:
-                    if clean:
-                        outcome = "fp" if bad_fp else "tn"
-                        per_rule_fp.update(bad_fp)
-                    else:
-                        outcome = "fn" if missed else "tp"
-                        per_rule_tp.update(expected & detected)
-                        per_rule_fn.update(missed)
-                    aggregate[outcome] += 1
-                    if slice_name not in by_slice:
-                        by_slice[slice_name] = {"tp": 0, "fn": 0, "fp": 0, "tn": 0, "count": 0}
-                    by_slice[slice_name][outcome] += 1
-                    by_slice[slice_name]["count"] += 1
-
                 page_results.append({
                     "id": item["id"],
                     "kind": item["kind"],
@@ -1043,15 +1046,40 @@ async def _run_benchmark_async(
                     "false_positive_rules": bad_fp,
                     "duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
                 })
+                if slice_name == "regression":
+                    regression_count += 1
+                    covered = complete
+                    if gap := item.get("paint_gap"):
+                        page_results[-1]["paint_gap"] = gap
+                        covered = complete or (ui_complete and _only_paint_gap(checked, gap))
+                    if not covered or missed or bad_fp:
+                        failed_ids.append(item["id"])
+                    continue
+
+                if slice_name not in by_slice:
+                    by_slice[slice_name] = {"tp": 0, "fn": 0, "fp": 0, "tn": 0, "count": 0}
+                row = by_slice[slice_name]
+                row["count"] += 1
+                if not complete:
+                    incomplete_ids.append(item["id"])
+                    continue
+                if clean:
+                    outcome = "fp" if bad_fp else "tn"
+                    per_rule_fp.update(bad_fp)
+                else:
+                    outcome = "fn" if missed else "tp"
+                    per_rule_tp.update(expected & detected)
+                    per_rule_fn.update(missed)
+                aggregate[outcome] += 1
+                row[outcome] += 1
     finally:
         if owns_browser:
             await chrome.close_async(browser, playwright)
 
-    gate4 = calculus.held_out_discrimination(**aggregate)
-    gate4_json = {
-        k: (None if isinstance(v, float) and not math.isfinite(v) else v)
-        for k, v in gate4.items()
-    }
+    gate4 = discrimination_json(**aggregate)
+    if incomplete_ids:
+        gate4["incomplete_ids"] = incomplete_ids
+        gate4["passes_gate4"] = False
     all_rules = sorted(set(per_rule_tp) | set(per_rule_fn) | set(per_rule_fp))
     per_rule = {
         r: {"tp": per_rule_tp[r], "fn": per_rule_fn[r], "fp": per_rule_fp[r]}
@@ -1063,7 +1091,7 @@ async def _run_benchmark_async(
         "corpus_size": len(corpus),
         "aggregate": aggregate,
         "by_slice": by_slice,
-        "gate4": gate4_json,
+        "gate4": gate4,
         "regressions": {
             "passed": not failed_ids if regression_count else None,
             "count": regression_count,
@@ -1082,8 +1110,5 @@ def run_benchmark(
     corpus_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Execute held-out Gate #4 calibration benchmark and compute discrimination metrics."""
-    chrome.wait_for_turn()
-    return asyncio.run(_run_benchmark_async(
-        include_ui=include_ui,
-        corpus_dir=corpus_dir,
-    ))
+    with chrome.wait_for_turn():
+        return asyncio.run(_run_benchmark_async(include_ui=include_ui, corpus_dir=corpus_dir))

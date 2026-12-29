@@ -29,7 +29,7 @@ STATUSES = ("failed", "verified", "not applicable", "unverified")
 RESULTS = ("pass", "fail", "not-applicable")
 _FIELDS = ("rule", "result", "where", "observed", "method", "people")
 _CHANGED = {"page": "the page or a file it links to changed since this was checked",
-            "brief": "the brief changed since this was checked",
+            "brief": "the brief or measurement profile changed since this was checked",
             "rules": "the rulebook changed since this was checked"}
 LIMIT = ("Verified means every required rule has recorded evidence for these exact files. "
          "DesignVerify can't tell whether that evidence is true.")
@@ -354,12 +354,14 @@ def copy(contents, folder):
         (folder / name).write_bytes(data)
 
 
-def version(page_hash, brief, book, root=None, *, mode=None, steps=None):
+def version(page_hash, brief, book, root=None, *, profile, mode=None, steps=None):
     """Answers and claims add rules without voiding the rest, so `features`, `style`, `look`, `goal` and `row_limit_px` stay out.
+    Bind the measurement limits to the brief: changing them expires passes but doesn't fix a failure.
     `root` is the way from the page's folder to the one that --root names."""
     context = {key: value for key, value in brief["context"].items()
                if key not in ("features", "style", "look", "goal", "row_limit_px")}
-    result = dict(page=page_hash, brief=digest(context),
+    limits = pagecheck.limits(profile["targets"], touch="touch" in context["input"])
+    result = dict(page=page_hash, brief=digest((context, limits)),
                   rules=digest(sorted([row["id"], row["level"], row["requirement"], row["test"]] for row in book)))
     if root:
         result["root"] = root
@@ -536,6 +538,23 @@ def _outdated(source, current):
     return all(stamp.values()) and any(value != current[key] for key, value in stamp.items())
 
 
+def _record_status(records):
+    status = "unverified"
+    for record in records:
+        if record["result"] == "fail":
+            if not record["fixed"]:
+                return "failed"
+        elif record["counted"] and status != "verified":
+            status = "verified" if record["result"] == "pass" else "not applicable"
+    return status
+
+
+def evidence_status(audit_report) -> dict[str, str]:
+    """Keep documentary evidence independent of the measurements diagnosis compares it with."""
+    return {row["id"]: _record_status(row["records"])
+            for section in ("rules", "outside_failures") for row in audit_report[section]}
+
+
 def audit(active, questions, looks, book, wording, current, measured, sources, methods):
     """Give every active rule one status. `active`, `questions` and `looks` come from the brief, `book` holds every rule,
     `wording` is all the rulebook's prose, `measured` is the page checker's report, `sources` come from read()
@@ -615,15 +634,16 @@ def audit(active, questions, looks, book, wording, current, measured, sources, m
         """An earlier failure stands until counted evidence for this version settles it. A current one always stands."""
         rid = rule["id"]
         mine, records = found[rid], recorded[rid]
-        counted = {row["result"] for row in records if row["counted"]} - {"fail"}
+        settled = any(row["counted"] and row["result"] != "fail" for row in records)
         for row in records:
-            row["fixed"] = row["result"] == "fail" and row["earlier_version"] and bool(counted)
-        if any(row["status"] == "FAIL" for row in mine) or any(row["result"] == "fail" and not row["fixed"] for row in records):
-            evidence, status = "failed", "failed"
-        elif counted:
-            evidence, status = "passed", "verified" if "pass" in counted else "not applicable"
+            row["fixed"] = row["result"] == "fail" and row["earlier_version"] and settled
+        status = "failed" if any(row["status"] == "FAIL" for row in mine) else _record_status(records)
+        if status == "failed":
+            evidence = "failed"
+        elif settled:
+            evidence = "passed"
         else:
-            evidence, status = "invalid" if records else "missing", "unverified"
+            evidence = "invalid" if records else "missing"
         note = _measured(rid, mine, measured["counts"]) if status == "unverified" and rule["check"] == "in part" else ""
         return rule | dict(status=status, evidence=evidence, note=note, findings=mine, records=records)
 
@@ -670,8 +690,8 @@ def audit(active, questions, looks, book, wording, current, measured, sources, m
 def step(report, sources, current):
     """Say what to do about this verdict, and whether that takes a new evidence file. None means there is nothing to run."""
     if report["verdict"] == "verified":
-        return [LIMIT, "It doesn't mean that the design is safe or meets a standard. If the page, the brief or the rules change, "
-                "it has to be checked again."], None
+        return [LIMIT, "It doesn't mean that the design is safe or meets a standard. If the page, brief, measurement profile "
+                "or rules change, it has to be checked again."], None
     broken = [row for row in (*report["rules"], *report["outside_failures"]) if row["status"] == "failed" and row["level"] == "must"]
     if any(finding["status"] == "FAIL" for row in broken for finding in row["findings"]) or any(
             record["result"] == "fail" and not record["earlier_version"] for row in broken for record in row["records"]):
@@ -692,16 +712,6 @@ def step(report, sources, current):
     left = [f"{count} {noun}{'s' * (count != 1)}" for count, noun in ((len(rules), "required rule"), (questions, "question")) if count]
     stands = " What failed on an earlier version counts until someone checks it again." if broken else ""
     return [f"Next: settle what is still open in {usable[-1]['name']} ({', '.join(left)}).{stands} Then run this again:"], False
-
-
-# What `check` has to sample before silence about a rule says anything. `looks` counts it for the rules of claimed looks.
-_DEFAULT_SAMPLES = dict.fromkeys(("color-contrast", "color-polarity", "type-user-scaling", "type-spacing-override", "type-language",
-                                  "state-orientation", "shape-text-alternatives", "shape-media-proportion", "shape-signifiers",
-                                  "space-no-overlap", "state-semantic-structure", "state-bypass-blocks", "time-limits",
-                                  "color-not-alone", "state-platform-conventions"), "text_runs")
-_DEFAULT_SAMPLES |= dict.fromkeys(("state-target-size", "state-label-in-name", "state-focus-order", "state-accessible-names",
-                                   "state-link-purpose", "state-forms", "color-forced-colors", "color-value-hierarchy"), "targets")
-_SAMPLES = getattr(pagecheck, "RULE_SAMPLES", _DEFAULT_SAMPLES)
 
 
 def kinds(findings):
@@ -735,7 +745,7 @@ def _measured(rid, findings, counts):
     tally = Counter(row["status"] for row in findings)
     detail = ", ".join(f"{tally[key]} {text}" for key, text in (("REVIEW", "to review"), ("UNKNOWN", "not measured"))
                        if tally[key])
-    if counts.get(_SAMPLES.get(rid)) or counts.get("looks", {}).get(rid):
+    if counts.get(pagecheck.RULE_SAMPLES.get(rid)) or counts.get("looks", {}).get(rid):
         return f"partly measured: {detail}" if detail else "partly measured, no fault found"
     return detail if tally["REVIEW"] else "not measured"
 

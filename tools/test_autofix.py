@@ -1,19 +1,17 @@
 """Unit and headless Chrome tests for deterministic mechanical autofix previews."""
 from __future__ import annotations
 
-import asyncio
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
 import yaml
-from playwright.async_api import async_playwright
 
 import autofix
 import catalog
-import chrome
 import pagecheck
+from test_browser import shared_chrome
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -273,34 +271,36 @@ class AutofixMathTests(unittest.TestCase):
 
 
 class AutofixBrowserTests(unittest.TestCase):
-    def _preview(self, body, *, styles="", inspect_patch=None, proposals=None):
-        from test_browser import shared_chrome
+    def setUp(self):
+        self.wait, self.browser = shared_chrome()
+        self.bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"])
 
+    def _source(self, html):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "fixture.html"
+        path.write_text(html, encoding="utf-8")
+        return pagecheck._source(str(path))
+
+    def _run(self, html, **options):
+        contexts = self.browser.contexts
+        result = self.wait(autofix.run_before_after_async(self.browser, self._source(html), self.bounds, **options))
+        self.assertEqual(self.browser.contexts, contexts)
+        return result
+
+    def _preview(self, body, *, styles="", inspect_patch=None, proposals=None):
         html = f"""<!doctype html><html lang="en"><head><title>Preview</title>
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <style>body {{margin:0; color:#111; background:white; font:16px/1.5 Arial}}
         input, button {{box-sizing:border-box; height:32px; background:white; color:#123456}}
         {styles}</style></head><body><h1>Preview</h1>{body}</body></html>"""
-        wait, browser = shared_chrome()
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "fixture.html"
-            path.write_text(html, encoding="utf-8")
-            source = pagecheck._source(str(path), None)
-            bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
-            contexts = set(browser.contexts)
-            try:
-                result = wait(autofix.run_before_after_async(
-                    browser, source, bounds, pixels=False, full_page=False, max_passes=1, proposals=proposals,
-                ))
-            finally:
-                for context in browser.contexts:
-                    if context not in contexts:
-                        wait(context.close())
+        result = self._run(html, pixels=False, full_page=False, max_passes=1, proposals=proposals)
         if inspect_patch is None:
             return result
         # Exercise generated edits on the trusted fixture with native browser
         # actions enabled, independently of the isolated measurement sandbox.
-        page = wait(browser.new_page(offline=True))
+        wait = self.wait
+        page = wait(self.browser.new_page(offline=True))
         try:
             wait(page.set_content(html))
             css, js, _ = autofix.build_patch(result["before_report"])
@@ -331,6 +331,55 @@ class AutofixBrowserTests(unittest.TestCase):
         self.assertEqual({(f["status"], f["disposition"]) for f in remaining},
                          {("REVIEW", "exempt"), ("REVIEW", "unresolved")})
         self.assertNotIn("color-contrast", result["delta"]["resolved_rules"])
+
+    def test_reviewed_css_introducing_dark_mode_is_measured_before_acceptance(self):
+        group = dict(rule="color-contrast", selector="#faint")
+        result = self._preview(
+            '<p id="faint">Intro</p><p id="other">Instructions</p>',
+            styles="#faint {color:#aaa}",
+            proposals=[
+                dict(group, detail="Dark regression", css="#faint {color:#333} "
+                     "@media (prefers-color-scheme: dark) { #other {color:#aaa} }"),
+                dict(group, detail="Both readable", css="#faint {color:#333} "
+                     "@media (prefers-color-scheme: dark) { #faint {color:#444} }"),
+            ],
+        )
+        self.assertIn("dark", result["rejected"][0]["reason"])
+        self.assertEqual([a["detail"] for a in result["actions"]], ["LLM: Both readable"])
+        self.assertTrue(any(run["scheme"] == "dark" for run in result["after_report"]["observations"]["text_runs"]))
+
+    def test_grouped_names_require_progress_at_each_reviewed_button(self):
+        rule = "state-accessible-names"
+
+        def name(selector, label):
+            return dict(rule=rule, selector=selector, detail=label,
+                        edits=[dict(selector=selector, set={"aria-label": label})])
+
+        result = self._preview(
+            '<button type="button" id="back"></button><button type="button" id="next"></button>',
+            styles="button {width:48px}",
+            proposals=[
+                dict(rule=rule, selector="#back", detail="Cosmetic", css="#back {border-radius:6px}"),
+                dict(name("#next", "Next page"), selector="#back", detail="Wrong button"),
+                name("#back", "Previous page"), name("#next", "Next page"),
+            ],
+        )
+        self.assertEqual([r["detail"] for r in result["rejected"]], ["Cosmetic", "Wrong button"])
+        self.assertEqual([a["selector"] for a in result["actions"] if a["rule"] == rule], ["#back", "#next"])
+        self.assertIn(rule, result["delta"]["resolved_rules"])
+
+    def test_failed_inspection_closes_only_its_own_context(self):
+        caller = self.wait(self.browser.new_context(offline=True))
+        try:
+            contexts = self.browser.contexts
+            source = self._source("<p>Instructions</p>")
+            with self.assertRaisesRegex(ValueError, "could not read"):
+                self.wait(pagecheck._inspect(self.browser, source, self.bounds, inject_js_patch="throw Error('bad patch')"))
+            self.assertEqual(self.browser.contexts, contexts)
+            self.wait(pagecheck._inspect(self.browser, source, self.bounds))
+            self.assertEqual(self.browser.contexts, contexts)
+        finally:
+            self.wait(caller.close())
 
     def test_authored_changes_cannot_spend_progress_elsewhere_on_protected_controls(self):
         group = dict(rule="color-contrast", selector="#enabled", css="#enabled { color: #555 }")
@@ -558,22 +607,7 @@ class AutofixBrowserTests(unittest.TestCase):
   <input type="text" placeholder="Email" aria-describedby="missing-desc">
 </main></body></html>"""
 
-        async def run():
-            with tempfile.TemporaryDirectory() as tmp:
-                path = Path(tmp) / "index.html"
-                path.write_text(html, encoding="utf-8")
-                source = pagecheck._source(str(path), None)
-                bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
-                async with async_playwright() as p:
-                    browser = await chrome.launch(p, offline=True)
-                    try:
-                        return await autofix.run_before_after_async(
-                            browser, source, bounds, pixels=False, full_page=True, shot_format="webp"
-                        )
-                    finally:
-                        await chrome.close_async(browser)
-
-        result = asyncio.run(run())
+        result = self._run(html, pixels=False, full_page=True, shot_format="webp")
         self.assertGreater(result["delta"]["fail_before"], 0)
         self.assertLess(result["delta"]["fail_after"], result["delta"]["fail_before"])
         self.assertEqual(result["screenshot_mime"], "image/webp")
@@ -597,25 +631,10 @@ class AutofixBrowserTests(unittest.TestCase):
         if not specimen.is_file():
             self.skipTest("ai-slop-demo specimen missing")
 
-        async def run():
-            source = pagecheck._source(str(specimen), None)
-            bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
-            async with async_playwright() as p:
-                browser = await chrome.launch(p, offline=True)
-                try:
-                    return await autofix.run_before_after_async(
-                        browser,
-                        source,
-                        bounds,
-                        pixels=True,
-                        full_page=False,
-                        keyboard=True,
-                        proposals=yaml.safe_load(specimen.with_name("fixes.yaml").read_text(encoding="utf-8")),
-                    )
-                finally:
-                    await chrome.close_async(browser)
-
-        res = asyncio.run(run())
+        res = self.wait(autofix.run_before_after_async(
+            self.browser, pagecheck._source(str(specimen)), self.bounds, pixels=True, full_page=False, keyboard=True,
+            proposals=yaml.safe_load(specimen.with_name("fixes.yaml").read_text(encoding="utf-8")),
+        ))
         self.assertEqual(res["delta"]["fail_after"], 0)
         reviews = [f for f in res["after_report"]["findings"] if f["status"] == "REVIEW"]
         self.assertEqual([(r["rule"], r["disposition"]) for r in reviews], [("color-contrast", "exempt")], reviews)
@@ -640,20 +659,7 @@ class AutofixBrowserTests(unittest.TestCase):
   <p class="grad">Measured below the fold over gradient.</p>
 </body></html>"""
 
-        async def run():
-            with tempfile.TemporaryDirectory() as tmp:
-                path = Path(tmp) / "index.html"
-                path.write_text(html, encoding="utf-8")
-                source = pagecheck._source(str(path), None)
-                bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
-                async with async_playwright() as p:
-                    browser = await chrome.launch(p, offline=True)
-                    try:
-                        return await pagecheck._inspect(browser, source, bounds, pixels=True)
-                    finally:
-                        await chrome.close_async(browser)
-
-        report = asyncio.run(run())
+        report = self.wait(pagecheck._inspect(self.browser, self._source(html), self.bounds, pixels=True))
         self.assertTrue(report["observations"].get("pixel_runs"))
         outside = [
             f for f in report["findings"]
@@ -682,56 +688,42 @@ class AutofixBrowserTests(unittest.TestCase):
   </form>
 </main></body></html>"""
 
-        async def run():
-            with tempfile.TemporaryDirectory() as tmp:
-                path = Path(tmp) / "index.html"
-                path.write_text(html, encoding="utf-8")
-                source = pagecheck._source(str(path), None)
-                bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
-                async with async_playwright() as p:
-                    browser = await chrome.launch(p, offline=True)
-                    try:
-                        res = await autofix.run_before_after_async(browser, source, bounds, pixels=False, full_page=False)
-                        ctx = await browser.new_context(offline=True, java_script_enabled=False, viewport={"width": 1280, "height": 800})
-                        page = await ctx.new_page()
-                        await page.set_content(html)
-                        pass_css, pass_js, _ = autofix.build_patch(res["before_report"])
-                        send = (await ctx.new_cdp_session(page)).send
-                        frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
-                        world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
-                        if pass_js:
-                            await send("Runtime.evaluate", dict(expression=pass_js, contextId=world, returnByValue=True))
-                        if pass_css:
-                            await send(
-                                "Runtime.evaluate",
-                                dict(
-                                    expression=(
-                                        "(() => { const s = document.createElement('style');"
-                                        f" s.textContent = {json.dumps(pass_css)};"
-                                        " (document.head || document.documentElement).appendChild(s); })()"
-                                    ),
-                                    contextId=world,
-                                    returnByValue=True,
-                                ),
-                            )
-                        geom = await page.evaluate("""() => {
-                            const inp = document.querySelector('#q');
-                            const btn = document.querySelector('form.sf button');
-                            const ir = inp.getBoundingClientRect();
-                            const br = btn.getBoundingClientRect();
-                            return {
-                                parent: inp.parentElement.localName,
-                                padding: parseFloat(getComputedStyle(inp).paddingRight),
-                                ir: {left: ir.left, right: ir.right},
-                                br: {left: br.left, right: br.right, top: br.top, bottom: br.bottom},
-                            };
-                        }""")
-                        await ctx.close()
-                        return res, geom
-                    finally:
-                        await chrome.close_async(browser)
+        res = self._run(html, pixels=False, full_page=False)
 
-        res, geom = asyncio.run(run())
+        async def render():
+            ctx = await self.browser.new_context(offline=True, java_script_enabled=False, viewport={"width": 1280, "height": 800})
+            try:
+                page = await ctx.new_page()
+                await page.set_content(html)
+                css, js, _ = autofix.build_patch(res["before_report"])
+                send = (await ctx.new_cdp_session(page)).send
+                frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
+                world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
+                if js:
+                    await send("Runtime.evaluate", dict(expression=js, contextId=world, returnByValue=True))
+                if css:
+                    await send("Runtime.evaluate", dict(
+                        expression="(() => { const s = document.createElement('style');"
+                                   f" s.textContent = {json.dumps(css)};"
+                                   " (document.head || document.documentElement).appendChild(s); })()",
+                        contextId=world, returnByValue=True,
+                    ))
+                return await page.evaluate("""() => {
+                    const inp = document.querySelector('#q');
+                    const btn = document.querySelector('form.sf button');
+                    const ir = inp.getBoundingClientRect();
+                    const br = btn.getBoundingClientRect();
+                    return {
+                        parent: inp.parentElement.localName,
+                        padding: parseFloat(getComputedStyle(inp).paddingRight),
+                        ir: {left: ir.left, right: ir.right},
+                        br: {left: br.left, right: br.right, top: br.top, bottom: br.bottom},
+                    };
+                }""")
+            finally:
+                await ctx.close()
+
+        geom = self.wait(render())
         overlaps = [
             f for f in res["after_report"]["findings"]
             if f.get("rule") == "space-no-overlap"
@@ -781,22 +773,7 @@ class AutofixBrowserTests(unittest.TestCase):
   </form>
 </main></body></html>"""
 
-        async def run():
-            with tempfile.TemporaryDirectory() as tmp:
-                path = Path(tmp) / "index.html"
-                path.write_text(html, encoding="utf-8")
-                source = pagecheck._source(str(path), None)
-                bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
-                async with async_playwright() as p:
-                    browser = await chrome.launch(p, offline=True)
-                    try:
-                        return await autofix.run_before_after_async(
-                            browser, source, bounds, pixels=False, full_page=False, keyboard=True
-                        )
-                    finally:
-                        await chrome.close_async(browser)
-
-        res = asyncio.run(run())
+        res = self._run(html, pixels=False, full_page=False, keyboard=True)
         before_audits = {f.get("audit") for f in res["before_report"]["findings"]}
         for expected in (
             "unfocusable-aria-control",

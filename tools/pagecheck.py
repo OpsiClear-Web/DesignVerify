@@ -5,6 +5,7 @@ import asyncio
 import base64
 from collections import Counter, defaultdict
 from concurrent.futures import Future, TimeoutError as FutureTimeout
+from contextlib import ExitStack
 from http.client import HTTPException, HTTPSConnection
 from importlib.metadata import PackageNotFoundError, version
 from ipaddress import ip_address
@@ -50,6 +51,7 @@ _SECONDS = 120
 _READ_ERRORS = (OSError, HTTPException, ValueError, FutureTimeout)
 # A section on its own has none of these. examples/audit-frame.js looks for the same.
 _WHOLE = re.compile(r"<(?:!doctype|html|head|title|body)\b", re.I)
+_DARK = re.compile(r"color-scheme|light-dark\(", re.I)
 # What findings.js can report on, mapped to the coverage bucket that counts it (or None).
 # Single source of truth shared by ledger.py and pagecheck.py.
 RULE_SAMPLES = {
@@ -129,6 +131,14 @@ _SCRIPTS = ("colour.js", "pagecheck.js", "findings.js", "lookcheck.js", "bluepri
 _REQUESTS = (("less transparency", "prefers-reduced-transparency", "reduce"), ("more contrast", "prefers-contrast", "more"))
 _DISAGREE = ("Two calculations of this page's findings disagree, so none are reported. "
              "The fault is in DesignVerify, not in the page.")
+
+
+def sampled_rules(report: dict) -> set[str]:
+    """Return rules with actual samples, not every probe the runner supports."""
+    counts = report.get("counts", {})
+    sampled = {rule for rule, bucket in RULE_SAMPLES.items() if bucket is not None and (counts.get(bucket) or 0) > 0}
+    sampled.update(report.get("live_rules", ()))
+    return sampled
 
 
 class Refused(ValueError):
@@ -386,7 +396,7 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
         bg_img = pixelcheck.decode_png(base64.b64decode(shot["data"]))
     finally:
         await evaluate(restore_js)
-    resolved, resolved_ids = [], set()
+    resolved = []
     for cand in cands:
         res = pixelcheck.sample_box_contrast(
             bg_img,
@@ -398,7 +408,6 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
         if not res:
             continue
         floor = pixelcheck.contrast_floor(cand["text_px"], cand["weight"], bounds)
-        resolved_ids.add(cand["id"])
         resolved.append({
             "id": cand["id"],
             "where": cand["where"],
@@ -412,8 +421,8 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
             "unstyled": unstyled,
             **res,
         })
-    if resolved_ids:
-        screen["unread"] = [row for row in screen["unread"] if row[0] not in resolved_ids]
+    if resolved:
+        screen["pixel_ids"] = [row["id"] for row in resolved]
     return resolved
 
 
@@ -424,21 +433,8 @@ def merge_pixel_runs(report, pixel_runs, bounds):
     dedup = {}
     for row in pixel_runs:
         dedup.setdefault((row["scheme"], row["id"]), row)
-    runs = list(dedup.values())
-    if runs:
-        before = len(report["findings"])
-        report["findings"] = [
-            f for f in report["findings"]
-            if not (f.get("status") == "UNKNOWN" and f.get("reason") == "empty")
-        ]
-        removed = before - len(report["findings"])
-        if removed:
-            report["counts"]["UNKNOWN"] = max(0, report["counts"]["UNKNOWN"] - removed)
-    report["observations"]["pixel_runs"] = runs
-    report["counts"]["text_runs"] += len(runs)
-    text_total = report["counts"]["text_runs"] + report["counts"]["text_unmeasured"]
-    report["counts"]["text_coverage"] = report["counts"]["text_runs"] / text_total if text_total else None
-    for row in runs:
+    report["observations"]["pixel_runs"] = list(dedup.values())
+    for row in dedup.values():
         if row["min_ratio"] >= row["limit"]:
             continue
         status = "REVIEW" if (row["review"] or row["needs_fg_diff"] or row["unstyled"]) else "FAIL"
@@ -462,19 +458,13 @@ def merge_pixel_runs(report, pixel_runs, bounds):
             "limit": row["limit"],
         })
         report["counts"][status] += 1
-    report["counts"]["complete"] = (
-        report["counts"]["text_unmeasured"] == 0
-        and report["counts"]["targets_unmeasured"] == 0
-        and report["counts"]["UNKNOWN"] == 0
-    )
 
 
 async def _observe(
-    browser,
+    context,
     source,
     bounds,
     *,
-    touch,
     decompose,
     looks,
     pixels=False,
@@ -492,9 +482,7 @@ async def _observe(
     """Return the samples from Chrome, what findings.js makes of them, any blueprint, the looks the page has and, for each
     colour scheme, the facts for lookcheck.js and what it makes of them. `looks` are the ones the design claims."""
     url, body, read = source
-    context = await browser.new_context(offline=True, java_script_enabled=False, service_workers="block",
-                                        accept_downloads=False, has_touch=touch, color_scheme="light",
-                                        viewport={"width": 1280, "height": 800})
+    steps = tuple(inject_steps) if inject_steps else ((inject_js_patch, inject_css),)
     world, sent, incomplete, unstyled, used, sources = None, False, False, False, {}, [body]
 
     async def serve(route):
@@ -580,7 +568,6 @@ async def _observe(
         return await evaluate(f"judgeLook({json.dumps(facts)}, {options})")
 
     async def apply_patches():
-        steps = list(inject_steps) if inject_steps else [(inject_js_patch, inject_css)]
         for index, (js_step, css_step) in enumerate(steps):
             if js_step:
                 result = await evaluate(js_step)
@@ -628,10 +615,6 @@ async def _observe(
                 found[-1]["missing"].append(["document", "length"])
                 break
             await settle()
-        all_pixel_ids = {row["id"] for row in pixel_runs}
-        if all_pixel_ids:
-            for scr in found:
-                scr["unread"] = [row for row in scr["unread"] if row[0] not in all_pixel_ids]
         return found, pixel_runs
 
     await visit()
@@ -691,7 +674,17 @@ async def _observe(
             solid = await look()
             await send("Emulation.setEmulatedMedia", dict(features=[]))
         asked[name] = dict(layers=solid["layers"])
-    if any(re.search(r"color-scheme|light-dark\(", text) for text in sources):
+    has_dark = any(_DARK.search(text) for text in sources)
+    if not has_dark and (inject_steps or inject_js_patch or inject_css):
+        # Guarded proposals install CSS inside a script. Check the parsed styles,
+        # not the script's other data, on both the first attempt and replay.
+        has_dark = await evaluate(f"""(() => {{
+            for (const style of document.querySelectorAll('style[data-dv-autofix]'))
+                for (const rule of style.sheet?.cssRules || [])
+                    if (/{_DARK.pattern}/i.test(rule.cssText)) return true;
+            return false;
+        }})()""")
+    if has_dark:
         await page.emulate_media(color_scheme="dark")
         await visit()
         night = await look()
@@ -722,15 +715,19 @@ def _recheck(samples, report, bounds):
         if ratio < floor:
             expected.add(("color-contrast", run["id"], scheme, "REVIEW" if run.get("review") or "styles" in gaps else "FAIL"))
 
+    def criteria(run):
+        floor = pixelcheck.contrast_floor(run["text_px"], run["weight"], bounds)
+        return run["foreground"], run["background"], floor, None if "styles" in gaps else run.get("review")
+
     for scheme in ("light", "dark"):
         runs = {}
         for screen in samples[scheme] or ():
             for run in screen["runs"]:
                 runs.setdefault(run["id"], run)
-        pairs = {where: (run["foreground"], run["background"]) for where, run in runs.items()}
-        measure.validate_layout({"items": [run for where, run in runs.items() if pairs[where] != measured.get(where)]},
+        measure.validate_layout({"items": [run for where, run in runs.items()
+                                           if where not in measured or criteria(run) != criteria(measured[where])]},
                                 inspect_item=text)
-        measured |= pairs
+        measured = runs
     targets = {}
     for screen in samples["light"]:
         for target in screen["targets"]:
@@ -770,7 +767,7 @@ def _recheck(samples, report, bounds):
 def _hold_to_claims(report, faces, claimed):
     """Add what breaks the rules of the looks that the design claims. In a dark scheme, add only what is new."""
     def key(row):
-        return row["rule"], row["where"], row.get("ratio")
+        return row["rule"], row["where"], row["status"], row.get("ratio")
 
     known, tried = set(), Counter()
     for scheme, (_, judged) in zip(("light", "dark"), faces):
@@ -810,13 +807,19 @@ async def _inspect(
     keyboard=False,
     inject_result=None,
 ):
-    samples, report, blueprint, has, faces, pixel_runs, ax_data, screenshot_b64, screenshot_size, screenshot_mime, keyboard_findings = await _observe(
-        browser, source, bounds, touch=touch, decompose=decompose, looks=looks,
-        pixels=pixels, ax=ax, screenshot=screenshot,
-        full_page=full_page, max_shot_height=max_shot_height, shot_format=shot_format,
-        inject_css=inject_css, inject_js_patch=inject_js_patch,
-        inject_steps=inject_steps, keyboard=keyboard, inject_result=inject_result,
-    )
+    context = await browser.new_context(offline=True, java_script_enabled=False, service_workers="block",
+                                        accept_downloads=False, has_touch=touch, color_scheme="light",
+                                        viewport={"width": 1280, "height": 800})
+    try:
+        observed = await _observe(
+            context, source, bounds, decompose=decompose, looks=looks, pixels=pixels, ax=ax, screenshot=screenshot,
+            full_page=full_page, max_shot_height=max_shot_height, shot_format=shot_format,
+            inject_css=inject_css, inject_js_patch=inject_js_patch,
+            inject_steps=inject_steps, keyboard=keyboard, inject_result=inject_result,
+        )
+    finally:
+        await context.close()
+    samples, report, blueprint, has, faces, pixel_runs, ax_data, screenshot_b64, screenshot_size, screenshot_mime, keyboard_findings = observed
     _recheck(samples, report, bounds)
     if inject_result is not None:
         # The report groups overlaps by involved controls. Preserve the actual
@@ -846,7 +849,7 @@ async def _inspect(
         raise ValueError(_DISAGREE)
     _hold_to_claims(report, faces, looks)
     intent.annotate(report["findings"])
-    pixel_note = " Composited pixel contrast was sampled over gradients, images and effects." if pixels else ""
+    pixel_note = " Composited pixel contrast was sampled where possible over gradients and effects. Images were not loaded." if pixels else ""
     ax_note = " CDP accessibility tree was inspected." if ax else ""
     action_note = (
         "Keyboard Tab/Shift+Tab focus visibility and order were exercised."
@@ -890,11 +893,11 @@ async def _visit(target, root, bounds, touch, decompose, looks, pixels=False, ax
             await playwright.stop()
 
 
-def _answer(run):
+def _answer(run, stack):
     from playwright.async_api import Error
 
     try:
-        chrome.wait_for_turn()
+        stack.enter_context(chrome.wait_for_turn())
         return dict(report=run())
     except ValueError as error:
         return dict(error=str(error))
@@ -925,12 +928,17 @@ def _work():
         rmtree(folder, ignore_errors=True)
         os._exit(0)
 
-    Thread(target=leave).start()
-    try:
-        print(json.dumps(_answer(lambda: loop.run_until_complete(visit))), flush=True)
-    finally:
-        # Something unexpected leaves no answer. Don't let the caller wait for one.
-        os.close(1)
+    cleanup = Thread(target=leave)
+    cleanup.start()
+    with ExitStack() as stack:
+        try:
+            print(json.dumps(_answer(lambda: loop.run_until_complete(visit), stack)), flush=True)
+        finally:
+            # Something unexpected leaves no answer. Don't let the caller wait for one.
+            os.close(1)
+            if os.name == "nt":
+                # Keep the owning thread and its place until leave() has ended Chrome.
+                cleanup.join()
 
 
 def inspect_page(target, profile, *, touch=False, decompose=False, root=None, looks=(), pixels=False, ax=False,

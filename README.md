@@ -59,7 +59,7 @@ These commands describe the current checkout, not an older release. Start each c
 | `verify-fix PAGE` | Checks that a fix reduces automated FAILs without regressions (`--before PREV.json` or `--before-page OLD.html`) |
 | `ui [PAGE]` | Audits UI logic trees, multi-page folders (`--max-pages N`), state transitions, journeys, backend route links (`--link-code REPO`), or non-web exports (`--explore`, `--from FILE --adapter`, `--export-umlxx`) |
 | `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--completeness`, `--diff OLD_FILE`, `--format jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay\|ontopsy-ir\|ontopsy-dsl\|dot\|mermaid`) |
-| `benchmark` | Runs held-out Gate #4 calibration. With `--corpus DIR`, [regression failures](docs/authoring.md#encode-recurring-audit-lessons-in-structure) block separately even if calibration passes |
+| `benchmark` | Runs held-out Gate #4 calibration and separate [detector regressions](docs/authoring.md#encode-recurring-audit-lessons-in-structure). Add local repros with `--corpus DIR`. Either gate can block the run |
 | `self-verify` | Runs closed-loop self-verification across ontology, public surfaces, live exploration and repair convergence (`--with-benchmark`) |
 | `mcp` | Starts a local Model Context Protocol server exposing DesignVerify checks and lookups to agents |
 | `guide` | Opens the website locally; `guide audit` opens the audit page |

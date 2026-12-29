@@ -6,12 +6,13 @@ and decoupled from ontology reasoning, UI extraction, and benchmarking.
 from __future__ import annotations
 
 import argparse
-from functools import partial
+from functools import cached_property, partial
 import json
 from pathlib import Path
 
 import catalog as catalog_mod
 import cli_ops
+import ledger
 from livecheck import automation_sets
 
 
@@ -26,12 +27,28 @@ COMPARE_EXIT_HELP = (
 )
 
 
+class Analysis:
+    """Load shared default inputs only as needed, once per command or MCP session."""
+
+    @cached_property
+    def bundle(self):
+        return catalog_mod.load_bundle("default")
+
+    @cached_property
+    def ontology(self):
+        import ontology
+
+        bundle = self.bundle
+        return ontology.load_ontology(bundle["catalog"], bundle["decisions"], bundle["looks"])
+
+
 def run_diagnosis(
-    catalog, decisions, looks, measured, *, brief=None, audit_report=None, live=False,
+    catalog, decisions, looks, measured, *, brief=None, audit_report=None,
     ui_report=None, ont_data=None,
 ):
     """Evaluate a single set of page and UI observations."""
     import calculus
+    from pagecheck import sampled_rules
 
     if ont_data is None:
         import ontology as ont_mod
@@ -51,20 +68,7 @@ def run_diagnosis(
                 seen.add(key)
                 findings.append(row)
     caveats = [row["reason"] for row in findings if row.get("status") == "UNKNOWN" and row.get("reason")]
-    tested = ()
-    if measured.get("schema_version") != "ui-audit/1":
-        from pagecheck import RULES as STATIC_RULES
-
-        tested = STATIC_RULES
-        if live:
-            import livecheck
-
-            tested = STATIC_RULES | livecheck.LIVE_RULES
     context = cli_ops.context_from(brief, decisions) if brief is not None else None
-    ev_status = None
-    if audit_report is not None:
-        ev_status = {row["id"]: row["status"] for row in audit_report.get("rules", ())}
-        ev_status.update((row["id"], row["status"]) for row in audit_report.get("outside_failures", ()))
     diag = calculus.diagnose(
         ont_data,
         findings=findings,
@@ -72,56 +76,39 @@ def run_diagnosis(
         context=context,
         decisions=decisions if context is not None else None,
         looks=looks,
-        evidence_status=ev_status,
+        evidence_status=ledger.evidence_status(audit_report) if audit_report is not None else None,
         check_result=measured,
         audit_result=audit_report,
-        measured_rules=tested,
+        measured_rules=() if measured.get("schema_version") == "ui-audit/1" else sampled_rules(measured),
     )
+    for key in ("live", "states", "live_rules"):
+        if key in measured:
+            diag[key] = measured[key]
     if ui_report:
         diag["ui_audit"] = {
-            "stats": ui_report["stats"],
-            "counts": ui_report["counts"],
-            "epistemic": ui_report["epistemic"],
-            "reachability": ui_report["reachability"],
-            "findings": ui_report["findings"],
-            "ontology_validation": ui_report["ontology_validation"],
+            key: ui_report[key] for key in ("stats", "counts", "epistemic", "reachability", "findings", "ontology_validation")
         }
     return diag
 
 
-def _report_ontology(args, catalog, authored, decisions, looks, rules):
+def _report_ontology(args, state):
     import calculus
-    import ontology as ont_mod
+    import ontology
     import ontology_ir
-    import tbox as tbox_mod
+    import tbox
 
-    fmt = getattr(args, "format", None) or ("umlxx-ir" if getattr(args, "umlxx_ir", False) else None)
-
-    if getattr(args, "completeness", False):
-        ont_data = ont_mod.load_ontology(catalog=catalog, decisions=authored, looks=looks)
-        report = ontology_ir.audit_completeness(ont_data)
+    fmt = args.format or ("umlxx-ir" if args.umlxx_ir else None)
+    if args.completeness:
+        report = ontology_ir.audit_completeness(state.ontology)
         return report, (0 if report["ok"] else 1)
-
     if fmt == "umlxx-overlay":
-        import ui_bridge
-
-        ont_data = ont_mod.load_ontology(catalog=catalog, decisions=authored, looks=looks)
-        combined = tbox_mod.merge_umlxx_irs(
-            ont_mod.to_umlxx_ir(ont_data),
-            ui_bridge.to_umlxx_ontology_ir(),
-            union_relations=tbox_mod.UMLXX_CONTAINS_UNION,
-        )
-        return combined, 0
-
+        return ontology_ir.combined_ir(state.ontology), 0
     if fmt in ("dot", "mermaid"):
-        ont_data = ont_mod.load_ontology(catalog=catalog, decisions=authored, looks=looks)
-        return ontology_ir.export_ontology_graph(fmt, ont_data, ui_only=bool(args.ui)), 0
-
+        return ontology_ir.export_ontology_graph(fmt, state.ontology, ui_only=args.ui), 0
     if fmt in ("ontopsy-ir", "ontopsy-dsl"):
-        ont_data = ont_mod.load_ontology(catalog=catalog, decisions=authored, looks=looks)
-        ir_doc = ontology_ir.build_ontopsy_ir(ont_data)
+        ir_doc = ontology_ir.build_ontopsy_ir(state.ontology)
         if fmt == "ontopsy-dsl":
-            return {"format": "ontopsy-dsl", "text": ontology_ir.export_ontopsy_dsl(ir_doc)}, 0
+            return {"format": fmt, "text": ontology_ir.export_ontopsy_dsl(ir_doc)}, 0
         return ir_doc, 0
 
     if args.ui:
@@ -134,7 +121,7 @@ def _report_ontology(args, catalog, authored, decisions, looks, rules):
         if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
             import ui_bridge
 
-            return tbox_mod.format_ontology_ir(ui_bridge.to_umlxx_ontology_ir(ui_ont), fmt), 0
+            return tbox.format_ontology_ir(ui_bridge.to_umlxx_ontology_ir(ui_ont), fmt), 0
         if args.closure:
             contract = ui_model.schema_contract()
             return {
@@ -158,20 +145,19 @@ def _report_ontology(args, catalog, authored, decisions, looks, rules):
             "vocabularies": ui_ont["vocabularies"],
         }, 0
 
-    ont_data = ont_mod.load_ontology(catalog=catalog, decisions=authored, looks=looks)
-    if getattr(args, "diff", None):
-        diff_path = cli_ops._file(args.diff, (".json",))
-        return ontology_ir.diff_ontology_ir(diff_path, ont_data), 0
+    if args.diff:
+        return ontology_ir.diff_ontology_ir(cli_ops._file(args.diff, (".json",)), state.ontology), 0
     if args.sample_size is not None:
         return calculus.min_sample_size(args.sample_size, margin=args.margin, max_interval_width=args.max_width), 0
+    ont_data = state.ontology
     if args.analogies:
         return calculus.analogize_rule(ont_data, args.analogies), 0
     if args.overlap_audit:
         return calculus.analogize_overlap_audit(ont_data), 0
     if args.rule:
-        hood = ont_mod.rule_neighborhood(ont_data, args.rule)
+        hood = ontology.rule_neighborhood(ont_data, args.rule)
         if hood is None:
-            similar = ", ".join(cli_ops._similar(args.rule, rules, decisions))
+            similar = ", ".join(cli_ops._similar(args.rule, state.bundle["catalog"][-1], state.bundle["by_rule"]))
             raise ValueError(f"unknown adopted rule {args.rule!r}." + (f" Close matches: {similar}." if similar else ""))
         return hood, 0
     if args.mechanism:
@@ -180,15 +166,16 @@ def _report_ontology(args, catalog, authored, decisions, looks, rules):
             raise ValueError(f"unknown mechanism {args.mechanism!r}. Choose from: {', '.join(sorted(ont_data['mechanisms']))}")
         return mech, 0
     if args.brief:
+        authored = state.bundle["decisions"]
         ctx = cli_ops.context_from(cli_ops.load_brief(Path(args.brief)), authored)
-        return calculus.deduce_scope_closure(ctx, authored, looks, ont_data), 0
+        return calculus.deduce_scope_closure(ctx, authored, state.bundle["looks"], ont_data), 0
     if args.closure:
-        return ont_mod.derive_closure(ont_data), 0
+        return ont_data["closure"], 0
     if args.check:
-        errors = ont_mod.validate_ontology(ont_data)
+        errors = ontology.validate_ontology(ont_data)
         return {"ok": not errors, "errors": errors, "stats": ont_data["stats"]}, (1 if errors else 0)
     if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
-        return tbox_mod.format_ontology_ir(ont_mod.to_umlxx_ir(ont_data), fmt), 0
+        return tbox.format_ontology_ir(ontology.to_umlxx_ir(ont_data), fmt), 0
     return {
         "stats": ont_data["stats"],
         "classes": ont_data["tbox"]["classes"],
@@ -198,104 +185,141 @@ def _report_ontology(args, catalog, authored, decisions, looks, rules):
     }, 0
 
 
-def _report_ui(args, catalog, authored, decisions, looks, rules, evidence, checks, sets):
+def _ui_document(source, *, xml=False):
     import ui_model
 
-    if args.schema:
-        return ui_model.schema_contract(), 0
+    if isinstance(source, dict):
+        return source
+    suffixes = (".json", ".yaml", ".yml")
+    path = cli_ops._file(source, (*suffixes, ".xml") if xml else suffixes)
+    if path.suffix.lower() == ".xml":
+        return path.read_text(encoding="utf-8")
+    return ui_model.load_json_or_yaml(path)
 
-    behavior = None
-    intents = None
-    snapshots = []
-    if args.from_umlxx:
+
+def _ui_source(args, snapshot, umlxx, xml_text):
+    """Read a file or inline model, or extract one from a target."""
+    if xml_text is not None:
+        import ui_adapters
+
+        return [ui_adapters.adapt_ui(xml_text, adapter=args.adapter or "android-xml")], None, None
+    if umlxx is not None:
         import ui_bridge
 
-        umlxx_doc = ui_model.load_json_or_yaml(cli_ops._file(args.from_umlxx, (".json", ".yaml", ".yml")))
-        snapshots, behavior, intents = ui_bridge.from_umlxx(umlxx_doc)
-    elif args.from_path:
-        src_path = cli_ops._file(args.from_path, (".json", ".yaml", ".yml", ".xml"))
-        if args.adapter or src_path.suffix.lower() == ".xml":
+        return ui_bridge.from_umlxx(_ui_document(umlxx))
+    if snapshot is not None:
+        doc = _ui_document(snapshot, xml=True)
+        if args.adapter or isinstance(doc, str):
             import ui_adapters
 
-            raw_in = src_path.read_text(encoding="utf-8") if src_path.suffix.lower() == ".xml" else ui_model.load_json_or_yaml(src_path)
-            snapshots = [ui_adapters.adapt_ui(raw_in, adapter=args.adapter or "auto")]
+            return [ui_adapters.adapt_ui(doc, adapter=args.adapter or "auto")], None, None
+        if doc.get("schema_version") == "ui-snapshot/1":
+            return [doc], None, None
+        if "snapshots" in doc:
+            snapshots = doc["snapshots"]
+            if "snapshot" in doc or not isinstance(snapshots, list) or not snapshots:
+                raise ValueError("Expected a non-empty 'snapshots' list without a separate 'snapshot'.")
+        elif isinstance(doc.get("snapshot"), dict):
+            snapshots = [doc["snapshot"]]
         else:
-            loaded = ui_model.load_json_or_yaml(src_path)
-            if loaded.get("schema_version") == "ui-snapshot/1":
-                snapshots = [loaded]
-            elif "snapshots" in loaded or "snapshot" in loaded:
-                if isinstance(loaded.get("snapshots"), list):
-                    snapshots = list(loaded["snapshots"])
-                elif isinstance(loaded.get("snapshot"), dict):
-                    snapshots = [loaded["snapshot"]]
-                behavior = loaded.get("behavior")
-                intents = loaded.get("intents")
-            else:
-                raise ValueError("Expected a ui-snapshot/1 document or a bundle containing 'snapshots'/'snapshot'.")
+            raise ValueError("Expected a ui-snapshot/1 document or a bundle containing 'snapshots'/'snapshot'.")
+        return snapshots, doc.get("behavior"), doc.get("intents")
+    if not args.target:
+        raise ValueError("Provide a target, a UI snapshot or bundle, XML, an umlxx graph, or request the schema.")
+
+    import ui_extract
+
+    if Path(args.target).is_dir():
+        if args.explore or args.steps:
+            raise ValueError("Exploration and steps cannot be combined with a directory target.")
+        snapshots, behavior = ui_extract.extract_ui_directory(
+            args.target, root=args.root, live=args.live, max_pages=args.max_pages,
+        )
     else:
-        import ui_extract
+        snapshots, behavior = ui_extract.extract_ui(
+            args.target, root=args.root, live=args.live, steps_path=args.steps, explore=args.explore,
+            max_states=args.max_states, allow_destructive=args.allow_destructive,
+        )
+    return snapshots, behavior, None
 
-        if Path(args.target).is_dir():
-            if args.explore or args.steps:
-                raise ValueError("--explore and --steps cannot be combined with a directory TARGET.")
-            snapshots, behavior = ui_extract.extract_ui_directory(
-                args.target,
-                root=args.root,
-                live=bool(args.live),
-                max_pages=args.max_pages,
-            )
-        else:
-            snapshots, behavior = ui_extract.extract_ui(
-                args.target,
-                root=args.root,
-                live=args.live,
-                steps_path=args.steps,
-                explore=args.explore,
-                max_states=args.max_states,
-                allow_destructive=args.allow_destructive,
-            )
 
-    if args.behavior:
-        behavior = ui_model.load_json_or_yaml(cli_ops._file(args.behavior, (".json", ".yaml", ".yml")))
-    if args.intents:
-        intents = ui_model.load_json_or_yaml(cli_ops._file(args.intents, (".json", ".yaml", ".yml")))
+def _ui_documents(args, snapshot, umlxx, xml_text=None):
+    snapshots, behavior, intents = _ui_source(args, snapshot, umlxx, xml_text)
+    if args.behavior is not None:
+        behavior = _ui_document(args.behavior)
+    if args.intents is not None:
+        intents = _ui_document(args.intents)
+    return snapshots, behavior, intents
 
-    if args.dump_snapshot:
-        out_snap = cli_ops._file(args.dump_snapshot, (".json",), new=True)
-        payload_snap = snapshots[0] if len(snapshots) == 1 else snapshots
-        cli_ops._save(out_snap, json.dumps(payload_snap, indent=2, allow_nan=False).encode("utf-8"))
-    if args.dump_behavior and behavior is not None:
-        out_beh = cli_ops._file(args.dump_behavior, (".json",), new=True)
-        cli_ops._save(out_beh, json.dumps(behavior, indent=2, allow_nan=False).encode("utf-8"))
-    code_links = None
-    if getattr(args, "link_code", None):
+
+def _audit_ui(args, state, snapshots, behavior, intents):
+    import ui_model
+
+    bundle = state.bundle
+    report = ui_model.audit_ui_model(
+        snapshots, behavior=behavior, intents=intents, adopted_rules=frozenset(bundle["by_rule"]),
+    )
+    if args.link_code or args.export_umlxx:
         import ui_bridge
 
-        code_links = ui_bridge.link_ui_to_code(snapshots, behavior, args.link_code)
-    if args.export_umlxx:
-        import ui_bridge
-
-        out_uml = cli_ops._file(args.export_umlxx, (".json",), new=True)
-        cli_ops._save(out_uml, json.dumps(ui_bridge.to_umlxx(snapshots, behavior, intents, code_links=code_links), indent=2, allow_nan=False).encode("utf-8"))
-
-    adopted_ids = frozenset(decisions)
-    report = ui_model.audit_ui_model(snapshots, behavior=behavior, intents=intents, adopted_rules=adopted_ids)
-    if code_links is not None:
-        import ui_bridge
-
-        ui_bridge.attach_code_traceability(report, code_links)
-    report["rules"] = {
-        f["rule"]: cli_ops.explain_rule(f["rule"], rules, decisions, evidence, checks, sets=sets)
-        for f in report["findings"]
-        if f["rule"] in decisions
-    }
+        ui_model.require_valid_audit(report)
+        links = ui_bridge.link_ui_to_code(snapshots, behavior, args.link_code) if args.link_code else None
+        ui_bridge.attach_code_traceability(report, links)
+        if args.export_umlxx:
+            report["umlxx"] = ui_bridge.to_umlxx(snapshots, behavior, intents, code_links=links)
     if args.diagnose:
-        report["diagnosis"] = run_diagnosis(catalog, authored, looks, report)
-    if not report["ontology_validation"]["ok"] or report["counts"]["UNKNOWN"] > 0:
+        report["diagnosis"] = run_diagnosis(
+            bundle["catalog"], bundle["decisions"], bundle["looks"], report, ont_data=state.ontology,
+        )
+    if not report["ontology_validation"]["ok"] or report["counts"]["UNKNOWN"]:
         return report, 2
-    if report["counts"]["FAIL"] > 0:
-        return report, 1
-    return report, 0
+    return report, (1 if report["counts"]["FAIL"] else 0)
+
+
+def _save_json(path, doc):
+    out = cli_ops._file(path, (".json",), new=True)
+    cli_ops._save(out, json.dumps(doc, indent=2, allow_nan=False).encode("utf-8"))
+
+
+def _report_ui(args, state):
+    if args.schema:
+        import ui_model
+
+        return ui_model.schema_contract(), 0
+
+    source = args.from_path
+    if source and source.lstrip().startswith("{") and source.rstrip().endswith("}"):
+        from primitives import parse_json
+
+        source = parse_json(source.encode("utf-8"))
+        args.from_path = None  # Do not use the full inline document as a SARIF or HTML target label.
+    snapshots, behavior, intents = _ui_documents(args, source, args.from_umlxx)
+    if args.dump_snapshot:
+        if len(snapshots) == 1:
+            payload = snapshots[0]
+        else:
+            payload = {"snapshots": snapshots}
+            if behavior is not None:
+                payload["behavior"] = behavior
+            if intents is not None:
+                payload["intents"] = intents
+        _save_json(args.dump_snapshot, payload)
+    if args.dump_behavior and behavior is not None:
+        _save_json(args.dump_behavior, behavior)
+
+    report, code = _audit_ui(args, state, snapshots, behavior, intents)
+    if args.export_umlxx:
+        _save_json(args.export_umlxx, report.pop("umlxx"))
+    _, _, _, evidence, checks, rules = state.bundle["catalog"]
+    decisions = state.bundle["by_rule"]
+    details = report["rules"] = {}
+    if report["findings"]:
+        sets = automation_sets()
+        for finding in report["findings"]:
+            rid = finding["rule"]
+            if rid in decisions and rid not in details:
+                details[rid] = cli_ops.explain_rule(rid, rules, decisions, evidence, checks, sets=sets)
+    return report, code
 
 
 def summarize_check_report(report: dict) -> dict:
@@ -306,8 +330,8 @@ def summarize_check_report(report: dict) -> dict:
             continue
         item = {
             k: f[k]
-            for k in ("status", "rule", "audit", "reason", "scheme", "state", "where", "where_label",
-                      "observed", "expected", "next", "disposition", "disposition_reason")
+            for k in ("status", "rule", "audit", "reason", "scheme", "state", "where", "where_label", "places",
+                      "entity_id", "observed", "expected", "next", "disposition", "disposition_reason")
             if k in f and f[k] is not None
         }
         compact_findings.append(item)
@@ -323,7 +347,7 @@ def summarize_check_report(report: dict) -> dict:
     }
     if report.get("unloaded"):
         out["unloaded"] = list(report["unloaded"])
-    for key in ("live", "states", "baseline"):
+    for key in ("live", "states", "live_rules", "baseline"):
         if key in report:
             out[key] = report[key]
     if "diagnosis" in report and isinstance(report["diagnosis"], dict):
@@ -336,11 +360,7 @@ def summarize_diagnose_report(diag: dict) -> dict:
     ded = diag.get("deduction") or {}
     abd = diag.get("abduction") or {}
     ana = diag.get("analogy") or {}
-    out: dict = {}
-    if "target" in diag:
-        out["target"] = diag["target"]
-    if "counts" in diag:
-        out["counts"] = diag["counts"]
+    out = {key: diag[key] for key in ("target", "counts", "live", "states", "live_rules") if key in diag}
     out["deduction"] = {
         "verdict": ded.get("verdict"),
         "failed_rules": list(ded.get("failed_rules") or ()),
@@ -413,9 +433,9 @@ def _report_compare(args):
         args.targets,
         root=args.root,
         brief_path=args.brief,
-        touch=bool(args.touch),
-        pixels=bool(args.pixels),
-        live=bool(args.live),
+        touch=args.touch,
+        pixels=args.pixels,
+        live=args.live,
         steps_path=args.steps,
         include_ui=not args.no_ui,
         intents_path=args.intents,
@@ -436,11 +456,10 @@ def _report_self_verify(args):
     return report, (0 if report["passed"] else 1)
 
 
-def _report_verify_fix(args):
+def _report_verify_fix(args, *, before_report=None):
     import self_verify
 
-    before_report = None
-    if args.before:
+    if args.before and before_report is None:
         before_path = cli_ops._file(args.before, (".json",))
         before_report = json.loads(before_path.read_text(encoding="utf-8"))
     report = self_verify.run_verify_fix(
@@ -448,10 +467,10 @@ def _report_verify_fix(args):
         before_report=before_report,
         before_target=args.before_page,
         root=args.root,
-        pixels=bool(args.pixels),
-        live=bool(args.live),
+        pixels=args.pixels,
+        live=args.live,
         steps_path=args.steps,
-        explore=bool(args.explore),
+        explore=args.explore,
         max_states=args.max_states,
         include_ui=not args.no_ui,
         intents_path=args.intents,
@@ -460,52 +479,43 @@ def _report_verify_fix(args):
     return report, (0 if report["verdict"] in ("clean", "converged") else 1)
 
 
-def _report_diagnose(args, catalog, authored, decisions, looks, profile, *, ont_data=None):
+def _report_diagnose(args, state):
     if args.evidence or args.evidence_dir:
         if not args.brief:
             raise ValueError("Evidence requires a brief.")
         if cli_ops._ADDRESS.match(args.target):
             raise ValueError("Evidence must be tied to exact local HTML files, not an address.")
+    bundle = state.bundle
     ui_report = None
-    if not getattr(args, "no_ui", False):
+    if not args.no_ui:
         import ui_extract
         import ui_model
 
-        intents_doc = (
-            ui_model.load_json_or_yaml(cli_ops._file(args.intents, (".json", ".yaml", ".yml")))
-            if getattr(args, "intents", None) else None
-        )
+        intents_doc = _ui_document(args.intents) if args.intents else None
         snaps, beh = ui_extract.extract_ui(
-            args.target,
-            root=args.root,
-            touch=args.touch,
-            live=bool(args.live),
-            steps_path=args.steps,
-            explore=bool(getattr(args, "explore", False)),
-            max_states=getattr(args, "max_states", 8),
+            args.target, root=args.root, touch=args.touch, live=args.live, steps_path=args.steps,
+            explore=args.explore, max_states=args.max_states,
         )
         ui_report = ui_model.audit_ui_model(
-            snaps, behavior=beh, intents=intents_doc, adopted_rules=frozenset(decisions),
+            snaps, behavior=beh, intents=intents_doc, adopted_rules=frozenset(bundle["by_rule"]),
         )
         ui_model.require_valid_audit(ui_report)
-    diagnose = partial(run_diagnosis, ui_report=ui_report, ont_data=ont_data)
+    diagnose = partial(run_diagnosis, ui_report=ui_report, ont_data=state.ontology)
     if args.brief and not cli_ops._ADDRESS.match(args.target):
-        page = cli_ops._file(args.target, (".html", ".htm"))
-        site = cli_ops._site(args.root, page)
         audit_ns = argparse.Namespace(
             command="audit", target=args.target, root=args.root, brief=args.brief,
             step0_brief=None, start=None, recommended=False, compact=False, blind=False,
-            with_check=False, evidence=list(args.evidence), evidence_dir=args.evidence_dir,
+            with_check=False, evidence=args.evidence, evidence_dir=args.evidence_dir,
             validate_evidence=False, summary=False, only=None, pixels=args.pixels,
             live=args.live, steps=args.steps, include_names=False, touch=args.touch,
             diagnose=True, json=args.json,
         )
-        audited, _ = cli_ops._audit(audit_ns, page, site, catalog, authored, looks, diagnose_fn=diagnose)
+        audited, _ = cli_ops._report(audit_ns, bundle=bundle, diagnose_fn=diagnose)
         diag = audited["diagnosis"]
     else:
         brief_data = cli_ops.load_brief(Path(args.brief)) if args.brief else None
-        inspected = cli_ops._inspect(args, profile)
-        diag = diagnose(catalog, authored, looks, inspected, brief=brief_data, live=args.live)
+        inspected = cli_ops._inspect(args, bundle["catalog"][0])
+        diag = diagnose(bundle["catalog"], bundle["decisions"], bundle["looks"], inspected, brief=brief_data)
         diag["counts"] = inspected.get("counts", {})
     diag["target"] = args.target
     exit_code = 1 if diag["deduction"]["verdict"] in ("failed", "conflict") else (
@@ -524,16 +534,10 @@ def dispatch_report(args):
         return _report_self_verify(args)
     if args.command == "verify-fix":
         return _report_verify_fix(args)
-    if args.command in ("ontology", "ui", "diagnose"):
-        catalog = catalog_mod.catalog("default")
-        profile, _, _, evidence, checks, rules = catalog
-        authored = cli_ops.load_decisions(catalog_mod.GRAPH / "decisions.yaml", rules)
-        decisions = cli_ops.owners(authored)
-        looks = {look["id"]: look for look in cli_ops.load_looks(catalog_mod.GRAPH / "looks.yaml", authored, evidence)}
-        if args.command == "ontology":
-            return _report_ontology(args, catalog, authored, decisions, looks, rules)
-        if args.command == "ui":
-            sets = automation_sets()
-            return _report_ui(args, catalog, authored, decisions, looks, rules, evidence, checks, sets)
-        return _report_diagnose(args, catalog, authored, decisions, looks, profile)
+    if args.command == "ontology":
+        return _report_ontology(args, Analysis())
+    if args.command == "ui":
+        return _report_ui(args, Analysis())
+    if args.command == "diagnose":
+        return _report_diagnose(args, Analysis())
     return cli_ops._report(args, diagnose_fn=run_diagnosis)

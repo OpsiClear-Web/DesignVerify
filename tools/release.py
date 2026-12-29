@@ -30,10 +30,10 @@ from verification.observations import (
     required_score, validate_assertions, validate_assignments, validate_expectations,
 )
 from verification.runtime import verify_runtime
-from verification.scenarios import SCENARIOS, verify_scenarios
+from verification.scenarios import SCENARIOS, scenario_scopes, verify_scenarios
 from verification.inventory import inventory_cases, validate_inventory
 from verification.scopecheck import (
-    day, digest, expand_exclusions, governance, identity, record, require,
+    _review, day, digest, expand_exclusions, governance, identity, record, require,
     utc_time, validate_privacy,
 )
 
@@ -101,7 +101,9 @@ def digests(catalog, decisions=(), *, details=False):
     for decision in decisions:
         for rid in decision["rules"]:
             live[rid]["design_scope"] = decision.get("when", "universal")
-    verifier = {name: sha256((catalog_mod.ROOT / name).read_bytes()).hexdigest() for name in chain(VERIFIER, SOURCES)}
+    verifier = dict.fromkeys(chain(VERIFIER, SOURCES))
+    for name in verifier:
+        verifier[name] = sha256((catalog_mod.ROOT / name).read_bytes()).hexdigest()
     return {"policy_sha256": digest((*catalog, decisions, LIMITS, verifier)), "rules": live, "scenarios": SCENARIOS,
             "sources": {eid: digest(source) for eid, source in evidence.items()}}
 
@@ -145,6 +147,21 @@ def applicability(scopes, cases, rules, today):
                                     "trace": traces[rid]})
             expected[scope, rid] = signature
     return expected
+
+
+def _plan_requirements(plan, cases, rules, today):
+    """Bind the same required checks, assignments and scenarios before and after collection."""
+    scopes = plan["scopes"]
+    expected = applicability(scopes, cases, rules, today)
+    workflow.validate_coverage(cases, scopes, rules)
+    repeat = plan["repeat"]
+    require(isinstance(repeat, list) and all(map(text, repeat)), "repeat must be a list of scope IDs")
+    repeated_scopes = set(repeat)
+    high_risk = {scope for scope, case in cases.items() if "high-risk" in case["tags"]}
+    require(len(repeated_scopes) == len(repeat) and high_risk <= repeated_scopes <= cases.keys(),
+            "repeat must list distinct known scopes including all high-risk cases")
+    validate_assignments(scopes, repeated_scopes)
+    return expected, repeated_scopes, scenario_scopes(plan, cases, today)
 
 
 def case_profiles(profile, graph, cases, errors):
@@ -352,17 +369,10 @@ def decide(args, catalog, today, *, decisions=(), certificates=None):
         require(not fixes, "missing retest for an approved fix")
     cases = inventory["cases"]
     scopes = plan["scopes"]
-    expected = applicability(scopes, cases, rules, today)
-    workflow.validate_coverage(cases, scopes, rules)
+    expected, repeated_scopes, scenarios = _plan_requirements(plan, cases, rules, today)
     repeat = plan["repeat"]
-    require(isinstance(repeat, list) and all(map(text, repeat)), "repeat must be a list of scope IDs")
-    repeated_scopes = set(repeat)
-    high_risk = {scope for scope, case in cases.items() if "high-risk" in case["tags"]}
-    require(len(repeated_scopes) == len(repeat) and high_risk <= repeated_scopes <= cases.keys(),
-            "repeat must list distinct known scopes including all high-risk cases")
     require((args.repeat is not None) == (args.repeat_sha256 is not None) == bool(repeat),
             "--repeat and --repeat-sha256 must match the approved plan")
-    validate_assignments(scopes, repeated_scopes)
     pin = plan["baseline"]
     require((args.baseline is None) == (pin is None), "--baseline must match the approved plan")
     old = None
@@ -384,7 +394,7 @@ def decide(args, catalog, today, *, decisions=(), certificates=None):
             require(isinstance(run[field], dict) and run[field].keys() == active.keys(),
                     f"{arm}: {field} must cover exactly the approved cases")
         root = path.parent.resolve(strict=True)
-        verify_scenarios(plan, run, cases, root, today)
+        verify_scenarios(scenarios, run, hashes, root)
         queries = workflow.verify_flows(cases, active, run, root, certificates=certificates,
                                         primary_queries=primary_queries)
         checked = {}
@@ -415,12 +425,6 @@ def decide(args, catalog, today, *, decisions=(), certificates=None):
         return results, queries
 
     current, primary_queries = evaluate_run(primary, args.run, errors, scopes, "primary")
-    scenarios = continuity.scenario_history(plan)
-    concurrent = scenarios["undo-concurrent-edit"]
-    if concurrent is not None:
-        require(any(isinstance(mode, dict) and mode["mode"] in ("concurrent", "resolve")
-                    for mode in cases[concurrent]["expected"]["actions"].values()),
-                f"undo-concurrent-edit: {concurrent} needs an approved concurrent action")
     other = reproduction = None
     if repeat:
         other, _ = load_run(args.repeat, args.repeat_sha256, "repeat")
@@ -548,19 +552,15 @@ def validate_plan(plan_path, inventory_path, profile_name, catalog, today, *, de
     scopes = plan["scopes"]
     require(isinstance(scopes, dict) and scopes.keys() == hashes.keys(),
             "plan scopes must exactly match inventory cases")
-    expected = applicability(scopes, cases, rules, today)
-    workflow.validate_coverage(cases, scopes, rules)
-    repeat = plan["repeat"]
-    require(isinstance(repeat, list) and all(map(text, repeat)), "repeat must be a list of scope IDs")
-    repeated_scopes = set(repeat)
-    high_risk = {scope for scope, case in cases.items() if "high-risk" in case["tags"]}
-    require(len(repeated_scopes) == len(repeat) and high_risk <= repeated_scopes <= cases.keys(),
-            "repeat must list distinct known scopes including all high-risk cases")
-    validate_assignments(scopes, repeated_scopes)
+    expected, _, scenarios = _plan_requirements(plan, cases, rules, today)
+    implementer = identity(inventory["implementer"], "implementer")
+    for sid, scope in scenarios.items():
+        if scope is None:
+            _review(plan["scenarios"][sid], f"plan scenarios/{sid}", (implementer,))
     privacy = plan["privacy"]
     record(privacy, "plan privacy", "reviewer purpose retain_until")
     require(today <= day(privacy["retain_until"]), "plan privacy: retention expired")
-    require(identity(privacy["reviewer"], "plan privacy reviewer") != identity(inventory["implementer"], "implementer"),
+    require(identity(privacy["reviewer"], "plan privacy reviewer") != implementer,
             "plan privacy: reviewer must differ from implementer")
     errors = []
     case_profiles(profile, graph, cases, errors)
@@ -575,7 +575,7 @@ def validate_plan(plan_path, inventory_path, profile_name, catalog, today, *, de
         "plan_sha256": plan_sha256,
         "scopes": sorted(scopes),
         "applicable_rules": applicable_rules,
-        "repeat": repeat,
+        "repeat": plan["repeat"],
         "errors": errors,
     }
 

@@ -17,6 +17,20 @@ def disposition(row: dict) -> str:
     return "unresolved"
 
 
+def finding_key(row: dict, *, where: str | None = None) -> tuple[str, ...]:
+    """Match one occurrence in the same state. Reports can normalize text-node selectors."""
+    return (
+        str(row.get("rule") or ""),
+        str(row.get("audit") or row.get("reason") or ""),
+        str(row.get("where") or "") if where is None else where,
+        str(row.get("scheme") or ""),
+        str(row.get("state") or ""),
+        str(row.get("entity_id") or ""),
+        str(row.get("status") or ""),
+        disposition(row),
+    )
+
+
 def _explain(row: dict, decision: str) -> str:
     if row.get("disposition") == decision and (reason := _reason(row)):
         return reason

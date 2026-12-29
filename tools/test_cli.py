@@ -6,6 +6,7 @@ import subprocess
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,19 +18,11 @@ import yaml
 import catalog
 import cli
 import cli_ops
-from decisions import load_decisions
-import ledger
 import decisions
-from test_browser import (
-    one_chrome,
-    printed,
-    reset_shared_chrome as setUpModule,
-    share_catalogue,
-    started_without_uv,
-)
-
-
-tearDownModule = setUpModule
+import ledger
+import pagecheck
+from test_browser import one_chrome, printed, share_catalogue, started_without_uv
+from test_ledger import linked_path
 
 
 class ReleaseTests(unittest.TestCase):
@@ -279,11 +272,7 @@ class CommandTests(unittest.TestCase):
         folder = self._folder()
         real = folder / "real"
         real.mkdir()
-        link = folder / "credential-canary"
-        try:
-            link.symlink_to(real, target_is_directory=True)
-        except (NotImplementedError, OSError):
-            self.skipTest("Directory symlinks unavailable")
+        link = linked_path(folder / "credential-canary", real)
         (real / "design.json").write_text("credential-canary", encoding="utf-8")
         for source, output in ((link / "design.json", folder / "page.html"),
                                (real / "design.json", link / "page.html")):
@@ -414,7 +403,7 @@ class FirstAuditTests(unittest.TestCase):
             dict(status="UNKNOWN", rule="color-contrast", where="input", observed="form field paint", expected="", next="", reason="field"))
         self.looks = [dict(look="monochrome", says="It is grey.")]
 
-        def inspect(page, profile, *, touch=False, root=None, looks=()):
+        def inspect(page, profile, *, touch=False, root=None, looks=(), pixels=False):
             self.touch, self.root, counts = touch, root, dict(FAIL=0, REVIEW=0, UNKNOWN=0, text_runs=6, targets=1)
             for row in self.findings:
                 counts[row["status"]] += 1
@@ -443,7 +432,7 @@ class FirstAuditTests(unittest.TestCase):
     def test_compact_check_baselines_round_trip_between_cli_and_mcp(self):
         import mcp_server
 
-        self.findings[0].update(scheme="dark", state="receipt")
+        self.findings[0].update(scheme="dark", state="receipt", entity_id="invoice", places=["p:nth-child(0)", "p.total"])
         self.findings[-3].update(disposition="exempt", disposition_reason="Inline link in a sentence.")
         self.findings[-1]["state"] = "entry"
         args = ("check", str(self.page), "--summary", "--json")
@@ -452,6 +441,8 @@ class FirstAuditTests(unittest.TestCase):
         baseline.write_text(raw, encoding="utf-8")
         rows = json.loads(raw)["findings"]
         self.assertEqual(rows[0]["state"], "receipt")
+        self.assertEqual(rows[0]["entity_id"], "invoice")
+        self.assertEqual(rows[0]["places"], ["p:nth-child(0)", "p.total"])
         self.assertEqual(rows[-3]["disposition"], "exempt")
         self.assertEqual(rows[-3]["disposition_reason"], "Inline link in a sentence.")
 
@@ -597,8 +588,45 @@ class FirstAuditTests(unittest.TestCase):
         self.assertRegex(text, r"\ANothing failed, \d+ rules not tested\n")
         self.assertNotIn("fix", text)
 
+    def test_live_commands_replay_the_versioned_steps_beside_a_custom_brief(self):
+        brief = Path("my site/order brief.yaml")
+        brief.write_text("context: {platform: mobile, product: form, density: regular, audience: general, theme: light, input: [touch]}\n",
+                         encoding="utf-8")
+        path = Path("order steps.yaml")
+        data = b'- name: receipt\r\n  click: "#pay"\r\n'
+        path.write_bytes(data)
+        static = json.loads(self.run_command("check", str(self.page), "--json", expected=1))
+
+        def live(page, profile, *, steps, **options):
+            report = pagecheck.inspect_page(page, profile, **options)
+            report["live_rules"] = ["time-layout-shift"]
+            report["findings"] = [dict(row, state=steps[0]["name"]) for row in report["findings"]]
+            return report
+
+        copy = ledger.copy
+
+        def swap(contents, folder):
+            path.write_bytes(data.replace(b"receipt", b"cart"))
+            copy(contents, folder)
+
+        with patch("livecheck.inspect_live", live):
+            glance = self.first("--brief", str(brief), "--live", "--steps", str(path))
+            check = next(line for line in glance.splitlines() if " check " in line)
+            measured = json.loads(self.follow(check + " --json", 1))
+            self.assertTrue(self.touch)
+            self.assertEqual(measured["rules_not_tested"], static["rules_not_tested"] - 1)
+            started = self.follow(glance.rstrip() + " --with-check", 2)
+            evidence = brief.with_name("evidence.yaml").read_bytes()
+            self.assertIn(b"# check: FAIL", evidence)
+            version = yaml.safe_load(evidence)["version"]
+            self.assertEqual(version["steps"], sha256(data).hexdigest())
+            with patch("ledger.copy", swap):
+                report = json.loads(self.follow(started.rstrip() + " --only failed --json", 1))
+        self.assertEqual(report["version"], version)
+        self.assertEqual(report["failed"][0]["findings"][0]["state"], "receipt")
+
     def test_the_printed_commands_alone_lead_to_a_verdict(self):
-        text = self.first()
+        text = self.first("--pixels")
         brief = Path("brief.yaml")
         # Type the first choice after each colon, and say yes to one thing in each list.
         filled = re.sub(r"^(  \w+: )( +# )([\w-]+)(?=,| or | for )", r"\1\3\2\3", brief.read_text(encoding="utf-8"), flags=re.M)
@@ -607,6 +635,7 @@ class FirstAuditTests(unittest.TestCase):
             filled = filled.replace(f"#- {yes}", f"- {yes}")
         brief.write_text(filled, encoding="utf-8")
         text = self.follow(text, 2)
+        self.assertEqual(yaml.safe_load(Path("evidence.yaml").read_bytes())["version"]["mode"], "pixels")
         self.assertIn("Someone who didn't make the design", text)
         text = self.follow(text, 1)
         self.assertTrue(text.startswith("Verdict: failed\n"))
@@ -630,7 +659,7 @@ class FirstAuditTests(unittest.TestCase):
         every = yaml.safe_load(text.replace("#- ", "- "))["context"]
         chosen = dict(platform="mobile", product="reader", density="regular", audience="general", theme="light")
         given = {key: value for key, value in (every | chosen).items() if value is not None}
-        self.assertEqual(decisions.context_from({"context": given}, load_decisions(catalog.GRAPH / "decisions.yaml", catalog.catalog("default")[-1]))["look"], every["look"])
+        self.assertEqual(decisions.context_from({"context": given}, catalog.load_bundle("default")["decisions"])["look"], every["look"])
 
     def test_an_existing_brief_is_never_overwritten(self):
         brief = Path("brief.yaml")
@@ -765,6 +794,15 @@ class FirstAuditTests(unittest.TestCase):
         self.assertIn("open", only)
         self.assertNotIn("unverified", only)
         self.assertNotIn("not_counted", only)
+
+        Path("previous.json").write_text(self.first("--for", "brief.yaml", "--json"), encoding="utf-8")
+        self.findings[-3]["where"] = "button"  # New review outside the requested section.
+        diff = json.loads(self.first("--for", "brief.yaml", "--baseline", "previous.json", "--only", "failed", "--summary", "--json"))
+        self.assertEqual(diff["failed"], [])
+        self.assertEqual(diff["dispositions"], {})
+        self.assertEqual(diff["baseline"]["new_count"], 1)
+        self.assertEqual(diff["verdict"], "failed")
+        self.assertEqual(diff["counts"], summary["counts"])
 
     def test_audit_start_blind_compact_and_user_test_warning(self):
         brief = Path("brief.yaml")
@@ -950,10 +988,12 @@ class AgentCliTests(unittest.TestCase):
             self.assertNotIn("next_action", default_data)
             self.assertNotIn("Secret", default_out)
 
-            named_out, _ = self._run("check", str(page), "--json", "--include-names", expected=1)
+            named_out, _ = self._run("check", str(page), "--json", "--include-names", "--pixels", "--touch", "--ax", expected=1)
             named_data = json.loads(named_out)
             self.assertIn("names", named_data)
-            self.assertIn("next_action", named_data)
+            command = shlex.split(named_data["next_action"]["command"])
+            follow = cli._arguments(command[command.index("check"):])
+            self.assertTrue(follow.pixels and follow.touch and follow.ax)
             self.assertEqual(named_data["findings"][0]["where_label"], "p#lead “Secret”")
 
     def test_brief_subcommand_compact_by_default(self):

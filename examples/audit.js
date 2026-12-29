@@ -193,7 +193,13 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     const title = element('h4'), link = element('a', text);
     link.href = href;
     title.append(link);
-    if (meta) title.append(' ', element('span', meta, 'site-note rule-meta'));
+    if (meta) {
+      const badge = element('span', meta.split(' · ', 2).join(' · '), 'site-note rule-meta');
+      badge.title = meta;
+      badge.setAttribute('role', 'term');
+      badge.setAttribute('aria-label', meta);
+      title.append(' ', badge);
+    }
     return title;
   }
 
@@ -578,8 +584,8 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     const mechs = window.AuditMeta?.mechanisms || [];
     const hits = [];
     for (const m of mechs) {
-      const primaryHits = (m.primary || []).filter(r => active.has(r));
-      const secondaryHits = (m.secondary || []).filter(r => active.has(r));
+      const primaryHits = m.primary.filter(r => active.has(r));
+      const secondaryHits = m.secondary.filter(r => active.has(r));
       const score = 2 * primaryHits.length + secondaryHits.length;
       if (score > 0) hits.push({id: m.id, name: m.name, summary: m.summary, remedy: m.remedy, covered: [...primaryHits, ...secondaryHits], primaryCount: primaryHits.length, score});
     }

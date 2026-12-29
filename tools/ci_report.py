@@ -14,6 +14,7 @@ import intent
 
 _NODE_SUFFIX = re.compile(r"\s+\[childNodes\[\d+\]\]$")
 _SARIF_LEVEL = {"FAIL": "error", "REVIEW": "warning", "UNKNOWN": "note"}
+_OPEN_STATUSES = ("failed", "unverified")
 
 
 def _base_where(where: str | None) -> str:
@@ -22,81 +23,83 @@ def _base_where(where: str | None) -> str:
     return _NODE_SUFFIX.sub("", str(where)).strip()
 
 
-def finding_fingerprint(row: dict) -> tuple[str, str, str, str, str]:
-    """Stable fingerprint matching a finding across repeated CI runs."""
-    return (
-        str(row.get("rule") or ""),
-        str(row.get("audit") or row.get("reason") or ""),
-        str(row.get("status") or ""),
-        _base_where(row.get("where")),
-        str(row.get("scheme") or ""),
-    )
+def finding_fingerprint(row: dict, where: str | None = None) -> tuple[str, ...]:
+    """CI follows the containing element even if its text nodes move."""
+    return intent.finding_key(row, where=_base_where(row.get("where") if where is None else where))
 
 
-def _baseline_fingerprints(doc: dict) -> set[tuple[str, str, str, str, str]]:
-    if not isinstance(doc, dict):
-        raise ValueError("Baseline JSON must be an object.")
-    fps: set[tuple[str, str, str, str, str]] = set()
-    for row in doc.get("findings") or ():
-        if isinstance(row, dict) and row.get("rule"):
-            fps.add(finding_fingerprint(row))
-    if not fps and isinstance(doc.get("rules"), list):
-        for r in doc["rules"]:
-            if isinstance(r, dict) and r.get("status") in ("failed", "unverified"):
-                fps.add((str(r.get("id") or ""), "", str(r.get("status") or "").upper(), "", ""))
-    return fps
+def _places(row: dict):
+    return row.get("places") or (row.get("where"),)
+
+
+def _baseline_keys(doc: dict):
+    if isinstance(doc.get("findings"), list):
+        groups = ((None, doc),)
+    else:
+        groups = ((r["status"], r) for r in _ledger_rules(doc) if r.get("status") in _OPEN_STATUSES)
+    for status, group in groups:
+        if status and not group.get("findings"):
+            yield status, str(group.get("id") or "")
+        for row in _measurements(group):
+            if row.get("rule"):
+                for place in _places(row):
+                    yield status, finding_fingerprint(row, place)
 
 
 def apply_baseline(report: dict, baseline_doc: dict) -> dict:
-    """Filter out findings already present in a baseline JSON report and record diff stats."""
+    """Consume each previous occurrence once. Never recalculate the audit verdict."""
     if not isinstance(baseline_doc, dict):
         raise ValueError("Baseline JSON must be an object.")
-    prev_fps = _baseline_fingerprints(baseline_doc)
-    if "findings" in report and isinstance(report["findings"], list):
-        kept = []
-        suppressed = 0
-        current_fps: set[tuple[str, str, str, str, str]] = set()
-        for row in report["findings"]:
-            fp = finding_fingerprint(row)
-            current_fps.add(fp)
-            if fp in prev_fps:
-                suppressed += 1
-            else:
-                kept.append(row)
-        report["findings"] = kept
-        counts = report.setdefault("counts", {})
-        if "FAIL" in counts or "REVIEW" in counts or "UNKNOWN" in counts:
-            tally = Counter(r.get("status") for r in kept)
-            counts["FAIL"] = tally["FAIL"]
-            counts["REVIEW"] = tally["REVIEW"]
-            counts["UNKNOWN"] = tally["UNKNOWN"]
-        report["baseline"] = {
-            "previous_total": len(prev_fps),
-            "suppressed": suppressed,
-            "new_count": len(kept),
-            "resolved_count": len(prev_fps - current_fps),
-        }
-        return report
+    remaining = Counter(_baseline_keys(baseline_doc))
+    total = remaining.total()
+    suppressed = new = 0
 
-    if isinstance(report.get("rules"), list):
-        kept_rules = []
-        suppressed = 0
-        current_fps = set()
-        for r in report["rules"]:
-            if r.get("status") in ("failed", "unverified"):
-                fp = (str(r.get("id") or ""), "", str(r.get("status") or "").upper(), "", "")
-                current_fps.add(fp)
-                if fp in prev_fps:
-                    suppressed += 1
-                    continue
-            kept_rules.append(r)
-        report["rules"] = kept_rules
-        report["baseline"] = {
-            "previous_total": len(prev_fps),
-            "suppressed": suppressed,
-            "new_count": sum(1 for r in kept_rules if r.get("status") in ("failed", "unverified")),
-            "resolved_count": len(prev_fps - current_fps),
-        }
+    def novel(key):
+        nonlocal suppressed, new
+        if remaining[key]:
+            remaining[key] -= 1
+            suppressed += 1
+            return False
+        new += 1
+        return True
+
+    def findings(group, status=None):
+        kept = []
+        for row in _measurements(group):
+            places = _places(row)
+            left = [p for p in places if novel((status, finding_fingerprint(row, p)))]
+            if not left:
+                continue
+            if len(left) < len(places):
+                # Keep the probe's aggregate observation; only the locations are filtered.
+                row = dict(row, where=left[0], places=left)
+                if "where_label" in row:
+                    row["where_label"] = report.get("names", {}).get(left[0], _base_where(left[0]))
+            kept.append(row)
+        return kept
+
+    if isinstance(report.get("findings"), list):
+        report["findings"] = findings(report)
+        tally = Counter(row["status"] for row in report["findings"])
+        report.setdefault("counts", {}).update((status, tally[status]) for status in _SARIF_LEVEL)
+    elif isinstance(report.get("rules"), list):
+        for section in ("rules", "outside_failures"):
+            if not report.get(section):
+                continue
+            kept = []
+            for rule in report[section]:
+                status = rule.get("status")
+                if status not in _OPEN_STATUSES:
+                    kept.append(rule)
+                elif rule.get("findings"):
+                    if rows := findings(rule, status):
+                        kept.append(dict(rule, findings=rows))
+                elif novel((status, str(rule.get("id") or ""))):
+                    kept.append(rule)
+            report[section] = kept
+    else:
+        return report
+    report["baseline"] = dict(previous_total=total, suppressed=suppressed, new_count=new, resolved_count=total - suppressed)
     return report
 
 
@@ -148,7 +151,7 @@ def _iter_sarif_items(report: dict, rules_meta: dict | None):
         ]
         if measured:
             props["findings"] = measured
-        elif status not in ("failed", "unverified"):
+        elif status not in _OPEN_STATUSES:
             continue
         level = {"failed": "error", "unverified": "note"}.get(status, "none")
         rid = rule.get("id", "")
@@ -345,7 +348,7 @@ def _ledger_summary(report: dict) -> str:
     counts = Counter()
     for rule in _ledger_rules(report):
         status = rule.get("status")
-        if status not in ("failed", "unverified"):
+        if status not in _OPEN_STATUSES:
             continue
         counts[status] += 1
         rows.append(
@@ -366,13 +369,9 @@ def _ledger_summary(report: dict) -> str:
 
 def _preview_pairs(before: list[dict], after: list[dict]) -> list[tuple[dict | None, dict | None]]:
     """Reserve exact matches before pairing status changes. Each occurrence is used once."""
-    def without_status(row):
-        rule, check, _, where, scheme = finding_fingerprint(row)
-        return rule, check, where, scheme
-
     matched = {}
     used = set()
-    for key in (finding_fingerprint, without_status):
+    for key in (finding_fingerprint, lambda row: finding_fingerprint(row)[:-2]):
         pending = defaultdict(deque)
         for j, row in enumerate(after):
             if j not in used:
@@ -407,7 +406,7 @@ def _finding_cells(row: dict, names: dict, meta_map: dict) -> tuple[str, ...]:
         meta = row
     label = row.get("where_label") or names.get(where, where)
     check = row.get("audit") or row.get("reason")
-    context = " · ".join(escape(str(value)) for value in (check, row.get("scheme")) if value)
+    context = " · ".join(escape(str(value)) for value in (check, row.get("scheme"), row.get("state")) if value)
     observed = str(row.get("observed") or "")
     expected = str(row.get("expected") or "").strip()
     det_parts = [observed] if observed else []

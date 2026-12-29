@@ -686,8 +686,12 @@ def build_patch(
     return patch_css, js_patch, actions
 
 
-def _score(report: dict[str, Any]) -> tuple[int, int, int]:
+def _score(report: dict[str, Any], *, per_site=False) -> tuple[int, int, int]:
     counts = report.get("counts") or {}
+    if per_site:
+        counts = Counter()
+        for row in report["findings"]:
+            counts[row["status"]] += len(row.get("places") or ()) or 1
     return int(counts.get("FAIL", 0)), int(counts.get("REVIEW", 0)), int(counts.get("UNKNOWN", 0))
 
 
@@ -805,9 +809,9 @@ def _delta_summary(before: dict[str, Any], after: dict[str, Any]) -> dict[str, A
 def _rule_sites(report: dict[str, Any], rule: str) -> Counter:
     """Count findings at each actual site, including members of grouped rows."""
     return Counter(
-        site for row in report["findings"]
+        _base_selector(place) or "document" for row in report["findings"]
         if row["rule"] == rule and intent.disposition(row) not in ("intentional", "exempt")
-        for site in _places_for(row) or ["document"]
+        for place in row.get("places") or (row["where"],)
     )
 
 
@@ -923,7 +927,9 @@ async def run_before_after_async(
             return f"New {status}: {rule} ({fault}, {scheme}) at {place or 'group'}."
         if _coverage_lost(current, cand, changes):
             return "Lost measurement coverage for text or targets."
-        if _score(cand) >= _score(current):
+        # Fixing one member can leave a group open. Merely merging groups
+        # must not earn credit, nor may the reported severity totals worsen.
+        if _score(cand) > _score(current) or _score(cand, per_site=True) >= _score(current, per_site=True):
             return "No progress in FAIL, REVIEW or UNKNOWN counts."
 
         if authored:

@@ -141,15 +141,57 @@ class InductiveCalculusTests(unittest.TestCase):
         self.assertGreaterEqual(size["wilson_interval"][0], 0.8)
         self.assertLessEqual(size["wilson_interval"][1] - size["wilson_interval"][0], 0.3)
 
+    def test_flat_and_gradient_contrast_with_and_without_pixels(self):
+        flat = dict(where="p.flat", scheme="light", ratio=16, minimum_ratio=4.5, background=["#fff"])
+        gradient = dict(where="p.grad", id="p.grad [childNodes[0]]", scheme="light", limit=4.5, worst_bg="#ddd")
+        for ratio, status, passed, observed in ((None, "UNKNOWN", 1, 1), (1.5, "FAIL", 1, 2), (8, None, 2, 2)):
+            pixels = [] if ratio is None else [dict(gradient, min_ratio=ratio)]
+            report = dict(
+                observations=dict(text_runs=[flat], pixel_runs=pixels),
+                counts=dict(text_runs=1 + len(pixels), text_unmeasured=1 - len(pixels)),
+                findings=[dict(rule="color-contrast", where=gradient["id"], scheme="light", status=status)] if status else [],
+            )
+            bound = calculus.induce_audit_uncertainty(report)["element_bounds"]["text_runs"]
+            self.assertEqual((bound["passed"], bound["observed"], bound["total"]), (passed, observed, 2))
+            self.assertEqual(bound["cluster_passed"], passed)
+
+    def test_grouped_failures_stay_in_their_scheme_and_state(self):
+        run = dict(where="p", scheme="light", ratio=7, minimum_ratio=4.5)
+        dark = dict(run, scheme="dark", ratio=2)
+        fault = dict(rule="color-contrast", where="p", scheme="dark", status="FAIL")
+        report = dict(
+            observations=dict(text_runs=[run, dark, dict(dark, where="q"), dict(run, where="i", minimum_ratio=None)]),
+            counts=dict(text_runs=5),
+            findings=[dict(fault, places=["p", "q"]), dict(fault, status="REVIEW"),
+                      dict(fault, state="opened", scheme="light")],
+        )
+        bound = calculus.induce_audit_uncertainty(report)["element_bounds"]["text_runs"]
+        self.assertEqual((bound["passed"], bound["observed"], bound["total"]), (1, 3, 5))
+
+    def test_unresolved_targets_never_form_a_clean_cluster(self):
+        target = dict(w=18, h=32, minimum_px=24, hit=True)
+        report = dict(
+            observations=dict(targets=[dict(target, where="ok", sampled_square=24), dict(target, where="small"),
+                                       dict(target, where="covered", w=32, hit=False), dict(target, where="link", minimum_px=None)]),
+            counts=dict(targets=4, targets_unmeasured=1),
+            findings=[dict(rule="state-target-size", where="small", status="REVIEW"),
+                      dict(rule="state-target-size", where="covered", status="UNKNOWN")],
+        )
+        bound = calculus.induce_audit_uncertainty(report)["element_bounds"]["targets"]
+        self.assertEqual((bound["passed"], bound["observed"], bound["total"]), (1, 1, 5))
+        self.assertEqual(bound["cluster_passed"], 0)
+        self.assertIsNone(bound["cluster_zero_defect_upper"])
+
     def test_cluster_aware_inductive_bounds_and_gate4(self):
         check_result = {
             "observations": {
                 "text_runs": [
-                    {"where": f"p.row-{i}", "scheme": "light", "foreground": "#222", "background": "#fff", "text_px": 14, "weight": 400}
+                    dict(where=f"p.row-{i}", scheme="light", foreground="#222", background=["#fff"],
+                         text_px=14, weight=400, ratio=16, minimum_ratio=4.5)
                     for i in range(10)
                 ],
                 "targets": [
-                    {"where": f"button.b-{i}", "w": 32, "h": 32}
+                    dict(where=f"button.b-{i}", w=32, h=32, minimum_px=24, hit=True)
                     for i in range(6)
                 ],
             },
@@ -209,6 +251,18 @@ class AbductiveCalculusTests(unittest.TestCase):
         self.assertGreater(top["shared_element_savings_bits"], 0.0)
         self.assertGreater(top["model_bits"], 0.0)
         self.assertEqual(top["refuted_count"], 0)
+
+    def test_preserved_reviews_supply_neither_faults_nor_shared_selectors(self):
+        exempt = dict(rule="color-contrast", status="REVIEW", where="button", disposition="exempt",
+                      disposition_reason="Native disabled control.")
+        intended = dict(exempt, rule="space-no-overlap", disposition="intentional", disposition_reason="Search inset.")
+        self.assertEqual(calculus.abduce_causes(self.ont, [exempt])["hypotheses"], [])
+        mixed = calculus.abduce_causes(self.ont, [
+            exempt, intended, dict(exempt, status="FAIL", where="p"),
+            dict(rule="color-value-hierarchy", status="REVIEW", where="button"),
+        ])
+        self.assertEqual(mixed["fault_rules"], ["color-contrast", "color-value-hierarchy"])
+        self.assertEqual(mixed["hypotheses"][0]["shared_elements"], [])
 
     def test_lexicographic_conjunctive_and_disjunctive_refutation(self):
         # Masked color-contrast must NOT refute low-contrast-palette.

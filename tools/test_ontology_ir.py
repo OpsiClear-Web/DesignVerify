@@ -99,6 +99,9 @@ class OntologyIRTests(unittest.TestCase):
         for argv, check in (
             (["ontology", "--completeness", "--json"], lambda p: p["ok"] and p["cells_total"] == 104),
             (["ontology", "--format", "ontopsy-ir", "--json"], lambda p: p["ir"] == "ontopsy-ir/0.1"),
+            (["ontology", "--format", "ontopsy-ir"], lambda p: p["ir"] == "ontopsy-ir/0.1"),
+            (["ontology", "--format", "jsonld"], lambda p: "@graph" in p and "@context" in p),
+            (["ontology", "--format", "umlxx-overlay"], lambda p: p["schema_version"] == 1 and p["concepts"]),
             (["ontology", "--format", "ontopsy-dsl", "--json"], lambda p: p["format"] == "ontopsy-dsl" and "concept ArtPrimitive" in p["text"]),
             (["ontology", "--format", "dot", "--json"], lambda p: p["format"] == "dot" and "digraph Ontology" in p["text"]),
             (["ontology", "--format", "mermaid", "--json"], lambda p: p["format"] == "mermaid" and "graph LR" in p["text"]),

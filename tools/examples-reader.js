@@ -269,7 +269,7 @@
       y: Math.round(scrollY),
       open: Array.from(section.querySelectorAll('details'), details => details.open),
       focus: focusTargets(section).indexOf(candidate),
-      search: index.open && !exactID
+      search: index.open && !search.exactID
     });
     followed = null;
   }
@@ -390,36 +390,11 @@
   const index = document.getElementById('rule-index');
   const openButton = document.getElementById('open-index');
   const closeIndex = document.getElementById('close-index');
-  const query = document.getElementById('query');
-  const goal = document.getElementById('goal');
-  const goals = new Map();
-  const symptoms = new Map();
-  const filters = document.querySelector('.index-filters');
-  // Where there is room, the two lists are open. Elsewhere the results come first.
-  filters.open = matchMedia('(min-width: 38rem) and (min-height: 42rem)').matches;
-  const activeFilters = document.getElementById('active-filters');
-  for (const option of goal.options) {
-    goals.set(option.value, option.textContent);
-    symptoms.set(option.value, option.dataset.symptom);
-  }
-  const principle = document.getElementById('principle');
-  const principles = new Map([['', principle.options[0].text]]);
-  const tier = document.getElementById('tier');
-  const tiers = new Map([['', tier.options[0].text]]);
-  const axiom = document.getElementById('axiom');
-  const axioms = new Map([['', axiom.options[0].text]]);
-  const list = document.getElementById('rule-list');
-  const showAll = document.getElementById('show-all');
-  const matches = document.getElementById('matches');
-  // In the continuous, script-free guide the key introduces all the examples.
-  const help = document.querySelector('main > .help');
-  matches.append(help);
-  const count = document.getElementById('count');
-  const empty = document.getElementById('empty');
-  const { indexed, searchTerms, quality, TIER_ORDER: tierOrder } = window.DesignVerifySearch;
+  const { indexed, includesAll, ruleFields, caseEntry, searchDialog } = window.DesignVerifySearch;
+  const principles = new Map();
 
   // Follow the same links as the reader. Works whether references are inline or in references.html.
-  function sourcesFor(basis) {
+  function sourcesFor({ basis }) {
     return Array.from(basis.querySelectorAll('a[href^="#evidence-"], a[href^="references.html#evidence-"]'), link => {
       const refId = decodeHash(link.hash).slice('#evidence-'.length);
       const source = lookup(link.hash);
@@ -431,7 +406,6 @@
   }
 
   const rules = new Map();
-  let indexBuilt = false;
   for (const row of document.querySelectorAll('#rule-list li')) {
     const id = row.querySelector('code').textContent;
     const goalID = row.dataset.goal;
@@ -440,7 +414,7 @@
     for (const domain of domains.values()) {
       const local = domain.cases.get(id);
       if (!local) continue;
-      const chapter = domain.prefix + row.dataset.element;
+      const chapter = domain.prefix + local[0].chapter;
       if (!positions.has(chapter)) positions.set(chapter, local[0]);
       for (const item of local) item.i = domain.lessons.push(item) - 1;
     }
@@ -452,66 +426,26 @@
       principles.set(key, heading ? heading.textContent : ref.textContent);
       return key;
     });
-    const hint = document.createElement('small');
-    hint.className = 'site-note';
-    row.append(hint);
     if (!positions.has(`#basis-${id}`)) positions.set(`#basis-${id}`, first);
-    const tierVal = row.dataset.tier || '';
-    const axiomVal = row.dataset.axiom || 'none';
-    if (tierVal) tiers.set(tierVal, tierVal);
-    axioms.set(axiomVal, axiomVal === 'none' ? 'Ungrounded (none)' : axiomVal);
+    const [, tier, axiom] = first.section.dataset.meta.split(' ');
     rules.set(id, {
-      row, id, hint, goalID, principleIDs, tier: tierVal, axiom: axiomVal, first, basis, link, title: link.querySelector('span'), order: rules.size,
-      fields: null
+      row, id, goalID, principleIDs, tier, axiom: axiom || 'none',
+      first, basis, link, title: link.querySelector('span')
     });
   }
   const firstLesson = lookup('#' + document.querySelector('[data-first]').id);
-  globalThis.__dvRuleMeta = rules;
-  for (const [key, name] of Array.from(principles).sort((a, b) => a[1].localeCompare(b[1]))) {
-    if (key) principle.add(new Option(name, key));
-  }
-  for (const key of Array.from(tiers.keys()).sort((a, b) => {
-    const ia = tierOrder.indexOf(a), ib = tierOrder.indexOf(b);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
-  })) {
-    if (key) tier.add(new Option(tiers.get(key), key));
-  }
-  for (const key of Array.from(axioms.keys()).sort((a, b) => {
-    if (a === 'none') return 1;
-    if (b === 'none') return -1;
-    return a.localeCompare(b);
-  })) {
-    if (key) axiom.add(new Option(axioms.get(key), key));
-  }
-  function ensureIndexBuilt() {
-    if (indexBuilt) return;
-    indexBuilt = true;
-    for (const rule of rules.values()) {
-      const { row, id, goalID, principleIDs, basis } = rule;
-      const names = principleIDs.map(key => principles.get(key)).join(', ');
-      rule.fields = [
-        [10, indexed(row.querySelector('p').textContent)],
-        [8, indexed(id)],
-        [5, indexed(symptoms.get(goalID), goals.get(goalID))],
-        [4, indexed(basis.querySelector('.rule-statement').textContent)],
-        [3, indexed(row.dataset.element, goalID, names, ...principleIDs,
-          row.dataset.tier || '', row.dataset.axiom || '', row.dataset.auto || '',
-          row.querySelector('.obligation').textContent, row.querySelector('.source-kind').textContent)]
-      ];
-    }
+
+  function fieldsFor({ row, id, goalID, principleIDs, basis, first, tier, axiom }, goal, names) {
+    return ruleFields(row.querySelector('p').textContent, id, goal, basis.querySelector('.rule-statement').textContent,
+      first.chapter, goalID, names, ...principleIDs, tier, axiom === 'none' ? '' : axiom, row.dataset.auto,
+      row.querySelector('.obligation').textContent, row.querySelector('.source-kind').textContent);
   }
 
   function pointTo(rule, example) {
-    if (rule.target === example) return;
-    rule.target = example;
     rule.link.href = address(example);
     rule.link.firstChild.data = `View ${example.domain.name} example`;
     rule.title.textContent = example.heading.textContent;
   }
-
-  let saved = { query: '', goal: '', principle: '', tier: '', axiom: '', scroll: 0 };
-  let opener;
-  let exactID;
 
   // Neighbouring labels in a drawing are separate words, though nothing stands between them in the page.
   function textOf(node) {
@@ -526,178 +460,45 @@
     const { domain, rule, variant } = section.dataset;
     return indexed(domains.get(domain).name, section.id, variant ? `${rule}--${variant}` : '', ...Array.from(parts, textOf), ...labels);
   }
-  // The best example for these terms and how well the rule answers them, or nothing.
-  function searchMatch(rule, terms, filters, hints) {
-    if (filters.goal && rule.goalID !== filters.goal) return;
-    if (filters.principle && !rule.principleIDs.includes(filters.principle)) return;
-    if (filters.tier && rule.tier !== filters.tier) return;
-    if (filters.axiom && rule.axiom !== filters.axiom) return;
-    let score = 0, caseTerms;
-    for (const term of terms) {
-      const found = rule.fields.map(([weight, text]) => weight * quality(text, term));
-      const best = Math.max(...found);
-      score += best + .2 * found.reduce((sum, value) => sum + value, -best);
-      if (best) continue;
-      rule.sources ??= sourcesFor(rule.basis);
-      const source = rule.sources.find(item => quality(item.text, term));
-      if (source) {
-        hints?.add(source.hint);
-        score += 1.5;
-      } else (caseTerms ??= []).push(term);
-    }
-    // Of two titles with the same words, the one that says little else is the closer answer.
-    for (const [weight, text] of rule.fields.slice(0, 2)) {
-      score += weight * terms.filter(term => quality(text, term) >= .5).length / (text.trim().split(' ').length + 1);
-    }
-    const local = current.domain.cases.get(rule.id);
-    if (!caseTerms) return { score, example: local?.[0] ?? rule.first };
-    // One example must supply every remaining term. Prefer the current product.
-    hints?.add('Match in example');
-    function matchesExample(example) {
+
+  function matchingExample(examples, terms) {
+    if (!examples) return;
+    for (const example of examples) {
       example.text ??= exampleText(example.section);
-      return caseTerms.every(term => quality(example.text, term));
-    }
-    const others = Array.from(domains.values()).filter(domain => domain !== current.domain);
-    for (const cases of [local, ...others.map(domain => domain.cases.get(rule.id))]) {
-      const example = cases?.find(matchesExample);
-      if (example) return { score: score + caseTerms.length, example };
+      if (includesAll(example.text, terms)) return example;
     }
   }
 
-  // Whole screens and journeys have no goal or principle of their own, so a filter leaves them out.
-  const cases = Array.from(document.querySelectorAll(':is(.screen, .journey)'), section => positions.get('#' + section.id));
-  function searchCases(terms, filters) {
-    if (!terms.length || filters.goal || filters.principle || filters.tier || filters.axiom) return [];
-    const found = [];
-    for (const position of cases) {
-      const { section, domain, topic, heading } = position;
-      position.fields ??= [[10, indexed(heading.textContent)], [8, indexed(topic, section.dataset.kicker)],
-        [4, indexed(domain.name, section.querySelector('.site-lead').textContent)], [1, indexed(section.id, textOf(section))]];
-      let score = domain === current.domain ? .5 : 0;
-      if (terms.every(term => {
-        const best = Math.max(...position.fields.map(([weight, text]) => weight * quality(text, term)));
-        score += best;
-        return best;
-      })) found.push({ position, score });
+  function exampleFor(rule, terms) {
+    const local = current.domain.cases.get(rule.id);
+    if (!terms.length) return local?.[0] ?? rule.first;
+    const preferred = matchingExample(local, terms);
+    if (preferred) return preferred;
+    for (const domain of domains.values()) {
+      if (domain === current.domain) continue;
+      const example = matchingExample(domain.cases.get(rule.id), terms);
+      if (example) return example;
     }
-    return found.sort((a, b) => b.score - a.score);
-  }
-  const caseMatches = document.getElementById('case-matches');
-  function showCases(found, first) {
-    caseMatches.hidden = !found.length;
-    caseMatches.querySelector('ul').replaceChildren(...found.map(({ position }) => {
-      const { section, domain, topic, heading } = position;
-      const row = document.createElement('li'), link = document.createElement('a'), note = document.createElement('span');
-      link.href = address(position);
-      link.textContent = heading.textContent;
-      note.className = 'site-note';
-      note.textContent = `${section.dataset.kicker} · ${domain.name} · ${topic}`;
-      row.append(link, note);
-      return row;
-    }));
-    // Whichever kind has the best match comes first.
-    list[first ? 'before' : 'after'](caseMatches);
   }
 
-  function showActiveFilters() {
-    activeFilters.replaceChildren(...[[goal, 'goal'], [principle, 'principle'], [tier, 'tier'], [axiom, 'axiom']].filter(([field]) => field.value)
-      .map(([field, label]) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = button.title = `Remove ${label}: ${field.selectedOptions[0].text}`;
-        button.addEventListener('click', () => {
-          if (exactID) query.value = '';
-          field.value = '';
-          filterRules();
-          (activeFilters.querySelector('button') ?? query).focus();
-        });
-        return button;
-      }));
-  }
-  function explainEmpty(typed) {
-    const set = [goal.value && `the goal “${goals.get(goal.value)}”`,
-      principle.value && `the principle “${principles.get(principle.value)}”`,
-      tier.value && `the tier “${tiers.get(tier.value)}”`,
-      axiom.value && `the axiom “${axioms.get(axiom.value)}”`].filter(Boolean).join(' and ');
-    const words = `“${query.value.trim()}”`;
-    empty.textContent = !typed ? `No rule has both ${set}. Remove one of them above.`
-      : set ? `No rule with ${set} matches ${words}. Remove a filter above, or ${typed === 1 ? 'check the spelling' : 'try fewer words'}.`
-      : typed === 1 ? `No rule, screen or journey has the word ${words}. Check the spelling, or Show all.`
-      : `No rule, screen or journey has every word in ${words}. Try fewer words, or Show all.`;
+  function casesFor() {
+    return Array.from(document.querySelectorAll('.screen, .journey'), section => {
+      const { domain, topic, heading } = positions.get('#' + section.id);
+      return caseEntry(domain, section.id, section.dataset.kicker, topic, heading.textContent,
+        section.querySelector('.site-lead').textContent, textOf(section));
+    });
   }
 
-  function filterRules(id, offset = 0) {
-    ensureIndexBuilt();
-    exactID = id;
-    if (id) {
-      goal.value = rules.get(id).goalID;
-      principle.value = '';
-      tier.value = '';
-      axiom.value = '';
-    } else {
-      saved.query = query.value;
-      saved.goal = goal.value;
-      saved.principle = principle.value;
-      saved.tier = tier.value;
-      saved.axiom = axiom.value;
-      saved.scroll = offset;
-    }
-    const terms = id ? [] : searchTerms(query.value, rules);
-    const hints = new Set();
-    const found = [];
-    for (const rule of rules.values()) {
-      hints.clear();
-      const match = id ? rule.id === id && { score: 0, example: current } : searchMatch(rule, terms, saved, hints);
-      rule.row.hidden = !match;
-      if (!match) continue;
-      found.push({ rule, score: match.score });
-      pointTo(rule, match.example);
-      rule.hint.hidden = !hints.size;
-      if (hints.size) rule.hint.textContent = Array.from(hints).join(' · ');
-    }
-    // Equal matches keep the reading order, which is also the order without a search.
-    found.sort((a, b) => b.score - a.score || a.rule.order - b.rule.order);
-    list.prepend(...found.map(({ rule }) => rule.row));
-    const foundCases = searchCases(terms, saved);
-    showCases(foundCases, foundCases[0]?.score > (found[0]?.score ?? 0));
-    const total = found.length + foundCases.length;
-    const amounts = [found.length === rules.size ? `All ${rules.size} rules` : `${found.length} ${found.length === 1 ? 'rule' : 'rules'}`];
-    if (foundCases.length) amounts.push(`${foundCases.length} ${foundCases.length === 1 ? 'case' : 'cases'}`);
-    if (total > 1) amounts.push(terms.length ? 'best first' : 'in reading order');
-    count.textContent = total ? amounts.join(', ') : 'Nothing found';
-    empty.hidden = total !== 0;
-    if (!total) explainEmpty(terms.length);
-    showActiveFilters();
-    showAll.disabled = !query.value && !goal.value && !principle.value && !tier.value && !axiom.value;
-    // On short screens the dialog itself scrolls. Don't scroll a live filter out of view.
-    matches.scrollTop = offset;
-  }
-
-  // Either the dialog or its results scroll. Keep the last visible position
-  // even in browsers that don't fire beforetoggle when a dialog closes.
-  function rememberScroll() {
-    if (index.open && !exactID && index.clientHeight) {
-      saved.scroll = Math.max(0, matches.scrollTop + index.scrollTop);
-    }
-  }
-  index.addEventListener('scroll', rememberScroll, true);
-  index.addEventListener('beforetoggle', rememberScroll);
+  const search = searchDialog(index, { rules, principles, fieldsFor, sourcesFor, exampleFor, pointTo, casesFor });
+  const { query, matches, saved, rememberScroll } = search;
+  // In the continuous, script-free guide the key introduces all the examples.
+  const help = document.querySelector('main > .help');
+  matches.append(help);
+  let opener;
 
   function openIndex(button) {
     opener = button;
-    const id = button.dataset.rule;
-    query.value = id || saved.query;
-    if (!id) {
-      goal.value = saved.goal;
-      principle.value = saved.principle;
-      tier.value = saved.tier;
-      axiom.value = saved.axiom;
-    }
-    index.showModal();
-    query.focus();
-    query.select();
-    filterRules(id, id ? 0 : saved.scroll);
-    index.scrollTop = id ? 0 : saved.scroll;
+    search.open(current.domain, button.dataset.rule, current);
     // On short screens the search field can be above the restored results.
     if (index.scrollTop > 0) {
       const { top, bottom } = index.getBoundingClientRect();
@@ -719,16 +520,6 @@
     if (button.dataset.rule) button.setAttribute('aria-label', `${button.dataset.rule} — find in all rules`);
     button.addEventListener('click', () => openIndex(button));
   }
-  query.addEventListener('input', () => filterRules());
-  query.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
-    filterRules();
-    const first = matches.querySelector('li:not([hidden]) a');
-    if (first) {
-      event.preventDefault();
-      first.click();
-    }
-  });
   document.addEventListener('keydown', event => {
     if (event.key !== '/' || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     if (index.open || openButton.disabled) return;
@@ -737,36 +528,14 @@
     event.preventDefault();
     openIndex(openButton);
   });
-  for (const filter of [goal, principle, tier, axiom]) {
-    filter.addEventListener('change', () => {
-      if (exactID) query.value = '';
-      filterRules();
-    });
-  }
-  function dialogKeys(event) {
-    if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.key === 'Escape' && event.target === query) {
-      // Dismiss the dialog rather than clearing the native search field.
+  index.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+    const last = help.querySelector('summary');
+    if (event.target === (event.shiftKey ? closeIndex : last)) {
       event.preventDefault();
-      index.close();
-    } else if (event.key === 'Tab') {
-      const last = help.querySelector('summary');
-      if (event.target === (event.shiftKey ? closeIndex : last)) {
-        event.preventDefault();
-        (event.shiftKey ? last : closeIndex).focus();
-      }
+      (event.shiftKey ? last : closeIndex).focus();
     }
-  }
-  showAll.addEventListener('click', () => {
-    query.value = '';
-    goal.value = '';
-    principle.value = '';
-    tier.value = '';
-    axiom.value = '';
-    filterRules();
-    query.focus();
   });
-  closeIndex.addEventListener('click', () => index.close());
   function restoreOpener() {
     if (index.open || !opener) return;
     const button = opener;
@@ -778,10 +547,7 @@
       button.scrollIntoView({ block: 'nearest' });
     }
   }
-  index.addEventListener('keydown', dialogKeys);
   index.addEventListener('close', restoreOpener);
-  // Pressing beside the search closes it, but not with the second half of the press that opened it.
-  index.addEventListener('cancel', event => { if (window.pressGuard?.stray) event.preventDefault(); });
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -919,29 +685,15 @@
   });
   // Hand off just this guide's general search to a same-tab reload.
   const indexKey = `design-verify:index:v7:${location.pathname}`;
-  function publicQuery(filters) {
-    ensureIndexBuilt();
-    const text = filters.query;
-    if (typeof text !== 'string' || text.length > 128 || /[\u0000-\u001f\u007f]/.test(text)) return false;
-    if (!text) return true;
-    const terms = searchTerms(text, rules);
-    if (!terms[0]) return false;
-    for (const rule of rules.values()) if (searchMatch(rule, terms, filters)) return true;
-    return searchCases(terms, filters).length > 0;
-  }
-
   window.addEventListener('pagehide', () => {
     leaveVisit();
     try { sessionStorage.setItem(placesKey, JSON.stringify(Array.from(places).slice(-100))); } catch { /* As above. */ }
     rememberScroll();
-    const safe = publicQuery(saved);
-    const state = {
-      goal: goals.has(saved.goal) ? saved.goal : '',
-      principle: principles.has(saved.principle) ? saved.principle : '',
-      tier: tiers.has(saved.tier) ? saved.tier : '',
-      axiom: axioms.has(saved.axiom) ? saved.axiom : '',
-      query: safe ? saved.query : '', scroll: safe ? saved.scroll : 0
-    };
+    const state = search.cleanState(saved);
+    if (!search.publicQuery(saved)) {
+      state.query = '';
+      state.scroll = 0;
+    }
     try {
       if (state.goal || state.principle || state.tier || state.axiom || state.query || state.scroll) sessionStorage.setItem(indexKey, JSON.stringify(state));
       else sessionStorage.removeItem(indexKey);
@@ -972,9 +724,10 @@
       sessionStorage.removeItem(indexKey);
       if (raw && raw.length <= 1024) state = JSON.parse(raw);
     } catch { /* As above. */ }
-    if (state && Object.keys(state).length === 6 && goals.has(state.goal) && principles.has(state.principle) &&
-        tiers.has(state.tier) && axioms.has(state.axiom) &&
-        Number.isFinite(state.scroll) && state.scroll >= 0 && publicQuery(state)) saved = state;
+    if (state && Object.keys(state).length === 6) {
+      const clean = search.cleanState(state);
+      if (Object.keys(clean).every(key => clean[key] === state[key]) && search.publicQuery(clean)) Object.assign(saved, clean);
+    }
     if (resumed?.search && !findRules) indexFont.finally(() => openIndex(openButton));
   }, { once: true });
 })();

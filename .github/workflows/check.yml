@@ -58,7 +58,7 @@ jobs:
       - name: Committed views match the sources
         run: |
           git add --intent-to-add views
-          git diff --exit-code --stat -- views
+          git diff --exit-code --stat -- views examples/audit-meta.js
 
   tests-fast:
     name: Fast offline tests (Python ${{ matrix.python }})

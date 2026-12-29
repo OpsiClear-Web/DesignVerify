@@ -66,13 +66,17 @@ def _canon_sha256(obj: Any) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _build_combined_concepts_relations(ont_data: dict, ui_ont: dict) -> tuple[dict, dict, dict, dict]:
-    """Merge rulebook, UI ontology, and art-reference TBox definitions into keyed ontopsy-ir/0.1 maps."""
-    combined = tbox_mod.merge_umlxx_irs(
+def combined_ir(ont_data: dict, ui_ontology: dict | None = None) -> dict:
+    """Overlay the Target-UI ontology on the rulebook in umlxx format."""
+    return tbox_mod.merge_umlxx_irs(
         ont_mod.to_umlxx_ir(ont_data),
-        ui_bridge.to_umlxx_ontology_ir(ui_ont),
+        ui_bridge.to_umlxx_ontology_ir(ui_ontology),
         union_relations=tbox_mod.UMLXX_CONTAINS_UNION,
     )
+
+
+def _ontopsy_tbox(combined: dict, ont_data: dict, ui_ont: dict) -> tuple[dict, dict, dict, dict]:
+    """Keep the source disjoint group IDs and reasons, which umlxx reduces to pairs."""
     concepts: dict[str, dict[str, Any]] = {}
     for c in combined.get("concepts") or ():
         name = str(c.get("name") or "").strip()
@@ -170,9 +174,15 @@ def build_ontopsy_ir(
     """Export DesignVerify's unified ontology as canonical `ontopsy-ir/0.1` JSON dict."""
     ont_data = ont_data or ont_mod.load_ontology()
     ui_ont = ui_ont or ui_model.load_ui_ontology()
-    art_ref = art_ref or load_art_reference()
+    if not art_ref:
+        load_art_reference()
+    return build_irs(ont_data, ui_ont)[1]
 
-    concepts, relations, disjoint, chains = _build_combined_concepts_relations(ont_data, ui_ont)
+
+def build_irs(ont_data: dict, ui_ont: dict) -> tuple[dict, dict[str, Any]]:
+    """Build the umlxx overlay and Ontopsy export from the same loaded ontologies."""
+    combined = combined_ir(ont_data, ui_ont)
+    concepts, relations, disjoint, chains = _ontopsy_tbox(combined, ont_data, ui_ont)
 
     caveats: dict[str, dict[str, Any]] = {}
     for cid, spec in sorted((ont_data.get("caveats") or {}).items()):
@@ -245,7 +255,7 @@ def build_ontopsy_ir(
         if norm:
             voc_map[str(vid)] = norm
 
-    return {
+    return combined, {
         "ir": ONTOPSY_IR_FORMAT,
         "meta": {
             "id": "designverify.unified",

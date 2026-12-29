@@ -1866,6 +1866,8 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             .map(n => Math.round(n).toString(16).padStart(2, '0')).join('');
     }
 
+    // Computed CSS resolves variables and escapes. A URL may be nested in a layer or a quoted image-set entry.
+    const fileImage = s => /\burl\(|(?:\bimage(?:-set)?\(|,)\s*["']/i.test(s.backgroundImage);
     // A Range gives the font box, not ink. Keep just one plain text fragment
     // through any wrappers, not the first line, icon or heading of a larger control.
     // A native button's paint can be unknown while its geometry is still usable.
@@ -1885,7 +1887,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             if (!still(s) || s.offsetPath !== 'none' || s.clip !== 'auto' || s.clipPath !== 'none' ||
                 s.maskImage !== 'none') return;
             if (!inside) continue;
-            if (s.writingMode !== 'horizontal-tb' || s.backgroundImage.includes('url(') || extras(el).length ||
+            if (s.writingMode !== 'horizontal-tb' || fileImage(s) || extras(el).length ||
                 matches(el, '[aria-hidden=true i],[role=img]') ||
                 Array.prototype.some.call(nodesOf(el), n => n !== child &&
                     (n.nodeType === Node.ELEMENT_NODE || n.nodeType === Node.TEXT_NODE && /\S/.test(n.data)))) return;
@@ -1992,12 +1994,22 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             if (child !== from && (loose || reach > rect.height / 4 || grid && sharesCell(child, from))) return true;
         return false;
     }
+    const opaqueLayer = layer => layer.length === 7 || layer.endsWith('ff');
+    const photos = 'img,video,input[type=image i]';
+    // Static capture substitutes empty pictures. A shadow, effect or translucent gradient can obscure
+    // the reason for missing paint, so look through to the first opaque backing before sampling pixels.
+    function omittedPicture(leaf, rect) {
+        for (let el = leaf; el; el = parentOf(el)) {
+            const {reason, visibility, layer, picture, box} = surface(el);
+            if (visibility === 'hidden' && el !== body && el !== root) continue;
+            if (reason === 'generated' || (reason || picture && intersects(picture, rect)) && fileImage(getComputedStyle(el))) return true;
+            if (layer && opaqueLayer(layer) && (!box || covers(box, rect))) break;
+        }
+        return boxes.some(b => !b.ink && intersects(b.rect, rect) && (b.extra
+            ? fileImage(getComputedStyle(b.el, '::before')) || fileImage(getComputedStyle(b.el, '::after'))
+            : !contains(b.el, leaf) && (matches(b.el, photos) || fileImage(getComputedStyle(b.el)))));
+    }
     function paint(leaf, rect) {
-        const style = getComputedStyle(leaf), foreground = hex(style.color);
-        const text_px = parseFloat(style.fontSize), weight = Number(style.fontWeight);
-        if (!(text_px > 0 && weight >= 1 && weight <= 1000) || !foreground || style.textShadow !== 'none' ||
-            style.webkitTextFillColor !== style.color || parseFloat(style.webkitTextStrokeWidth) ||
-            style.fontSizeAdjust !== 'none' || style.fontVariationSettings.includes('"wght"')) return {reason: 'style'};
         const background = [];
         let opaque = false, backing = null, place = null;
         for (let el = leaf, from = null; el; from = el, el = parentOf(el)) {
@@ -2019,11 +2031,11 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             if (layer.length === 9 && layer.endsWith('00')) continue;
             if (box && !covers(box, rect)) return {reason: 'box'};
             background.unshift(layer);
-            opaque = layer.length === 7 || layer.endsWith('ff');
+            opaque = opaqueLayer(layer);
             backing = el;
         }
         if (!opaque) return {reason: 'surface'};
-        return {pair: {foreground, background, text_px, weight}, backing};
+        return {background, backing};
     }
 
     // Lines of text can touch. They get in each other's way only where the middle of one meets the middle of another.
@@ -2103,7 +2115,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     // behind text that looks clear of it now. For each box around such a picture: the child that holds it, and how far
     // that child reaches over its neighbours.
     const pictured = new Map();
-    for (const picture of page('querySelectorAll')('img,video,input[type=image i]')) {
+    for (const picture of page('querySelectorAll')(photos)) {
         if (picture.naturalWidth || picture.videoWidth || !fragmentsOf(picture).length) continue;
         const style = picture.computedStyleMap?.(), [width, height] = ['width', 'height'].map(side => style?.get(side).unit);
         if (width && (height === 'px' || height && positioned(getComputedStyle(picture)))) continue;
@@ -2270,30 +2282,22 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             unread.push([id, hidden(el, rect) ? 'hidden' : 'covered']);
             continue;
         }
-        const {reason, pair, backing} = paint(el, rect);
-        const inTheWay = !reason && boxes.find(b => (b.extra || !contains(b.el, el)) && meets(b, rect) && (b.extra || !beneath(b, rect, backing)));
-        if (reason || inTheWay) {
-            const gapReason = reason || (inTheWay.extra ? 'generated' : 'overlap');
-            unread.push([id, gapReason]);
-            if (pixels) {
-                const s = getComputedStyle(el);
-                const hasShadowOrFill = s.textShadow !== 'none' || s.webkitTextFillColor !== s.color;
-                if (gapReason === 'background' || gapReason === 'media' || gapReason === 'effect'
-                        || (gapReason === 'style' && hasShadowOrFill)) {
-                    const fg = hex(s.color), text_px = parseFloat(s.fontSize), weight = Number(s.fontWeight);
-                    const doubt = closest(el, 'noscript') ? 'noscript'
-                        : control && closest(control, '[aria-disabled=true i]') ? 'aria-disabled'
-                        : labelsInactive(el) ? 'inactive'
-                        : iconFont(s) || (lexical ? control && single && labelParts.get(control) === 1
-                            : !Array.prototype.some.call(nodesOf(el), n => n.nodeType === Node.TEXT_NODE && wordy(n.data))) ? 'symbol'
-                        : closest(el, '[aria-hidden=true i]') ? 'decoration' : null;
-                    if (fg && text_px > 0 && weight >= 1 && weight <= 1000)
-                        pixelCandidates.push({id, where: where(el), x: rect.left, y: rect.top, w: rect.width, h: rect.height,
-                            foreground: fg, text_px, weight, review: doubt, reason: gapReason,
-                            needs_fg_diff: gapReason === 'effect' || hasShadowOrFill});
-                }
+        const s = getComputedStyle(el), foreground = hex(s.color), text_px = parseFloat(s.fontSize), weight = Number(s.fontWeight);
+        const readable = foreground && text_px > 0 && weight >= 1 && weight <= 1000;
+        const styled = s.textShadow !== 'none' || s.webkitTextFillColor !== s.color;
+        const plainInk = readable && !styled && !parseFloat(s.webkitTextStrokeWidth) &&
+            s.fontSizeAdjust === 'none' && !s.fontVariationSettings.includes('"wght"');
+        const {reason, background, backing} = plainInk ? paint(el, rect) : {reason: 'style'};
+        if (reason) {
+            unread.push([id, reason]);
+            if (!pixels || !readable || !(styled || reason === 'background' || reason === 'effect' || live && reason === 'media') ||
+                !live && omittedPicture(el, rect)) continue;
+        } else {
+            const blocked = boxes.find(b => (b.extra || !contains(b.el, el)) && meets(b, rect) && (b.extra || !beneath(b, rect, backing)));
+            if (blocked) {
+                unread.push([id, blocked.extra ? 'generated' : 'overlap']);
+                continue;
             }
-            continue;
         }
         // Text that may be exempt, or that most people never see. A glyph may be a symbol if it comes from an icon font,
         // if its element has no letter or digit, or if it is a control's only letter. Punctuation beside words in the
@@ -2301,11 +2305,12 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const doubt = closest(el, 'noscript') ? 'noscript'
             : control && closest(control, '[aria-disabled=true i]') ? 'aria-disabled'
             : labelsInactive(el) ? 'inactive'
-            : iconFont(getComputedStyle(el)) || (lexical ? control && single && labelParts.get(control) === 1
+            : iconFont(s) || (lexical ? control && single && labelParts.get(control) === 1
                 : !Array.prototype.some.call(nodesOf(el), n => n.nodeType === Node.TEXT_NODE && wordy(n.data))) ? 'symbol'
             : closest(el, '[aria-hidden=true i]') ? 'decoration' : null;
-        if (doubt) pair.review = doubt;
-        runs.push({id, ...placed(rect), ...pair});
+        if (reason) pixelCandidates.push({id, where: where(el), x: rect.left, y: rect.top, w: rect.width, h: rect.height,
+            foreground, text_px, weight, review: doubt, needs_fg_diff: reason === 'effect' || styled});
+        else runs.push({id, ...placed(rect), foreground, background, text_px, weight, ...doubt && {review: doubt}});
     }
     if (fonts.status !== 'loaded' || Array.from(fonts).some(font => font.status === 'error')) gap('fonts');
     // The last setting of each kind counts. Without a width or a scale, phones lay a page out about 980 px wide.

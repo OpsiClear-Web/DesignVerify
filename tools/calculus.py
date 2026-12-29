@@ -17,9 +17,11 @@ Pure-stdlib reasoning layer separating four complementary calculi:
 """
 from __future__ import annotations
 
+from itertools import chain
 import math
 import re
 
+import intent
 from decisions import scope_label, select
 from ontology import transitive_downstream
 from primitives import wilson as _measure_wilson
@@ -775,19 +777,59 @@ def held_out_discrimination(tp: int, fn: int, fp: int, tn: int, alpha: float = 0
     }
 
 
-def _cluster_bound(items, failed_wheres: set, key_fn, raw_fail_count: int, alpha: float) -> dict:
-    """Compute pessimistic coverage bound plus distinct style-cluster effective zero-defect bound."""
-    clusters: dict[tuple, bool] = {}
-    for item in items:
-        key = key_fn(item)
-        clusters[key] = clusters.get(key, False) or (item.get("where") in failed_wheres)
-    raw_passed = max(0, len(items) - raw_fail_count)
-    clus_passed = sum(1 for failed in clusters.values() if not failed)
-    bound = pessimistic_coverage_bound(raw_passed, len(items), len(items), alpha=alpha)
+def _cluster_bound(report, bucket: str, alpha: float) -> dict | None:
+    """Count only settled samples. A style cluster is clean only if every member passed."""
+    text = bucket == "text_runs"
+    rule, missed = ("color-contrast", "text_unmeasured") if text else ("state-target-size", "targets_unmeasured")
+    obs, counts = report.get("observations") or {}, report.get("counts") or {}
+    items = obs.get(bucket) or ()
+    pixels = (obs.get("pixel_runs") or ()) if text else ()
+    # Counts include pixels and can span live states whose measurements aren't retained.
+    total = max(len(items) + len(pixels), counts.get(bucket, 0)) + counts.get(missed, 0)
+    if not total:
+        return None
+
+    def site(row, where):
+        return row.get("state") or "initial", row.get("scheme") or "light", where
+
+    outcomes = {}
+    for row in report.get("findings") or ():
+        if row.get("rule") != rule or row.get("status") not in ("FAIL", "REVIEW", "UNKNOWN"):
+            continue
+        for where in row.get("places") or (row["where"],):
+            key = site(row, where)
+            if outcomes.get(key) != "FAIL":
+                outcomes[key] = row["status"]
+
+    passed = observed = 0
+    clusters = {}
+    for item in chain(items, pixels):
+        # Pixel findings name the text node (id), not its containing element (where).
+        key = site(item, item.get("id") or item["where"])
+        if text:
+            floor = item.get("minimum_ratio", item.get("limit"))
+            ratio = item.get("ratio", item.get("min_ratio"))
+            met = (floor is not None and ratio is not None and ratio >= floor
+                   and not (item.get("review") or item.get("unstyled") or item.get("needs_fg_diff")))
+            background = tuple(item.get("background") or ()) or item.get("worst_bg")
+            style = key[1], item.get("foreground"), background, round(item.get("text_px", 0), 1), item.get("weight")
+        else:
+            floor = item.get("minimum_px")
+            w, h = item["w"], item["h"]
+            met = (floor is not None and item.get("hit") is True
+                   and max(min(w, h), item.get("sampled_square") or 0) >= floor)
+            style = round(w, 1), round(h, 1)
+        status = outcomes.get(key)
+        clean = met and status is None
+        passed += clean
+        observed += clean or status == "FAIL"
+        clusters[style] = clean and clusters.get(style, True)
+
+    bound = pessimistic_coverage_bound(passed, observed, total, alpha=alpha)
     bound["distinct_clusters"] = len(clusters)
-    bound["cluster_passed"] = clus_passed
+    bound["cluster_passed"] = sum(clusters.values())
     bound["cluster_zero_defect_upper"] = (
-        zero_defect_upper_bound(len(clusters), alpha=alpha) if clus_passed == len(clusters) else None
+        zero_defect_upper_bound(len(clusters), alpha=alpha) if bound["cluster_passed"] == len(clusters) else None
     )
     return bound
 
@@ -803,51 +845,28 @@ def induce_audit_uncertainty(
     """Summarize finite-sample, style-cluster-aware coverage and zero-defect bounds."""
     element_bounds = {}
     if isinstance(check_result, dict):
-        obs = check_result.get("observations") or {}
-        findings = check_result.get("findings") or ()
-        contrast_fails = [f for f in findings if f.get("status") == "FAIL" and f.get("rule") == "color-contrast"]
-        size_fails = [f for f in findings if f.get("status") == "FAIL" and f.get("rule") == "state-target-size"]
-
-        text_runs = obs.get("text_runs") or ()
-        if text_runs:
-            element_bounds["text_runs"] = _cluster_bound(
-                text_runs,
-                {f.get("where") for f in contrast_fails},
-                lambda run: (
-                    run.get("scheme"), run.get("foreground"), str(run.get("background")),
-                    round(float(run.get("text_px", 0.0)), 1), run.get("weight"),
-                ),
-                len(contrast_fails),
-                alpha,
-            )
-
-        targets = obs.get("targets") or ()
-        if targets:
-            element_bounds["targets"] = _cluster_bound(
-                targets,
-                {f.get("where") for f in size_fails},
-                lambda tgt: (round(float(tgt.get("w", 0.0)), 1), round(float(tgt.get("h", 0.0)), 1)),
-                len(size_fails),
-                alpha,
-            )
+        for bucket in ("text_runs", "targets"):
+            if bound := _cluster_bound(check_result, bucket, alpha):
+                element_bounds[bucket] = bound
 
     rule_bounds = {}
     if audit_result and isinstance(audit_result, dict):
         counts = audit_result.get("counts") or {}
-        must_c = counts.get("must") or {}
-        should_c = counts.get("should") or {}
-        must_total = sum(must_c.get(k, 0) for k in ("failed", "verified", "unverified"))
-        must_obs = must_c.get("verified", 0) + must_c.get("failed", 0)
-        rule_bounds["must"] = pessimistic_coverage_bound(must_c.get("verified", 0), must_obs, must_total, alpha=alpha)
-        should_total = sum(should_c.get(k, 0) for k in ("failed", "verified", "unverified"))
-        should_obs = should_c.get("verified", 0) + should_c.get("failed", 0)
-        rule_bounds["should"] = pessimistic_coverage_bound(should_c.get("verified", 0), should_obs, should_total, alpha=alpha)
+        for level in ("must", "should"):
+            tally = counts.get(level) or {}
+            passed = tally.get("verified", 0)
+            observed = passed + tally.get("failed", 0)
+            total = observed + tally.get("unverified", 0)
+            rule_bounds[level] = pessimistic_coverage_bound(passed, observed, total, alpha=alpha)
     elif deduction is not None and active_rules:
         active_set = set(active_rules)
         truths = deduction.get("rule_truths") or {}
-        observed = [r for r in active_set if truths.get(r) in ("PASS", "FAIL")]
-        passed = [r for r in observed if truths.get(r) == "PASS"]
-        rule_bounds["active"] = pessimistic_coverage_bound(len(passed), len(observed), len(active_set), alpha=alpha)
+        passed = observed = 0
+        for rid in active_set:
+            truth = truths.get(rid)
+            passed += truth == "PASS"
+            observed += truth in ("PASS", "FAIL")
+        rule_bounds["active"] = pessimistic_coverage_bound(passed, observed, len(active_set), alpha=alpha)
 
     return {
         "alpha": alpha,
@@ -933,7 +952,7 @@ def abduce_causes(
     rule_selectors: dict[str, set[str]] = {}
     all_selectors: set[str] = set()
     for row in findings or ():
-        if row.get("status") not in ("FAIL", "REVIEW"):
+        if row.get("status") not in ("FAIL", "REVIEW") or intent.disposition(row) in ("exempt", "intentional"):
             continue
         rid = row.get("rule")
         if not rid or rid not in rules_map:

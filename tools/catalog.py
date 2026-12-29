@@ -225,15 +225,13 @@ def catalog(profile_name):
 
 
 def load_bundle(profile_name="default"):
-    """Load validated catalog, decisions, rule owners, and looks (list + dict)."""
+    """Load the validated catalogue, decisions, rule owners and looks by ID."""
     cat = catalog(profile_name)
     _, _, _, evidence, _, rules = cat
     decisions = load_decisions(GRAPH / "decisions.yaml", rules)
-    looks_list = load_looks(GRAPH / "looks.yaml", decisions, evidence)
     return {
         "catalog": cat,
         "decisions": decisions,
         "by_rule": owners(decisions),
-        "looks_list": looks_list,
-        "looks": {look["id"]: look for look in looks_list},
+        "looks": {look["id"]: look for look in load_looks(GRAPH / "looks.yaml", decisions, evidence)},
     }

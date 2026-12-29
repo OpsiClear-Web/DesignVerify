@@ -531,7 +531,7 @@ window.AuditFrame = (() => {
       const left = await populate(doc, source, work, idCounts);
       const report = await measure(frame, doc, left, /color-scheme|light-dark\(/.test(source), work, idCounts);
       await label(report, win, work);
-      if (!report.counts.text_runs && !report.counts.targets && !left.shadow &&
+      if (!report.observations.text_runs.length && !report.observations.targets.length && !left.shadow &&
           !report.findings.some(({status, disposition, at}) => (status === 'UNKNOWN' || disposition === 'exempt') && at.length))
         throw new PageError(left.scripts
           ? 'No visible text or controls found. Scripts don’t run here, so use the page’s rendered HTML.'

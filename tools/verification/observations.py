@@ -53,24 +53,6 @@ def _protocol(key, plans, *extra):
             raise ValueError(f"{key}.{field} must not exceed 1")
     if not 0 <= primitives.number(plan["margin"], f"{key}.margin") < plan["minimum"]:
         raise ValueError(f"{key}.margin must be nonnegative and below minimum")
-    min_n = plan["min_participants"]
-    best_lo, best_hi = measure.wilson(min_n, min_n)
-    best_width = best_hi - best_lo
-    if best_width > plan["max_interval_width"] or best_hi < plan["minimum"]:
-        import calculus
-
-        req = calculus.min_sample_size(
-            plan["minimum"], margin=plan["margin"], max_interval_width=plan["max_interval_width"],
-        )["wilson_n"]
-        hint = f" (requires at least min_participants={req})" if req is not None else ""
-        if best_width > plan["max_interval_width"]:
-            raise ValueError(
-                f"{key}: min_participants ({min_n}) cannot satisfy max_interval_width "
-                f"({plan['max_interval_width']}) even at 100% pass rate (minimum Wilson width {best_width:.4f}){hint}"
-            )
-        raise ValueError(
-            f"{key}: minimum ({plan['minimum']}) exceeds best achievable Wilson upper bound ({best_hi:.4f}){hint}"
-        )
     assignments = plan["assignments"]
     if not isinstance(assignments, dict) or not assignments:
         raise ValueError(f"{key} needs assignments by ID")
@@ -78,6 +60,15 @@ def _protocol(key, plans, *extra):
         if not (primitives.nonblank(trial_id) and isinstance(owners, dict) and owners.keys() in _ARMS
                 and all(isinstance(code, str) and _CODE.fullmatch(code) for code in owners.values())):
             raise ValueError(f"{key}: assignments need nonblank IDs and participant codes p- plus 16 lowercase hex digits")
+    # All successes meet both score floors. Precision is per assigned person, not per trial.
+    limit = plan["max_interval_width"]
+    if limit < 1:
+        for arm in _arms(assignments):
+            n = len({owners[arm] for owners in assignments.values()})
+            lo, hi = measure.wilson(n, n)
+            if hi - lo > limit:
+                raise ValueError(f"{key}: {n} distinct {arm} participants cannot satisfy max_interval_width "
+                                 f"({limit}) even at 100% pass rate (minimum Wilson width {hi - lo:.4f})")
     return plan
 
 
@@ -103,12 +94,16 @@ def _outcome(rule, outcomes):
     return plan
 
 
-def _groups(protocol):
-    assignments = protocol["assignments"]
+def _arms(assignments):
     arms = next(iter(assignments.values())).keys()
     if any(owners.keys() != arms for owners in assignments.values()):
         raise ValueError("assignments must cover the same arms for every ID")
-    return {arm: trial.assignment_groups(assignments, arm) for arm in arms}
+    return arms
+
+
+def _groups(protocol):
+    assignments = protocol["assignments"]
+    return {arm: trial.assignment_groups(assignments, arm) for arm in _arms(assignments)}
 
 
 def validate_assignments(scopes, repeated_scopes):

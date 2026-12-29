@@ -32,9 +32,9 @@ The input is **one static HTML document**, not a crawl or a tour of a running ap
 
 Opt-in flags extend `check` beyond static flat-colour checks:
 
-- `--pixels` samples rendered screenshot pixels (`tools/pixelcheck.py`) behind text over gradients, images, or CSS effects (`color-contrast`, `audit: pixel-contrast`) instead of leaving them unmeasured.
+- `--pixels` samples rendered backgrounds such as gradients and CSS effects (`color-contrast`, `audit: pixel-contrast`). Static checks omit images, so text that depends on an omitted image stays unmeasured. Use `--live` only on a trusted page to check loaded images.
 - `--live` runs page scripts, loads local or same-origin images, emulates `forced-colors: active` and samples pixel contrast. It accepts local `.html`/`.htm` files, `http://localhost`, `http://127.0.0.1`, or public `https://` URLs.
-- `--steps STEPS.yaml` (requires `--live`) replays a YAML list of interactions (`click`, `fill` + `value`, `press`, `wait_ms`), checks `state-focus-recovery` when a focused element disappears, and re-audits each new state.
+- `--steps STEPS.yaml` (requires `--live`) replays named steps. Within each step the actions run in order: `click`, `fill` + `value`, `press`, then `wait_ms`. Each resulting state contributes to coverage. If a focused element disappears, the checker looks for focus recovery.
 
 **Live checks can change server data.** Use only trusted builds you're authorized to test. The page's own scripts still run even without interaction steps.
 
@@ -119,7 +119,7 @@ Check the label and whose data it requests: `type="email"` fits both your addres
 With `--json`, read `scope` and `verdict` first. The verdict is `failed` or `unverified`, never `verified`, so exit 0 isn't a pass. `counts` includes pessimistic coverage fields (`text_coverage`, `target_coverage` and `complete`, which is `false` whenever any text or control is unmeasured or any finding is `UNKNOWN`). `observations` gives anonymised measurements even without a failure. Both lists include `where` and a box (`x`, `y`, `w`, `h` in CSS px), not page text, URLs or element IDs.
 
 - `text_runs`: compare the unrounded `ratio` with `minimum_ratio` for the reported `criterion` (`text` or `large_text`). For `unclassified`, the minimum is `null`: resolve the run's role, state or missing styles first. Check `foreground`, `background`, `text_px` and `weight` to understand the measurement.
-- `scheme` in a text run is `light` or `dark`. Dark runs appear only where the colours differ.
+- `scheme` is `light` or `dark`. Dark runs include text that appears only in dark mode, or whose colours, contrast threshold or eligibility for review change.
 - `targets`: compare both dimensions with `minimum_px`, which is `null` for a small link in a sentence. For a smaller box, `sampled_square` gives the side of a centred square whose sampled points, at most 4 CSS px apart, all hit the control, or `null`. This credits a hit area enlarged by a pseudo-element or a label. `hit: true` means one fully onscreen box with a hit at its centre. It doesn’t establish the clickable area.
 - Some `targets` also have `label_bounds`, `text_px` and `label_alignment`. In the light rendering, the checker samples fully onscreen buttons (including `role="button"`) hit at the centre with one simple horizontal text run. A browser `Range` measures a text fragment, **not painted ink**. The [vertical offset](#check-a-button-label) is a REVIEW prompt, not a failure. No measurement means no conclusion, for example for icons, multiple runs, transformations or unavailable resources.
 

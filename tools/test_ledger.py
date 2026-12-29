@@ -15,19 +15,12 @@ from unittest.mock import patch
 
 import yaml
 
+import catalog
 import cli
 import cli_ops
 import ledger
 import pagecheck
-from test_browser import (
-    one_chrome,
-    printed,
-    reset_shared_chrome as setUpModule,
-    share_catalogue,
-    started_without_uv,
-)
-
-tearDownModule = setUpModule
+from test_browser import one_chrome, printed, share_catalogue, started_without_uv
 
 
 BRIEF = dict(platform="desktop", product="form", density="regular", input=["mouse", "keyboard"],
@@ -67,6 +60,24 @@ ABOVE = ("../../{up}", r"..\..\{up}", "look/../../../{up}", "%2e%2e/%2e%2e/{up}"
          "/%2e%2e/{up}", "/..%2F{up}", "/..%5C{up}", "/./../{up}", "/C:/x.png", "/file:///{up}", "/https://h.example/x.png", "/nul", "/")
 
 
+def linked_path(link, target, *, junction=False):
+    """Use a symlink when permitted; keep the ledger's explicit Windows junction case."""
+    directory = target.is_dir()
+    if os.name != "nt" or not junction:
+        try:
+            link.symlink_to(target, target_is_directory=directory)
+            return link
+        except OSError as error:
+            if os.name != "nt" or error.winerror != 1314:  # ERROR_PRIVILEGE_NOT_HELD
+                raise
+
+    # A junction can only name a directory. Reach a file through its linked parent.
+    import _winapi
+    alias = link if directory else link.with_suffix("")
+    _winapi.CreateJunction(str(target if directory else target.parent), str(alias))
+    return alias if directory else alias / target.name
+
+
 def flat(text):
     """The words of a file or of its comments, without the marks and line breaks between them."""
     return " ".join(re.sub(r"(?m)^ *#", " ", text).split())
@@ -81,6 +92,7 @@ class LedgerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         share_catalogue(cls)
+        cls.profile = catalog.catalog("default")[0]
 
     def setUp(self):
         started_without_uv(self)
@@ -531,11 +543,21 @@ class LedgerTests(unittest.TestCase):
         self.brief.write_text(self.brief.read_text(encoding="utf-8") + "\n# reviewed\n", encoding="utf-8")
         self.report(path, expected=0)
         rows = [dict(id="a", level="must", requirement="Do", test="Look")]
+        base = ledger.version("p", dict(context=BRIEF), rows, profile=self.profile)
         for key in ("level", "requirement", "test"):
-            self.assertNotEqual(ledger.version("p", dict(context={}), rows),
-                                ledger.version("p", dict(context={}), [rows[0] | {key: "x"}]))
+            self.assertNotEqual(base, ledger.version("p", dict(context=BRIEF), [rows[0] | {key: "x"}], profile=self.profile))
         self.write(self.brief, dict(context=BRIEF | dict(density="high")))
-        self.assertIn("the brief changed", self.audit("--evidence", path, expected=2))
+        self.assertIn("the brief or measurement profile changed", self.audit("--evidence", path, expected=2))
+
+    def test_a_stricter_touch_profile_expires_evidence_on_the_same_page(self):
+        self.write(self.brief, dict(context=BRIEF | dict(input=["touch", "keyboard"])))
+        path = self.write(self.folder / "e.yaml", self.evidence())
+        self.report(path, expected=0)
+        targets = self.profile["targets"]
+        with patch.dict(targets, touch_min=targets["touch_min"] + 4):
+            report = self.report(path, expected=2)
+        self.assertEqual(self.status(report, "state-target-size")["evidence"], "invalid")
+        self.assertEqual(report["counts"]["must"]["verified"], 0)
 
     def test_a_later_yes_adds_rules_without_expiring_the_rest(self):
         document = self.evidence()
@@ -699,13 +721,7 @@ class LedgerTests(unittest.TestCase):
         site.mkdir()
         target.mkdir()
         (target / "a.css").write_text("p{}", encoding="utf-8")
-        try:
-            if os.name == "nt":
-                __import__("_winapi").CreateJunction(str(target), str(site / "link"))
-            else:
-                (site / "link").symlink_to(target, target_is_directory=True)
-        except OSError:
-            self.skipTest("Links unavailable")
+        linked_path(site / "link", target, junction=True)
         (site / "views").mkdir()
         for name, link, top in (("page.html", "link/a.css", None), ("views/page.html", "../link/a.css", site), ("views/page.html", "/link/a.css", site)):
             page = site / name
@@ -786,8 +802,12 @@ class LedgerTests(unittest.TestCase):
         self.write(bad, dict(version=document["version"] | dict(brief="older"), records=failure))
         self.report(good, bad, expected=1)
         self.findings.append(dict(status="FAIL", rule="color-contrast", where="p", observed="2.85:1", expected="at least 4.5:1"))
-        report = self.report(good, expected=1)
+        report = json.loads(self.audit("--evidence", good, "--diagnose", "--json", expected=1))
+        self.assertEqual(report["verdict"], "failed")
         self.assertEqual(self.status(report, "color-contrast")["status"], "failed")
+        deduction = report["diagnosis"]["deduction"]
+        self.assertEqual(deduction["rule_truths"]["color-contrast"], "CONFLICT")
+        self.assertEqual(deduction["verdict"], "conflict")
 
     def test_an_earlier_failure_stands_until_someone_else_settles_it_on_this_version(self):
         old = self.write(self.folder / "old.yaml", dict(version=dict(page="older", rules="same"), made_by="refill team", checked_by="ben", records=[
@@ -874,7 +894,7 @@ class LedgerTests(unittest.TestCase):
         for rid in ("state-target-size", "state-forms"):
             self.assertEqual(self.status(report, rid)["note"], "not measured")
         # Nothing says how often `check` had a caption to centre, and it always leaves the keyboard to a person.
-        self.assertEqual(pagecheck.RULES - {rid for rid, key in ledger._SAMPLES.items() if key is not None},
+        self.assertEqual(pagecheck.RULES - {rid for rid, key in pagecheck.RULE_SAMPLES.items() if key is not None},
                          {"type-optical-centre", "state-focus-visible"})
 
     def test_a_claimed_look_is_asked_for_and_reported_at_any_level(self):
@@ -1068,10 +1088,10 @@ class LedgerTests(unittest.TestCase):
 
     def test_version_ignores_goal_and_row_limit_and_tracks_mode_and_steps(self):
         rows = [dict(id="a", level="must", requirement="Do", test="Look")]
-        base = ledger.version("p", dict(context=BRIEF), rows)
-        with_goal = ledger.version("p", dict(context=BRIEF | dict(goal="Pay invoices", row_limit_px=40)), rows)
+        base = ledger.version("p", dict(context=BRIEF), rows, profile=self.profile)
+        with_goal = ledger.version("p", dict(context=BRIEF | dict(goal="Pay invoices", row_limit_px=40)), rows, profile=self.profile)
         self.assertEqual(base, with_goal)
-        live = ledger.version("p", dict(context=BRIEF), rows, mode="live", steps="abc123")
+        live = ledger.version("p", dict(context=BRIEF), rows, profile=self.profile, mode="live", steps="abc123")
         self.assertEqual(live["mode"], "live")
         self.assertEqual(live["steps"], "abc123")
         self.assertNotIn("mode", base)

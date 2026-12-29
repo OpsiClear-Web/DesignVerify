@@ -8,7 +8,7 @@ from livecheck import LIVE_RULES, automation_sets
 import views_html
 from decisions import load_decisions, load_looks, owners
 import ledger
-from rulebook import GENERIC_TRACE_VIAS, PROOF_CEILINGS, proof_ceiling
+from rulebook import GENERIC_TRACE_VIAS, PROOF_CEILINGS, proof_ceiling, verification_calculus
 from ui_model import UI_MODEL_RULES
 
 
@@ -116,6 +116,27 @@ class ConstitutionTests(unittest.TestCase):
         bad_review[sample_id] = dict(rules[sample_id], tier="H3", axiom="REVIEW")
         errors = catalog.validate(bad_review, elements, principles, evidence, checks, profile, proof_lines)
         self.assertTrue(any(f"{sample_id}: axiom must be one of" in e for e in errors), errors)
+
+    def test_abstract_models_distinguish_histories_from_direct_bounds(self):
+        for rid in ("state-duplicate-submission", "state-undo-over-confirm", "state-modal-focus", "time-layout-shift"):
+            with self.subTest(rule=rid):
+                self.assertEqual(proof_ceiling(self.rules[rid]), "B")
+                self.assertEqual(verification_calculus(self.rules[rid]), "deductive_falsifiable")
+        for rid in ("space-no-overlap", "state-feedback-proximity", "state-aria-reference-integrity", "time-audio-separation"):
+            with self.subTest(rule=rid):
+                self.assertEqual(proof_ceiling(self.rules[rid]), "A")
+                self.assertEqual(verification_calculus(self.rules[rid]), "deductive_falsifiable")
+
+    def test_only_closed_product_checks_are_exhaustive(self):
+        for rid, ceiling, calculus in (
+            ("state-editing-history", "C", "deductive_falsifiable"),
+            ("time-command-speed", "B", "inductive_empirical"),
+            ("shape-edge-crossings", "A", "deductive_exhaustive"),
+            ("state-target-size", "A", "deductive_exhaustive"),
+        ):
+            with self.subTest(rule=rid):
+                self.assertEqual(proof_ceiling(self.rules[rid]), ceiling)
+                self.assertEqual(verification_calculus(self.rules[rid]), calculus)
 
     def test_view_constitution_matches_proof_ceiling_and_livecheck_counts(self):
         (_, _, _, evidence, checks, rules), _, _ = catalog._catalog("default")

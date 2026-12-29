@@ -87,8 +87,8 @@
 <summary>Proof ceilings A–D</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Ceiling</th><th>Scope of proof</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
-<tbody><tr><td><code>A</code></td><td>Direct mathematical, geometric, or mechanical</td><td class="num">67</td><td class="num">38</td><td class="num">105</td></tr>
-<tr><td><code>B</code></td><td>State-trace, profile, or protocol invariant</td><td class="num">13</td><td class="num">29</td><td class="num">42</td></tr>
+<tbody><tr><td><code>A</code></td><td>Direct mathematical, geometric, or mechanical</td><td class="num">42</td><td class="num">34</td><td class="num">76</td></tr>
+<tr><td><code>B</code></td><td>State-trace, profile, or protocol invariant</td><td class="num">38</td><td class="num">33</td><td class="num">71</td></tr>
 <tr><td><code>C</code></td><td>Accounting or checklist wrapper</td><td class="num">49</td><td class="num">30</td><td class="num">79</td></tr>
 <tr><td><code>D</code></td><td>Empirical human task or normative judgment</td><td class="num">11</td><td class="num">11</td><td class="num">22</td></tr></tbody></table></div>
 </details>
@@ -97,8 +97,8 @@
 <summary>Verification calculi</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Calculus</th><th>Popperian verdict structure</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
-<tbody><tr><td><code>deductive_exhaustive</code></td><td>Closed finite check (profile, graph, or bounded static scope)</td><td class="num">47</td><td class="num">34</td><td class="num">81</td></tr>
-<tr><td><code>deductive_falsifiable</code></td><td>One verified witness proves FAIL; PASS rests on finite coverage</td><td class="num">89</td><td class="num">68</td><td class="num">157</td></tr>
+<tbody><tr><td><code>deductive_exhaustive</code></td><td>Closed finite check (profile, graph, or bounded static scope)</td><td class="num">8</td><td class="num">8</td><td class="num">16</td></tr>
+<tr><td><code>deductive_falsifiable</code></td><td>One verified witness proves FAIL; PASS rests on finite coverage</td><td class="num">128</td><td class="num">94</td><td class="num">222</td></tr>
 <tr><td><code>inductive_empirical</code></td><td>Finite-sample user trials or runtime timing distributions</td><td class="num">4</td><td class="num">6</td><td class="num">10</td></tr></tbody></table></div>
 </details>
 
@@ -357,7 +357,7 @@
   const qInput = document.getElementById('ref-query');
   const kindSel = document.getElementById('ref-kind');
   const status = document.getElementById('ref-status');
-  const items = [...document.querySelectorAll('[data-filter-item]')];
+  const items = document.querySelectorAll('[data-filter-item]');
   const disclosures = [...document.querySelectorAll('details.const-disclosure')].filter(d => d.querySelector('[data-filter-item]'));
   if (qInput && status && items.length) {
     const total = items.length;
@@ -367,8 +367,9 @@
       const filtering = Boolean(q || kind);
       let shown = 0;
       for (const item of items) {
-        const ok = (!q || item.textContent.toLowerCase().includes(q) || (item.id || '').toLowerCase().includes(q))
-          && (!kind || item.dataset.kind === kind);
+        const ok = (!kind || item.dataset.kind === kind)
+          && (!q || item.textContent.toLowerCase().includes(q)
+            || (item.id || item.querySelector('h2[id]')?.id || '').toLowerCase().includes(q));
         item.hidden = !ok;
         if (ok) shown++;
       }

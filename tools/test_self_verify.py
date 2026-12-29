@@ -4,6 +4,8 @@ from __future__ import annotations
 from contextlib import redirect_stdout
 from io import StringIO
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -43,6 +45,19 @@ class SelfVerifyTests(unittest.TestCase):
         )
         self.assertEqual(len(waived_other), 0)
         self.assertEqual(len(unwaived_other), 1)
+
+    def test_declared_error_step_blocks_the_surface_gate(self):
+        spec = self_verify.ui_model.load_json_or_yaml(self_verify.ROOT / "graph" / "self_intents.yaml")
+        journey = next(j for j in spec["journeys"] if j["id"] == "journey:run-web-audit")
+        journey["entry_state"] = "state:audit"
+        journey["steps"][-2]["next"][0]["kind"] = "error"
+        ui = self_verify.ui_model.audit_ui_model([], intents=spec)
+        checks = {state: [] for state, _ in self_verify.SELF_PAGES}
+        result = self_verify._surface_report(checks, ui["findings"], False)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["unwaived_fails"], 1)
+        self.assertEqual([f["audit"] for f in result["journey_details"]], ["error-step-no-recovery"])
+        self.assertTrue(all(p["passed"] for p in result["pages"]))
 
     def test_repair_convergence_loop_closes_to_zero_fails(self):
         bundle = catalog.load_bundle("default")
@@ -96,6 +111,72 @@ class SelfVerifyTests(unittest.TestCase):
         self.assertEqual(moved["verdict"], "regressed")
         self.assertFalse(moved["no_regressions"])
 
+    def test_verify_fix_matches_each_occurrence_in_context(self):
+        f = dict(status="FAIL", rule="state-forms", audit="label", where="#a", state="edit", scheme="dark", entity_id="a")
+        grouped = dict(f, places=["#a", "#b", "#b"])
+        diff = self_verify.compare_fix_findings([grouped], [dict(f, where="#b"), f])
+        self.assertEqual((diff["before_fail_count"], diff["after_fail_count"]), (3, 2))
+        self.assertEqual(diff["verdict"], "progressed")
+        self.assertEqual([r["where"] for r in diff["fixed_fails"]], ["#b"])
+        self.assertNotIn("state-forms", diff["fixed_rules"])
+        for field, value in (("state", "view"), ("scheme", "light"), ("entity_id", "b")):
+            moved = self_verify.compare_fix_findings([f], [dict(f, **{field: value})])
+            self.assertEqual(moved["verdict"], "regressed")
+            self.assertEqual([r[field] for r in moved["regressions"]], [value])
+
+    def test_unmeasured_or_downgraded_fault_is_not_fixed(self):
+        fail = dict(rule="color-contrast", status="FAIL", where="#amount")
+        gap = dict(fail, status="UNKNOWN", reason="gradient")
+        for after in (None, [gap], [dict(fail, status="REVIEW", reason="skipped")]):
+            result = self_verify.compare_fix_findings([fail], after)
+            self.assertEqual(result["verdict"], "incomplete")
+            self.assertFalse(result["converged"])
+            self.assertEqual(result["fixed_fails"], [])
+            self.assertEqual([f["where"] for f in result["unverified_fails"]], ["#amount"])
+        self.assertEqual(self_verify.compare_fix_findings([], [gap])["verdict"], "incomplete")
+        worse = self_verify.compare_fix_findings([fail], [gap, dict(fail, where="#fee")])
+        self.assertEqual(worse["verdict"], "regressed")
+        self.assertEqual([f["where"] for f in worse["regressions"]], ["#fee"])
+        self.assertFalse(worse["fixed_rules"])
+
+    def test_https_repair_losing_measurable_contrast(self):
+        old = self_verify._REPAIRED_CONVERGENCE_HTML.replace("<p>", '<p style="color:#999;background:white">', 1)
+        new = old.replace("background:white", "background:linear-gradient(white,white)").encode()
+        with TemporaryDirectory() as tmp:
+            before = Path(tmp) / "before.html"
+            before.write_text(old, encoding="utf-8")
+            with patch("pagecheck._remote", return_value=lambda url, mime, limit: new):
+                result = self_verify.run_verify_fix(
+                    "https://example.invalid/after?mode=1", before_target=str(before), include_ui=False,
+                )
+        self.assertEqual(result["verdict"], "incomplete")
+        self.assertEqual([f["rule"] for f in result["unverified_fails"]], ["color-contrast"])
+        self.assertFalse(result["fixed_rules"])
+
+    def test_saved_report_only_replays_the_original_detectors(self):
+        from test_browser import inspect_in_shared_chrome
+
+        with TemporaryDirectory() as tmp:
+            page = Path(tmp) / "before.html"
+            page.write_text(self_verify._FLAWED_CONVERGENCE_HTML, encoding="utf-8")
+            check = inspect_in_shared_chrome(page, catalog.load_bundle("default")["catalog"][0])
+            same = self_verify.run_verify_fix(str(page), before_report=check)
+            self.assertEqual(same["verdict"], "unchanged")
+            self.assertFalse(same["regressions"])
+
+            ui_fault = dict(status="FAIL", rule="state-forms", audit="unlabelled-input", entity_id="state:initial::a")
+            ui = {"schema_version": "ui-audit/1", "findings": [ui_fault]}
+            merged = {"deduction": {"findings": [*check["findings"], ui_fault]}, "ui_audit": ui}
+            for report in (ui, merged):
+                result = self_verify.run_verify_fix(str(page), before_report=report, include_ui=False)
+                self.assertEqual(result["verdict"], "incomplete")
+                self.assertEqual([f["entity_id"] for f in result["unverified_fails"]], ["state:initial::a"])
+
+            # Conversely a UI-only report cannot acquire new page contrast failures.
+            page.write_text(self_verify._REPAIRED_CONVERGENCE_HTML.replace("<p>", '<p style="color:#999">', 1), encoding="utf-8")
+            ui_only = self_verify.run_verify_fix(str(page), before_report=ui)
+            self.assertEqual(ui_only["verdict"], "converged")
+
     def test_verify_fix_premise_check_and_attempt_validation(self):
         f_a = {"status": "FAIL", "rule": "color-contrast", "audit": "contrast", "where": "#a", "observed": "2.1:1", "next": "Fix"}
         f_c = {"status": "FAIL", "rule": "state-forms", "audit": "unlabelled-input", "where": "#c", "observed": "no label", "next": "Fix"}
@@ -120,8 +201,6 @@ class SelfVerifyTests(unittest.TestCase):
             self_verify.compare_fix_findings([f_a], [], attempt=0)
 
     def test_verify_fix_diff_cli_and_mcp(self):
-        from pathlib import Path
-        from tempfile import TemporaryDirectory
         import mcp_server
 
         f_a = {"status": "FAIL", "rule": "color-contrast", "audit": "contrast", "where": "#a", "observed": "2.1:1", "next": "Fix"}
@@ -158,7 +237,7 @@ class SelfVerifyTests(unittest.TestCase):
             invalid.write_text("{}", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "intent"):
                 self_verify.run_verify_fix(
-                    str(new_p), before_report={"findings": [f_a]}, intents_path=str(invalid),
+                    str(new_p), before_report={"findings": [f_a], "ui": {"findings": []}}, intents_path=str(invalid),
                 )
 
             out2 = StringIO()

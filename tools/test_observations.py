@@ -574,17 +574,18 @@ class ObservationTests(unittest.TestCase):
                 score("state-action-labels", dict(layout, trials={"predictability": [row | patch]}),
                       predictability=plan)
 
-    def test_protocol_rejects_wilson_infeasible_min_participants(self):
-        # At k == n == 1, Wilson width is ~0.7935; at k == n == 2, width is ~0.6576.
-        with self.assertRaisesRegex(ValueError, "cannot satisfy max_interval_width"):
-            required_score("type-glyph-distinct", {"legibility": dict(READ, min_participants=1, max_interval_width=0.7)})
-        with self.assertRaisesRegex(ValueError, "cannot satisfy max_interval_width"):
-            validate_assignments(
-                {"editor": {"studies": {}, "outcomes": {"help": dict(OUTCOME, min_participants=2, max_interval_width=0.6)}}},
-                set(),
-            )
-        # Feasible at 100% pass rate passes _protocol().
-        validate_assignments(
-            {"editor": {"studies": {}, "outcomes": {"help": dict(OUTCOME, min_participants=2, max_interval_width=0.7)}}},
-            set(),
-        )
+    def test_wilson_feasibility_counts_distinct_people_in_each_arm(self):
+        # Two people can reach width 0.7; two rows assigned to one person cannot.
+        first = dict(primary=P1, repeat=P3)
+        second = dict(primary=P2, repeat=P4)
+        study = dict(READ, assignments={"a": first, "b": second}, max_interval_width=0.7)
+        self.assertEqual(required_score("type-glyph-distinct", {"legibility": study}), READ["minimum"])
+        for arm in first:
+            study["assignments"]["b"] = second | {arm: first[arm]}
+            with self.subTest(arm=arm), self.assertRaisesRegex(ValueError, arm + ".*cannot satisfy max_interval_width"):
+                required_score("type-glyph-distinct", {"legibility": study})
+
+        for patch, problem in ((dict(max_interval_width=0.6), "cannot satisfy max_interval_width"),
+                               (dict(min_participants=3), "too few distinct primary participants")):
+            with self.subTest(patch=patch), self.assertRaisesRegex(ValueError, problem):
+                validate_assignments({"editor": {"studies": {}, "outcomes": {"help": OUTCOME | patch}}}, set())

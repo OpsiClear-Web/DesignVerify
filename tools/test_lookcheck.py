@@ -1,6 +1,7 @@
 import importlib.util
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from primitives import load_yaml
@@ -465,6 +466,19 @@ class LookTests(unittest.TestCase):
                 self.assertEqual([status for status, _ in rows(html)], statuses)
         # Even a shadow that people can see goes away in forced colours.
         self.assertEqual([status for status, _ in rows(field % "", "#909090", "#111111")], ["FAIL"])
+
+    def test_a_dark_unreadable_hint_fails_even_if_the_light_hint_was_readable(self):
+        css = """body {background:#e0e0e0} ::placeholder {color:#333}
+                 @media (prefers-color-scheme:dark) {::placeholder {color:#ddd}}"""
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "player.html"
+            path.write_text('<!doctype html><html lang=en><title>Player</title>' + BASE % css +
+                            f'<div style="width:300px;padding:30px;{self.RAISED}"><p>Now playing</p>'
+                            f'<input type=search placeholder="Song" style="{self.SUNK}"></div>', encoding="utf-8")
+            report = test_browser.inspect_in_shared_chrome(path, {"targets": None}, looks=["soft"])
+        light, dark = [r for r in report["findings"] if r["rule"] == "shape-soft-edges" and "ratio" in r]
+        self.assertEqual((light["where"], light["ratio"]), (dark["where"], dark["ratio"]))
+        self.assertEqual((light["status"], dark["scheme"], dark["status"]), ("REVIEW", "dark", "FAIL"))
 
     # ------------------------------------------------------------------- flat
     def test_flat_allows_no_drawn_depth(self):

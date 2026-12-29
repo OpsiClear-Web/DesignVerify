@@ -159,21 +159,21 @@ rule color-contrast title="Keep text readable against its background" level=must
 rule color-dark-paint title="Keep a dark theme dark from first paint to last" tier=H5 axiom="A3"
 rule color-data-encoding title="Keep chart colours meaning the same thing in every view" tier=H6 axiom="A2" requires=["color-not-alone"]
 rule color-forced-colors title="Stay usable when the system replaces your colours" level=must tier=tier1 axiom="A2" ceiling=C
-rule color-gamut-fallback title="Preserve luminance and colour separation in sRGB fallbacks" tier=tier1 axiom="A2" ceiling=A calculus=deductive_exhaustive
+rule color-gamut-fallback title="Preserve luminance and colour separation in sRGB fallbacks" tier=tier1 axiom="A2" ceiling=A
 rule color-glass-backdrops title="Check text on glass over black and over white" level=must tier=H5 axiom="A3" requires=["color-contrast"]
 rule color-hdr-compositing title="Keep HDR media from crushing overlays or blinding feeds" tier=tier1 axiom="A3" ceiling=A
-rule color-light-theme title="Give every colour role a match in light and dark themes" tier=H3 axiom="A2" calculus=deductive_exhaustive
+rule color-light-theme title="Give every colour role a match in light and dark themes" tier=H3 axiom="A2"
 rule color-not-alone title="Don’t rely on colour, shape, place or sound alone" level=must tier=tier0 axiom="A2" ceiling=C
-rule color-one-hue title="Keep a one-colour design to one hue" tier=H5 axiom="A1" calculus=deductive_exhaustive
+rule color-one-hue title="Keep a one-colour design to one hue" tier=H5 axiom="A1"
 rule color-ordered-scale title="Use monotonic lightness for ordered and diverging data" tier=tier1 axiom="A2" ceiling=A
 rule color-palette title="Reuse one palette and keep status colours for status" tier=H3 axiom="A2" ceiling=C
-rule color-pattern-glare title="Avoid large stark periodic stripes and hatches" level=must tier=tier1 axiom="A3" ceiling=A calculus=deductive_exhaustive
+rule color-pattern-glare title="Avoid large stark periodic stripes and hatches" level=must tier=tier1 axiom="A3" ceiling=A
 rule color-polarity title="Offer a light theme and limit text brightness in dark mode" tier=tier1 axiom="A3" ceiling=A
-rule color-protan-contrast title="Keep red-heavy text and cues readable under protanopia" level=must tier=tier1 axiom="A3" ceiling=A calculus=deductive_exhaustive requires=["color-contrast"]
+rule color-protan-contrast title="Keep red-heavy text and cues readable under protanopia" level=must tier=tier1 axiom="A3" ceiling=A requires=["color-contrast"]
 rule color-semantic-polarity title="Match semantic colour polarity to the task and the locale" tier=H1 axiom="A2"
 rule color-simultaneous-contrast title="Prevent surround shifts in unbordered heatmaps" tier=tier1 axiom="A3" ceiling=A
 rule color-small-mark-separation title="Widen colour separation on thin lines and small marks" tier=tier1 axiom="A3" ceiling=A
-rule color-tokens title="Name colours by their job, not their raw value" tier=H3 calculus=deductive_exhaustive
+rule color-tokens title="Name colours by their job, not their raw value" tier=H3
 rule color-tone-series title="Label or pattern chart series when hues run out" level=must tier=H5 axiom="A2" requires=["color-not-alone"]
 rule color-unique-target-cue title="Give high-priority targets one unshared visual cue" tier=tier1 axiom="A2" ceiling=A requires=["color-not-alone"]
 rule color-value-hierarchy title="Separate priority tiers in greyscale value, not hue alone" tier=tier1 axiom="A3" ceiling=A requires=["color-contrast"]
@@ -181,13 +181,13 @@ rule depth-dark-edges title="Give dark-theme menus an edge that isn’t a shadow
 rule depth-effects title="Keep labels clear with visual effects on or off" tier=tier1 axiom="A3" ceiling=C
 rule depth-elevation title="Stack menus and dialogs above what opened them" level=must tier=H6 axiom="A4" ceiling=C
 rule depth-figure-ground title="Make panels distinct and keep backgrounds from hiding text" level=must tier=tier1 axiom="A4" ceiling=A requires=["color-contrast"]
-rule depth-flat-claim title="Keep a flat design free of drawn depth" tier=H5 axiom="A1" ceiling=C calculus=deductive_exhaustive
+rule depth-flat-claim title="Keep a flat design free of drawn depth" tier=H5 axiom="A1" ceiling=C
 rule depth-glass-solid title="Make glass solid for people who ask for it" tier=H5 axiom="A3"
 rule depth-shading-polarity title="Keep bevel light direction consistent across soft controls" tier=H5 axiom="A4"
 rule depth-stereoscopic-comfort title="Align XR occlusion with stereo depth and comfort zone" level=must tier=tier1 axiom="A4" ceiling=A
 rule depth-z-order title="Layer the canvas in a fixed order, with items above links" level=must tier=tier0 axiom="A4" ceiling=A calculus=deductive_exhaustive
 rule shape-aggregation title="Show what a combined item or link stands for" level=must tier=tier0 axiom="A2" ceiling=A requires=["shape-identity-stability"]
-rule shape-anchor-inset title="Space connection points evenly, clear of the corners" tier=tier0 axiom="A4" ceiling=A calculus=deductive_exhaustive
+rule shape-anchor-inset title="Space connection points evenly, clear of the corners" tier=tier0 axiom="A4" ceiling=A
 rule shape-bin-density title="Use equal bins or density height in histograms" tier=tier0 axiom="A2" ceiling=A
 rule shape-choropleth-normalization title="Shade choropleths by rate or density, never raw totals" tier=tier0 axiom="A2" ceiling=A
 rule shape-data-integrity title="Draw chart marks in true proportion to their values" tier=tier1 axiom="A2" ceiling=C
@@ -200,15 +200,15 @@ rule shape-groups title="Keep outside links visible when a group collapses" leve
 rule shape-hidden-continuation title="Show where a link goes when it leaves the view" level=must tier=tier0 axiom="A2" ceiling=C
 rule shape-icons title="Keep text labels on icons people may not recognise" tier=H6 axiom="A7" ceiling=C
 rule shape-identity-cue title="Give each card type one consistent visual marker" tier=H3 axiom="A2" ceiling=C
-rule shape-identity-stability title="Track objects by permanent ID, not by name or position" level=must tier=tier0 axiom="A2" ceiling=A calculus=deductive_exhaustive
-rule shape-interpolation-bounds title="Don’t connect points with overshooting smooth curves" tier=tier0 axiom="A2" ceiling=A calculus=deductive_exhaustive
+rule shape-identity-stability title="Track objects by permanent ID, not by name or position" level=must tier=tier0 axiom="A2"
+rule shape-interpolation-bounds title="Don’t connect points with overshooting smooth curves" tier=tier0 axiom="A2" ceiling=A
 rule shape-label-association title="Make clear which object each label belongs to" level=must tier=H6 axiom="A4" ceiling=D
 rule shape-line-meaning title="Use a line only where order and spacing are real" tier=H6 axiom="A2"
-rule shape-map-projection title="Use equal-area projections for wide thematic maps" tier=tier0 axiom="A4" ceiling=A calculus=deductive_exhaustive
+rule shape-map-projection title="Use equal-area projections for wide thematic maps" tier=tier0 axiom="A4" ceiling=A
 rule shape-media-proportion title="Keep natural aspect ratios on photos, maps and codes" tier=tier0 axiom="A4" ceiling=A
 rule shape-part-to-whole title="Keep pies, donuts and stacks disjoint and additive" tier=tier0 axiom="A2" ceiling=A
-rule shape-peak-preserving-downsampling title="Preserve peaks and outages when downsampling series" level=must tier=tier0 axiom="A4" ceiling=A calculus=deductive_exhaustive
-rule shape-radius-stroke title="Take corner and border sizes from a shared set" tier=H3 ceiling=C calculus=deductive_exhaustive
+rule shape-peak-preserving-downsampling title="Preserve peaks and outages when downsampling series" level=must tier=tier0 axiom="A4" ceiling=A
+rule shape-radius-stroke title="Take corner and border sizes from a shared set" tier=H3 ceiling=C
 rule shape-signifiers title="Show what can be tapped or dragged without hovering" level=must tier=H6 axiom="A2"
 rule shape-single-divider title="Use a single line where two areas meet" tier=H3 ceiling=C
 rule shape-soft-edges title="Don’t let a soft shadow be a control’s only edge" level=must tier=H5 axiom="A4" requires=["color-forced-colors"]
@@ -219,149 +219,149 @@ rule space-aspect-ratio title="Choose the layout that fits the view and stays re
 rule space-balance title="Move unused space to where content is crowded" tier=H6 axiom="A4"
 rule space-biomechanical-comfort title="Keep XR arms rested and touch cues clear of fingers" tier=tier1 axiom="A5" ceiling=A
 rule space-card-height title="Let card height follow its rows and grow with content" tier=H3 calculus=deductive_exhaustive
-rule space-column-claim title="Put block edges on the declared columns" tier=H5 axiom="A1" calculus=deductive_exhaustive
+rule space-column-claim title="Put block edges on the declared columns" tier=H5 axiom="A1"
 rule space-common-region title="Group with space first, then add a heading or box" tier=H6 axiom="A4" ceiling=D
 rule space-compare-in-view title="Keep what people must compare in one view" tier=tier0 axiom="A4" ceiling=A requires=["type-user-scaling"]
 rule space-control-order title="Put controls in the same order as what they change" tier=H6 axiom="A4"
 rule space-cue-isolation title="Keep critical status cues clear of lookalike flankers" tier=tier1 axiom="A4" ceiling=A
-rule space-dense-claim title="Show many things at once in a dense design" tier=H5 axiom="A1" ceiling=C calculus=deductive_exhaustive
+rule space-dense-claim title="Show many things at once in a dense design" tier=H5 axiom="A1" ceiling=C
 rule space-device-orientation title="Support both portrait and landscape" level=must tier=tier0 axiom="A4" ceiling=C
 rule space-grid title="Line up fixed sizes and spacing to a shared grid" tier=H3 calculus=deductive_exhaustive
-rule space-hit-box-congruence title="Match each control’s hit area to its visible frame" level=must tier=tier0 axiom="A5" ceiling=A calculus=deductive_exhaustive
+rule space-hit-box-congruence title="Match each control’s hit area to its visible frame" level=must tier=tier0 axiom="A5" ceiling=A
 rule space-mental-map title="Keep other items in place when the graph changes" tier=tier0 axiom="A4" ceiling=A calculus=deductive_exhaustive
 rule space-minimal-account title="Account for every need and every element" tier=H5 axiom="A1"
-rule space-no-overlap title="Don’t let cards, labels or links collide" level=must tier=tier0 axiom="A4" ceiling=A calculus=deductive_exhaustive requires=["type-spacing-override", "type-user-scaling"]
-rule space-print-pagination title="Keep printed pages complete, unclipped and unbroken" level=must tier=tier0 axiom="A4" ceiling=A calculus=deductive_exhaustive
-rule space-proximity-ratio title="Leave more space between groups than inside them" tier=H4 axiom="A4" calculus=deductive_exhaustive
-rule space-reading-order title="Keep visual reading order aligned with DOM order" level=must tier=tier0 axiom="A2" ceiling=A calculus=deductive_exhaustive
-rule space-reflow-anchor title="Keep the reading position anchored on resize or zoom" tier=tier0 axiom="A4" ceiling=A
+rule space-no-overlap title="Don’t let cards, labels or links collide" level=must tier=tier0 axiom="A4" ceiling=A requires=["type-spacing-override", "type-user-scaling"]
+rule space-print-pagination title="Keep printed pages complete, unclipped and unbroken" level=must tier=tier0 axiom="A4" ceiling=A
+rule space-proximity-ratio title="Leave more space between groups than inside them" tier=H4 axiom="A4"
+rule space-reading-order title="Keep visual reading order aligned with DOM order" level=must tier=tier0 axiom="A2" ceiling=A
+rule space-reflow-anchor title="Keep the reading position anchored on resize or zoom" tier=tier0 axiom="A4"
 rule space-responsive-priority title="Collapse secondary content first, and keep it reachable" tier=H6 axiom="A4" requires=["type-user-scaling"]
-rule space-safe-area title="Keep mobile content clear of cutouts and gesture bars" level=must tier=tier0 axiom="A4" ceiling=A calculus=deductive_exhaustive
-rule space-scale title="Pick gaps and padding from a set scale" tier=H3 calculus=deductive_exhaustive
-rule space-silent-truncation title="Don’t clip or truncate essential text without a reveal" level=must tier=tier0 axiom="A2" ceiling=A calculus=deductive_exhaustive
+rule space-safe-area title="Keep mobile content clear of cutouts and gesture bars" level=must tier=tier0 axiom="A4" ceiling=A
+rule space-scale title="Pick gaps and padding from a set scale" tier=H3
+rule space-silent-truncation title="Don’t clip or truncate essential text without a reveal" level=must tier=tier0 axiom="A2" ceiling=A
 rule space-soft-keyboard title="Keep edits and fixes in reach above the on-screen keyboard" level=must tier=tier0 axiom="A4" ceiling=C
-rule space-sticky-occlusion title="Keep anchors and content clear of sticky bars" level=must tier=tier0 axiom="A4" ceiling=A calculus=deductive_exhaustive
+rule space-sticky-occlusion title="Keep anchors and content clear of sticky bars" level=must tier=tier0 axiom="A4" ceiling=A
 rule space-zones title="Keep the main areas of the screen in the same place" tier=H6 axiom="A4" ceiling=C
 rule state-absorb-complexity title="Prefill safe choices, never paid extras or sharing" tier=H6 axiom="A7" ceiling=C
 rule state-accelerators title="Show the shortcut beside each frequent action" tier=H6 axiom="A5" ceiling=C
 rule state-accessible-authentication title="Don’t make sign-in depend on memory or puzzles" level=must tier=tier0-normative axiom="A7" ceiling=D
 rule state-accessible-names title="Tell screen readers each control’s name, type and state" level=must tier=tier0 axiom="A2" ceiling=A calculus=deductive_exhaustive requires=["state-aria-reference-integrity"]
 rule state-action-labels title="Name buttons for what they do, not OK or Yes" tier=H6 axiom="A7" ceiling=D calculus=inductive_empirical
-rule state-active-filters title="Keep active filters visible and removable one by one" level=must tier=tier0 axiom="A6" ceiling=A
-rule state-agent-action-gate title="Gate external agent actions with approval, logs and halt" level=must tier=tier0 axiom="A6" ceiling=A
+rule state-active-filters title="Keep active filters visible and removable one by one" level=must tier=tier0 axiom="A6"
+rule state-agent-action-gate title="Gate external agent actions with approval, logs and halt" level=must tier=tier0 axiom="A6"
 rule state-agent-disclosure title="Say when people are dealing with a machine" level=must tier=tier0-normative axiom="A7" ceiling=D
-rule state-alarm-persistence title="Keep each alarm until it’s over and someone has seen it" level=must tier=tier0 axiom="A6" ceiling=A
+rule state-alarm-persistence title="Keep each alarm until it’s over and someone has seen it" level=must tier=tier0 axiom="A6"
 rule state-alert-priority title="Interrupt people only for urgent, preventable harm" level=must tier=H6 axiom="A6"
 rule state-announcements title="Announce results and errors without moving focus" level=must tier=tier0 axiom="A6" ceiling=C requires=["state-accessible-names"]
-rule state-aria-reference-integrity title="Keep every ARIA ID reference valid" level=must tier=tier0 axiom="A2" ceiling=A calculus=deductive_exhaustive
+rule state-aria-reference-integrity title="Keep every ARIA ID reference valid" level=must tier=tier0 axiom="A2" ceiling=A
 rule state-boundary-data title="Keep actions reachable with empty, long or invalid data" level=must tier=tier0 axiom="A6" ceiling=A calculus=deductive_exhaustive
 rule state-bulk-actions title="Show what a bulk action will affect and what failed" level=must tier=tier0 axiom="A6" ceiling=C requires=["state-duplicate-submission"]
 rule state-bypass-blocks title="Let keyboard users skip repeated navigation" level=must tier=tier0 axiom="A5" ceiling=C requires=["state-semantic-structure"]
 rule state-change-visibility title="Mark remote side effects and live reorders visibly" tier=H6 axiom="A6" requires=["shape-identity-stability"]
 rule state-character-shortcuts title="Keep plain keys from triggering unwanted shortcuts" level=must tier=tier0 axiom="A5" ceiling=C
 rule state-click-not-hover title="Don’t act on hover or focus" level=must tier=H6 axiom="A5" ceiling=C
-rule state-clipboard title="Copy exact text and full IDs, even when shortened on screen" level=must tier=tier0 axiom="A2" ceiling=A calculus=deductive_exhaustive
+rule state-clipboard title="Copy exact text and full IDs, even when shortened on screen" level=must tier=tier0 axiom="A2" ceiling=A
 rule state-component-states title="Give each control state its own clear look" level=must tier=tier0 axiom="A2" ceiling=A requires=["color-forced-colors", "state-focus-visible"]
 rule state-confirm-order-consistency title="Keep dialog confirm and cancel button order consistent" tier=H6 axiom="A6" ceiling=C
 rule state-consequences title="Show the full cost and effects before people commit" level=must tier=tier0-normative axiom="A6" requires=["state-record-identity"]
-rule state-consistency title="Make the same action give the same result everywhere" tier=H6 axiom="A6" ceiling=C calculus=deductive_exhaustive
+rule state-consistency title="Make the same action give the same result everywhere" tier=H6 axiom="A6" ceiling=C
 rule state-consistent-help title="Keep help in a consistent order across pages" level=must tier=H6 axiom="A7" ceiling=C
 rule state-contextual-help title="Offer short, optional help beside the action" tier=H6 axiom="A7" ceiling=C
 rule state-critical-limits title="Check critical amounts against the limits that apply" level=must tier=tier1 axiom="A6" ceiling=A
 rule state-data-quality title="Tell zero, missing and estimated values apart" level=must tier=tier0 axiom="A2" ceiling=C
-rule state-dead-controls title="Don’t ship buttons or links that do nothing" level=must tier=tier0 axiom="A6" ceiling=A calculus=deductive_exhaustive
+rule state-dead-controls title="Don’t ship buttons or links that do nothing" level=must tier=tier0 axiom="A6"
 rule state-denominator-disclosure title="Show denominators and baselines beside rates and deltas" tier=tier0 axiom="A2" ceiling=A
 rule state-direct-links title="Open the exact item a link points to, after checking access" level=must tier=tier0 axiom="A6" ceiling=C
-rule state-disabled-reason title="Explain why a control is disabled in an accessible way" tier=H6 axiom="A6" calculus=deductive_exhaustive
+rule state-disabled-reason title="Explain why a control is disabled in an accessible way" tier=H6 axiom="A6"
 rule state-drag-alternative title="Offer a way to do every drag without dragging" level=must tier=tier0 axiom="A5" ceiling=C requires=["state-keyboard"]
-rule state-duplicate-submission title="Act once, even after a retry" level=must tier=tier0 axiom="A6" ceiling=A calculus=deductive_exhaustive
-rule state-edit-conflict title="Show both versions when two edits conflict" level=must tier=tier0 axiom="A6" ceiling=A calculus=deductive_exhaustive requires=["state-undo-over-confirm"]
-rule state-editing-history title="Name the next Undo and Redo, one clear step at a time" level=must tier=tier0 axiom="A6" ceiling=C calculus=deductive_exhaustive requires=["state-undo-over-confirm"]
+rule state-duplicate-submission title="Act once, even after a retry" level=must tier=tier0 axiom="A6"
+rule state-edit-conflict title="Show both versions when two edits conflict" level=must tier=tier0 axiom="A6" requires=["state-undo-over-confirm"]
+rule state-editing-history title="Name the next Undo and Redo, one clear step at a time" level=must tier=tier0 axiom="A6" ceiling=C requires=["state-undo-over-confirm"]
 rule state-empty title="Explain an empty pane and offer a next step" level=must tier=H6 axiom="A6" ceiling=D requires=["state-operational-states"]
 rule state-error-message title="Say what failed and how to fix it" level=must tier=tier0-normative axiom="A7" ceiling=D calculus=inductive_empirical
-rule state-export-fidelity title="State what an export includes and make the file match" level=must tier=tier0 axiom="A2" ceiling=A calculus=deductive_exhaustive
+rule state-export-fidelity title="State what an export includes and make the file match" level=must tier=tier0 axiom="A2" ceiling=A
 rule state-feedback-proximity title="Show action outcomes, errors and Undo near the trigger" level=must tier=tier0 axiom="A6" ceiling=A requires=["state-error-message", "type-user-scaling"]
-rule state-focus-order title="Move keyboard focus in an order that makes sense" level=must tier=tier0 axiom="A5" ceiling=A requires=["state-keyboard"]
-rule state-focus-recovery title="Move focus somewhere sensible when its item disappears" level=must tier=tier0 axiom="A5" ceiling=A calculus=deductive_exhaustive requires=["state-keyboard"]
+rule state-focus-order title="Move keyboard focus in an order that makes sense" level=must tier=tier0 axiom="A5" requires=["state-keyboard"]
+rule state-focus-recovery title="Move focus somewhere sensible when its item disappears" level=must tier=tier0 axiom="A5" requires=["state-keyboard"]
 rule state-focus-visible title="Always show where keyboard focus is" level=must tier=tier0 axiom="A5" ceiling=A requires=["color-forced-colors", "state-keyboard"]
 rule state-forms title="Label every field and explain errors beside it" level=must tier=tier0 axiom="A6" ceiling=A requires=["state-aria-reference-integrity", "state-semantic-structure"]
 rule state-generative-consistency title="Keep layout, tokens and controls stable across AI views" tier=H6 axiom="A6" ceiling=D
 rule state-gesture-alternative title="Offer a simple alternative to pinches, swipes and shakes" level=must tier=tier0 axiom="A5" ceiling=C requires=["state-keyboard"]
 rule state-hover-content title="Let people reach and dismiss pop-ups shown on hover" level=must tier=tier0 axiom="A5" ceiling=C
 rule state-ime-composition title="Don’t treat keys for composing characters as commands" level=must tier=tier0 axiom="A5" ceiling=C
-rule state-input-normalization title="Accept real entries and don’t change what they mean" level=must tier=tier0 axiom="A2" ceiling=C calculus=deductive_exhaustive
-rule state-input-preservation title="Keep safe answers editable after a failed submission" level=must tier=tier0 axiom="A6" ceiling=C calculus=deductive_exhaustive requires=["state-forms"]
-rule state-keyboard title="Make every function work with a keyboard" level=must tier=tier0 axiom="A5" ceiling=A
+rule state-input-normalization title="Accept real entries and don’t change what they mean" level=must tier=tier0 axiom="A2" ceiling=C
+rule state-input-preservation title="Keep safe answers editable after a failed submission" level=must tier=tier0 axiom="A6" ceiling=C requires=["state-forms"]
+rule state-keyboard title="Make every function work with a keyboard" level=must tier=tier0 axiom="A5"
 rule state-label-in-name title="Include the visible label in a control’s spoken name" level=must tier=tier0 axiom="A2" ceiling=C requires=["state-accessible-names"]
 rule state-language-switch title="Let people switch language, named in that language" level=must tier=H1 axiom="A2"
 rule state-link-purpose title="Say where each link goes" level=must tier=H6 axiom="A2"
-rule state-live-region-pacing title="Prevent live-region flooding and full re-reads" level=must tier=tier1 axiom="A2" ceiling=A calculus=deductive_exhaustive requires=["state-announcements"]
-rule state-modal-focus title="Keep focus in an open dialog and return it on close" level=must tier=tier0 axiom="A5" ceiling=A calculus=deductive_exhaustive requires=["state-keyboard"]
+rule state-live-region-pacing title="Prevent live-region flooding and full re-reads" level=must tier=tier1 axiom="A2" requires=["state-announcements"]
+rule state-modal-focus title="Keep focus in an open dialog and return it on close" level=must tier=tier0 axiom="A5" requires=["state-keyboard"]
 rule state-mode-awareness title="Show which mode is on and how to leave it" level=must tier=tier0 axiom="A6" ceiling=C
 rule state-more-content title="Show when content continues out of sight" tier=H6 axiom="A2"
 rule state-navigation-shape title="Test menu labels and depth by having people find things" tier=H6 axiom="A7" ceiling=D calculus=inductive_empirical
 rule state-no-focus-stealing title="Don’t let background updates move focus or the page" level=must tier=tier0 axiom="A5" ceiling=C
 rule state-nonvisual-graph title="Offer the graph as text people can navigate" level=must tier=tier0 axiom="A2" ceiling=C requires=["state-semantic-structure"]
-rule state-offline title="Show what is synced, out of date or still waiting" level=must tier=tier0 axiom="A6" ceiling=A requires=["state-operational-states"]
-rule state-operational-states title="Show whether work is running, done, failed or unknown" level=must tier=tier0 axiom="A6" ceiling=A
+rule state-offline title="Show what is synced, out of date or still waiting" level=must tier=tier0 axiom="A6" requires=["state-operational-states"]
+rule state-operational-states title="Show whether work is running, done, failed or unknown" level=must tier=tier0 axiom="A6"
 rule state-orientation title="Show where people are and how to go back" level=must tier=H6 axiom="A6" ceiling=C requires=["state-semantic-structure"]
 rule state-paid-placement title="Label adverts and results someone paid to promote" level=must tier=tier0-normative axiom="A2"
 rule state-permissions title="Explain denied access and let people withdraw permission" level=must tier=tier0-normative axiom="A7" ceiling=D
-rule state-persistence title="Keep filters, scroll and layout when people come back" level=must tier=tier0 axiom="A6" ceiling=C calculus=deductive_exhaustive
+rule state-persistence title="Keep filters, scroll and layout when people come back" level=must tier=tier0 axiom="A6" ceiling=C
 rule state-placeholder-content title="Don’t ship placeholder copy or fabricated metrics" level=must tier=tier0-normative axiom="A7"
 rule state-platform-conventions title="Don’t override the browser’s or device’s own shortcuts" tier=H1 axiom="A5"
-rule state-pointer-cancellation title="Let people slide off a button to cancel a press" level=must tier=tier1 axiom="A5" ceiling=A
-rule state-post-completion-guard title="Guard one-time secrets and trailing steps before exit" level=must tier=tier0 axiom="A6" ceiling=A
+rule state-pointer-cancellation title="Let people slide off a button to cancel a press" level=must tier=tier1 axiom="A5"
+rule state-post-completion-guard title="Guard one-time secrets and trailing steps before exit" level=must tier=tier0 axiom="A6"
 rule state-primary-actions title="Put the most needed actions up front, grouped by task" tier=H6 axiom="A7" ceiling=D
-rule state-progressive-failure title="Keep the rest working when one part fails" level=must tier=tier0 axiom="A6" ceiling=C calculus=deductive_exhaustive requires=["state-operational-states"]
+rule state-progressive-failure title="Keep the rest working when one part fails" level=must tier=tier0 axiom="A6" ceiling=C requires=["state-operational-states"]
 rule state-provenance title="Say whether a claim was observed, inferred or simulated" level=must tier=H6 axiom="A7" ceiling=C
 rule state-quiet-disabled title="Don’t give quiet controls the disabled look" tier=H5 axiom="A2" ceiling=D
 rule state-recognition title="Show what’s possible instead of making people remember" tier=H6 axiom="A7" ceiling=D calculus=inductive_empirical
-rule state-record-identity title="Keep the person or account being changed in view" level=must tier=tier0 axiom="A2" ceiling=A
+rule state-record-identity title="Keep the person or account being changed in view" level=must tier=tier0 axiom="A2"
 rule state-redundant-entry title="Don’t ask for the same information twice without need" level=must tier=tier0 axiom="A6" ceiling=C requires=["state-forms"]
 rule state-reversible-canvas title="Let people reset the view or zoom to their selection" tier=H6 axiom="A5" ceiling=C
 rule state-scroll-containment title="Scroll or zoom only the area people are using" level=must tier=tier0 axiom="A5" ceiling=C
-rule state-scroll-fidelity title="Preserve native scroll control and avoid snap traps" level=must tier=tier0 axiom="A5" ceiling=A calculus=deductive_exhaustive
-rule state-scrollable-region-keyboard title="Let keyboard users scroll every scrollable region" level=must tier=tier0 axiom="A5" ceiling=A calculus=deductive_exhaustive
+rule state-scroll-fidelity title="Preserve native scroll control and avoid snap traps" level=must tier=tier0 axiom="A5"
+rule state-scrollable-region-keyboard title="Let keyboard users scroll every scrollable region" level=must tier=tier0 axiom="A5" ceiling=A
 rule state-search-semantics title="Explain what was searched and make every match reachable" level=must tier=tier0 axiom="A2" ceiling=A
 rule state-seller-identity title="Say who is selling and how to reach a person" level=must tier=tier0-normative axiom="A7" ceiling=D
 rule state-semantic-structure title="Give screen readers real headings, lists and tables" level=must tier=tier0 axiom="A2" ceiling=A
 rule state-sensitive-data title="Collect only needed data and hide private values by default" level=must tier=tier0-normative axiom="A7" ceiling=D requires=["state-record-identity"]
 rule state-sensory-redundancy title="Pair every sound or haptic cue with visible and AX state" level=must tier=tier0 axiom="A2" ceiling=A
-rule state-single-selection title="Show the same selection in every view" level=must tier=tier0 axiom="A6" ceiling=C calculus=deductive_exhaustive requires=["shape-identity-stability"]
-rule state-sort-stability title="Keep tied rows in the same order after a refresh" level=must tier=tier0 axiom="A2" ceiling=C calculus=deductive_exhaustive
+rule state-single-selection title="Show the same selection in every view" level=must tier=tier0 axiom="A6" ceiling=C requires=["shape-identity-stability"]
+rule state-sort-stability title="Keep tied rows in the same order after a refresh" level=must tier=tier0 axiom="A2" ceiling=C
 rule state-source-grounding title="Link generated citations to verifiable source excerpts" level=must tier=tier0 axiom="A2" ceiling=A
 rule state-stable-nouns title="Keep names consistent, and tell same-named items apart" level=must tier=H6 axiom="A2" ceiling=C
 rule state-staged-disclosure title="Start with an overview and let people open details" tier=H6 axiom="A6"
-rule state-streaming-control title="Let users scroll, select and stop streaming output safely" level=must tier=tier0 axiom="A5" ceiling=A
+rule state-streaming-control title="Let users scroll, select and stop streaming output safely" level=must tier=tier0 axiom="A5"
 rule state-target-placement title="Put actions close by and keep destructive ones apart" tier=tier1 axiom="A5" ceiling=A
 rule state-target-size title="Make controls big enough to tap or click" level=must tier=tier1 axiom="A5" ceiling=A calculus=deductive_exhaustive
 rule state-task-model title="Watch how people work, then organise around their tasks" tier=H6 axiom="A7" ceiling=C
 rule state-total-price title="Show the full price from the first price" level=must tier=tier0-normative axiom="A2"
 rule state-uncertainty-calibration title="Avoid bar-bias intervals and spurious confidence digits" tier=tier1 axiom="A7" ceiling=A
-rule state-undo-over-confirm title="Offer Undo, and confirm what can’t be undone" level=must tier=tier0 axiom="A6" ceiling=A
+rule state-undo-over-confirm title="Offer Undo, and confirm what can’t be undone" level=must tier=tier0 axiom="A6"
 rule state-unsaved-work title="Protect unsaved work when someone leaves" level=must tier=tier0 axiom="A6" ceiling=C
-rule state-voice-grounding title="Keep spoken menus short, interruptible and confirmed" level=must tier=tier1 axiom="A2" ceiling=A
+rule state-voice-grounding title="Keep spoken menus short, interruptible and confirmed" level=must tier=tier1 axiom="A2"
 rule state-wrong-advice title="Test whether people catch the system’s wrong advice" tier=tier0-normative axiom="A7" ceiling=D calculus=inductive_empirical
-rule time-audio-separation title="Separate speech from background audio and overlapping play" tier=tier1 axiom="A3" ceiling=A calculus=deductive_exhaustive
+rule time-audio-separation title="Separate speech from background audio and overlapping play" tier=tier1 axiom="A3" ceiling=A
 rule time-av-sync title="Keep audio and video synced within perceptual limits" tier=tier1 axiom="A3" ceiling=A
 rule time-caption-fidelity title="Keep captions readable, attributed and clear of controls" level=must tier=tier1 axiom="A3" ceiling=A requires=["shape-text-alternatives"]
 rule time-choreography title="Animate only to show what changed" tier=tier1 axiom="A3" ceiling=C requires=["time-motion"]
-rule time-command-speed title="Finish routine commands quickly" tier=tier1 axiom="A3" ceiling=A calculus=inductive_empirical
-rule time-direct-manipulation title="Keep dragging, panning and zooming responsive" level=must tier=tier1 axiom="A3" ceiling=A calculus=inductive_empirical
-rule time-ephemeral-dwell title="Keep temporary notices open long enough to read" tier=tier1 axiom="A3" ceiling=A calculus=deductive_exhaustive
+rule time-command-speed title="Finish routine commands quickly" tier=tier1 axiom="A3" calculus=inductive_empirical
+rule time-direct-manipulation title="Keep dragging, panning and zooming responsive" level=must tier=tier1 axiom="A3" calculus=inductive_empirical
+rule time-ephemeral-dwell title="Keep temporary notices open long enough to read" tier=tier1 axiom="A3"
 rule time-first-glance title="Check people can tell the purpose and where to start" tier=H6 axiom="A7" ceiling=D calculus=inductive_empirical
-rule time-flashing title="Keep flashing within safe limits" level=must tier=tier1 axiom="A3" ceiling=C calculus=deductive_exhaustive
-rule time-indicator-delay title="Skip the loading indicator when work finishes fast" tier=tier1 axiom="A3" ceiling=C calculus=deductive_exhaustive
-rule time-interruption title="Don’t let late replies overwrite the current state" tier=H6 axiom="A6" ceiling=C calculus=deductive_exhaustive
-rule time-layout-shift title="Prevent unexpected layout shifts after first paint" level=must tier=tier1 axiom="A4" ceiling=A calculus=deductive_exhaustive
+rule time-flashing title="Keep flashing within safe limits" level=must tier=tier1 axiom="A3" ceiling=C
+rule time-indicator-delay title="Skip the loading indicator when work finishes fast" tier=tier1 axiom="A3" ceiling=C
+rule time-interruption title="Don’t let late replies overwrite the current state" tier=H6 axiom="A6" ceiling=C
+rule time-layout-shift title="Prevent unexpected layout shifts after first paint" level=must tier=tier1 axiom="A4"
 rule time-limits title="Let people turn off, adjust or extend time limits" level=must tier=tier1 axiom="A6" ceiling=C
-rule time-motion title="Cut non-essential motion when people ask for less" level=must tier=tier1 axiom="A3" ceiling=C calculus=deductive_exhaustive
+rule time-motion title="Cut non-essential motion when people ask for less" level=must tier=tier1 axiom="A3" ceiling=C
 rule time-pause title="Let people stop movement, updates and sound" level=must tier=tier1 axiom="A3" ceiling=C
-rule time-response-tiers title="Show more progress detail as a wait gets longer" level=must tier=tier1 axiom="A3" ceiling=C calculus=deductive_exhaustive
+rule time-response-tiers title="Show more progress detail as a wait gets longer" level=must tier=tier1 axiom="A3" ceiling=C
 rule time-session-expiry title="Warn before a session ends and restore safe work after" level=must tier=tier1 axiom="A6" ceiling=C
-rule time-spatial-locomotion title="Keep XR camera ownership and offer comfort locomotion" level=must tier=tier1 axiom="A3" ceiling=A
-rule time-staged-transitions title="Stage compound data transitions one change at a time" tier=tier1 axiom="A3" ceiling=A
+rule time-spatial-locomotion title="Keep XR camera ownership and offer comfort locomotion" level=must tier=tier1 axiom="A3"
+rule time-staged-transitions title="Stage compound data transitions one change at a time" tier=tier1 axiom="A3"
 rule type-abbreviations title="Explain abbreviations and jargon on the page" tier=tier0-normative axiom="A7" ceiling=D
 rule type-bidirectional title="Keep IDs and paths in order in right-to-left text" level=must tier=tier0 axiom="A2" ceiling=C requires=["type-language"]
 rule type-body-size title="Make body text large enough for its viewing distance" tier=tier1 axiom="A3" ceiling=A calculus=deductive_exhaustive
@@ -369,38 +369,38 @@ rule type-box-height title="Leave room for tall letters, tails and accents" leve
 rule type-caps-size title="Make all-caps labels large enough to recognise" tier=tier1 axiom="A3" ceiling=A calculus=deductive_exhaustive
 rule type-card-tiers title="Limit how many text levels a dense card has" tier=H4 ceiling=C
 rule type-case title="Save all caps for short labels" tier=H2 axiom="A2" ceiling=C
-rule type-critical-amounts title="Write critical amounts as 0.5 and 5, never .5 or 5.0" level=must tier=tier1 axiom="A2" ceiling=A calculus=deductive_exhaustive
+rule type-critical-amounts title="Write critical amounts as 0.5 and 5, never .5 or 5.0" level=must tier=tier1 axiom="A2" ceiling=A
 rule type-error-wrap title="Wrap error text instead of cutting it off" level=must tier=H2 axiom="A4" ceiling=C requires=["state-error-message", "type-spacing-override"]
 rule type-face title="Choose a typeface by testing it on real labels" tier=H2 axiom="A7" ceiling=D
 rule type-families title="Pair an interface font with a fixed-width font" tier=H2 axiom="A2"
 rule type-flush-left title="Align prose to the reading start and numbers by digit" tier=H2 axiom="A4" ceiling=C
-rule type-font-loading title="Keep text and icons readable before fonts load or fail" level=must tier=tier1 axiom="A2" ceiling=A calculus=deductive_exhaustive
-rule type-font-synthesis title="Avoid faux bold, faux italic and clamped variable axes" tier=tier1 axiom="A2" ceiling=A calculus=deductive_exhaustive
+rule type-font-loading title="Keep text and icons readable before fonts load or fail" level=must tier=tier1 axiom="A2"
+rule type-font-synthesis title="Avoid faux bold, faux italic and clamped variable axes" tier=tier1 axiom="A2" ceiling=A
 rule type-glyph-distinct title="Make lookalike letters and digits easy to tell apart" level=must tier=tier0-normative axiom="A2" ceiling=D calculus=inductive_empirical
-rule type-grapheme-integrity title="Never split an emoji or accented character" level=must tier=tier0 axiom="A2" ceiling=C calculus=deductive_exhaustive
+rule type-grapheme-integrity title="Never split an emoji or accented character" level=must tier=tier0 axiom="A2" ceiling=C
 rule type-language title="Tell assistive technology which language text is in" level=must tier=tier0 axiom="A2" ceiling=C
-rule type-line-breaks title="Keep words, punctuation and value-unit pairs intact" level=must tier=tier0 axiom="A2" ceiling=A calculus=deductive_exhaustive
-rule type-line-height title="Match line spacing to the kind of text" tier=tier1 axiom="A3" ceiling=A calculus=deductive_exhaustive
-rule type-local-formats title="Use local formats for numbers, money, dates and times" level=must tier=H1 axiom="A2" ceiling=C calculus=deductive_exhaustive requires=["type-language"]
-rule type-math-notation title="Preserve exponents, fractions and compound units" level=must tier=tier0 axiom="A2" ceiling=A calculus=deductive_exhaustive
-rule type-measure title="Keep lines of prose to a moderate length" tier=H2 axiom="A3" ceiling=C calculus=deductive_exhaustive
+rule type-line-breaks title="Keep words, punctuation and value-unit pairs intact" level=must tier=tier0 axiom="A2" ceiling=A
+rule type-line-height title="Match line spacing to the kind of text" tier=tier1 axiom="A3" ceiling=A
+rule type-local-formats title="Use local formats for numbers, money, dates and times" level=must tier=H1 axiom="A2" ceiling=C requires=["type-language"]
+rule type-math-notation title="Preserve exponents, fractions and compound units" level=must tier=tier0 axiom="A2" ceiling=A
+rule type-measure title="Keep lines of prose to a moderate length" tier=H2 axiom="A3" ceiling=C
 rule type-mono-scale title="Match code text to the size of the words around it" tier=H2 axiom="A4" calculus=deductive_exhaustive
 rule type-optical-centre title="Centre labels by their visible shape, not their box" tier=H2 axiom="A4"
 rule type-path-truncation title="Shorten long paths in the middle, not at the ends" tier=tier0 axiom="A2" ceiling=A
 rule type-pill-labels title="Keep badge labels short and let them grow" tier=H2 axiom="A4" ceiling=C
 rule type-qualified-names title="Show the name first, with its path in a quieter colour" tier=H2 axiom="A2" ceiling=C
 rule type-role-count title="Keep to a small set of text styles, each with a purpose" tier=H4
-rule type-scale-step title="Leave a clear step between text sizes" tier=H2 axiom="A4" calculus=deductive_exhaustive
+rule type-scale-step title="Leave a clear step between text sizes" tier=H2 axiom="A4"
 rule type-script-scale title="Size and space each script for its own stroke density" tier=tier1 axiom="A3" ceiling=A
 rule type-scripts title="Display every supported writing system without clipping" level=must tier=tier1 axiom="A3" ceiling=C
 rule type-spacing-override title="Keep working when people increase text spacing" level=must tier=tier0 axiom="A4" ceiling=C
 rule type-stem-floor title="Keep letter strokes thick enough for the screen" level=must tier=tier1 axiom="A3" ceiling=A calculus=deductive_exhaustive
-rule type-tabular-numerals title="Use equal-width digits in columns and live numbers" tier=H2 axiom="A4" ceiling=C calculus=deductive_exhaustive
+rule type-tabular-numerals title="Use equal-width digits in columns and live numbers" tier=H2 axiom="A4" ceiling=C
 rule type-title-priority title="Shorten the details before the name" level=must tier=H2 axiom="A2" ceiling=C
-rule type-tracking title="Set letter spacing to suit the size and use of text" tier=H2 axiom="A3" ceiling=C calculus=deductive_exhaustive
+rule type-tracking title="Set letter spacing to suit the size and use of text" tier=H2 axiom="A3" ceiling=C
 rule type-user-scaling title="Keep everything usable with larger text or a narrow screen" level=must tier=tier0 axiom="A4" ceiling=A
 rule type-zoom-floor title="Switch to a summary before labels get too small" level=must tier=tier1 axiom="A3" ceiling=A
-rule type-zoom-slots title="Use a fixed set of text sizes when zooming" tier=tier1 axiom="A3" ceiling=A calculus=deductive_exhaustive
+rule type-zoom-slots title="Use a fixed set of text sizes when zooming" tier=tier1 axiom="A3" ceiling=A
 mechanism acoustic-and-caption-breakdown "Acoustic masking, silent cues or broken captions" primary=["state-live-region-pacing", "state-sensory-redundancy", "state-voice-grounding", "time-audio-separation", "time-av-sync", "time-caption-fidelity"] test="Test muted/no-haptic flows, measure speech SNR and A/V offset, inspect caption contrast over #000/#FFF and monitor live-region mutations." remedy="Ensure >=20 dB SNR, mutual audio exclusion, visible/AX redundancy, readable paced captions, ITU A/V sync and throttled polite live regions."
 mechanism ai-slop-stub-and-facade "Unfinished AI stub copy, false affordances or cross-view drift" primary=["shape-false-affordance", "state-generative-consistency", "state-placeholder-content"] secondary=["shape-signifiers", "shape-text-alternatives", "state-dead-controls"] test="Scan visible text for stub tokens/unverified metrics, inspect non-interactive pills and pulsing dots against active controls, and compare repeated navigation across generated views." remedy="Replace stubs and fake metrics with real data or explicit demo labels, remove interactive styling from passive decoration, and bind generated views to shared tokens and primitives."
 mechanism buried-navigation-and-disclosure "Buried actions, opaque menus, or weak onboarding" primary=["state-navigation-shape", "state-primary-actions", "state-staged-disclosure", "time-first-glance"] secondary=["state-absorb-complexity", "state-contextual-help", "state-disabled-reason", "state-more-content", "state-recognition", "state-task-model"] test="Run first-glance and tree-finding trials with newcomers; verify hidden overflow and help stay discoverable." remedy="Organize menus around user tasks, surface primary actions with clear continuation cues, and keep optional help contextual."

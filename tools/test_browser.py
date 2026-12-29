@@ -1,8 +1,8 @@
 """Process-wide shared Playwright browsers for test modules.
 
-On Windows, tie_children() must run before launching any browser and atexit
-terminates child processes directly instead of calling playwright.stop(), which
-can hang while Windows drains Chrome's low-priority exit threads.
+On Windows, tie_children() must run before launching any browser. At exit,
+terminate the job's children before draining Playwright's driver pipes so
+Chrome's low-priority exit threads cannot hold up playwright.stop().
 """
 import asyncio
 import atexit
@@ -23,29 +23,19 @@ def _shutdown():
     """Tear down shared browser processes cleanly at interpreter exit."""
     global _playwright, _chrome, _webkit
     if os.name == "nt":
-        if _end_children is not None:
-            _end_children()
-        return
+        _end_children()
+        _chrome = _webkit = None
     if _loop is None or _loop.is_closed():
         return
-    for browser in (_webkit, _chrome):
-        if browser is not None and browser.is_connected():
-            try:
-                _loop.run_until_complete(browser.close())
-            except Exception:
-                pass
-    _chrome = None
-    _webkit = None
-    if _playwright is not None:
-        try:
-            _loop.run_until_complete(_playwright.stop())
-        except Exception:
-            pass
-        _playwright = None
     try:
-        _loop.close()
-    except Exception:
-        pass
+        if _webkit is not None and _webkit.is_connected():
+            _loop.run_until_complete(chrome.close_async(_webkit))
+    finally:
+        try:
+            _loop.run_until_complete(chrome.close_async(_chrome, _playwright))
+        finally:
+            _chrome = _webkit = _playwright = None
+            _loop.close()
 
 
 def _ensure_playwright():
@@ -67,33 +57,12 @@ def _ensure_playwright():
 
 def shared_chrome():
     """Return (wait, browser) for one process-wide Chrome instance."""
-    global _chrome, _playwright
+    global _chrome
     if _chrome is not None and _chrome.is_connected():
         return _loop.run_until_complete, _chrome
     loop, playwright = _ensure_playwright()
-    try:
-        _chrome = loop.run_until_complete(chrome.launch(playwright))
-    except Exception:
-        _playwright = None
-        loop, playwright = _ensure_playwright()
-        _chrome = loop.run_until_complete(chrome.launch(playwright))
+    _chrome = loop.run_until_complete(chrome.launch(playwright))
     return loop.run_until_complete, _chrome
-
-
-def _clear_chrome_cache():
-    """Safe no-op compatibility hook for callers (e.g. test_cli) that call cache_clear().
-
-    Leaves the live browser running for reuse until atexit teardown; if a
-    browser has disconnected, the next shared_chrome() call relaunches it.
-    """
-
-
-shared_chrome.cache_clear = _clear_chrome_cache
-
-
-def reset_shared_chrome():
-    """Module setup/teardown hook delegating to shared_chrome.cache_clear()."""
-    shared_chrome.cache_clear()
 
 
 def inspect_in_shared_chrome(target, profile, *, touch=False, decompose=False, root=None, looks=(), pixels=False):
@@ -102,11 +71,7 @@ def inspect_in_shared_chrome(target, profile, *, touch=False, decompose=False, r
 
     wait, browser = shared_chrome()
     source, bounds = pagecheck._source(str(target), root), pagecheck.limits(profile["targets"], touch=touch)
-    try:
-        return wait(pagecheck._inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks, pixels=pixels))
-    finally:
-        for context in browser.contexts:
-            wait(context.close())
+    return wait(pagecheck._inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks, pixels=pixels))
 
 
 def one_chrome(test):
@@ -120,15 +85,13 @@ def one_chrome(test):
 
 
 def share_catalogue(case):
-    """Cache catalog.catalog and cli_ops.load_decisions across a TestCase class."""
+    """Share one default catalogue and its decisions across a TestCase class."""
     from unittest.mock import patch
 
     import catalog
-    from decisions import load_decisions
 
-    cat = catalog.catalog("default")
-    authored = load_decisions(catalog.GRAPH / "decisions.yaml", cat[-1])
-    for target, value in (("catalog.catalog", cat), ("cli_ops.load_decisions", authored)):
+    bundle = catalog.load_bundle()
+    for target, value in (("catalog.load_bundle", bundle), ("catalog.catalog", bundle["catalog"])):
         cached = patch(target, return_value=value)
         cached.start()
         case.addClassCleanup(cached.stop)
@@ -153,21 +116,9 @@ def printed(text):
 
 def shared_webkit():
     """Return (wait, browser) for one process-wide WebKit instance."""
-    global _webkit, _playwright
+    global _webkit
     if _webkit is not None and _webkit.is_connected():
         return _loop.run_until_complete, _webkit
     loop, playwright = _ensure_playwright()
-    try:
-        _webkit = loop.run_until_complete(playwright.webkit.launch())
-    except Exception:
-        _playwright = None
-        loop, playwright = _ensure_playwright()
-        _webkit = loop.run_until_complete(playwright.webkit.launch())
+    _webkit = loop.run_until_complete(playwright.webkit.launch())
     return loop.run_until_complete, _webkit
-
-
-def _clear_webkit_cache():
-    """Safe no-op compatibility hook matching shared_chrome."""
-
-
-shared_webkit.cache_clear = _clear_webkit_cache

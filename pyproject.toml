@@ -28,9 +28,15 @@ designverify = [
     "index.html", "audit.html", "icon.svg", "*.css", "views/*.html", "views/*.json", "views/*.js", "views/*.ontopsy",
     "fonts/*.woff2", "fonts/*-OFL.txt",
     "examples/*.html", "examples/*.css", "examples/*.js",
+    "web-example/*/report.html", "web-example/*/report.json",
     "graph/*.yaml", "profiles/default.yaml", "EpistemicKernel.lean", "DesignVerify.lean",
     "tools/*.py", "tools/*.js", "tools/verification/*.py",
 ]
 
 [tool.setuptools.exclude-package-data]
-designverify = ["tools/test_*.py", "tools/smoke*.py", "tools/capture.py", "tools/release.py", "tools/review.py", "tools/run_tests.py"]
+designverify = [
+    "tools/test_*.py", "tools/smoke*.py", "tools/run_tests.py",
+    "tools/capture.py", "tools/release.py", "tools/review.py",
+    "tools/build.py", "tools/views_html.py",
+    "tools/generate_web_examples.py", "tools/autofix.py", "tools/reviewed_changes.py",
+]

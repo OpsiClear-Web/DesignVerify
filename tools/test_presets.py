@@ -114,15 +114,7 @@ class PresetBrowserTests(unittest.TestCase):
                     html, _, utility = blueprint.render_with_utility(pattern, PROFILE, preset=name)
                     out = Path(tmp) / f"{name}.html"
                     out.write_text(html, encoding="utf-8")
-                    kept = list(self.browser.contexts)
-                    try:
-                        report = self.wait(
-                            pagecheck._inspect(self.browser, pagecheck._source(str(out)), bounds)
-                        )
-                    finally:
-                        for ctx in self.browser.contexts:
-                            if ctx not in kept:
-                                self.wait(ctx.close())
+                    report = self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(out)), bounds))
                     fails = [f for f in report["findings"] if f["status"] == "FAIL"]
                     self.assertEqual(fails, [], f"{name} produced FAIL: {fails}")
                     audits = {f.get("audit") for f in report["findings"]}
@@ -177,15 +169,7 @@ class PresetBrowserTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             out = Path(tmp) / "dark-preserve.html"
             out.write_text(html, encoding="utf-8")
-            kept = list(self.browser.contexts)
-            try:
-                report = self.wait(
-                    pagecheck._inspect(self.browser, pagecheck._source(str(out)), bounds)
-                )
-            finally:
-                for ctx in self.browser.contexts:
-                    if ctx not in kept:
-                        self.wait(ctx.close())
+            report = self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(out)), bounds))
             audits = {f.get("audit") for f in report["findings"]}
             self.assertNotIn("dark-ink-halation", audits)
 

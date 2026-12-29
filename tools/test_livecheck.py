@@ -12,6 +12,7 @@ import chrome
 import intent
 import livecheck
 import pagecheck
+import ui_extract
 from test_pixelcheck import make_png
 
 
@@ -148,6 +149,8 @@ class LiveCheckTests(unittest.TestCase):
         audits = {(f["rule"], f.get("audit")) for f in report["findings"]}
         self.assertIn(("state-focus-visible", "focus-not-visible"), audits)
         self.assertIn(("state-focus-recovery", "focus-lost"), audits)
+        self.assertTrue({"state-focus-visible", "state-focus-recovery", "state-modal-focus"} <= set(report["live_rules"]))
+        self.assertNotIn("state-character-shortcuts", report["live_rules"])
         self.assertEqual(report["states"], ["initial", "delete-focused", "open-dialog"])
         lost = next(f for f in report["findings"] if f.get("audit") == "focus-lost")
         self.assertIn("Delete self", report["names"][lost["where"]])
@@ -251,6 +254,10 @@ class LiveCheckTests(unittest.TestCase):
         self.assertIn("Go", report["names"][borderless[0]["where"]])
         self.assertEqual(posts, [])
         self.assertTrue(any(f["observed"] == "keyboard interaction not exercised" for f in report["findings"]))
+        automatic = {"state-keyboard", "state-modal-focus", "state-focus-visible", "state-character-shortcuts",
+                     "state-input-preservation", "state-persistence", "state-direct-links", "state-component-states"}
+        self.assertTrue(automatic.isdisjoint(report["live_rules"]))
+        self.assertIn("time-motion", report["live_rules"])
 
         # Authorizing a click does not authorize a Tab/Escape sweep in the resulting modal.
         bounds = pagecheck.limits(PROFILE["targets"])
@@ -258,9 +265,64 @@ class LiveCheckTests(unittest.TestCase):
             url, bounds, browser=self.browser, steps=[{"name": "publish", "click": "#publish"}],
         ))
         self.assertEqual(posts, ["/publish"])
+        self.assertTrue(automatic.isdisjoint(scripted["live_rules"]))
+        self.assertIn("state-focus-recovery", scripted["live_rules"])
         broken = [f for f in scripted["findings"] if f.get("audit") == "broken-local-resource"]
         self.assertEqual([f["state"] for f in broken], ["publish"])
         self.assertIn("1 stylesheet/script resource(s) failed to load: 404 /missing.js", broken[0]["observed"])
+
+    def test_compound_step_across_documents_and_exploration_replay(self):
+        page = self.write("start.html", """<!doctype html><html lang="en">
+            <title>Start</title><style>html { background:white }</style>
+            <a id="open" href="edit.html">Open</a></html>""")
+        self.write("edit.html", """<!doctype html><html lang="en"><title>Edit</title>
+            <style>html { overflow:hidden; background:white }
+                   button { appearance:none; background:white; color:black }</style>
+            <input id="draft"><p id="message" role="status"></p>
+            <div id="choices" hidden>
+              <button onclick="document.title='First'; this.remove()">First</button>
+              <button onclick="document.title='Second'; this.remove()">Second</button>
+              <a href="#info" style="position:absolute;top:3000px">Unreachable</a>
+              <p hidden>Hidden</p>
+            </div>
+            <script>
+              document.querySelector('#draft').onkeydown = function (event) {
+                if (event.key !== 'Enter' || this.value !== 'ready') return;
+                document.querySelector('#message').textContent = 'Draft ready';
+                document.querySelector('#choices').hidden = false;
+                this.remove();
+              };
+            </script></html>""")
+        steps = livecheck.parse_steps(b"""
+- name: edit
+  press: Enter
+  fill: '#draft'
+  value: ready
+  click: '#open'
+  wait_ms: 0
+""")
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(page), pagecheck.limits(PROFILE["targets"]), steps=steps, browser=self.browser,
+        ))
+        counts = report["counts"]
+        self.assertEqual((counts["text_runs"], counts["text_unmeasured"], counts["text_skipped"]), (4, 1, 1))
+        self.assertEqual((counts["targets"], counts["targets_unmeasured"]), (3, 1))
+        self.assertEqual((counts["text_coverage"], counts["target_coverage"]), (4 / 5, 3 / 4))
+        self.assertFalse(counts["complete"])
+        self.assertTrue(any(f.get("state") == "edit" and f.get("reason") == "unseen" for f in report["findings"]))
+
+        snaps, graph = self.loop.run_until_complete(ui_extract._extract_async(
+            str(page), live=True, steps=steps, explore=True, max_states=4, browser=self.browser,
+        ))
+        self.assertEqual([s["title"] for s in snaps], ["Start", "Edit", "First", "Second"])
+        self.assertTrue(graph["states"]["state:edit"]["flags"]["dirty"])
+        first = graph["transitions"][0]
+        trigger = next(n["id"] for n in snaps[0]["nodes"] if n["selector"] == "#open")
+        self.assertEqual((first["action"], first["control_id"]), ("click", trigger))
+        delta = first["observed_delta"]
+        self.assertEqual(delta["actions"], ["click", "input", "key"])
+        self.assertTrue(delta["route_changed"])
+        self.assertIn("Draft ready", [a["text"] for a in delta["live_announcements"]])
 
     def test_live_automatic_navigation_keeps_original_document(self):
         self.write("next.html", """<!doctype html><title>Destination</title>
@@ -424,6 +486,9 @@ class LiveCheckTests(unittest.TestCase):
         audits = {(f["rule"], f.get("audit")) for f in report["findings"]}
         self.assertIn(("state-input-preservation", "input-wiped-on-error"), audits)
         self.assertIn(("state-character-shortcuts", "bare-character-shortcut"), audits)
+        self.assertTrue({"state-input-preservation", "state-character-shortcuts"} <= set(report["live_rules"]))
+        self.assertNotIn("state-persistence", report["live_rules"])
+        self.assertNotIn("state-modal-focus", report["live_rules"])
 
     def test_live_hostile_spa_uncaught_js_error_and_cls_detection(self):
         page = self.write("hostile_spa.html", """<!doctype html>
@@ -797,6 +862,8 @@ class LiveCheckTests(unittest.TestCase):
             "not a list", "- just a string", "- name: ok\n  bogus: 1\n  wait_ms: 10",
             "- name: '   '\n  wait_ms: 10", "- name: no-action", "- name: bad-fill\n  fill: '#x'",
             "- name: neg-wait\n  wait_ms: -1", "- name: huge-wait\n  wait_ms: 10001",
+            "- name: nan-wait\n  wait_ms: .nan", "- name: bool-wait\n  wait_ms: true",
+            "- name: invalid\n  click: '#go'\n  press: []", "- name: empty\n  fill: ''\n  value: test",
         )):
             p = self.write(f"bad-steps-{idx}.yaml", body)
             with self.assertRaises(ValueError, msg=f"case {idx} accepted: {body!r}"):

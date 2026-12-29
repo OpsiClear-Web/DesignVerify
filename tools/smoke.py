@@ -1362,9 +1362,9 @@ def slow_connection(browser):
         def log_message(self, *_):
             pass
 
+    page = browser.new_page(viewport={"width": 390, "height": 844})
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Site, directory=ROOT))
     Thread(target=server.serve_forever, daemon=True).start()
-    page = browser.new_page(viewport={"width": 390, "height": 844})
     try:
         page.goto(f"http://127.0.0.1:{server.server_port}/views/examples.html#ehr-type-body-size", wait_until="commit")
         search, loading = page.locator("#open-index"), page.locator("#loading")
@@ -1384,8 +1384,9 @@ def slow_connection(browser):
         expect(kept).to_be_focused()
     finally:
         arrive.set()
-        page.close()
         server.shutdown()
+        server.server_close()
+        page.close()
 
 
 def compact_toolbar(page, orders, *, touch=False):

@@ -16,11 +16,15 @@ These snapshots cover six public sites and one fictional landing page. An LLM re
 | [Hacker News](https://news.ycombinator.com/) | 241 / 184 / 4 | 0 / 0 / 4 | 100% / 100% | [Compare](hacker-news/report.html) · [JSON](hacker-news/report.json) | [Hacker News fixes](hacker-news/fixes.yaml) |
 | [GOV.UK](https://www.gov.uk/) | 0 / 44 / 5 | 0 / 1 / 5 | 99.2% / 100% | [Annotations](gov-uk/report.html) · [JSON](gov-uk/report.json) | [GOV.UK fixes](gov-uk/fixes.yaml) |
 
-F / R / U means FAIL / REVIEW / UNKNOWN. A rule with remaining REVIEW or UNKNOWN findings is not counted as resolved. Under `autofix`, the JSON records accepted LLM edits (`authored_changes`), rejected proposals (`rejected_changes`) and the remeasured findings (`after_report`).
+F / R / U means FAIL / REVIEW / UNKNOWN. A rule with remaining REVIEW or UNKNOWN findings is not counted as resolved.
+
+In each published `report.json`, read the original measurements from `findings`. The diagnosis omits its copy when identical. Under `autofix`, compare `after_report.findings` and inspect accepted LLM edits (`authored_changes`) and rejected proposals (`rejected_changes`). `rules` includes metadata only for rules referenced by the findings, proposals or diagnosis.
 
 Each finding keeps its measured status alongside `disposition` and `disposition_reason`. NovaPulse’s active **See metrics** link and disabled **Export metrics** button start with the same gray text. The preview darkens only the active link. The disabled caption stays in the REVIEW count as **exempt** for this state. Compare the [delivery options lesson](../views/examples.html#shop-color-contrast--inactive).
 
 SQLite’s Search link has a script handler. The static check can’t confirm whether it opens the panel. That’s **unresolved**, not a reason to replace its behavior. SQLite’s text coverage also stays low: declaring a background just to make more text measurable would change the evidence.
+
+For the archived captures, use `counts.text_coverage` and `counts.target_coverage`. The JSON retains the measured findings but not the individual observations needed to recompute style-cluster bounds. The diagnosis uses those saved findings, not a new visit to the site.
 
 ## Regenerate the reports
 

@@ -5,12 +5,10 @@ import asyncio
 from collections import deque
 import hashlib
 import json
-import mimetypes
 import os
 from pathlib import Path
 import re
 import time
-from urllib.parse import unquote, urlsplit
 
 import axcheck
 import chrome
@@ -496,12 +494,12 @@ _INSTALL_LIVE_OBSERVER_JS = r"""(() => {
       }
     }
   });
-  mo.observe(document.documentElement, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-live", "role", "hidden"] });
+  mo.observe(document, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-live", "role", "hidden"] });
   window.__dvLiveObserver = mo;
 })()"""
 
 _DRAIN_LIVE_OBSERVER_JS = r"""(() => {
-  const items = Array.isArray(window.__dvLiveLog) ? window.__dvLiveLog.slice() : [];
+  const items = window.__dvLiveLog;
   window.__dvLiveLog = [];
   return items;
 })()"""
@@ -601,7 +599,8 @@ def _candidate_controls(snap: dict, *, allow_destructive: bool = False) -> tuple
     return candidates, skipped_destructive
 
 
-def _state_sig(snap: dict, dom_sig: str, aria_sig: str) -> tuple[str, str, str, str | None]:
+def _state_sig(capture) -> tuple[str, str, str, str | None]:
+    snap, dom_sig, aria_sig, _ = capture
     return (snap.get("route", ""), dom_sig, aria_sig, snap.get("active_modal_id"))
 
 
@@ -643,37 +642,13 @@ async def _extract_async(
         context = await browser.new_context(
             viewport={"width": 1280, "height": 800},
             java_script_enabled=bool(live),
+            offline=folder is not None,
             has_touch=touch,
             accept_downloads=False,
             service_workers="block",
         )
         if live:
-            if folder is not None:
-                async def serve_local(route):
-                    req_url = route.request.url
-                    if not req_url.startswith(base):
-                        await route.abort()
-                        return
-                    rel = unquote(urlsplit(req_url).path[len(urlsplit(base).path):], errors="strict")
-                    if "\\" in rel or ":" in rel or any(not p or p.endswith((".", " ")) for p in rel.split("/")):
-                        await route.abort()
-                        return
-                    try:
-                        file = pagecheck.local_path(folder / rel, livecheck._LIVE_SUFFIXES)
-                        data = file.read_bytes()
-                        ctype = livecheck._MIME_MAP.get(file.suffix.lower()) or mimetypes.guess_type(file.name)[0] or "application/octet-stream"
-                        await route.fulfill(body=data, content_type=ctype)
-                    except (OSError, ValueError):
-                        await route.abort()
-                await context.route("**/*", serve_local)
-            else:
-                origin = f"{urlsplit(url).scheme}://{urlsplit(url).netloc}"
-                async def serve_remote(route):
-                    if livecheck._same_origin(route.request.url, origin):
-                        await route.continue_()
-                    else:
-                        await route.abort()
-                await context.route("**/*", serve_remote)
+            await livecheck._route_live(context, url, folder, base)
         else:
             async def serve_static(route):
                 req_url = route.request.url
@@ -701,80 +676,66 @@ async def _extract_async(
 
         page = await context.new_page()
         send = (await context.new_cdp_session(page)).send
-        await page.goto(url, wait_until="load" if not live else "domcontentloaded", timeout=30_000)
         if live:
-            await page.wait_for_timeout(150)
+            if steps or explore:
+                # Install before any script runs, including on a replacement document.
+                await page.add_init_script(_INSTALL_LIVE_OBSERVER_JS)
+            await livecheck._visit_live(page, url)
+        else:
+            await page.goto(url, wait_until="load", timeout=30_000)
 
         async def capture(state_id: str) -> tuple[dict, str, str, str | None]:
             raw = await page.evaluate(_EXTRACT_TREE_JS, _MAX_NODES)
             ax_data = await axcheck.inspect_ax_tree(send)
             return _snapshot_from_raw(raw, state_id, ax_summary=ax_data)
 
-        init_snap, prev_dom, prev_aria, prev_focus = await capture("state:initial")
-        snapshots = [init_snap]
+        current = await capture("state:initial")
+        snapshots = [current[0]]
         if not live:
             return snapshots, None
 
-        await page.evaluate(_INSTALL_LIVE_OBSERVER_JS)
-        states: dict[str, dict] = {"state:initial": {"flags": _infer_flags(init_snap, dirty=False)}}
-        transitions: list[dict] = []
-        prev_sid = "state:initial"
-        prev_route = init_snap.get("route", "")
-        prev_snap = init_snap
+        states = {"state:initial": {"flags": _infer_flags(current[0])}}
+        transitions = []
         dirty = False
 
-        for idx, step in enumerate(steps, 1):
-            t0 = time.monotonic()
-            ctrl_sel = step.get("click") or step.get("fill")
-            ctrl_id = _node_by_selector(prev_snap, ctrl_sel)
-            focus_before = prev_focus
+        async def observe_step(src, step, sid, tid, ctrl_id, *, timeout=10_000):
+            before, prev_dom, prev_aria, prev_focus = src
             await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
-            if "click" in step:
-                action = "click"
-                await page.locator(step["click"]).first.click(timeout=10_000)
-            elif "fill" in step:
-                action = "input"
-                dirty = True
-                await page.locator(step["fill"]).first.fill(step["value"], timeout=10_000)
-            elif "press" in step:
-                action = "escape" if str(step["press"]).lower() == "escape" else "key"
-                await page.keyboard.press(step["press"])
-            else:
-                action = "system"
-            wait_ms = int(step.get("wait_ms", 120))
-            if wait_ms > 0:
-                await page.wait_for_timeout(wait_ms)
+            t0 = time.monotonic()
+            actions = await livecheck._run_step(page, step, timeout=timeout)
             announced = await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
             latency_ms = round((time.monotonic() - t0) * 1000, 1)
+            dest = await capture(sid)
+            snap, dom_sig, aria_sig, focus = dest
+            delta = {
+                "route_changed": snap["route"] != before["route"],
+                "dom_changed": dom_sig != prev_dom,
+                "aria_changed": aria_sig != prev_aria,
+                "focus_before": prev_focus,
+                "focus_after": focus,
+                "live_announcements": announced,
+            }
+            # The graph's action/control identify the trigger in the source
+            # snapshot. Keep subsequent actions without exposing filled values.
+            if len(actions) > 1:
+                delta["actions"] = actions
+            return dest, {
+                "id": tid, "from_state": before["state_id"], "to_state": sid,
+                "control_id": ctrl_id, "action": actions[0] if actions else "system",
+                "latency_ms": latency_ms, "outcomes": [], "observed_delta": delta,
+                "provenance": "observed",
+            }
 
+        for idx, step in enumerate(steps, 1):
             sid = f"state:{step['name']}"
             if sid in states:
-                sid = f"state:{step['name']}-{idx}"
-            snap, dom_sig, aria_sig, focus_after = await capture(sid)
-            snapshots.append(snap)
-            states[sid] = {"flags": _infer_flags(snap, dirty=dirty)}
-            cur_route = snap.get("route", "")
-            transitions.append({
-                "id": f"tr:{idx}:{step['name']}",
-                "from_state": prev_sid,
-                "to_state": sid,
-                "control_id": ctrl_id,
-                "action": action,
-                "latency_ms": latency_ms,
-                "outcomes": [],
-                "observed_delta": {
-                    "route_changed": cur_route != prev_route,
-                    "dom_changed": dom_sig != prev_dom,
-                    "aria_changed": aria_sig != prev_aria,
-                    "focus_before": focus_before,
-                    "focus_after": focus_after,
-                    "live_announcements": announced,
-                },
-                "provenance": "observed",
-            })
-            prev_sid, prev_route, prev_dom, prev_aria, prev_focus, prev_snap = (
-                sid, cur_route, dom_sig, aria_sig, focus_after, snap,
-            )
+                sid = f"{sid}-{idx}"
+            ctrl_id = _node_by_selector(current[0], step.get("click") or step.get("fill"))
+            current, transition = await observe_step(current, step, sid, f"tr:{idx}:{step['name']}", ctrl_id)
+            dirty = dirty or "fill" in step
+            snapshots.append(current[0])
+            states[sid] = {"flags": _infer_flags(current[0], dirty=dirty)}
+            transitions.append(transition)
 
         behavior = {
             "schema_version": "ui-behavior/1",
@@ -786,55 +747,36 @@ async def _extract_async(
         }
 
         if explore:
-            async def run_steps_replay() -> None:
-                for step in steps:
-                    if "click" in step:
-                        await page.locator(step["click"]).first.click(timeout=10_000)
-                    elif "fill" in step:
-                        await page.locator(step["fill"]).first.fill(step["value"], timeout=10_000)
-                    elif "press" in step:
-                        await page.keyboard.press(step["press"])
-                    wait_ms = int(step.get("wait_ms", 120))
-                    if wait_ms > 0:
-                        await page.wait_for_timeout(wait_ms)
-
-            cur_sig = _state_sig(prev_snap, prev_dom, prev_aria)
-            sig_to_sid: dict[tuple[str, str, str, str | None], str] = {cur_sig: prev_sid}
-            snap_by_sid: dict[str, dict] = {s["state_id"]: s for s in snapshots}
-            meta_by_sid: dict[str, tuple[str, str, str | None]] = {
-                prev_sid: (prev_dom, prev_aria, prev_focus),
-            }
-            replay_of: dict[str, list[str]] = {prev_sid: []}
-            queue: deque[str] = deque([prev_sid])
+            cur_sid = current[0]["state_id"]
+            sig_to_sid = {_state_sig(current): cur_sid}
+            captures = {cur_sid: current}
+            replay_of: dict[str, list[str]] = {cur_sid: []}
+            queue: deque[str] = deque([cur_sid])
             expanded_states: set[str] = set()
             probed_controls: set[str] = set()
             skipped_destructive_all: list[str] = []
             seen_skipped: set[str] = set()
-            cur_sid = prev_sid
 
             async def ensure_state(want_sid: str) -> bool:
-                nonlocal cur_sid, cur_sig
+                nonlocal cur_sid
                 if cur_sid == want_sid:
                     return True
+                cur_sid = None
                 try:
-                    await page.goto(url, wait_until="load" if not live else "domcontentloaded", timeout=30_000)
-                    await page.wait_for_timeout(120)
-                    await page.evaluate(_INSTALL_LIVE_OBSERVER_JS)
-                    await run_steps_replay()
-                    for rsel in replay_of[want_sid]:
-                        await page.locator(rsel).first.click(timeout=3_000)
-                        await page.wait_for_timeout(120)
-                    cur_sid = want_sid
-                    rdom, raria, _ = meta_by_sid[want_sid]
-                    cur_sig = _state_sig(snap_by_sid[want_sid], rdom, raria)
-                    return True
-                except Exception:
+                    await livecheck._visit_live(page, url)
+                    for step in steps:
+                        await livecheck._run_step(page, step)
+                    for sel in replay_of[want_sid]:
+                        await livecheck._run_step(page, {"click": sel}, timeout=3_000)
+                except Error:
                     return False
+                cur_sid = want_sid
+                return True
 
             while queue and len(states) < max_states:
                 src_sid = queue.popleft()
-                src_snap = snap_by_sid[src_sid]
-                candidates, skipped = _candidate_controls(src_snap, allow_destructive=allow_destructive)
+                src = captures[src_sid]
+                candidates, skipped = _candidate_controls(src[0], allow_destructive=allow_destructive)
                 for ssel in skipped:
                     if ssel not in seen_skipped:
                         seen_skipped.add(ssel)
@@ -847,56 +789,28 @@ async def _extract_async(
                     if not await ensure_state(src_sid):
                         completed = False
                         break
-                    src_dom, src_aria, src_focus = meta_by_sid[src_sid]
-                    src_route = src_snap.get("route", "")
-                    t0 = time.monotonic()
-                    await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
+                    sid = f"state:explore-{len(states)}"
                     try:
-                        await page.locator(sel).first.click(timeout=3_000)
-                        await page.wait_for_timeout(120)
-                    except Exception:
+                        post, transition = await observe_step(
+                            src, {"click": sel}, sid, f"tr:explore:{len(transitions) + 1}", ctrl_id, timeout=3_000,
+                        )
+                    except Error:
+                        cur_sid = None
+                        completed = False
                         continue
-                    announced = await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
-                    latency_ms = round((time.monotonic() - t0) * 1000, 1)
                     probed_controls.add(f"{src_sid}::{ctrl_id}")
-
-                    next_sid_cand = f"state:explore-{len(states)}"
-                    post_snap, post_dom, post_aria, post_focus = await capture(next_sid_cand)
-                    post_sig = _state_sig(post_snap, post_dom, post_aria)
-                    if post_sig in sig_to_sid:
-                        dst_sid = sig_to_sid[post_sig]
+                    sig = _state_sig(post)
+                    if sig in sig_to_sid:
+                        cur_sid = transition["to_state"] = sig_to_sid[sig]
                     else:
-                        dst_sid = next_sid_cand
-                        post_snap["state_id"] = dst_sid
-                        sig_to_sid[post_sig] = dst_sid
-                        snap_by_sid[dst_sid] = post_snap
-                        meta_by_sid[dst_sid] = (post_dom, post_aria, post_focus)
-                        snapshots.append(post_snap)
-                        states[dst_sid] = {"flags": _infer_flags(post_snap, dirty=dirty)}
-                        replay_of[dst_sid] = [*replay_of[src_sid], sel]
+                        cur_sid = sig_to_sid[sig] = sid
+                        captures[sid] = post
+                        snapshots.append(post[0])
+                        states[sid] = {"flags": _infer_flags(post[0], dirty=dirty)}
+                        replay_of[sid] = [*replay_of[src_sid], sel]
                         if len(states) < max_states:
-                            queue.append(dst_sid)
-
-                    cur_sid = dst_sid
-                    cur_sig = post_sig
-                    transitions.append({
-                        "id": f"tr:explore:{len(transitions) + 1}",
-                        "from_state": src_sid,
-                        "to_state": dst_sid,
-                        "control_id": ctrl_id,
-                        "action": "click",
-                        "latency_ms": latency_ms,
-                        "outcomes": [],
-                        "observed_delta": {
-                            "route_changed": post_snap.get("route", "") != src_route,
-                            "dom_changed": post_dom != src_dom,
-                            "aria_changed": post_aria != src_aria,
-                            "focus_before": src_focus,
-                            "focus_after": post_focus,
-                            "live_announcements": announced,
-                        },
-                        "provenance": "observed",
-                    })
+                            queue.append(sid)
+                    transitions.append(transition)
                 if completed:
                     expanded_states.add(src_sid)
 
@@ -939,21 +853,21 @@ def extract_ui(
     if not isinstance(max_states, int) or isinstance(max_states, bool) or not (1 <= max_states <= _MAX_EXPLORE_STATES):
         raise ValueError(f"max_states must be an integer between 1 and {_MAX_EXPLORE_STATES}")
     steps = livecheck.load_steps(steps_path) if steps_path else []
-    chrome.wait_for_turn()
     try:
-        return asyncio.run(asyncio.wait_for(
-            _extract_async(
-                os.fspath(target),
-                root=root and os.fspath(root),
-                live=live,
-                touch=touch,
-                steps=steps,
-                explore=explore,
-                max_states=max_states,
-                allow_destructive=allow_destructive,
-            ),
-            timeout=_EXTRACT_SECONDS,
-        ))
+        with chrome.wait_for_turn():
+            return asyncio.run(asyncio.wait_for(
+                _extract_async(
+                    os.fspath(target),
+                    root=root and os.fspath(root),
+                    live=live,
+                    touch=touch,
+                    steps=steps,
+                    explore=explore,
+                    max_states=max_states,
+                    allow_destructive=allow_destructive,
+                ),
+                timeout=_EXTRACT_SECONDS,
+            ))
     except (TimeoutError, asyncio.TimeoutError):
         raise ValueError(f"UI extraction exceeded {_EXTRACT_SECONDS} seconds and was stopped.") from None
 
@@ -1097,5 +1011,5 @@ def extract_ui_directory(
         }
         return snapshots, behavior
 
-    chrome.wait_for_turn()
-    return asyncio.run(_crawl_async())
+    with chrome.wait_for_turn():
+        return asyncio.run(_crawl_async())

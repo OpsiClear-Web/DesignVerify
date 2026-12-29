@@ -98,13 +98,6 @@ def _arguments(argv):
                        help="with --for, show compact counts, verdict and next action")
     audit.add_argument("--only", metavar="SECTIONS",
                        help="with --for, comma-separated subset of: failed,unverified,open,outside,not_counted")
-    audit.add_argument("--pixels", action="store_true",
-                       help="sample rendered screenshot pixels for text on gradients, images or effects")
-    audit.add_argument("--live", action="store_true", help=LIVE_HELP)
-    audit.add_argument("--steps", metavar="STEPS.yaml",
-                       help="YAML interaction steps to run after load (requires --live)")
-    audit.add_argument("--include-names", action="store_true",
-                       help="with --json, include page element names (where_label) and next_action")
     # Without a brief it measures as `check` does.
     audit.set_defaults(touch=False)
     decompose = commands.add_parser("decompose", allow_abbrev=False,
@@ -126,33 +119,23 @@ def _arguments(argv):
     compose.add_argument("--harmony", choices=list(presets.HARMONIES), help="optional contrast-safe palette preset")
     for command in (check, decompose, compose):
         command.add_argument("--touch", action="store_true", help="emulate touch and apply the touch target minimum")
-    check.add_argument("--pixels", action="store_true", help="sample rendered screenshot pixels for text on gradients, images or effects")
-    check.add_argument("--live", action="store_true", help=LIVE_HELP)
-    check.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps to run after load (requires --live)")
-    check.add_argument("--include-names", action="store_true",
-                       help="with --json, include page element names (where_label) and next_action")
+    for command in (check, audit):
+        command.add_argument("--pixels", action="store_true", help="sample pixels on gradients and effects; static checks omit images")
+        command.add_argument("--live", action="store_true", help=LIVE_HELP)
+        command.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps to run after load (requires --live)")
+        command.add_argument("--include-names", action="store_true",
+                             help="with --json, include page element names (where_label) and next_action")
+        command.add_argument("--sarif", action="store_true", help="write SARIF 2.1.0 JSON for CI code scanning")
+        command.add_argument("--baseline", metavar="PREV.json", help="suppress findings already present in a prior --json report")
+        command.add_argument("--report", metavar="OUT.html", help="write a self-contained annotated HTML report")
+        command.add_argument("--diagnose", action="store_true",
+                             help="attach deductive, inductive, abductive and analogical diagnosis")
     check.add_argument("--no-observations", action="store_true",
                        help="omit raw `observations` from --json output")
     check.add_argument("--summary", action="store_true",
                        help="with --json, omit raw observations and rule metadata; keep findings usable as a baseline")
     check.add_argument("--ax", action="store_true",
                        help="inspect Chrome's full accessibility tree via CDP")
-    check.add_argument("--sarif", action="store_true",
-                       help="write SARIF 2.1.0 JSON for CI code scanning")
-    check.add_argument("--baseline", metavar="PREV.json",
-                       help="suppress findings already present in a prior --json report")
-    check.add_argument("--report", metavar="OUT.html",
-                       help="write a self-contained annotated HTML report")
-    check.add_argument("--diagnose", action="store_true",
-                       help="attach deductive, inductive, abductive and analogical diagnosis")
-    audit.add_argument("--sarif", action="store_true",
-                       help="write SARIF 2.1.0 JSON for CI code scanning")
-    audit.add_argument("--baseline", metavar="PREV.json",
-                       help="suppress findings already present in a prior --json report")
-    audit.add_argument("--report", metavar="OUT.html",
-                       help="write a self-contained annotated HTML report")
-    audit.add_argument("--diagnose", action="store_true",
-                       help="attach deductive, inductive, abductive and analogical diagnosis")
     for command in (look, explain, check, decompose, compose):
         command.add_argument("--json", action="store_true", help="write JSON including full source records")
     for command in (catalogue, audit):
@@ -325,6 +308,10 @@ def _arguments(argv):
     cmp_cmd.add_argument("--json", action="store_true", help="write JSON comparison report")
 
     args = parser.parse_args(argv)
+    if args.command == "ontology" and (args.umlxx_ir or args.format in (
+        "json", "jsonld", "umlxx-ir", "umlxx-overlay", "ontopsy-ir",
+    )):
+        args.json = True
     if args.command == "ui":
         if args.steps and not args.live:
             ui_cmd.error("--steps requires --live")

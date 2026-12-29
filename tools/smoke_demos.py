@@ -478,7 +478,15 @@ def full_screens(page):
 
 
 def introduction(page, *, interactive):
+    failed = []
+
+    def record(request):
+        failed.append((request.url, request.failure))
+
+    page.on('requestfailed', record)
     page.goto(HOME)
+    page.remove_listener('requestfailed', record)
+    assert not failed, failed
     site_links(page, 'DesignVerify', 'page')
     expect(page.get_by_role('heading', name='DesignVerify', exact=True, level=1)).to_be_visible()
     closing = page.locator('.closing')
@@ -1432,8 +1440,8 @@ def dogfood_self_intents():
         return snapshots
 
     intents = ui_model.load_json_or_yaml(ROOT / 'graph' / 'self_intents.yaml')
-    chrome.wait_for_turn()
-    snapshots = asyncio.run(_extract_all())
+    with chrome.wait_for_turn():
+        snapshots = asyncio.run(_extract_all())
     report = ui_model.audit_ui_model(snapshots, intents=intents)
     assert report['ontology_validation']['ok'], report['ontology_validation']['errors']
     unresolved = [f for f in report['findings'] if f['audit'] == 'unresolved-touchpoint']

@@ -462,6 +462,43 @@ class DeductiveProverTests(unittest.TestCase):
 
 
 class BridgeAndAdversarialTests(unittest.TestCase):
+    def test_multistate_dump_reloads_with_journey_and_provenance(self):
+        snapshots = [_clean_snapshot(), _clean_snapshot(state_id="state:s1", provenance="inferred")]
+        model = {"snapshots": snapshots, "behavior": _clean_behavior(), "intents": _clean_intents()}
+        state = mcp_server.ServerState()
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "states.json"
+            with redirect_stdout(StringIO()):
+                self.assertEqual(cli.main(["ui", "--from", json.dumps(model), "--dump-snapshot", str(path), "--json"]), 0)
+            out = StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(cli.main(["ui", "--from", str(path), "--json"]), 0, out.getvalue())
+            report = json.loads(out.getvalue())
+            self.assertEqual(report["stats"]["snapshots"], 2)
+            self.assertEqual(report["stats"]["journeys"], 1)
+            self.assertIn("out:ordered", report["reachability"]["reachable_outcomes"])
+            self.assertIn("inferred", report["epistemic"]["provenances"])
+            for args in ({"snapshot_path": str(path)}, {"snapshot": model}, model):
+                result, error = mcp_server.call_tool("audit_ui_model", args, state)
+                self.assertFalse(error, result)
+                self.assertEqual(result["reachability"], report["reachability"])
+                self.assertEqual(result["stats"], report["stats"])
+                self.assertNotIn("rules", result)
+            single = {"snapshot": snapshots[1]}
+            path.write_text(json.dumps(single), encoding="utf-8")
+            for args in ({"snapshot_path": str(path)}, {"snapshot": single}):
+                result, error = mcp_server.call_tool("audit_ui_model", args, state)
+                self.assertFalse(error, result)
+                self.assertEqual(result["epistemic"]["authority"], "advisory")
+
+    def test_mcp_rejects_non_boolean_permissions_before_audit(self):
+        state = mcp_server.ServerState()
+        for key, value in (("live", "false"), ("explore", 1), ("allow_destructive", "false"), ("diagnose", None)):
+            args = {"snapshot": _clean_snapshot(), "live": True, key: value}
+            result, error = mcp_server.call_tool("audit_ui_model", args, state)
+            self.assertTrue(error, result)
+            self.assertIn(key, result["error"])
+
     def test_umlxx_round_trip(self):
         exported = ui_bridge.to_umlxx([_clean_snapshot()], _clean_behavior(), _clean_intents())
         self.assertEqual(exported["schema_version"], "umlxx-bridge/1")
@@ -754,7 +791,7 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
             out = StringIO()
             with redirect_stdout(out):
                 code = cli.main(["diagnose", str(mixed), "--json"])
-            self.assertEqual(code, 1)
+            self.assertEqual(code, 1, out.getvalue())
             diag = json.loads(out.getvalue())
             self.assertIn("ui_audit", diag)
             self.assertIn("color-contrast", diag["deduction"]["failed_rules"])

@@ -1,4 +1,5 @@
 """Compare approved and observed identities, not the provenance of either record."""
+from lean_emit import id_term
 from primitives import nonblank
 
 from .scopecheck import names, record, require
@@ -20,21 +21,6 @@ def _group(row, key):
     return set() if row[key] == [] else names(row[key], key)
 
 
-def _term(check, *columns):
-    """Intern both sides together. Only ordinal lists and pairs enter Lean."""
-    ids = {}
-
-    def code(value):
-        return ids.setdefault(value, len(ids))
-
-    def encode(column):
-        if isinstance(column, dict):
-            return [(code(k), code(v)) for k, v in column.items()]
-        return list(map(code, column))
-
-    return check + " " + " ".join(str(encode(column)) for column in columns)
-
-
 def _projection(plan, observed):
     record(plan, "plan", "", "source hidden")
     record(observed, "observation", "", "visible")
@@ -42,7 +28,7 @@ def _projection(plan, observed):
     hidden = _group(plan, "hidden")
     require(hidden <= source, "hidden must be a subset of source")
     passed = _group(observed, "visible") == source - hidden
-    return _term("projectionOK", plan["source"], plan["hidden"], observed["visible"]), passed
+    return id_term("projectionOK", plan["source"], plan["hidden"], observed["visible"]), passed
 
 
 def _order(plan, observed):
@@ -53,7 +39,7 @@ def _order(plan, observed):
     after = _group(observed, "after")
     shared = [x for x in plan["before"] if x in after]
     passed = len(shared) >= 2 and shared == [x for x in observed["after"] if x in before]
-    return _term("sharedOrderOK", plan["before"], observed["after"]), passed
+    return id_term("sharedOrderOK", plan["before"], observed["after"]), passed
 
 
 def help_pairs(plan, observed):
@@ -88,7 +74,7 @@ def _partition(plan, observed):
     success, skipped, failed, retry = (_group(observed, key) for key in fields.split())
     passed = (len(affected) == len(success) + len(skipped) + len(failed)
               and affected == success | skipped | failed and retry <= failed)
-    return _term("bulkPartitionOK", plan["affected"], *(observed[k] for k in fields.split())), passed
+    return id_term("bulkPartitionOK", plan["affected"], *(observed[k] for k in fields.split())), passed
 
 
 def _preserve(plan, observed):
@@ -102,7 +88,7 @@ def _preserve(plan, observed):
     require(before and keep.isdisjoint(omit) and keep | omit == before.keys(),
             "keep and omit must partition the nonempty before map")
     passed = keep == after.keys() and all(before[k] == after[k] for k in keep)
-    return _term("preservationOK", before, plan["keep"], plan["omit"], after), passed
+    return id_term("preservationOK", before, plan["keep"], plan["omit"], after), passed
 
 
 CHECKS = {

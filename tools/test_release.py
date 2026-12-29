@@ -1294,62 +1294,56 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn(key, template)
 
     def test_validate_plan_cli_valid_and_infeasible(self):
-        catalog = catalog_mod.catalog("default")
-        conditions = dict(display="1080p", input="touch", accessibility="default", language="en",
-                          data="dense", environment="online", lifecycle="initial")
-        device = dict(refresh_hz=60, dpr=1, scale=1, viewport=dict(w=800, h=600),
-                      forced_colors=False, reduced_motion=False)
-        expected = dict(items={"title": "text"}, actions={"toggle": "undo"},
-                        events=dict(command=["save"], frame=["drag"], input=["drag"]))
-        case = dict(screen="home", component="editor", workflow="edit", conditions=conditions,
-                    tags=["representative", "boundary", "high-risk"], device=device, expected=expected, browser=None,
-                    graph_operations=[],
-                    flow=[dict(id="edit", kind="state", before={"dirty": False}, after={"dirty": True})])
-        inventory = dict(product="App", build="B1", built_at="2030-04-01T12:00:00Z", implementer="Design",
-                         screens=["home"], components=["editor"], workflows=["edit"], cases={"home": case}, delivery={},
-                         risks=[dict(workflow="edit", conditions=dict(input="touch", data="dense"))],
-                         support={k: [v] for k, v in conditions.items()})
-        inv_pin = save(self.args.inventory, inventory)
-        _, _, _, _, _, rules = catalog
-        live = {rid: r for rid, r in rules.items() if profile_checks.adopted(r)}
-        context = dict(cohort="users", task="read", data="sample")
-        study = dict(study="s", truth={"a": "O0", "b": "l1"}, minimum=0.5, margin=0.05,
-                     assignments={"a": assignment(1), "b": assignment(2)}, min_participants=2,
-                     min_participant_success=0.5, max_interval_width=1, **context)
-        exclude = {"shape-aggregation": dict(reason="no collapsible graph", reviewer="QA", expires="2030-04-10")}
-        assertions = {rid: {"ok": True} for rid, r in live.items()
-                      if r["check"] == "auto" and rid not in release.MEASURED and rid not in exclude}
-        outcomes = {rid: dict(minimum=0.5, margin=0.05, min_attempts=2, min_participants=2,
-                              min_participant_success=0.5, max_interval_width=1,
-                              assignments={"a": assignment(1), "b": assignment(2)}, **context)
-                    for rid, r in live.items()
-                    if r["check"] == "user-test" and rid not in release.MEASURED and rid not in exclude}
-        plan = dict(product="App", profile="default", inventory_sha256=inv_pin,
-                    scopes={"home": dict(exclude=exclude, exceptions={}, studies={"legibility": study, "predictability": study},
-                                         assertions=assertions, outcomes=outcomes)},
-                    shared_exclusions={}, sources={},
-                    scenarios={sid: dict(reason="n/a", reviewer="QA", expires="2030-04-10") for sid in release.SCENARIOS},
-                    repeat=["home"],
-                    privacy=dict(reviewer="QA", purpose="Verify", retain_until="2030-04-10"),
-                    baseline=None, migration=None, feedback=None)
-        save(self.args.plan, plan)
-        out = StringIO()
-        with redirect_stdout(out):
-            code = release.main(["--validate-plan", str(self.args.plan), "--inventory", str(self.args.inventory),
-                                 "--today", "2030-04-02"])
-        report = json.loads(out.getvalue())
+        *_, rules = catalog_mod.catalog("default")
+        live = {rid: rule for rid, rule in rules.items() if profile_checks.adopted(rule)}
+        case = self.inventory["cases"]["home"]
+        case["graph_operations"] = []
+        expected = case["expected"]
+        expected.update(items={"title": "text"}, actions={"toggle": "undo"})
+        expected["events"]["command"] = ["save"]
+        self.plan.update(profile="default", inventory_sha256=save(self.args.inventory, self.inventory), sources={})
+        exclude = self.spec["exclude"]
+        exclude["shape-aggregation"] = dict(self.approval, reason="no collapsible graph")
+        self.spec["assertions"] = {rid: {"ok": True} for rid, rule in live.items()
+                                   if rule["check"] == "auto" and rid not in release.MEASURED and rid not in exclude}
+        common = {key: value for key, value in self.study.items() if key not in ("study", "truth")}
+        self.spec["outcomes"] = {rid: dict(common, min_attempts=2, max_interval_width=0.7) for rid, rule in live.items()
+                                 if rule["check"] == "user-test" and rid not in release.MEASURED and rid not in exclude}
+        self.spec["studies"]["predictability"] = self.study
+        self.study.update(max_interval_width=0.5, assignments={k: assignment(i) for i, k in enumerate("abcd", 1)})
+        self.study["truth"].update(c="Il", d="0O")
+
+        def preflight():
+            save(self.args.plan, self.plan)
+            out = StringIO()
+            with redirect_stdout(out):
+                code = release.main(["--validate-plan", str(self.args.plan), "--inventory", str(self.args.inventory),
+                                     "--today", NOW.date().isoformat()])
+            return code, json.loads(out.getvalue())
+
+        code, report = preflight()
         self.assertEqual(code, 0, report)
         self.assertEqual(report["decision"], "VALID")
         self.assertEqual(report["scopes"], ["home"])
 
-        # Make min_participants mathematically infeasible for max_interval_width.
-        study["max_interval_width"] = 0.5
-        save(self.args.plan, plan)
-        out = StringIO()
-        with redirect_stdout(out):
-            code = release.main(["--validate-plan", str(self.args.plan), "--inventory", str(self.args.inventory),
-                                 "--today", "2030-04-02"])
-        blocked = json.loads(out.getvalue())
+        # Keep all four trials and the two-person floor, but assign only two people per arm.
+        self.study["assignments"].update(c=assignment(1), d=assignment(2))
+        code, blocked = preflight()
         self.assertEqual(code, 1)
         self.assertEqual(blocked["decision"], "BLOCKED")
         self.assertIn("cannot satisfy max_interval_width", " ".join(blocked["errors"]))
+
+    def test_preflight_rejects_invalid_scenario_assignments_and_exclusions(self):
+        sid = "offline-retry-duplicate"
+        scenarios = self.plan["scenarios"]
+        for approval, problem in ((dict(scope="home"), "requires environment token offline"),
+                                  (dict(self.approval, expires="2030-04-01"), "scenario exclusion expired"),
+                                  (dict(self.approval, reviewer="Design"), "reviewer must differ"),
+                                  (None, "plan.scenarios must cover exactly")):
+            if approval is None:
+                del scenarios[sid]
+            else:
+                scenarios[sid] = approval
+            save(self.args.plan, self.plan)
+            with self.subTest(approval=approval), self.assertRaisesRegex(ValueError, problem):
+                release.validate_plan(self.args.plan, self.args.inventory, self.args.profile, self.catalog, NOW.date())

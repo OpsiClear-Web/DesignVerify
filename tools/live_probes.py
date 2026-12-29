@@ -34,15 +34,25 @@ _UNGUARD_NAVIGATION_JS = """(() => {
 _URL_STATE_JS = "[location.href, globalThis.__dvNavAttempts]"
 
 
-async def _settle(page, evaluate, wait_ms=150):
+_PAINT_JS = """(() => Promise.all([
+    document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve(),
+    new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+]))()"""
+
+
+async def _settle(page, evaluate=None, wait_ms=150):
+    from playwright.async_api import TimeoutError
+
     try:
         await page.wait_for_load_state("networkidle", timeout=5000)
-    except Exception:
+    except TimeoutError:
         pass
-    await evaluate("""(() => Promise.all([
-        document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve(),
-        new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
-    ]))()""")
+    if evaluate is None:
+        # Unlike a direct evaluation, this survives a key-triggered navigation.
+        ready = await page.wait_for_function(_PAINT_JS)
+        await ready.dispose()
+    else:
+        await evaluate(_PAINT_JS)
     if wait_ms > 0:
         await asyncio.sleep(wait_ms / 1000)
 
@@ -353,7 +363,7 @@ async def _probe_reduced_transparency(send, evaluate):
     }]
 
 
-async def _probe_input_preservation(page, evaluate):
+async def _probe_input_preservation(page, evaluate, sampled):
     """Test whether submitting an incomplete local form wipes valid user input."""
     probe = await evaluate("""(() => {
         const forms = Array.from(document.querySelectorAll('form'));
@@ -389,7 +399,10 @@ async def _probe_input_preservation(page, evaluate):
             const el = document.querySelector('[data-dv-preserve-probe="1"]');
             return el ? el.value : null;
         })()""")
-        if after_val is not None and after_val != "dv-preserve-probe":
+        if after_val is None:
+            return []
+        sampled.add("state-input-preservation")
+        if after_val != "dv-preserve-probe":
             return [{
                 "status": "FAIL",
                 "rule": "state-input-preservation",
@@ -412,7 +425,7 @@ async def _probe_input_preservation(page, evaluate):
             pass
 
 
-async def _probe_character_shortcuts(page, evaluate):
+async def _probe_character_shortcuts(page, evaluate, sampled):
     """Flag bare single-character shortcuts active outside text fields without a visible remap/disable cue."""
     has_remap_cue = await evaluate("""(() => {
         const text = (document.body && document.body.innerText || '').slice(0, 8000);
@@ -445,6 +458,7 @@ async def _probe_character_shortcuts(page, evaluate):
             dom: (document.body ? document.body.innerHTML.length : 0) + ':' + document.querySelectorAll('*').length,
             modal: !!document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]'),
         }))()""")
+        sampled.add("state-character-shortcuts")
         if after != before:
             triggered.append(key)
             if key == "?" and after["modal"]:
@@ -699,7 +713,7 @@ async def _probe_state_contrast(page, evaluate):
     return findings
 
 
-async def _probe_keyboard(page, send, evaluate):
+async def _probe_keyboard(page, send, evaluate, *, sampled=None):
     """Exercise focus stealing, Tab sweep (trap/visible/obscured/unreachable), and open modal trapping."""
     findings = []
 
@@ -722,6 +736,8 @@ async def _probe_keyboard(page, send, evaluate):
     modal_sel = await evaluate(_OPEN_MODAL_JS)
     if modal_sel:
         findings.extend(await _probe_modal_focus(page, evaluate, modal_sel))
+        if sampled is not None:
+            sampled.add("state-modal-focus")
 
     # 3. Tab sweep (reset focus to body without scrolling).
     await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur(); window.scrollTo({top: 0, behavior: 'instant'});")
@@ -799,6 +815,8 @@ async def _probe_keyboard(page, send, evaluate):
         if info["obscured"] and sel not in obscured:
             obscured.append(sel)
 
+    if visited and sampled is not None:
+        sampled.update(("state-keyboard", "state-focus-visible", "state-focus-order"))
     if trap_sel:
         findings.append({
             "status": "FAIL",
@@ -847,7 +865,7 @@ async def _probe_keyboard(page, send, evaluate):
     return findings
 
 
-async def _probe_click_not_hover(page, evaluate):
+async def _probe_click_not_hover(page, evaluate, sampled):
     """Verify hovering or focusing controls does not trigger navigation or form submission."""
     controls = await evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
@@ -880,6 +898,7 @@ async def _probe_click_not_hover(page, evaluate):
             try:
                 await evaluate(f"(() => {{ const el = document.querySelector({json.dumps(sel)}); if (el) el.focus({{preventScroll: true}}); }})()")
                 await page.wait_for_timeout(50)
+                sampled.add("state-click-not-hover")
             except Exception:
                 pass
             submits = await evaluate("window.__dvHoverSubmits || 0")
@@ -900,6 +919,7 @@ async def _probe_click_not_hover(page, evaluate):
             try:
                 await page.locator(sel).first.hover(timeout=800)
                 await page.wait_for_timeout(50)
+                sampled.add("state-click-not-hover")
             except Exception:
                 continue
             submits = await evaluate("window.__dvHoverSubmits || 0")
@@ -931,7 +951,7 @@ async def _probe_click_not_hover(page, evaluate):
     return findings
 
 
-async def _probe_ime_composition(page, evaluate):
+async def _probe_ime_composition(page, evaluate, sampled):
     """Verify synthetic IME composition Enter (isComposing=true) does not submit forms or fire commands."""
     fields = await evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
@@ -973,6 +993,7 @@ async def _probe_ime_composition(page, evaluate):
             submits = await evaluate("window.__dvImeSubmits || 0")
             cur_url = await evaluate(_URL_STATE_JS)
             cur_modal = await evaluate(_OPEN_MODAL_JS)
+            sampled.add("state-ime-composition")
             if submits > 0 or cur_url != start_url or cur_modal != start_modal:
                 findings.append({
                     "status": "FAIL",
@@ -998,7 +1019,7 @@ async def _probe_ime_composition(page, evaluate):
     return findings
 
 
-async def _probe_boundary_data(evaluate):
+async def _probe_boundary_data(evaluate, sampled):
     """Inject a long unbroken identifier into the first text input and verify adjacent actions stay reachable."""
     info = await evaluate(_js_with_sel("""(() => {
         const q = 'input[type="text"],input[type="search"],input:not([type])';
@@ -1046,6 +1067,7 @@ async def _probe_boundary_data(evaluate):
             }};
         }})()""")
         if res:
+            sampled.add("state-boundary-data")
             if res["btnRight"] > res["innerW"] + 2 or res["btnWidth"] <= 1:
                 findings.append({
                     "status": "FAIL",
@@ -1081,7 +1103,7 @@ async def _probe_boundary_data(evaluate):
     return findings
 
 
-async def _probe_input_normalization(evaluate):
+async def _probe_input_normalization(evaluate, sampled):
     """Verify valid whitespace/hyphen variants are accepted on email/tel fields."""
     candidate = await evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
@@ -1104,13 +1126,16 @@ async def _probe_input_normalization(evaluate):
     try:
         valid = await evaluate(f"""(() => {{
             const el = document.querySelector({json.dumps(candidate['sel'])});
-            if (!el) return true;
+            if (!el) return null;
             el.value = {json.dumps(sample)};
             el.dispatchEvent(new Event('input', {{ bubbles: true }}));
             el.dispatchEvent(new Event('change', {{ bubbles: true }}));
             el.dispatchEvent(new Event('blur', {{ bubbles: true }}));
             return el.checkValidity();
         }})()""")
+        if valid is None:
+            return []
+        sampled.add("state-input-normalization")
         if not valid:
             findings.append({
                 "status": "REVIEW",
@@ -1414,15 +1439,11 @@ _EPHEMERAL_OBSERVER_JS = """(() => {
 })();"""
 
 
-async def _probe_component_states(page, evaluate):
+async def _probe_component_states(page, evaluate, sampled):
     """Flag custom-styled buttons whose :active visual signature equals :hover."""
     candidates = await evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
         const out = [];
-        const sig = el => {
-            const s = getComputedStyle(el);
-            return [s.backgroundColor, s.borderColor, s.color, s.boxShadow, s.transform, s.outlineColor, s.opacity, s.filter].join('|');
-        };
         for (const el of document.querySelectorAll('button:not(:disabled),[role="button"]:not(:disabled):not([aria-disabled="true" i])')) {
             if (out.length >= 6) break;
             if (el.closest('[inert],[aria-hidden="true"]')) continue;
@@ -1434,7 +1455,7 @@ async def _probe_component_states(page, evaluate):
             const hasBorder = ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(s['border' + side + 'Width']) > 0);
             const authorStyled = s.appearance === 'none' || s.webkitAppearance === 'none' || hasBg || hasBorder;
             if (!authorStyled) continue;
-            out.push({ sel: selOf(el), cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2), rest: sig(el) });
+            out.push({ sel: selOf(el), cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2) });
         }
         return out;
     })()"""))
@@ -1472,7 +1493,10 @@ async def _probe_component_states(page, evaluate):
                 except Exception:
                     pass
                 await page.mouse.up()
-            if active_sig is not None and active_sig == hover_sig:
+            if active_sig is None:
+                continue
+            sampled.add("state-component-states")
+            if active_sig == hover_sig:
                 same_hits.append(sel)
     finally:
         try:
@@ -1507,7 +1531,7 @@ async def _probe_component_states(page, evaluate):
     }]
 
 
-async def _probe_ephemeral_dwell(page, *, wait_budget_ms: int = 600):
+async def _probe_ephemeral_dwell(page, sampled, *, wait_budget_ms: int = 600):
     """Flag auto-dismissed alerts or ephemeral notices vanishing faster than 1500 + 250*words ms (4000 ms for Undo)."""
     info = await page.evaluate("""(() => {
         if (!globalThis.__dvEphemeral) return null;
@@ -1524,6 +1548,7 @@ async def _probe_ephemeral_dwell(page, *, wait_budget_ms: int = 600):
     })()""")
     if not info or info["count"] == 0:
         return []
+    sampled.add("time-ephemeral-dwell")
     if info["youngActive"] and wait_budget_ms > 0:
         waited = 0
         while waited < wait_budget_ms:
@@ -1577,7 +1602,7 @@ async def _probe_ephemeral_dwell(page, *, wait_budget_ms: int = 600):
     return findings
 
 
-async def _probe_direct_links(page, evaluate):
+async def _probe_direct_links(page, evaluate, sampled):
     """Flag tab switches that change active tabpanel content without updating URL state."""
     info = await evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
@@ -1610,6 +1635,7 @@ async def _probe_direct_links(page, evaluate):
             const s = getComputedStyle(p);
             return (p.hidden || s.display === 'none' || s.visibility === 'hidden' ? '0' : '1') + ':' + (p.innerText || '').slice(0, 80);
         }).join('|'))()""")
+        sampled.add("state-direct-links")
         if after != info["before"] and await evaluate(_URL_STATE_JS) == url_before:
             findings.append({
                 "status": "REVIEW",
@@ -1684,7 +1710,7 @@ async def _probe_live_announcements(evaluate):
     }]
 
 
-async def _probe_persistence(page, evaluate):
+async def _probe_persistence(page, evaluate, sampled):
     """On local scripted pages with an empty search/filter input, verify reload preserves the entered query."""
     info = await page.evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
@@ -1721,6 +1747,7 @@ async def _probe_persistence(page, evaluate):
             const inUrl = location.href.includes({json.dumps(probe_val)});
             return inVal || inUrl;
         }})()""")
+        sampled.add("state-persistence")
         if not kept:
             findings.append({
                 "status": "REVIEW",
@@ -1793,7 +1820,7 @@ async def _probe_broken_images(evaluate, *, page_origin: str):
     }]
 
 
-async def _probe_aria_toggles_and_dead_buttons(page, evaluate):
+async def _probe_aria_toggles_and_dead_buttons(page, evaluate, sampled):
     """Click sandboxed ARIA toggles and standalone buttons to detect hardcoded states, stub alerts, or no-ops."""
     findings = []
     safe_destructive = (
@@ -1870,6 +1897,8 @@ async def _probe_aria_toggles_and_dead_buttons(page, evaluate):
                 if await evaluate(_URL_STATE_JS) != url_before:
                     continue
                 after_val = await evaluate(f"(() => {{ const el = document.querySelector({json.dumps(sel)}); return el ? el.getAttribute({json.dumps(attr)}) : null; }})()")
+                if after_val is not None:
+                    sampled.add("state-component-states")
                 if alerts:
                     alert_hits.append(sel)
                 elif after_val is not None and after_val == before_val:

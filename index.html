@@ -6,8 +6,19 @@
   <title>DesignVerify · Find hidden design flaws</title>
   <link rel="icon" href="icon.svg">
   <meta name="description" content="Nice-looking sites can still hide small flaws. Rules backed by research and formal checks flag measurable faults, not style.">
-  <link rel="preload" as="font" href="fonts/roboto-latin-400-normal.woff2" type="font/woff2" crossorigin>
-  <link rel="preload" as="font" href="fonts/roboto-latin-700-normal.woff2" type="font/woff2" crossorigin>
+  <script>
+    // Chrome blocks cross-origin preloads on file: pages. The shared loader still uses the local fonts.
+    if (location.protocol !== 'file:') {
+      for (const weight of [400, 700]) {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'font';
+        link.crossOrigin = 'anonymous';
+        link.href = `fonts/roboto-latin-${weight}-normal.woff2`;
+        document.head.append(link);
+      }
+    }
+  </script>
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="examples/landing.css">
   <script data-mono>
