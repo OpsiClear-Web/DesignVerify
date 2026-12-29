@@ -396,7 +396,7 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, automati
 
     return _directory_page("Rules", f"""<header class="intro">
 <h1>What’s going wrong?</h1>
-<div><p class="site-lead">Pages can look good and still hide flaws. Open a symptom, select a rule and see the fault and the fix.</p>
+<div><p class="site-lead">Open a symptom and select a rule. The intent check shows what to test before changing the design.</p>
 <div class="intro-links"><button type="button" class="site-action quiet interactive" id="open-index" aria-haspopup="dialog" aria-controls="rule-index" disabled>Search all rules</button></div>{topic_jumps}{claims}</div>
 </header>
 {chr(10).join(sections)}
@@ -1274,7 +1274,7 @@ def _ontology_sections(ont_data):
 </details>"""
 
 
-def _rules_index_json(rules, by_rule, primaries, automation):
+def _rules_index_json(rules, by_rule, primaries, automation, descriptions):
     page_rules, look_rules, live_rules = automation
     items = []
     for rid in sorted(rules):
@@ -1293,6 +1293,7 @@ def _rules_index_json(rules, by_rule, primaries, automation):
                 "check": rule["check"],
                 "automated_by": automated_by(rid, automation),
                 "requirement": render(rule["rule"]),
+                "intent_guidance": descriptions[rid]["intent_guidance"],
                 "remedy": by_rule[rid]["remedy"],
                 "anchor": f"examples.html#{primaries[rid]}",
             })

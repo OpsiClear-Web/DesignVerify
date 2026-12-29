@@ -190,6 +190,18 @@ class LookTests(unittest.TestCase):
         found = self.found(self.look(page % ("#888", "#bbb")), "color-glass-backdrops")
         self.assertEqual([observed.split()[0] for _, observed in found], ["icon", "field"])
 
+    def test_glass_contrast_distinguishes_native_inactivity_from_unverified_hints(self):
+        html = self.bar("background:rgba(255,255,255,.5);color:white",
+                        '<button disabled>Inactive</button><button aria-disabled="true">Pending</button>'
+                        '<span aria-hidden="true">Decoration?</span><button>Active</button>')
+        report = self.look(html, "glass", css="button {appearance:none;color:white;background:none;border:0;font:inherit}")
+        rows = [r for r in report["findings"] if r["rule"] == "color-glass-backdrops" and r["observed"].startswith("text on glass")]
+        self.assertCountEqual([(r.get("review"), r["status"], r["disposition"]) for r in rows],
+                              [("aria-disabled", "REVIEW", "unresolved"), ("decoration", "REVIEW", "unresolved"),
+                               (None, "FAIL", "violation")])
+        self.assertTrue(all(":nth-child(1) > :nth-child(1) [childNodes" not in r["where"] for r in rows))
+        self.assertTrue(all(r["disposition_reason"].strip() for r in rows))
+
     def test_known_backgrounds_can_narrow_the_glass_test(self):
         facts = self.sample(self.bar("background:rgba(0,0,0,.3);color:#fff"))
         self.assertEqual(len(self.found(self.judge(facts), "color-glass-backdrops")), 1)
@@ -559,6 +571,8 @@ class LookTests(unittest.TestCase):
         report = self.judge(facts | dict(unstyled=True), *LOOKS)
         self.assertEqual(set(report["fits"].values()), {UNSURE})
         self.assertIn("stylesheet", report["findings"][0]["observed"])
+        self.assertEqual({r["disposition"] for r in report["findings"]}, {"unresolved"})
+        self.assertTrue(all("stylesheet" in r["disposition_reason"] for r in report["findings"]))
 
     def test_only_the_looks_that_python_expects_can_become_questions(self):
         pages = {"glass": self.bar("background:rgba(0,0,0,.8);color:#fff"), "monochrome": "<p>Words</p>",

@@ -18,10 +18,11 @@ import catalog as catalog_mod
 from decisions import (QUESTIONS, blank_brief, context_from, implied, load_brief, load_decisions, load_looks, look_switch, owners, scope_label,
                        select)
 from profile_checks import targets as profile_targets
+import intent
 import ledger
 import presets
 from livecheck import automation_sets
-from rulebook import automated_by, describe, proof_ceiling, verification_calculus
+from rulebook import automated_by, describe, intent_guidance, proof_ceiling, verification_calculus
 
 
 # The looks that lookcheck.js names without a claim. For the rest a wrong guess would only add work.
@@ -59,6 +60,7 @@ def _rule_fields(rid, rule, decision=None, *, sets=None):
     if decision is not None:
         fields["priority"] = decision.get("priority")
         fields["remedy"] = decision.get("remedy")
+        fields["intent_guidance"] = intent_guidance(rule, decision)
     return fields
 
 
@@ -446,7 +448,9 @@ def _build_check_hints(measured):
         if len(hints[rid]) >= 5:
             continue
         place = ledger.located(row.get("places") or [row["where"]], names)
-        hints[rid].append(f"{row['status']} at {place}: {ledger.short(row['observed'], 160)}")
+        decision, reason = ledger.assessment(row)
+        hint = f"{row['status']} at {place}: {ledger.short(row['observed'], 160)}"
+        hints[rid].append(f"{hint} ({decision}; preserve: {reason})" if reason else hint)
     return dict(hints)
 
 
@@ -508,6 +512,13 @@ def _audit_filter(report, *, summary=False, only=None):
                 filtered["not_counted"] = report["not_counted"]
     if summary:
         filtered["summary"] = True
+        source = filtered if sections else report
+        keys = (key for key in ("failed", "unverified", "outside") if key in sections) if sections else ("rules", "outside_failures")
+        filtered["dispositions"] = Counter(
+            intent.disposition(finding)
+            for key in keys for rule in source[key] if rule["status"] in ("failed", "unverified")
+            for finding in rule["findings"]
+        )
     return filtered
 
 

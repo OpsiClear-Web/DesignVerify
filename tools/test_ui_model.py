@@ -347,6 +347,9 @@ class DeductiveProverTests(unittest.TestCase):
         }
         self.assertTrue(expected <= audits, f"Missing audits: {expected - audits}")
         self.assertTrue(all(f["status"] == "FAIL" for f in report["findings"]))
+        for f in report["findings"]:
+            self.assertEqual(f["disposition"], "violation")
+            self.assertIn(f["observed"], f["disposition_reason"])
 
     def test_all_behavior_and_intent_provers(self):
         s0 = _clean_snapshot(state_id="state:s0")
@@ -421,6 +424,24 @@ class DeductiveProverTests(unittest.TestCase):
         }
         self.assertTrue(expected <= audits, f"Missing audits: {expected - audits}")
 
+    def test_dead_controls_require_visible_enabled_actions(self):
+        snap = _clean_snapshot()
+        hidden, inactive = snap["nodes"][-2:]
+        hidden.pop("visual")
+        hidden["semantics"]["states"]["hidden"] = True
+        inactive["semantics"]["states"]["disabled"] = True
+        behavior = _clean_behavior()
+        behavior["transitions"] = []
+        behavior["probed_controls"] = ["state:s0::n5", "state:s0::n6"]
+        report = ui_model.audit_ui_model([snap], behavior, adopted_rules=ui_model.UI_MODEL_RULES)
+        ui_model.require_valid_audit(report)
+        self.assertEqual(report["findings"], [])
+
+        inactive["semantics"]["states"]["disabled"] = False
+        report = ui_model.audit_ui_model([snap], behavior, adopted_rules=ui_model.UI_MODEL_RULES)
+        dead = [f["where"] for f in report["findings"] if f["audit"] == "dead-control"]
+        self.assertEqual(dead, ["state:s0::n6"])
+
     def test_inferred_provenance_enforces_axiom_a11(self):
         snap = _clean_snapshot(provenance="inferred", framework="custom-wasm-dsl")
         snap["nodes"].append({
@@ -435,6 +456,9 @@ class DeductiveProverTests(unittest.TestCase):
         self.assertEqual(report["counts"]["FAIL"], 0)
         self.assertGreater(report["counts"]["REVIEW"], 0)
         self.assertTrue(all(f["status"] == "REVIEW" and f.get("inferred") for f in report["findings"]))
+        for f in report["findings"]:
+            self.assertEqual(f["disposition"], "unresolved")
+            self.assertIn(f["observed"], f["disposition_reason"])
 
 
 class BridgeAndAdversarialTests(unittest.TestCase):
@@ -504,6 +528,11 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
     <label for="email">Email</label>
     <input id="email" type="email">
     <button type="submit">Place order</button>
+    <fieldset disabled>
+      <legend><button type="button">Edit details</button></legend>
+      <button type="button" style="border:0;background:none;cursor:default">Apply changes</button>
+    </fieldset>
+    <button type="button" aria-disabled="true">Awaiting payment</button>
     <div id="host"></div>
   </main>
   <script>
@@ -514,8 +543,18 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
             snaps, beh = ui_extract.extract_ui(str(clean), live=True)
             self.assertIsNotNone(beh)
             self.assertEqual(snaps[0]["provenance"], "observed")
-            names = {n["semantics"]["name"] for n in snaps[0]["nodes"] if n["kind"] == "UIControl"}
-            self.assertIn("Shadow Action", names)
+            controls = {n["semantics"]["name"]: n for n in snaps[0]["nodes"] if n["kind"] == "UIControl"}
+            self.assertIn("Shadow Action", controls)
+            inherited = controls["Apply changes"]
+            self.assertTrue(inherited["semantics"]["states"]["disabled"])
+            for affordance in ("focusable", "keyboard_activatable", "pointer_activatable"):
+                self.assertFalse(inherited["affordance"][affordance])
+            self.assertTrue(controls["Awaiting payment"]["affordance"]["focusable"])
+            candidates, _ = ui_extract._candidate_controls(snaps[0])
+            probe_ids = {nid for nid, _ in candidates}
+            self.assertIn(controls["Edit details"]["id"], probe_ids)
+            self.assertNotIn(inherited["id"], probe_ids)
+            self.assertNotIn(controls["Awaiting payment"]["id"], probe_ids)
             report = ui_model.audit_ui_model(snaps, beh)
             self.assertEqual(report["counts"]["FAIL"], 0, report["findings"])
 
@@ -1075,6 +1114,10 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
             audits = {f["audit"] for f in rep["findings"]}
             self.assertIn("unmatched-backend-route", audits)
             self.assertIn("unguarded-destructive-endpoint", audits)
+            for f in rep["findings"]:
+                if f["audit"] in ("unmatched-backend-route", "unguarded-destructive-endpoint"):
+                    self.assertEqual(f["disposition"], "unresolved")
+                    self.assertIn(f["observed"], f["disposition_reason"])
 
             bridge = json.loads(umlxx_out.read_text(encoding="utf-8"))
             self.assertTrue(any(e["kind"] == "callsApi" for e in bridge["edges"]))

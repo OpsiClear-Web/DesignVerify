@@ -14,18 +14,15 @@ import json
 import re
 from typing import Any
 
+import intent
 import pagecheck
+import policy
 import reviewed_changes
 
 
 _NODE_SUFFIX = re.compile(r"\s+\[childNodes\[\d+\]\]$")
 _POSITIONAL = re.compile(r"html(?: > :nth-child\(\d+\))+")
 _HEX_RE = re.compile(r"^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
-_STUB_JS_PATTERN = (
-    r"/\blorem\s+ipsum\s+dolor\b|\{\{\s*[a-zA-Z_][\w.-]*\s*\}\}|"
-    r"\[(?:insert|your\s+(?:company|product|name|text|title|metric)|placeholder|todo|tbd)\b[^\]]*\]|"
-    r"\[object\s+Object\]|\b(?:TODO|FIXME)\s*:/gi"
-)
 
 
 def _base_selector(where: str | None) -> str:
@@ -157,36 +154,36 @@ def solve_protan_contrast_color(
     bg_layers: list[str] | str | None,
     target_ratio: float = 4.5,
     *,
+    projection: float = policy.LIMITS["ui_ratio"],
     margin: float = 0.25,
 ) -> str | None:
-    """Blend fg_hex minimally toward black or white so BOTH sRGB and protanopia contrast clear target_ratio."""
+    """Meet the text floor in sRGB and the separate projected luminance floor."""
     fg_rgba = _parse_hex(fg_hex)
     bg_rgb = composite_background(bg_layers)
     if fg_rgba is None or bg_rgb is None:
         return None
     fg_rgb = _composite(fg_rgba, bg_rgb)
-    goal = float(target_ratio) + float(margin)
-    if contrast_ratio(fg_rgb, bg_rgb) >= target_ratio and protan_contrast_ratio(fg_rgb, bg_rgb) >= target_ratio:
-        return None
 
-    def ok(rgb: tuple[float, float, float], thr: float) -> bool:
-        return contrast_ratio(rgb, bg_rgb) >= thr and protan_contrast_ratio(rgb, bg_rgb) >= thr
+    def ok(rgb: tuple[float, float, float], extra: float = 0) -> bool:
+        return (contrast_ratio(rgb, bg_rgb) >= target_ratio + extra
+                and protan_contrast_ratio(rgb, bg_rgb) >= projection + extra)
+
+    if ok(fg_rgb):
+        return None
 
     bg_lum = relative_luminance(bg_rgb)
     primary = (0.0, 0.0, 0.0) if bg_lum >= 0.18 else (255.0, 255.0, 255.0)
     alt = (255.0, 255.0, 255.0) if primary == (0.0, 0.0, 0.0) else (0.0, 0.0, 0.0)
-    anchor = primary if ok(primary, goal) else (alt if ok(alt, goal) else (
-        alt if min(contrast_ratio(alt, bg_rgb), protan_contrast_ratio(alt, bg_rgb))
-        > min(contrast_ratio(primary, bg_rgb), protan_contrast_ratio(primary, bg_rgb))
-        else primary
-    ))
+    if not ok(primary) and not ok(alt):
+        return None
+    anchor = primary if ok(primary) else alt
 
     lo, hi = 0.0, 1.0
     best = anchor
     for _ in range(24):
         mid = (lo + hi) / 2.0
         cand = tuple(fg_rgb[i] + (anchor[i] - fg_rgb[i]) * mid for i in range(3))
-        if ok(cand, goal):
+        if ok(cand, margin):
             best = cand
             hi = mid
         else:
@@ -194,7 +191,7 @@ def solve_protan_contrast_color(
 
     r, g, b = (max(0, min(255, int(round(c)))) for c in best)
     step = -1 if anchor == (0.0, 0.0, 0.0) else 1
-    while not ok((r, g, b), target_ratio):
+    while not ok((r, g, b)):
         nr, ng, nb = (max(0, min(255, c + step)) for c in (r, g, b))
         if (nr, ng, nb) == (r, g, b):
             break
@@ -207,24 +204,21 @@ def solve_protan_pair(
     bg_layers: list[str] | str | None,
     target_ratio: float = 4.5,
     *,
+    projection: float = policy.LIMITS["ui_ratio"],
     margin: float = 0.25,
 ) -> tuple[str | None, str | None]:
-    """Return (fixed_fg, fixed_bg) clearing both sRGB and protanopia contrast >= target_ratio."""
+    """Try changing just the foreground, then the backing if both floors require it."""
     bg_rgb = composite_background(bg_layers)
     fg_rgba = _parse_hex(fg_hex)
     if bg_rgb is None or fg_rgba is None:
         return (None, None)
     fg_rgb = _composite(fg_rgba, bg_rgb)
-    if contrast_ratio(fg_rgb, bg_rgb) >= target_ratio and protan_contrast_ratio(fg_rgb, bg_rgb) >= target_ratio:
+    if contrast_ratio(fg_rgb, bg_rgb) >= target_ratio and protan_contrast_ratio(fg_rgb, bg_rgb) >= projection:
         return (None, None)
 
-    fixed_fg = solve_protan_contrast_color(fg_hex, bg_layers, target_ratio, margin=margin)
+    fixed_fg = solve_protan_contrast_color(fg_hex, bg_layers, target_ratio, projection=projection, margin=margin)
     if fixed_fg:
-        fp = _parse_hex(fixed_fg)
-        if fp is not None:
-            frgb = fp[:3]
-            if contrast_ratio(frgb, bg_rgb) >= target_ratio and protan_contrast_ratio(frgb, bg_rgb) >= target_ratio:
-                return (fixed_fg, None)
+        return (fixed_fg, None)
 
     # No foreground color alone satisfies both sRGB and protanopia; minimally adjust bg too.
     fg_lum = relative_luminance(fg_rgb)
@@ -241,17 +235,16 @@ def solve_protan_pair(
         anchor_fg = (255.0, 255.0, 255.0)
         bg_anchor = (0.0, 0.0, 0.0)
 
-    goal = float(target_ratio) + float(margin)
-
-    def ok_bg(rgb: tuple[float, float, float], thr: float) -> bool:
-        return contrast_ratio(anchor_fg, rgb) >= thr and protan_contrast_ratio(anchor_fg, rgb) >= thr
+    def ok_bg(rgb: tuple[float, float, float], extra: float = 0) -> bool:
+        return (contrast_ratio(anchor_fg, rgb) >= target_ratio + extra
+                and protan_contrast_ratio(anchor_fg, rgb) >= projection + extra)
 
     lo, hi = 0.0, 1.0
     best = bg_anchor
     for _ in range(24):
         mid = (lo + hi) / 2.0
         cand = tuple(bg_rgb[i] + (bg_anchor[i] - bg_rgb[i]) * mid for i in range(3))
-        if ok_bg(cand, goal):
+        if ok_bg(cand, margin):
             best = cand
             hi = mid
         else:
@@ -259,7 +252,7 @@ def solve_protan_pair(
 
     br, bg_g, bb = (max(0, min(255, int(round(c)))) for c in best)
     step = 1 if bg_anchor == (255.0, 255.0, 255.0) else -1
-    while not ok_bg((br, bg_g, bb), target_ratio):
+    while not ok_bg((br, bg_g, bb)):
         nr, ng, nb = (max(0, min(255, c + step)) for c in (br, bg_g, bb))
         if (nr, ng, nb) == (br, bg_g, bb):
             break
@@ -296,24 +289,56 @@ def _known_background(layers: list[str] | str | None) -> bool:
     """Never use the compositor's white starting canvas as an observed colour."""
     if not layers:
         return False
-    base = _parse_hex(layers if isinstance(layers, str) else layers[0])
-    return base is not None and base[3] == 1
+    layers = [layers] if isinstance(layers, str) else layers
+    for index, layer in enumerate(layers):
+        color = _parse_hex(layer)
+        if color is None or index == 0 and color[3] != 1:
+            return False
+    return True
 
 
-def _mechanical(row: dict[str, Any]) -> bool:
-    """Select only findings with a mechanical repair, never a semantic guess."""
-    rule = row.get("rule")
+def _protected_sites(report: dict[str, Any]) -> set[str]:
+    """Keep the actual sites, not a whole rule, out of unrelated edits."""
+    protected = {
+        sel for row in report.get("findings") or ()
+        if intent.disposition(row) in ("intentional", "exempt")
+        or row.get("review") in ("inactive", "aria-disabled", "decoration")
+        for sel in _places_for(row)
+    }
+    for run in (report.get("observations") or {}).get("pixel_runs") or ():
+        if run.get("review") in ("inactive", "aria-disabled", "decoration"):
+            protected.add(_base_selector(run["where"]))
+    return protected
+
+
+def _mechanical(row: dict[str, Any], mechanical_only: bool) -> bool:
+    """Require a measured defect and a correction that doesn't choose meaning."""
+    disposition = intent.disposition(row)
+    if disposition in ("intentional", "exempt") or row.get("status") not in ("FAIL", "REVIEW"):
+        return False
+    if row.get("unless") or row.get("review") or row.get("reason"):
+        return False
+    rule, audit = row.get("rule"), row.get("audit")
     if rule == "color-contrast":
-        return not row.get("reason") and bool(row.get("foreground")) and _known_background(
-            row.get("background") or row.get("worst_bg")
-        )
-    if rule == "state-semantic-structure":
-        return row.get("audit") == "nested-interactive"
+        return (disposition == "violation" and bool(row.get("foreground"))
+                and _known_background(row.get("background") or row.get("worst_bg")))
     if rule == "state-target-size":
-        return row.get("status") == "REVIEW" and bool(row.get("limit"))
+        # A grouped minimum describes only the smallest of several possible
+        # sentence links. Never apply that minimum to the whole group.
+        return ("count" not in row and not row.get("places") and not audit
+                and 0 < min(row.get("w", 0), row.get("h", 0)) < row.get("limit", 0))
     if rule == "type-user-scaling":
-        return bool(row.get("overflow_px") or row.get("audit") == "text-zoom-clipped")
-    return rule in ("color-protan-contrast", "color-not-alone", "type-spacing-override")
+        return (bool(row.get("overflow_px")) or audit == "text-zoom-clipped"
+                or not mechanical_only and audit == "meta-viewport")
+    if rule == "type-spacing-override":
+        return audit == "text-spacing-clipped"
+    if rule == "color-protan-contrast":
+        return audit == "protan-contrast-drop" and "protan_ratio" in row
+    return disposition == "violation" and (rule, audit) in {
+        ("state-semantic-structure", "nested-interactive"),
+        ("color-not-alone", "link-in-text-block"),
+        ("state-focus-visible", "focus-not-visible"),
+    }
 
 
 def build_patch(
@@ -338,21 +363,19 @@ def build_patch(
         or any(r.get("scheme") == "dark" for r in pixel_runs)
     )
 
-    run_index: dict[tuple[str, str], tuple[str, Any]] = {}
-    for run in text_runs:
-        sel = _base_selector(run.get("where"))
-        fg = run.get("foreground")
-        bg = run.get("background")
-        sch = str(run.get("scheme") or "light")
-        if sel and isinstance(fg, str) and bg:
-            run_index.setdefault((sch, sel), (fg, bg))
-    for prun in pixel_runs:
-        sel = _base_selector(prun.get("where") or prun.get("id"))
-        fg = prun.get("foreground")
-        wbg = prun.get("worst_bg")
-        sch = str(prun.get("scheme") or "light")
-        if sel and isinstance(fg, str) and isinstance(wbg, str):
-            run_index.setdefault((sch, sel), (fg, [wbg]))
+    protected = _protected_sites(report)
+    # A null sampled_square alone can mean the sampler never ran the probe.
+    failed_squares = {
+        t["where"]: t["minimum_px"] for t in obs.get("targets") or ()
+        if t.get("square_failed") is True
+    }
+    # A projection warning groups runs, possibly with different text floors.
+    run_index = {}
+    if any(f.get("rule") == "color-protan-contrast" for f in findings):
+        run_index = {
+            (_scheme_of(run), run["where"]): run for run in text_runs
+            if run.get("minimum_ratio") and _known_background(run.get("background"))
+        }
 
     css_buckets: dict[str | None, list[str]] = {}
     seen_css: set[tuple[str | None, str, str]] = set()
@@ -409,10 +432,8 @@ def build_patch(
         if (is_protan and not prev_protan) or (is_protan == prev_protan and score > prev_score):
             contrast_colors[key] = (fixed, score, is_protan, detail)
 
-    has_focus_review = False
     need_viewport_meta = False
     overflow_places: list[str] = []
-    surface_gap = False
 
     # Filter operations, not the report: bindings still need all measured
     # nodes and both schemes, including those outside a fallback subset.
@@ -420,31 +441,18 @@ def build_patch(
         rid = str(row.get("rule") or "")
         if only_rule is not None and rid != only_rule:
             continue
-        if mechanical_only and not _mechanical(row):
+        if not _mechanical(row, mechanical_only):
             continue
-        status = str(row.get("status") or "")
-        audit = str(row.get("audit") or "")
-        reason = str(row.get("reason") or "")
+        audit = row.get("audit")
         scheme = _scheme_of(row)
-        places = _places_for(row)
-        if only_selectors is not None:
-            places = [sel for sel in places if sel in only_selectors]
-            if not places or reason == "surface":
-                continue
+        places = [
+            sel for sel in _places_for(row)
+            if sel not in protected and (only_selectors is None or sel in only_selectors)
+        ]
+        if not places and (only_selectors is not None or audit != "meta-viewport"):
+            continue
 
-        if rid == "color-contrast" and reason == "surface":
-            surface_gap = True
-
-        elif rid == "color-contrast" and reason == "overlap":
-            for sel in places:
-                add_css(
-                    sel,
-                    "line-height: 1.65 !important;",
-                    "color-contrast",
-                    "Increase line height to separate overlapping text boxes.",
-                )
-
-        elif rid == "color-contrast" and status in ("FAIL", "REVIEW"):
+        if rid == "color-contrast":
             fg = row.get("foreground")
             bg = row.get("background") or row.get("worst_bg")
             if isinstance(fg, str) and bg:
@@ -460,37 +468,17 @@ def build_patch(
                             bg,
                             f"Adjust {scheme}-scheme ink from {fg} to {fixed} (>= {limit:g}:1).",
                         )
-                        if not mechanical_only and audit == "pixel-contrast" and status == "REVIEW":
-                            add_css(
-                                sel,
-                                "opacity: 1 !important; text-shadow: none !important;",
-                                "color-contrast",
-                                "Clear translucency and text shadow behind pixel-contrast warning.",
-                                media=scheme_media(scheme),
-                            )
 
-        elif rid == "color-polarity" and audit == "dark-ink-halation":
-            media = scheme_media(scheme)
-            for sel in places:
-                add_css(
-                    sel,
-                    "color: #e2e8f0 !important; transition: none !important;",
-                    "color-polarity",
-                    "Soften pure-white ink on near-black surface to #e2e8f0 (luminance ~0.77).",
-                    media=media,
-                )
-
-        elif rid == "color-protan-contrast" and audit == "protan-contrast-drop":
-            limit = float(row.get("limit") or 4.5)
-            protan_bg_targets: list[tuple[str, str]] = []
-            for sel in places:
-                pair = run_index.get((scheme, sel))
-                if not pair:
+        elif rid == "color-protan-contrast":
+            for path in row.get("places") or [row["where"]]:
+                sel = _base_selector(path)
+                run = run_index.get((scheme, path))
+                if not run or sel not in places:
                     continue
-                fg, bg = pair
-                if mechanical_only and not _known_background(bg):
-                    continue
-                fixed_fg, fixed_bg = solve_protan_pair(fg, bg, limit, margin=0.25)
+                limit = run["minimum_ratio"]
+                fg, bg = run["foreground"], run["background"]
+                projection = row["limit"]
+                fixed_fg, fixed_bg = solve_protan_pair(fg, bg, limit, projection=projection)
                 eff_bg = [fixed_bg] if fixed_bg else bg
                 if fixed_fg:
                     record_contrast(
@@ -498,36 +486,17 @@ def build_patch(
                         sel,
                         fixed_fg,
                         eff_bg,
-                        f"Adjust {scheme}-scheme red-dominant ink from {fg} to {fixed_fg} for protanopia (>= {limit:g}:1).",
+                        f"Adjust {scheme}-scheme ink from {fg} to {fixed_fg} (sRGB {limit:g}:1, protanopia {projection:g}:1).",
                         is_protan=True,
                     )
                 if fixed_bg:
-                    protan_bg_targets.append((sel, fixed_bg))
-            for sel, fixed_bg in protan_bg_targets:
-                dom_ops.append({
-                    "op": "fix_protan_bg",
-                    "selector": sel,
-                    "bg": fixed_bg,
-                    "media": scheme_media(scheme) or "",
-                })
-                actions.append({
-                    "rule": "color-protan-contrast",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": f"Adjust {scheme}-scheme backing fill to {fixed_bg} so sRGB and protanopia clear {limit:g}:1.",
-                })
+                    # The nearest opaque ancestor can back many other runs.
+                    # Restrict the fill to this measured text element.
+                    add_css(sel, f"background-color: {fixed_bg} !important; transition: none !important;",
+                            rid, f"Adjust {scheme}-scheme backing fill to {fixed_bg} for protanopia.",
+                            media=scheme_media(scheme))
 
-        elif rid == "color-forced-colors" and audit == "forced-colors-boundary":
-            for sel in places:
-                add_css(
-                    sel,
-                    "outline: 2px solid ButtonText !important; border: 1px solid ButtonText !important;",
-                    "color-forced-colors",
-                    "Ensure control boundary remains visible under forced-colors: active.",
-                    media="(forced-colors: active)",
-                )
-
-        elif rid == "color-not-alone" or audit == "link-in-text-block":
+        elif rid == "color-not-alone":
             for sel in places:
                 add_css(
                     sel,
@@ -536,110 +505,32 @@ def build_patch(
                     "Add persistent underline cue to inline link.",
                 )
 
-        elif rid == "state-target-size" and status == "REVIEW" and include_target_sizes:
-            limit_px = int(round(float(row.get("limit") or 24)))
-            target_sels = [sel for sel in places if sel not in excluded_targets]
-            if target_sels:
-                dom_ops.append({"op": "size_target", "selectors": target_sels, "limit": limit_px})
-                actions.append({
-                    "rule": "state-target-size",
-                    "selector": target_sels[0],
-                    "action": "dom",
-                    "detail": f"Expand {len(target_sels)} control target(s) to at least {limit_px} × {limit_px} CSS px.",
-                })
-
-        elif rid == "state-target-size" and reason == "target":
+        elif rid == "state-target-size" and include_target_sizes:
             for sel in places:
-                dom_ops.append({"op": "fix_covered_target", "selector": sel})
+                limit = row["limit"]
+                if sel in excluded_targets or failed_squares.get(sel) != limit:
+                    continue
+                dom_ops.append({"op": "size_target", "selector": sel, "limit": limit})
                 actions.append({
-                    "rule": "state-target-size",
+                    "rule": rid,
                     "selector": sel,
                     "action": "dom",
-                    "detail": "Set pointer-events: none on non-interactive textless overlay covering target.",
+                    "detail": f"Expand the measured target to at least {limit:g} × {limit:g} CSS px.",
                 })
-
-        elif rid == "space-no-overlap" and audit == "peer-overlap":
-            if places:
-                dom_ops.append({"op": "fix_overlap", "selectors": places})
-                actions.append({
-                    "rule": "space-no-overlap",
-                    "selector": places[0],
-                    "action": "dom",
-                    "detail": f"Separate {len(places)} overlapping interactive control(s).",
-                })
-
-        elif rid == "type-optical-centre":
-            for sel in places:
-                add_css(
-                    sel,
-                    "display: inline-flex !important; align-items: center !important; justify-content: center !important; "
-                    "line-height: 1.2 !important; padding-top: 4px !important; padding-bottom: 4px !important;",
-                    "type-optical-centre",
-                    "Centre control caption vertically within its box.",
-                )
 
         elif rid == "state-focus-visible":
-            has_focus_review = True
-            if audit == "focus-not-visible":
-                focus_color = "#f8fafc" if scheme == "dark" else "#0f172a"
-                for sel in places:
-                    add_css(
-                        f"{sel}:focus, {sel}:focus-visible",
-                        f"outline: 2px solid {focus_color} !important; outline-offset: 2px !important;",
-                        "state-focus-visible",
-                        "Restore visible keyboard focus ring on control.",
-                        media=scheme_media(scheme) if has_dark else None,
-                    )
-
-        elif rid == "state-focus-order" and audit == "focus-hidden":
+            focus_color = "#f8fafc" if scheme == "dark" else "#0f172a"
             for sel in places:
                 add_css(
                     f"{sel}:focus, {sel}:focus-visible",
-                    "position: fixed !important; top: 8px !important; left: 8px !important; z-index: 99999 !important; "
-                    "width: auto !important; height: auto !important; clip: auto !important; clip-path: none !important; "
-                    "overflow: visible !important; opacity: 1 !important; padding: 8px 12px !important; "
-                    "background: #ffffff !important; color: #0f172a !important;",
-                    "state-focus-order",
-                    "Reveal off-screen focusable control when focused.",
+                    f"outline: 2px solid {focus_color} !important; outline-offset: 2px !important;",
+                    rid,
+                    "Restore visible keyboard focus ring on control.",
+                    media=scheme_media(scheme),
                 )
-
-        elif rid == "space-sticky-occlusion" and audit == "sticky-without-scroll-margin":
-            dom_ops.append({"op": "fix_sticky_margin", "selectors": places})
-            actions.append({
-                "rule": "space-sticky-occlusion",
-                "selector": places[0] if places else "html",
-                "action": "dom",
-                "detail": "Set scroll-padding-top / scroll-margin-top clear of top sticky header.",
-            })
-
-        elif rid == "type-measure" and audit == "wide-prose-measure":
-            for sel in places:
-                add_css(sel, "max-width: 72ch !important;", "type-measure", "Limit long-form line width to 72ch.")
-
-        elif rid == "type-line-height" and audit == "tight-line-height":
-            for sel in places:
-                add_css(sel, "line-height: 1.5 !important;", "type-line-height", "Increase multi-line leading to 1.5.")
-
-        elif rid == "type-tabular-numerals" and audit == "non-tabular-table-numbers":
-            for sel in places:
-                add_css(
-                    f"{sel}, {sel} td, {sel} th",
-                    "font-variant-numeric: tabular-nums !important;",
-                    "type-tabular-numerals",
-                    "Enable tabular-nums alignment on numeric table columns.",
-                )
-
-        elif rid == "type-language" and audit in ("html-has-lang", "html-lang-valid"):
-            dom_ops.append({"op": "fix_lang", "selector": "html"})
-            actions.append({
-                "rule": "type-language",
-                "selector": "html",
-                "action": "dom",
-                "detail": "Set lang=\"en\" on document root element.",
-            })
 
         elif rid == "type-user-scaling":
-            if row.get("phone_px") or audit == "meta-viewport":
+            if audit == "meta-viewport":
                 need_viewport_meta = True
             if row.get("overflow_px"):
                 overflow_places.extend(places)
@@ -661,233 +552,15 @@ def build_patch(
                     "Allow text container to expand under increased text spacing.",
                 )
 
-        elif rid == "state-dead-controls" and audit in ("dead-control", "empty-hash-control"):
+        elif rid == "state-semantic-structure":
             for sel in places:
-                dom_ops.append({"op": "dead_control", "selector": sel})
-                add_css(
-                    sel,
-                    "outline: 2px solid ButtonText !important; border: 1px solid ButtonText !important;",
-                    "state-dead-controls",
-                    "Keep forced-colors boundary on disabled control replacement.",
-                    media="(forced-colors: active)",
-                )
-                actions.append({
-                    "rule": "state-dead-controls",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Replace dead href with role=\"button\" aria-disabled=\"true\" (full opacity).",
-                })
-
-        elif rid == "state-link-purpose" and audit == "broken-fragment":
-            for sel in places:
-                dom_ops.append({"op": "fix_broken_fragment", "selector": sel})
-                actions.append({
-                    "rule": "state-link-purpose",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Disable broken #fragment link rather than fabricating a target.",
-                })
-
-        elif rid == "state-link-purpose" and audit == "link-text":
-            for sel in places:
-                dom_ops.append({"op": "fix_link_text", "selector": sel})
-                actions.append({
-                    "rule": "state-link-purpose",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Assign descriptive aria-label derived from link destination.",
-                })
-
-        elif rid == "state-semantic-structure" and audit == "heading-order":
-            for sel in places:
-                dom_ops.append({"op": "fix_heading_order", "selector": sel})
-                actions.append({
-                    "rule": "state-semantic-structure",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Normalize heading aria-level to avoid skipped levels.",
-                })
-
-        elif rid == "state-semantic-structure" and audit == "no-heading":
-            dom_ops.append({"op": "fix_no_heading", "selector": "body"})
-            actions.append({
-                "rule": "state-semantic-structure",
-                "selector": "body",
-                "action": "dom",
-                "detail": "Assign role=\"heading\" aria-level=\"1\" to primary page title.",
-            })
-
-        elif rid == "state-aria-reference-integrity" and audit == "dangling-aria-ref":
-            for sel in places:
-                dom_ops.append({"op": "dangling_aria", "selector": sel})
-                actions.append({
-                    "rule": "state-aria-reference-integrity",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Remove unresolved IDREF token(s) or rebind label[for] to adjacent field.",
-                })
-
-        elif rid == "state-forms" and audit in ("placeholder-only", "label", "select-name"):
-            for sel in places:
-                dom_ops.append({"op": "add_label", "selector": sel})
-                actions.append({
-                    "rule": "state-forms",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Insert visible <label for> derived from placeholder/name/type.",
-                })
-
-        elif rid == "state-forms" and audit in ("autocomplete-missing", "autocomplete-valid"):
-            for sel in places:
-                dom_ops.append({"op": "fix_autocomplete", "selector": sel})
-                actions.append({
-                    "rule": "state-forms",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Set matching standard HTML autocomplete attribute.",
-                })
-
-        elif rid == "state-accessible-names" and audit in ("button-name", "link-name", "aria-command-name", "generic-aria-label"):
-            for sel in places:
-                dom_ops.append({"op": "fix_name", "selector": sel})
-                actions.append({
-                    "rule": "state-accessible-names",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Assign descriptive non-generic aria-label from context/title/href.",
-                })
-
-        elif rid == "shape-text-alternatives" and audit in ("image-alt", "tautological-alt"):
-            for sel in places:
-                dom_ops.append({"op": "fix_alt", "selector": sel})
-                actions.append({
-                    "rule": "shape-text-alternatives",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Replace missing or tautological alt with empty decorative alt=\"\".",
-                })
-
-        elif rid == "state-placeholder-content" and audit == "placeholder-stub-text":
-            if "scripts" in (row.get("unless") or ()):
-                continue
-            for sel in places:
-                dom_ops.append({"op": "fix_stub", "selector": sel})
-                actions.append({
-                    "rule": "state-placeholder-content",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Replace unrendered stub/Lorem ipsum text or leak token with explicit empty-state notice.",
-                })
-
-        elif rid == "state-placeholder-content" and audit == "placeholder-asset-url":
-            for sel in places:
-                dom_ops.append({"op": "fix_placeholder_url", "selector": sel})
-                actions.append({
-                    "rule": "state-placeholder-content",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Replace placeholder image URL with neutral inline SVG or disable placeholder link.",
-                })
-
-        elif rid == "state-keyboard" and audit == "unfocusable-aria-control":
-            has_focus_review = True
-            for sel in places:
-                dom_ops.append({"op": "fix_unfocusable_aria", "selector": sel})
-                actions.append({
-                    "rule": "state-keyboard",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Add tabindex=\"0\" so ARIA interactive control is keyboard focusable.",
-                })
-
-        elif rid == "state-semantic-structure" and audit == "nested-interactive":
-            for sel in places:
-                dom_ops.append({"op": "fix_nested_interactive", "selector": sel, "mechanical": mechanical_only})
+                dom_ops.append({"op": "fix_nested_interactive", "selector": sel})
                 actions.append({
                     "rule": "state-semantic-structure",
                     "selector": sel,
                     "action": "dom",
                     "detail": "Move nested interactive control immediately after its interactive ancestor.",
                 })
-
-        elif rid == "state-aria-reference-integrity" and audit == "aria-state-mismatch":
-            for sel in places:
-                dom_ops.append({"op": "fix_aria_state_mismatch", "selector": sel})
-                actions.append({
-                    "rule": "state-aria-reference-integrity",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Synchronize aria-expanded / aria-errormessage state with controlled DOM visibility.",
-                })
-
-        elif rid == "state-dead-controls" and audit == "stub-click-handler":
-            for sel in places:
-                dom_ops.append({"op": "fix_stub_handler", "selector": sel})
-                add_css(
-                    sel,
-                    "outline: 2px solid ButtonText !important; border: 1px solid ButtonText !important;",
-                    "state-dead-controls",
-                    "Keep forced-colors boundary on disabled stub control.",
-                    media="(forced-colors: active)",
-                )
-                actions.append({
-                    "rule": "state-dead-controls",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Disable the stub action, including native submission, before removing its click handler.",
-                })
-
-        elif rid == "shape-false-affordance" and audit == "decorative-control-mimic":
-            for sel in places:
-                add_css(
-                    sel,
-                    "animation: none !important; cursor: default !important; "
-                    "background-color: transparent !important; border-color: transparent !important; "
-                    "box-shadow: none !important; transform: none !important;",
-                    "shape-false-affordance",
-                    "Neutralize passive button-mimic fill, hover lift and pulsing dot animation.",
-                )
-                add_css(
-                    f"{sel} *, {sel}::before, {sel}::after",
-                    "animation: none !important;",
-                    "shape-false-affordance",
-                    "Stop decorative child animations inside passive badge.",
-                )
-                dom_ops.append({"op": "fix_affordance_ink", "selector": sel})
-
-        elif rid == "shape-signifiers" and audit == "clickable-non-control":
-            for sel in places:
-                dom_ops.append({"op": "fix_fake_control", "selector": sel})
-                actions.append({
-                    "rule": "shape-signifiers",
-                    "selector": sel,
-                    "action": "dom",
-                    "detail": "Add role=\"button\" and tabindex=\"0\" to clickable non-control.",
-                })
-
-    if surface_gap:
-        if has_dark:
-            add_css(
-                "html, body",
-                "background-color: #ffffff !important;",
-                "color-contrast",
-                "Set explicit opaque light canvas background.",
-                media="(prefers-color-scheme: light)",
-            )
-            add_css(
-                "html, body",
-                "background-color: #111827 !important;",
-                "color-contrast",
-                "Set explicit opaque dark canvas background.",
-                media="(prefers-color-scheme: dark)",
-            )
-        else:
-            add_css(
-                "html, body",
-                "background-color: #ffffff !important;",
-                "color-contrast",
-                "Set explicit opaque canvas background.",
-            )
 
     # Emit one final winning contrast color per (scheme, selector).
     for (scheme, sel), (fixed, _score, is_protan, detail) in contrast_colors.items():
@@ -905,45 +578,18 @@ def build_patch(
             "rule": "type-user-scaling",
             "selector": "head",
             "action": "dom",
-            "detail": "Set responsive <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">.",
+            "detail": "Remove the viewport zoom restriction while retaining other viewport settings.",
         })
 
-    unique_overflow = list(dict.fromkeys(overflow_places))
-    if unique_overflow:
-        for sel in unique_overflow:
-            add_css(
-                sel,
-                "max-width: 100% !important; min-width: 0 !important; flex-wrap: wrap !important; "
-                "overflow-wrap: anywhere !important; padding-inline: 12px !important; gap: 8px 12px !important;",
-                "type-user-scaling",
-                "Wrap and constrain overflowing element inside 320 px viewport.",
-                media="(max-width: 480px)",
-            )
-        dom_ops.append({"op": "fix_overflow", "selectors": unique_overflow})
-
-    if has_focus_review:
-        if has_dark:
-            add_css(
-                ":focus-visible",
-                "outline: 2px solid #0f172a !important; outline-offset: 2px !important;",
-                "state-focus-visible",
-                "Ensure visible high-contrast keyboard focus outline (light scheme).",
-                media="(prefers-color-scheme: light)",
-            )
-            add_css(
-                ":focus-visible",
-                "outline: 2px solid #f8fafc !important; outline-offset: 2px !important;",
-                "state-focus-visible",
-                "Ensure visible high-contrast keyboard focus outline (dark scheme).",
-                media="(prefers-color-scheme: dark)",
-            )
-        else:
-            add_css(
-                ":focus-visible",
-                "outline: 2px solid #0f172a !important; outline-offset: 2px !important;",
-                "state-focus-visible",
-                "Ensure visible high-contrast keyboard focus outline.",
-            )
+    for sel in dict.fromkeys(overflow_places):
+        add_css(
+            sel,
+            "max-width: 100% !important; min-width: 0 !important; flex-wrap: wrap !important; "
+            "overflow-wrap: anywhere !important;",
+            "type-user-scaling",
+            "Wrap and constrain overflowing element inside 320 px viewport.",
+            media="(max-width: 480px)",
+        )
 
     css_parts: list[str] = []
     if css_buckets.get(None):
@@ -970,54 +616,11 @@ def build_patch(
 
     # A move may change both an element path and its direct text-node index.
     # Only track observed places on passes that can change the tree.
-    moves_nodes = any(op["op"] in ("add_label", "fix_name", "fix_nested_interactive", "fix_overlap") for op in dom_ops)
+    moves_nodes = any(op["op"] == "fix_nested_interactive" for op in dom_ops)
     tracked = sorted(_tracked_places(report)) if moves_nodes else []
     js_patch = binding + f"""
   const ops = {json.dumps(dom_ops)};
-  let nextIndex = cssTargets.length;
-  const bindCSS = el => {{
-    if (!el.hasAttribute(marker)) el.setAttribute(marker, String(nextIndex++));
-    return 'html [' + marker + '="' + el.getAttribute(marker) + '"]';
-  }};
-  const retired = [], disabled = [], unchanged = [];
-  const stubRe = {_STUB_JS_PATTERN};
-  const leakLeafRe = /^(?:undefined|NaN|null|\\$NaN|NaN%|NaN\\s*(?:ms|s|px|%))$/;
-  const nestedHostSel = 'a[href],button,[role=button i],[role=link i]';
-  const idAttrList = ['aria-labelledby', 'aria-describedby', 'aria-errormessage', 'aria-controls', 'aria-owns', 'aria-activedescendant'];
-  const genericWordRe = /^(?:button|link|icon|click|click\\s+here|clickable|tab|menu\\s+item|input|action)$/i;
-  let autoId = 1;
-  const ensureId = el => {{
-    if (!el.id) {{
-      while (document.getElementById('dv-fix-' + autoId)) autoId++;
-      el.id = 'dv-fix-' + (autoId++);
-    }}
-    return el.id;
-  }};
-  const parseRgb = str => {{
-    const m = (str || '').match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/i);
-    return m ? [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])] : null;
-  }};
-  const lumOf = rgb => {{
-    const ch = v => {{
-      const c = Math.max(0, Math.min(1, v / 255));
-      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-    }};
-    return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.0722 * ch(rgb[2]);
-  }};
-  const ratioOf = (a, b) => {{
-    const l1 = lumOf(a), l2 = lumOf(b);
-    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-  }};
-  const opaqueBgOf = el => {{
-    for (let cur = el.parentElement; cur; cur = cur.parentElement) {{
-      const c = parseRgb(getComputedStyle(cur).backgroundColor);
-      if (c && c[3] >= 0.95) return c;
-    }}
-    return [255, 255, 255, 1];
-  }};
-  const safeQuery = sel => {{
-    try {{ return document.querySelector(sel); }} catch {{ return null; }}
-  }};
+  const unchanged = [];
   const nodes = Object.getOwnPropertyDescriptor(Node.prototype, 'childNodes').get;
   const children = Object.getOwnPropertyDescriptor(Element.prototype, 'children').get;
   const parent = Object.getOwnPropertyDescriptor(Node.prototype, 'parentElement').get;
@@ -1030,469 +633,35 @@ def build_patch(
     }}
     return [path, !el || index === undefined ? el : nodes.call(el)[parseInt(index, 10)]];
   }});
-  const describeHref = (href, fallback) => {{
-    const raw = (href || '').trim();
-    if (!raw || raw === '#' || /^javascript:/i.test(raw)) return fallback;
-    const pm = raw.match(/[?&]p=(\\d+)/i);
-    if (pm) return 'More items (page ' + pm[1] + ')';
-    const clean = raw.replace(/^https?:\\/\\//i, '').split('#')[0];
-    const parts = clean.split('?')[0].split('/').filter(Boolean);
-    if (parts.length >= 2) {{
-      const slug = parts[parts.length - 1].replace(/\\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim();
-      if (slug && slug.length >= 2 && !genericWordRe.test(slug)) return 'Open ' + slug;
-    }}
-    if (parts.length >= 1) {{
-      const host = parts[0].replace(/[-_]+/g, ' ').trim();
-      if (host && host.length >= 2 && !genericWordRe.test(host)) return 'Open ' + host;
-    }}
-    return fallback;
-  }};
-  const unhideLabel = lbl => {{
-    lbl.style.setProperty('position', 'static', 'important');
-    lbl.style.setProperty('left', 'auto', 'important');
-    lbl.style.setProperty('top', 'auto', 'important');
-    lbl.style.setProperty('width', 'auto', 'important');
-    lbl.style.setProperty('height', 'auto', 'important');
-    lbl.style.setProperty('clip', 'auto', 'important');
-    lbl.style.setProperty('clip-path', 'none', 'important');
-    lbl.style.setProperty('overflow', 'visible', 'important');
-    lbl.style.setProperty('display', 'block', 'important');
-    lbl.style.setProperty('font-size', '13px', 'important');
-    lbl.style.setProperty('font-weight', '600', 'important');
-    lbl.style.setProperty('margin-bottom', '4px', 'important');
-  }};
-  const isHiddenOffscreen = el => {{
-    const cs = getComputedStyle(el);
-    const r = el.getBoundingClientRect();
-    if (cs.position === 'absolute' && (parseFloat(cs.left) < -100 || parseFloat(cs.top) < -100)) return true;
-    if (r.width <= 1 || r.height <= 1) return true;
-    if (cs.clip && cs.clip !== 'auto') return true;
-    return false;
-  }};
-  const resolved = ops.map(op => ({{
-    op,
-    el: op.selector ? safeQuery(op.selector) : null,
-    els: op.selectors ? op.selectors.map(safeQuery).filter(Boolean) : [],
-  }}));
-  const wrapQueue = [];
-  const groupQueue = [];
-  const groupedEls = new Set();
-  for (const {{op, el, els}} of resolved) {{
-    if (op.op === 'dead_control' && el) {{
-      el.removeAttribute('href');
-      el.setAttribute('role', 'button');
-      el.setAttribute('aria-disabled', 'true');
-      el.setAttribute('tabindex', '0');
-      el.style.setProperty('opacity', '1', 'important');
-      el.style.setProperty('cursor', 'not-allowed', 'important');
-      if (getComputedStyle(el).display === 'inline') {{
-        el.style.setProperty('display', 'inline-flex', 'important');
-        el.style.setProperty('align-items', 'center', 'important');
-        el.style.setProperty('justify-content', 'center', 'important');
-        el.style.setProperty('line-height', '1.2', 'important');
-      }}
-    }} else if (op.op === 'fix_broken_fragment' && el) {{
-      retired.push(op.selector);
-      el.removeAttribute('href');
-      el.setAttribute('aria-disabled', 'true');
-      el.style.setProperty('cursor', 'default', 'important');
-    }} else if (op.op === 'fix_link_text' && el) {{
-      el.setAttribute('aria-label', describeHref(el.getAttribute('href'), 'Continue to full page'));
-    }} else if (op.op === 'fix_lang') {{
-      document.documentElement.setAttribute('lang', 'en');
-    }} else if (op.op === 'fix_viewport') {{
-      let meta = document.querySelector('meta[name=viewport i]');
-      if (!meta) {{
-        meta = document.createElement('meta');
-        meta.setAttribute('name', 'viewport');
-        (document.head || document.documentElement).appendChild(meta);
-      }}
-      meta.setAttribute('content', 'width=device-width, initial-scale=1');
-    }} else if (op.op === 'fix_heading_order' && el) {{
-      const headings = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role=heading i]'));
-      let prevLevel = 1;
-      for (const h of headings) {{
-        if (h === el) break;
-        const lv = parseInt(h.getAttribute('aria-level') || '', 10) || parseInt((h.localName.match(/^h([1-6])$/) || [])[1] || '0', 10);
-        if (lv >= 1 && lv <= 6) prevLevel = lv;
-      }}
-      el.setAttribute('role', 'heading');
-      el.setAttribute('aria-level', String(Math.min(6, prevLevel + 1)));
-    }} else if (op.op === 'fix_no_heading') {{
-      const cand = document.querySelector('.hnname, header a, nav a, b, strong, table a');
-      if (cand) {{
-        cand.setAttribute('role', 'heading');
-        cand.setAttribute('aria-level', '1');
-      }}
-    }} else if (op.op === 'dangling_aria' && el) {{
-      if (el.localName === 'label' && el.hasAttribute('for')) {{
-        const fid = el.getAttribute('for');
-        if (fid && !document.getElementById(fid)) {{
-          const next = el.nextElementSibling;
-          if (next && /^(?:input|select|textarea)$/i.test(next.localName)) {{
-            el.setAttribute('for', ensureId(next));
-          }} else {{
-            el.removeAttribute('for');
-          }}
-        }}
-        if (isHiddenOffscreen(el)) unhideLabel(el);
-      }}
-      for (const attr of idAttrList) {{
-        const val = el.getAttribute(attr);
-        if (!val) continue;
-        const kept = val.split(/\\s+/).filter(id => id && document.getElementById(id));
-        if (kept.length) el.setAttribute(attr, kept.join(' '));
-        else el.removeAttribute(attr);
-      }}
-    }} else if (op.op === 'add_label' && el) {{
-      if (el.labels && el.labels.length) {{
-        for (const lbl of Array.from(el.labels)) {{
-          if (isHiddenOffscreen(lbl)) unhideLabel(lbl);
-        }}
-        continue;
-      }}
-      const text = (el.getAttribute('placeholder') || el.getAttribute('name') || el.type || 'Field').trim();
-      const lbl = document.createElement('label');
-      lbl.setAttribute('for', ensureId(el));
-      lbl.textContent = text;
-      lbl.style.display = 'block';
-      lbl.style.fontSize = '13px';
-      lbl.style.fontWeight = '600';
-      lbl.style.marginBottom = '4px';
-      if (el.parentNode) el.parentNode.insertBefore(lbl, el);
-    }} else if (op.op === 'fix_autocomplete' && el && el.localName === 'input') {{
-      const tp = (el.getAttribute('type') || '').toLowerCase();
-      if (tp === 'email') el.setAttribute('autocomplete', 'email');
-      else if (tp === 'tel') el.setAttribute('autocomplete', 'tel');
-      else if (tp === 'password') el.setAttribute('autocomplete', 'current-password');
-    }} else if (op.op === 'fix_name' && el) {{
-      const pTag = el.parentElement ? el.parentElement.localName : '';
-      const visibleText = (el.textContent || '').trim();
-      const imgAlt = (el.querySelector('img[alt]') || {{}}).getAttribute ? (el.querySelector('img[alt]').getAttribute('alt') || '').trim() : '';
-      const svgTitle = el.querySelector('svg title') ? (el.querySelector('svg title').textContent || '').trim() : '';
-      const titleAttr = (el.getAttribute('title') || '').trim();
-      let label = [visibleText, imgAlt, svgTitle, titleAttr].find(t => t && !genericWordRe.test(t)) || '';
-      if (!label) {{
-        const fallback = el.localName === 'a' ? 'Navigate to destination' : 'Activate control';
-        label = describeHref(el.getAttribute('href'), fallback);
-      }}
-      el.setAttribute('aria-label', label);
-      if ((pTag === 'ul' || pTag === 'ol') && el.localName !== 'li' && el.getAttribute('role') !== 'listitem') {{
-        wrapQueue.push(el);
-      }}
-    }} else if (op.op === 'fix_alt' && el) {{
-      el.setAttribute('alt', '');
-    }} else if (op.op === 'fix_stub' && el) {{
-      for (const node of Array.from(el.childNodes)) {{
-        if (node.nodeType === Node.TEXT_NODE && stubRe.test(node.nodeValue)) {{
-          stubRe.lastIndex = 0;
-          node.nodeValue = node.nodeValue.replace(stubRe, '[Pending verified content]');
-        }}
-      }}
-      if (el.children.length === 0 && leakLeafRe.test((el.textContent || '').trim())) {{
-        for (const node of el.childNodes) {{
-          if (node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) node.nodeValue = 'Pending';
-        }}
-      }}
-    }} else if (op.op === 'fix_placeholder_url' && el) {{
-      el.removeAttribute('dv-placeholder-url');
-      if (el.localName === 'img') {{
-        const w = parseInt(el.getAttribute('width') || '', 10) || Math.round(el.getBoundingClientRect().width) || 120;
-        const h = parseInt(el.getAttribute('height') || '', 10) || Math.round(el.getBoundingClientRect().height) || 90;
-        el.setAttribute('src', "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='" + w + "' height='" + h + "'><rect width='" + w + "' height='" + h + "' fill='%23e2e8f0'/></svg>");
-        el.setAttribute('alt', '');
-      }} else {{
-        retired.push(op.selector);
-        el.removeAttribute('href');
-        el.setAttribute('aria-disabled', 'true');
-        el.style.setProperty('cursor', 'default', 'important');
-      }}
-    }} else if (op.op === 'fix_unfocusable_aria' && el) {{
-      el.setAttribute('tabindex', '0');
-    }} else if (op.op === 'fix_nested_interactive' && el) {{
-      let outer = el.parentElement && el.parentElement.closest(nestedHostSel);
-      while (outer && outer.parentElement && outer.parentElement.closest(nestedHostSel)) {{
-        outer = outer.parentElement.closest(nestedHostSel);
-      }}
+  const resolved = ops.map(op => [op, document.querySelector(op.selector)]);
+  for (const [op, el] of resolved) {{
+    if (!el) return {{lost: true}};
+    if (op.op === 'fix_viewport') {{
+      const meta = document.querySelector('meta[name=viewport i]');
+      if (!meta) return {{lost: true}};
+      meta.content = meta.content.split(/[,;]/).filter(part =>
+        !/^\\s*(?:maximum-scale|user-scalable)\\s*=/i.test(part)).join(',');
+    }} else if (op.op === 'size_target') {{
+      if (getComputedStyle(el).display === 'inline')
+        el.style.setProperty('display', 'inline-block', 'important');
+      el.style.setProperty('min-width', op.limit + 'px', 'important');
+      el.style.setProperty('min-height', op.limit + 'px', 'important');
+    }} else if (op.op === 'fix_nested_interactive') {{
+      const outer = el.parentElement;
       // Only detach a direct, non-submitting button from a link that
       // retains its own text. Never infer roles, labels or destinations.
-      if (op.mechanical && !(outer && outer === el.parentElement && outer.matches('a[href]') &&
-          el.matches('button[type=button i]') && Array.from(nodes.call(outer)).some(
+      if (!(outer && outer.matches('a[href]') && el.matches('button[type=button i]') &&
+          Array.from(nodes.call(outer)).some(
             n => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim()))) {{
         unchanged.push(op.selector);
         continue;
       }}
-      if (outer && outer.parentNode) {{
-        const ref = outer.nextSibling;
-        if (getComputedStyle(outer).display === 'inline') {{
-          outer.parentNode.insertBefore(document.createTextNode(' '), ref);
-        }}
-        outer.parentNode.insertBefore(el, ref);
+      const ref = outer.nextSibling;
+      if (getComputedStyle(outer).display === 'inline') {{
+        outer.parentNode.insertBefore(document.createTextNode(' '), ref);
       }}
-    }} else if (op.op === 'fix_aria_state_mismatch' && el) {{
-      const isVisPanel = p => {{
-        if (!p || p.hidden || p.closest('[hidden]')) return false;
-        const cs = getComputedStyle(p);
-        if (cs.display === 'none' || cs.visibility === 'hidden') return false;
-        const r = p.getBoundingClientRect();
-        return r.width > 0 && r.height > 0;
-      }};
-      if (el.hasAttribute('aria-expanded') && el.hasAttribute('aria-controls')) {{
-        const panels = (el.getAttribute('aria-controls') || '').split(/\\s+/).map(id => id && document.getElementById(id)).filter(Boolean);
-        if (panels.length) {{
-          el.setAttribute('aria-expanded', panels.some(isVisPanel) ? 'true' : 'false');
-        }}
-      }}
-      if ((el.getAttribute('aria-invalid') || '').toLowerCase() === 'true' && el.hasAttribute('aria-errormessage')) {{
-        const errs = (el.getAttribute('aria-errormessage') || '').split(/\\s+/).map(id => id && document.getElementById(id)).filter(Boolean);
-        for (const p of errs) {{
-          p.removeAttribute('hidden');
-          const cs = getComputedStyle(p);
-          if (cs.display === 'none') p.style.setProperty('display', 'block', 'important');
-          if (cs.visibility === 'hidden') p.style.setProperty('visibility', 'visible', 'important');
-          if (!(p.textContent || '').trim()) p.textContent = 'Invalid entry.';
-          if (!p.closest('[role=alert i],[role=status i],[role=log i],[aria-live],output')) {{
-            p.setAttribute('role', 'alert');
-          }}
-        }}
-      }}
-    }} else if (op.op === 'fix_stub_handler' && el) {{
-      const handler = el.getAttribute('onclick') ?? el.getAttribute('dv-onclick');
-      const cancels = /\\breturn\\s+false\\b|\\bpreventDefault\\s*\\(/i.test(handler);
-      const href = (el.getAttribute('href') || '').trim();
-      const link = el.matches('a[href]') && href !== '#' && !/^javascript\\s*:/i.test(href);
-      const formAction = el.matches('button,input') && ['submit', 'reset', 'image'].includes(el.type);
-      const declarative = el.matches('[popovertarget],[commandfor]');
-      // Never turn a cancelled real link into a navigation, or strip a
-      // working native action just because its handler is otherwise inert.
-      if (link || el.matches('summary,label,select,textarea') ||
-          (el.localName === 'input' && !formAction && el.type !== 'button') ||
-          (!cancels && (declarative || (formAction && el.form)))) {{
-        unchanged.push(op.selector);
-        continue;
-      }}
-      if (formAction || declarative) {{
-        el.disabled = true;
-        disabled.push(op.selector);
-      }}
-      el.removeAttribute('onclick');
-      el.removeAttribute('dv-onclick');
-      el.setAttribute('aria-disabled', 'true');
-      el.style.setProperty('cursor', 'not-allowed', 'important');
-      if (el.localName === 'a') {{
-        el.removeAttribute('href');
-        el.setAttribute('role', 'button');
-        el.setAttribute('tabindex', '0');
-        el.style.setProperty('opacity', '1', 'important');
-      }}
-    }} else if (op.op === 'fix_affordance_ink' && el) {{
-      const bg = opaqueBgOf(el);
-      const fg = parseRgb(getComputedStyle(el).color);
-      if (fg && ratioOf(fg, bg) < 4.5) {{
-        el.style.setProperty('color', lumOf(bg) >= 0.18 ? '#1e293b' : '#f8fafc', 'important');
-      }}
-    }} else if (op.op === 'fix_fake_control' && el) {{
-      el.setAttribute('role', 'button');
-      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
-    }} else if (op.op === 'fix_protan_bg' && el) {{
-      let host = el;
-      for (let cur = el; cur && cur !== document.documentElement; cur = cur.parentElement) {{
-        const c = parseRgb(getComputedStyle(cur).backgroundColor);
-        if (c && c[3] >= 0.95) {{ host = cur; break; }}
-      }}
-      const hsel = bindCSS(host);
-      const rule = hsel + ' {{ background-color: ' + op.bg + ' !important; transition: none !important; }}';
-      const st = document.createElement('style');
-      st.setAttribute('data-dv-autofix', '1');
-      st.textContent = op.media ? ('@media ' + op.media + ' {{ ' + rule + ' }}') : rule;
-      (document.head || document.documentElement).appendChild(st);
-    }} else if (op.op === 'size_target') {{
-      const lim = Number(op.limit || 24);
-      const bumpedBlocks = new Set();
-      for (const t of els) {{
-        const cs = getComputedStyle(t);
-        const r = t.getBoundingClientRect();
-        if (cs.display === 'inline') {{
-          const hasText = (t.textContent || '').trim().length > 0;
-          if (!hasText || r.height <= 2) {{
-            t.style.setProperty('display', 'inline-block', 'important');
-            t.style.setProperty('min-width', lim + 'px', 'important');
-            t.style.setProperty('min-height', lim + 'px', 'important');
-            t.style.setProperty('box-sizing', 'border-box', 'important');
-            t.style.setProperty('vertical-align', 'middle', 'important');
-            t.style.setProperty('text-align', 'center', 'important');
-          }} else {{
-            if (r.height < lim) {{
-              const needY = Math.ceil((lim - r.height) / 2);
-              const pt = Math.max(parseFloat(cs.paddingTop) || 0, needY);
-              const pb = Math.max(parseFloat(cs.paddingBottom) || 0, needY);
-              t.style.setProperty('padding-top', pt + 'px', 'important');
-              t.style.setProperty('padding-bottom', pb + 'px', 'important');
-            }}
-            if (r.width < lim) {{
-              const needX = Math.ceil((lim - r.width) / 2);
-              const pl = Math.max(parseFloat(cs.paddingLeft) || 0, needX);
-              const pr = Math.max(parseFloat(cs.paddingRight) || 0, needX);
-              t.style.setProperty('padding-left', pl + 'px', 'important');
-              t.style.setProperty('padding-right', pr + 'px', 'important');
-            }}
-            let blk = t.parentElement;
-            while (blk && getComputedStyle(blk).display === 'inline') blk = blk.parentElement;
-            if (blk && blk !== document.body && blk !== document.documentElement && !bumpedBlocks.has(blk)) {{
-              bumpedBlocks.add(blk);
-              const bcs = getComputedStyle(blk);
-              const fs = parseFloat(bcs.fontSize) || 16;
-              const lhPx = parseFloat(bcs.lineHeight) || (fs * 1.2);
-              if (lhPx < lim + 4) blk.style.setProperty('line-height', (lim + 4) + 'px', 'important');
-            }}
-          }}
-        }} else {{
-          if (cs.display === 'flex' || cs.display === 'inline-flex') {{
-            t.style.setProperty('align-items', 'center', 'important');
-          }}
-          t.style.setProperty('min-width', lim + 'px', 'important');
-          t.style.setProperty('min-height', lim + 'px', 'important');
-          t.style.setProperty('box-sizing', 'border-box', 'important');
-        }}
-      }}
-    }} else if (op.op === 'fix_overlap') {{
-      const inputs = els.filter(n => /^(?:input|select|textarea)$/i.test(n.localName));
-      const btns = els.filter(n => n.localName === 'button' || n.getAttribute('role') === 'button');
-      for (const inp of inputs) {{
-        if (groupedEls.has(inp)) continue;
-        for (const btn of btns) {{
-          if (groupedEls.has(btn)) continue;
-          if (inp.parentElement && inp.parentElement === btn.parentElement && !inp.closest('[data-dv-input-group]')) {{
-            groupedEls.add(inp);
-            groupedEls.add(btn);
-            groupQueue.push({{inp, btn}});
-            break;
-          }}
-        }}
-      }}
-      const blockLinks = new Map();
-      for (const n of els) {{
-        if (n.localName === 'a') {{
-          n.style.setProperty('margin-inline', '2px', 'important');
-          let b = n.parentElement;
-          while (b && getComputedStyle(b).display === 'inline') b = b.parentElement;
-          if (b && b !== document.body && b !== document.documentElement) {{
-            if (!blockLinks.has(b)) blockLinks.set(b, []);
-            blockLinks.get(b).push(n);
-          }}
-        }}
-      }}
-      for (const [b, links] of blockLinks.entries()) {{
-        const bcs = getComputedStyle(b);
-        const fs = parseFloat(bcs.fontSize) || 16;
-        const maxH = Math.max(0, ...links.map(a => a.getBoundingClientRect().height));
-        const targetPx = Math.ceil(Math.max(maxH + 6, fs * 2.2));
-        b.style.setProperty('line-height', targetPx + 'px', 'important');
-      }}
-    }} else if (op.op === 'fix_covered_target' && el) {{
-      const prevScroll = window.scrollY;
-      el.scrollIntoView({{block: 'center', behavior: 'instant'}});
-      const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) {{
-        const cx = Math.max(0, Math.min(window.innerWidth - 1, r.left + r.width / 2));
-        const cy = Math.max(0, Math.min(window.innerHeight - 1, r.top + r.height / 2));
-        const top = document.elementFromPoint(cx, cy);
-        if (top && top !== el && !el.contains(top) && !top.contains(el)) {{
-          const isInteractive = top.matches('a[href],button,input,select,textarea,[role=button],[role=link]');
-          const hasText = (top.textContent || '').trim().length > 0;
-          if (!isInteractive && !hasText) {{
-            top.style.setProperty('pointer-events', 'none', 'important');
-          }}
-        }}
-      }}
-      window.scrollTo({{top: prevScroll, behavior: 'instant'}});
-    }} else if (op.op === 'fix_sticky_margin') {{
-      let maxH = 0;
-      for (const n of document.querySelectorAll('*')) {{
-        const cs = getComputedStyle(n);
-        if (cs.position === 'fixed' || cs.position === 'sticky') {{
-          const r = n.getBoundingClientRect();
-          if (r.top <= 4 && r.height >= 32 && r.width >= window.innerWidth * 0.5 && r.height > maxH) maxH = r.height;
-        }}
-      }}
-      const pad = Math.ceil((maxH || 96) + 16);
-      document.documentElement.style.setProperty('scroll-padding-top', pad + 'px', 'important');
-      for (const tgt of els) {{
-        tgt.style.setProperty('scroll-margin-top', pad + 'px', 'important');
-      }}
-    }} else if (op.op === 'fix_overflow') {{
-      const lines = [];
-      const seen = new Set();
-      const pushFlex = node => {{
-        if (!node || node === document.documentElement || node === document.body) return;
-        const sel = bindCSS(node);
-        if (seen.has(sel)) return;
-        seen.add(sel);
-        lines.push(sel + ' {{ max-width: 100% !important; min-width: 0 !important; flex-wrap: wrap !important; padding-inline: 12px !important; gap: 8px 12px !important; }}');
-      }};
-      for (const n of els) {{
-        pushFlex(n);
-        const p = n.parentElement;
-        if (p && /flex|grid/.test(getComputedStyle(p).display)) pushFlex(p);
-      }}
-      if (lines.length) {{
-        const st = document.createElement('style');
-        st.setAttribute('data-dv-autofix', '1');
-        st.textContent = '@media (max-width: 480px) {{\\n' + lines.join('\\n') + '\\n}}';
-        (document.head || document.documentElement).appendChild(st);
-      }}
+      outer.parentNode.insertBefore(el, ref);
     }}
-  }}
-  for (const {{inp, btn}} of groupQueue) {{
-    const wrap = inp.parentElement;
-    if (!wrap || wrap !== btn.parentElement) continue;
-    const ics = getComputedStyle(inp);
-    const pcs = getComputedStyle(wrap);
-    const ir = inp.getBoundingClientRect();
-    const br = btn.getBoundingClientRect();
-    const group = document.createElement('div');
-    group.setAttribute('data-dv-input-group', '1');
-    group.style.setProperty('display', 'flex', 'important');
-    group.style.setProperty('align-items', 'stretch', 'important');
-    group.style.setProperty('gap', '0', 'important');
-    group.style.setProperty('box-sizing', 'border-box', 'important');
-    group.style.setProperty('overflow', 'hidden', 'important');
-    if (ir.width > 0) group.style.setProperty('width', Math.round(ir.width) + 'px', 'important');
-    if (ir.height > 0) group.style.setProperty('min-height', Math.round(ir.height) + 'px', 'important');
-    group.style.setProperty('max-width', '100%', 'important');
-    if (ics.marginLeft === 'auto' || pcs.textAlign === 'center') {{
-      group.style.setProperty('margin-left', 'auto', 'important');
-      group.style.setProperty('margin-right', 'auto', 'important');
-    }} else {{
-      group.style.setProperty('margin', ics.margin, 'important');
-    }}
-    group.style.setProperty('background-color', ics.backgroundColor, 'important');
-    group.style.setProperty('border', ics.border, 'important');
-    group.style.setProperty('border-radius', ics.borderRadius, 'important');
-    group.style.setProperty('box-shadow', ics.boxShadow, 'important');
-    wrap.insertBefore(group, inp);
-    const order = br.left < ir.left ? [btn, inp] : [inp, btn];
-    for (const child of order) group.appendChild(child);
-    inp.style.setProperty('flex', '1 1 auto', 'important');
-    inp.style.setProperty('min-width', '0', 'important');
-    inp.style.setProperty('width', 'auto', 'important');
-    inp.style.setProperty('border', '0', 'important');
-    inp.style.setProperty('border-radius', '0', 'important');
-    inp.style.setProperty('box-shadow', 'none', 'important');
-    inp.style.setProperty('margin', '0', 'important');
-    inp.style.setProperty('padding-right', '8px', 'important');
-    inp.style.setProperty('background-color', 'transparent', 'important');
-    btn.style.setProperty('position', 'static', 'important');
-    btn.style.setProperty('flex', '0 0 auto', 'important');
-    btn.style.setProperty('margin', '0', 'important');
-    btn.style.setProperty('background-color', 'transparent', 'important');
-  }}
-  for (const el of wrapQueue) {{
-    if (!el.parentNode) continue;
-    const li = document.createElement('li');
-    li.style.listStyle = 'none';
-    el.parentNode.insertBefore(li, el);
-    li.appendChild(el);
   }}
   const moved = {{}};
   const paths = new Map([[document.documentElement, 'html']]);
@@ -1512,7 +681,7 @@ def build_patch(
       : pathOf(node);
     if (updated !== path) moved[path] = updated;
   }}
-  return {{moved, retired, disabled, unchanged}};
+  return {{moved, unchanged}};
 }})()"""
     return patch_css, js_patch, actions
 
@@ -1572,12 +741,6 @@ def _coverage_lost(before: dict[str, Any], after: dict[str, Any], changes: dict[
         return True
 
     moved = changes.get("moved", {})
-    disabled = {moved.get(p, p) for p in changes.get("disabled", ())}
-    retired = disabled.union(moved.get(p, p) for p in changes.get("retired", ()))
-
-    def deactivated(place: str) -> bool:
-        return place in disabled or any(place.startswith((p + " [childNodes[", p + " > ")) for p in disabled)
-
     allowed = {
         moved.get(place, place)
         for row in before.get("findings") or () if row.get("reason") == "skipped"
@@ -1586,24 +749,29 @@ def _coverage_lost(before: dict[str, Any], after: dict[str, Any], changes: dict[
     for row in after.get("findings") or ():
         if row.get("reason") == "skipped":
             for place in row.get("places") or [row["where"]]:
-                if place not in allowed and not deactivated(place):
+                if place not in allowed:
                     return True
+
+    # An unrelated layout change can remove an intentional overlap without
+    # touching either element's styles, e.g. by changing their parent to flex.
+    def preserved(report, paths):
+        return {
+            (row["rule"], decision, paths.get(place, place))
+            for row in report.get("findings") or ()
+            if (decision := intent.disposition(row)) in ("intentional", "exempt")
+            for place in row.get("places") or [row["where"]]
+        }
+
+    if not preserved(before, moved) <= preserved(after, {}):
+        return True
 
     for targets, count, ratio in ((False, "text_runs", "text_coverage"), (True, "targets", "target_coverage")):
         measured = _measurements(after, targets)
-        exempt = 0
-        for place in _measurements(before, targets):
-            place = moved.get(place, place)
-            if place in measured:
-                continue
-            # A deliberately disabled stub leaves the set of operable targets
-            # and its caption is exempt. No unrelated sample can disappear.
-            if not (place in retired if targets else deactivated(place)):
-                return True
-            exempt += 1
-        if new.get(count, 0) + exempt < old.get(count, 0):
+        if any(moved.get(p, p) not in measured for p in _measurements(before, targets)):
             return True
-        if not exempt and old.get(ratio) is not None and (new.get(ratio) is None or new[ratio] < old[ratio]):
+        if new.get(count, 0) < old.get(count, 0):
+            return True
+        if old.get(ratio) is not None and (new.get(ratio) is None or new[ratio] < old[ratio]):
             return True
     return False
 
@@ -1634,6 +802,15 @@ def _delta_summary(before: dict[str, Any], after: dict[str, Any]) -> dict[str, A
     }
 
 
+def _rule_sites(report: dict[str, Any], rule: str) -> Counter:
+    """Count findings at each actual site, including members of grouped rows."""
+    return Counter(
+        site for row in report["findings"]
+        if row["rule"] == rule and intent.disposition(row) not in ("intentional", "exempt")
+        for site in _places_for(row) or ["document"]
+    )
+
+
 def _split_selectors(places: list[str], affected: set[str]) -> list[list[str]]:
     """Try the unaffected selectors first; bisect when a regression has no local culprit."""
     if len(places) < 2:
@@ -1662,8 +839,8 @@ async def run_before_after_async(
 ) -> dict[str, Any]:
     """Try reviewed groups in order, then re-measure mechanical patches.
 
-    Even an empty proposal list reserves semantic decisions for the reviewer.
-    Omitting it retains the generic preview's full set of heuristics.
+    Only a reviewed group may supply copy, semantics or product decisions.
+    In reviewed previews mechanical follow-ups never rewrite viewport metadata.
     """
     url, body, read = source
     asset_cache: dict[tuple[str, str], bytes] = {}
@@ -1711,8 +888,20 @@ async def run_before_after_async(
     ) -> str | None:
         """Replay accepted work plus one atomic candidate; commit only on strict progress."""
         nonlocal current, baseline
-        step = (js or None, css or None)
-        cand, changes = await measure([*applied_steps, step])
+        authored = actions[0].get("source") == "llm"
+        rule = actions[0]["rule"]
+        sites = _rule_sites(current, rule) if authored else {}
+        if authored and not sites:
+            return "No applicable finding remains; preserve the intentional or exempt design."
+        guarded = reviewed_changes.guarded_step(
+            css, js, _protected_sites(current),
+            selector=actions[0]["selector"] if authored else None, sites=list(sites),
+        )
+        cand, changes = await measure([*applied_steps, (guarded, None)])
+        if changes.get("protected"):
+            return "Change would alter an inactive, uncertain, exempt or intentional element."
+        if changes.get("stale"):
+            return "Selector no longer matches an applicable finding of the proposed rule."
         if changes.get("collision"):
             return "Patch marker collision."
         if changes.get("lost"):
@@ -1737,12 +926,15 @@ async def run_before_after_async(
         if _score(cand) >= _score(current):
             return "No progress in FAIL, REVIEW or UNKNOWN counts."
 
-        applied_steps.append(step)
+        if authored:
+            remaining = _rule_sites(cand, rule)
+            if not any(remaining[site] < sites[site] for site in changes["matched"]):
+                return "No progress on the proposed rule at the reviewed selector."
+
+        applied_steps.append((js or None, css or None))
         unchanged = set(changes.get("unchanged", ()))
         accepted_actions.extend(
-            a for a in actions if not (
-                a["selector"] in unchanged and a["rule"] in ("state-dead-controls", "state-semantic-structure")
-            )
+            a for a in actions if a["selector"] not in unchanged or a["rule"] != "state-semantic-structure"
         )
         current, baseline = cand, changes
         return None
@@ -1795,7 +987,7 @@ async def run_before_after_async(
 
             places = list(dict.fromkeys(
                 sel for row in current["findings"]
-                if row.get("rule") == rule and (proposals is None or _mechanical(row))
+                if row.get("rule") == rule and _mechanical(row, proposals is not None)
                 for sel in _places_for(row)
             ))
             pending = _split_selectors(places, affected)
@@ -1812,7 +1004,7 @@ async def run_before_after_async(
                 if await try_patch(*patch, affected=affected):
                     pending.extend(_split_selectors(subset, affected))
                 elif pending and baseline.get("moved"):
-                    # A label or wrapper may have shifted every later selector.
+                    # Detaching a nested control may shift every later selector.
                     moved = {_base_selector(k): _base_selector(v) for k, v in baseline["moved"].items()}
                     pending = [[moved.get(sel, sel) for sel in group] for group in pending]
         if current is start:

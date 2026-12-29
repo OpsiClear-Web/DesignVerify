@@ -342,6 +342,13 @@ window.AuditAddress = (() => {
     const width = lhr.configSettings?.screenEmulation?.width, screen = between(width, 200, 5000) ? Math.round(width) : null;
     if (picture && screen && picture.width > screen + 1)
       findings.push({status: 'REVIEW', rule: 'type-user-scaling', wide_px: Math.round(picture.width), screen_px: screen, at: []});
+    // A Lighthouse report has no direct evidence of an intentional design or exception.
+    for (const finding of findings) {
+      const failed = finding.status === 'FAIL';
+      finding.disposition = failed ? 'violation' : 'unresolved';
+      finding.disposition_reason = failed ? 'Lighthouse reported a failure for this check.'
+        : 'The Lighthouse report does not establish a violation. Check the live page.';
+    }
     const chrome = /Chrome\/(\d{1,4})/.exec(string(lhr.userAgent))?.[1];
     // Lighthouse says so if it found no text to judge.
     const text = lhr.audits['color-contrast']?.scoreDisplayMode === 'binary';

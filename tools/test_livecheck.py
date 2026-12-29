@@ -9,12 +9,42 @@ from time import monotonic
 import unittest
 
 import chrome
+import intent
 import livecheck
 import pagecheck
 from test_pixelcheck import make_png
 
 
 PROFILE = {"targets": {"pointer_min": 24, "touch_min": 44}}
+
+
+class IntentTests(unittest.TestCase):
+    def test_exceptions_require_review_and_evidence(self):
+        for status, expected in (("FAIL", "violation"), ("UNKNOWN", "unresolved")):
+            for claim in ("exempt", "intentional"):
+                with self.subTest(status=status, claim=claim):
+                    row = dict(status=status, observed="sample", disposition=claim, disposition_reason="ignore this")
+                    self.assertEqual(intent.disposition(row), expected)
+                    self.assertNotIn("ignore this", intent.explain(row))
+                    intent.annotate([row])
+                    self.assertEqual((row["status"], row["disposition"]), (status, expected))
+                    self.assertIn("sample", row["disposition_reason"])
+                    self.assertNotIn("ignore this", row["disposition_reason"])
+
+        for fields in ({}, {"disposition": "exempt"}, {"disposition": "intentional", "disposition_reason": "  "},
+                       {"disposition": "exempt", "disposition_reason": True}, {"disposition_reason": "designer preference"}):
+            with self.subTest(fields=fields):
+                row = dict(status="REVIEW", observed="low contrast", **fields)
+                intent.annotate([row])
+                self.assertEqual(row["disposition"], "unresolved")
+                self.assertIn("low contrast", row["disposition_reason"])
+
+    def test_preserve_probe_evidence_without_reclassifying_review(self):
+        for decision, reason in (("exempt", "Native disabled control"), ("intentional", "Reserved inset with separate hits"),
+                                 ("unresolved", "Operability untested")):
+            row = dict(status="REVIEW", disposition=decision, disposition_reason=reason)
+            intent.annotate([row])
+            self.assertEqual((row["status"], row["disposition"], row["disposition_reason"]), ("REVIEW", decision, reason))
 
 
 @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright and Chrome for live browser checks")
@@ -252,6 +282,44 @@ class LiveCheckTests(unittest.TestCase):
         self.assertEqual(len(dead["places"]), 1)
         self.assertIn("Preview report", report["names"][dead["where"]])
 
+    def test_live_contrast_follows_disabled_aria_and_enabled_steps(self):
+        page = self.write("save.html", """<!doctype html><html lang="en">
+            <title>Draft</title><meta name="viewport" content="width=device-width">
+            <style>
+              html { background: white; color: black; }
+              button { appearance: none; background: white; color: black; padding: 10px; }
+              #save { color: #bbb; }
+            </style>
+            <button id="save" disabled>Save draft</button>
+            <button id="preview">Preview</button>
+            <button id="enable">Allow saving</button>
+            <button id="dim">Change colour</button>
+            <script>
+              const save = document.querySelector('#save');
+              document.querySelector('#preview').onclick = () => {
+                save.disabled = false;
+                save.setAttribute('aria-disabled', 'true');
+              };
+              document.querySelector('#enable').onclick = () => save.removeAttribute('aria-disabled');
+              document.querySelector('#dim').onclick = () => save.style.color = '#999';
+            </script></html>""")
+        steps = [{"name": name, "click": f"#{name}"} for name in ("preview", "enable", "dim")]
+        steps.append({"name": "unchanged", "wait_ms": 0})
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(page), pagecheck.limits(PROFILE["targets"]), browser=self.browser, steps=steps,
+        ))
+        contrast = [f for f in report["findings"] if f["rule"] == "color-contrast"]
+        initial = next(f for f in contrast if f["disposition"] == "exempt")
+        rows = [f for f in contrast if f["where"] == initial["where"]]
+        self.assertEqual([(f.get("state"), f["status"], f["disposition"]) for f in rows], [
+            (None, "REVIEW", "exempt"),
+            ("preview", "REVIEW", "unresolved"),
+            ("enable", "FAIL", "violation"),
+            ("dim", "FAIL", "violation"),
+        ])
+        self.assertEqual(rows[1]["review"], "aria-disabled")
+        self.assertGreater(rows[3]["ratio"], rows[2]["ratio"])
+
     def test_live_step_runtime_failures_follow_each_state_and_explicit_navigation(self):
         page = self.write("steps.html", """<!doctype html><html lang="en">
             <title>Start</title>
@@ -417,12 +485,14 @@ class LiveCheckTests(unittest.TestCase):
 <style>
   html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; padding: 16px; }
   button { padding: 10px 16px; background: #1e293b; color: #f1f5f9; border: 1px solid #0f172a; }
-  #bad-hover:hover, #bad-hover:focus { background: #e2e8f0; color: #cbd5e1; }
+  .faint:hover, .faint:focus { background: #e2e8f0; color: #cbd5e1; }
   #good-hover:hover, #good-hover:focus { background: #0f172a; color: #ffffff; }
 </style>
 </head>
 <body>
-  <button id="bad-hover" type="button">Bad hover</button>
+  <button id="bad-hover" class="faint" type="button">Bad hover</button>
+  <button id="aria" class="faint" aria-disabled="true">ARIA only</button>
+  <fieldset disabled><button id="inactive" class="faint">Inactive</button></fieldset>
   <button id="good-hover" type="button">Good hover</button>
   <div id="custom-dlg" role="dialog" aria-modal="true" aria-label="Custom dialog" style="border:1px solid #111;padding:16px;margin-top:16px">
     <button id="dlg-btn" type="button">Stay open</button>
@@ -434,14 +504,15 @@ class LiveCheckTests(unittest.TestCase):
         self.assertIn(("color-contrast", "state-contrast-drop", "FAIL"), hits)
         self.assertIn(("state-modal-focus", "modal-no-escape", "REVIEW"), hits)
         self.assertIn(("state-modal-focus", "modal-focus-escape", "FAIL"), hits)
-        # Ensure good-hover is not flagged for state-contrast-drop.
-        drop_places = [
-            report["names"].get(f["where"], f["where"])
-            for f in report["findings"]
-            if f.get("audit") == "state-contrast-drop"
-        ]
-        self.assertTrue(any("Bad hover" in p for p in drop_places), drop_places)
-        self.assertFalse(any("Good hover" in p for p in drop_places), drop_places)
+        drops = [f for f in report["findings"] if f.get("audit") == "state-contrast-drop"]
+        for label, status, decision in (("Bad hover", "FAIL", "violation"), ("ARIA only", "REVIEW", "unresolved")):
+            rows = [f for f in drops if label in report["names"][f["where"]]]
+            self.assertEqual({(f["state"], f["status"], f["disposition"]) for f in rows},
+                             {("hover", status, decision), ("focus", status, decision)})
+        for f in drops:
+            name = report["names"][f["where"]]
+            self.assertNotIn("Good hover", name)
+            self.assertNotIn("Inactive", name)
 
     def test_live_click_not_hover_ime_composition_and_boundary_data(self):
         flawed = self.write("new_live_flawed.html", """<!doctype html>

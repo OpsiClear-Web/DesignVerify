@@ -41,14 +41,26 @@ function contrastFloor({text_px, weight}, limits) {
     return large ? limits.ui_ratio : limits.text_ratio;
 }
 
+// This is evidence for the disposition, not another verdict or an author override.
+function defaultDispositionReason(status, observed, expected) {
+    const evidence = status === 'FAIL' ? `Observed ${observed}; required: ${expected}` :
+        status === 'UNKNOWN' ? `Insufficient evidence: ${observed}` : `Needs verification: ${observed}`;
+    return /[.!?]$/.test(evidence) ? evidence : `${evidence}.`;
+}
+
 //   light, dark  the screens in each colour scheme; `dark` is null when the page has no dark scheme
 //   reflow       what a narrow viewport cuts off
 //   whole        false for a section on its own, which can't show what only a whole page has
 function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, spacing = {cut: []}, zoom = {cut: [], overflow: 0}, whole = true}, limits) {
     const findings = [], observations = {text_runs: [], targets: [], element_boxes: {}}, halation = {light: [], dark: []}, chromo = {light: [], dark: []}, protan = {light: [], dark: []};
     // `numbers` are the measurements behind a finding, for a page to put in its own words.
-    const add = (status, rule, where, observed, expected, next, numbers) =>
-        findings.push({status, rule, where, observed, expected, next, ...numbers});
+    function add(status, rule, where, observed, expected, next, numbers, reason, intent) {
+        const disposition = status === 'FAIL' ? 'violation' : status === 'REVIEW' && intent || 'unresolved';
+        const disposition_reason = reason || (numbers?.unless ?
+            `The result may change: ${numbers.unless.map(code => reasons[code]).join('; ')}.` :
+            defaultDispositionReason(status, observed, expected));
+        findings.push({status, rule, where, observed, expected, next, ...numbers, disposition, disposition_reason});
+    }
     const some = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
     // Two pieces of text in one element count once.
     const elements = places => new Set(places.map(where => where.split(' [childNodes[')[0])).size;
@@ -81,7 +93,7 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
     // Screens overlap. A measurement on any of them settles that sample.
     function merge(screens) {
         const runs = new Map(), targets = new Map(), unread = new Map(), missing = new Map();
-        const unseen = new Set(), concealed = new Set(), overlapSeen = new Set(), overlaps = [];
+        const unseen = new Set(), concealed = new Set(), overlaps = new Map();
         for (const screen of screens) {
             for (const run of screen.runs) if (!runs.has(run.id)) runs.set(run.id, run);
             for (const target of screen.targets) if (!targets.get(target.where)?.hit) targets.set(target.where, target);
@@ -92,9 +104,10 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
             }
             for (const where of screen.unseen) unseen.add(where);
             for (const where of screen.concealed) concealed.add(where);
-            for (const pair of screen.overlaps || []) {
-                const key = pair.slice().sort().join('||');
-                if (!overlapSeen.has(key)) { overlapSeen.add(key); overlaps.push(pair); }
+            for (const [i, pair] of (screen.overlaps || []).entries()) {
+                const key = pair.slice().sort().join('||'), inset = screen.searchInsets?.[i];
+                // Never generalize an inset to a screen where the controls collided without this evidence.
+                if (!inset || !overlaps.has(key)) overlaps.set(key, {pair, inset});
             }
         }
         for (const id of runs.keys()) unread.delete(id);
@@ -121,11 +134,14 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
             'Determine whether the glyph is language, an essential symbol or decoration. ' +
             'Check essential symbols against adjacent colours.'],
         'aria-disabled': ['aria-disabled, operability untested', () => 'the inactive-component exception requires actual inactivity',
-            'Test keyboard and pointer operation. If active, check its text and essential non-text cues.'],
-        inactive: ['label of a disabled field', floor => `at least ${floor}:1 whenever the field can be used`,
-            'Confirm that the field is meant to be disabled. Check the label again once it can be used.'],
+            'Test keyboard and pointer operation. If active, check its text and essential non-text cues.',
+            'aria-disabled alone does not show that keyboard and pointer activation are blocked.'],
+        inactive: ['label of a disabled field or one marked unavailable', floor => `at least ${floor}:1 whenever the field can be used`,
+            'Check whether the label is needed independently and test the field when enabled.',
+            'The linked field may be inactive, but its label may still convey necessary information.'],
         decoration: ['hidden from assistive technology', floor => `at least ${floor}:1, unless it is pure decoration`,
-            'Decide whether anyone needs to read it. If so, raise its contrast and stop hiding it from assistive technology.'],
+            'Decide whether anyone needs to read it. If so, raise its contrast and stop hiding it from assistive technology.',
+            'aria-hidden does not establish that visible text is purely decorative.'],
         noscript: ['shown only without scripts', floor => `at least ${floor}:1 for people without scripts`,
             'Check it in a browser with scripts turned off.']
     };
@@ -146,7 +162,8 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         if (!review && !unstyled && ratio >= floor && (isRedDominant(fg) || isRedDominant(back))) {
             const pFgL = protanLuminanceOf(fg), pBgL = protanLuminanceOf(back);
             const protanRatio = (Math.max(pFgL, pBgL) + .05) / (Math.min(pFgL, pBgL) + .05);
-            if (protanRatio < floor) protan[scheme].push({where, protanRatio, limit: floor});
+            // The projected minimum is 3:1 even for ordinary text. The sRGB floor above is unchanged.
+            if (protanRatio < limits.ui_ratio) protan[scheme].push({where, protanRatio, limit: limits.ui_ratio});
         }
         if (ratio >= floor) return;
         const observed = (scheme === 'dark' ? 'dark scheme: ' : '') + shown(ratio);
@@ -154,9 +171,9 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         if (!review)
             return add('FAIL', 'color-contrast', where, observed, `at least ${floor}:1`,
                 'Adjust the text or backing colour and remeasure this run in each state.', numbers);
-        const [seen, needed, next] = doubts[review];
+        const [seen, needed, next, reason] = doubts[review];
         add('REVIEW', 'color-contrast', where, `${observed}; ${seen}`, needed(floor), next,
-            {...numbers, review, ...review === 'symbol' && {limit: limits.ui_ratio, text_limit: floor}});
+            {...numbers, review, ...review === 'symbol' && {limit: limits.ui_ratio, text_limit: floor}}, reason);
     }
 
     // The offset is positive when the label sits too high.
@@ -175,6 +192,8 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
     function judgeSize(target) {
         const {where, x, y, w, h, hit, square = null, sentence, label_bounds, text_px} = target;
         const seen = {where, x, y, w, h, minimum_px: sentence === 'sure' ? null : target_px, hit, sampled_square: square};
+        // A missing square, an unhit centre and a failed square probe are different evidence.
+        if (hit && target.square === null && !sentence && Math.min(w, h) < target_px) seen.square_failed = true;
         observations.targets.push(seen);
         if (label_bounds && !day.missing.has('fonts')) {
             const {displaced, ...alignment} = align(target), {offset_px, tolerance_px, contained} = alignment;
@@ -189,15 +208,18 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
                     'Centre the line in the button and check its line height and vertical padding.',
                     {offset_px, tolerance_px, contained});
         }
-        if (sentence === 'sure') return;
-        if (Math.min(w, h) < target_px && !square) {
+        if (sentence === 'sure') {
+            seen.size_exception = 'inline-link';
+            seen.size_exception_reason = 'Visible text outside controls shares a line with this inline link. Only the size minimum is excepted.';
+        } else if (Math.min(w, h) < target_px && !square) {
             if (sentence) inline.push(target);
             else add('REVIEW', 'state-target-size', where, `box ${w} × ${h} CSS px`, size,
                 'Check the actual hit region, neighbours and applicable exceptions; enlarge it if needed.',
                 {w, h, limit: target_px});
         }
         if (!hit)
-            add('UNKNOWN', 'state-target-size', where, 'clipped or covered target', size,
+            add('UNKNOWN', 'state-target-size', where, 'clipped or covered target',
+                sentence === 'sure' ? 'a reachable hit region for this inline link' : size,
                 'Inspect the usable hit region on the actual device, including overlays.', {reason: 'target'});
     }
 
@@ -343,13 +365,20 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         }
         for (const {code, unsure, pending, places, ...numbers} of alike.values()) {
             const [rule, kind, seen, needed, next] = faults[code], unless = missing(undoes[pending ? 'template' : kind]);
+            if (code === 'dead-control' && unsure) {
+                add('REVIEW', rule, places[0], 'JavaScript link with an unverified action', 'a real navigation or state change',
+                    'Activate the link by keyboard and pointer and verify the expected change on the live page.',
+                    {audit: code, places},
+                    'The URL or click handler may run an action. The markup does not establish its effect.');
+                continue;
+            }
             add(unsure || unless.length || kind === 'doubt' ? 'REVIEW' : 'FAIL', rule, places[0],
                 numbers.ratio ? `${seen}, ${shown(numbers.ratio)} against the words around it` : seen,
                 needed, next, {audit: code, ...unless.length && {unless}, ...places[0] !== 'document' && {places}, ...numbers});
         }
     }
 
-    // Text that nobody can see now. It isn't counted as unmeasured, because it may never be shown.
+    // Text outside the current contrast sample. Only native inactivity supports the exception.
     const unshown = {hidden: 'out of sight', folded: 'in folded details', disabled: 'in disabled controls'};
     // Say once per reason what wasn't measured, and where. In the dark scheme, say only what is new.
     function judgeGaps(shot, known) {
@@ -357,9 +386,11 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         const record = (code, where) => rows.has(code) ? rows.get(code).push(where) : rows.set(code, [where]);
         for (const [code, places] of shot.missing)
             for (const where of places) if (!known?.missing.get(code)?.has(where)) record(code, where);
-        for (const [id, code] of shot.unread) if (!known?.unread.has(id)) record(code, id);
-        const skipped = Object.keys(unshown).filter(code => rows.has(code)).map(code => [code, rows.get(code)]);
-        for (const [code] of skipped) rows.delete(code);
+        for (const [id, code] of shot.unread) if (known?.unread.get(id) !== code) record(code, id);
+        const disabled = rows.get('disabled');
+        rows.delete('disabled');
+        const obscured = Object.keys(unshown).filter(code => rows.has(code)).map(code => [code, rows.get(code)]);
+        for (const [code] of obscured) rows.delete(code);
         if (!known && !shot.runs.size && !rows.size) record('empty', 'document');
 
         for (const [reason, places] of rows) {
@@ -370,15 +401,24 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
                 'Inspect the live rendering with its resources loaded; verify actual ink and background samples.',
                 {scheme, reason, count, places});
         }
-        if (skipped.length) {
-            const places = skipped.flatMap(([, places]) => places), count = elements(places);
-            const folded = skipped.some(([code]) => code === 'folded');
+        if (obscured.length) {
+            const places = obscured.flatMap(([, places]) => places), count = elements(places);
+            const folded = obscured.some(([code]) => code === 'folded');
             add('REVIEW', 'color-contrast', places[0], `${prefix}text in ${some(count, 'element')} not judged: ` +
-                skipped.map(([code, places]) => `${elements(places)} ${unshown[code]}`).join(', '),
+                obscured.map(([code, places]) => `${elements(places)} ${unshown[code]}`).join(', '),
                 'everything people need to read is in sight and measured',
                 'Show each one, such as a menu, a dialog or an error message, and check it there.' +
                 (folded ? ' For folded details, check a copy of the page with an open attribute on each.' : ''),
-                {scheme, reason: 'skipped', count, places});
+                {scheme, reason: 'skipped', count, places},
+                'Hidden or folded text may be needed when shown. Its visible contrast was not measured.');
+        }
+        if (disabled) {
+            const count = elements(disabled);
+            add('REVIEW', 'color-contrast', disabled[0], `${prefix}text in ${some(count, 'element')} not judged: ${count} ${unshown.disabled}`,
+                'readable text whenever the control is active',
+                'Preserve the inactive styling. Check the enabled state and any separate instructions.',
+                {scheme, reason: 'skipped', count, places: disabled},
+                'Native :disabled applies. WCAG 1.4.3 exempts text inside inactive controls only while disabled.', 'exempt');
         }
     }
 
@@ -415,18 +455,35 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         const places = hits.map(({where}) => where);
         const worst = hits.reduce((a, b) => b.protanRatio < a.protanRatio ? b : a);
         add('REVIEW', 'color-protan-contrast', places[0],
-            `${scheme === 'dark' ? 'dark scheme: ' : ''}red-dominant pair drops to ${Number(worst.protanRatio.toFixed(2))}:1 under protanopia in ${some(elements(places), 'element')}`,
-            `at least ${worst.limit}:1 under protanopia luminance projection as well as standard sRGB`,
+            `${scheme === 'dark' ? 'dark scheme: ' : ''}red-dominant pair drops to ${shown(worst.protanRatio)} under protanopia in ${some(elements(places), 'element')}`,
+            `at least ${worst.limit}:1 under protanopia luminance projection, in addition to the applicable sRGB text minimum`,
             'Raise luminance separation on red text or dark red badges so protanopic readers retain readable contrast.',
             {audit: 'protan-contrast-drop', scheme, protan_ratio: Number(worst.protanRatio.toFixed(4)), limit: worst.limit, count: elements(places), places});
     }
-    if (day.overlaps.length) {
-        const places = [...new Set(day.overlaps.flat())];
-        add('REVIEW', 'space-no-overlap', places[0],
-            `${some(day.overlaps.length, 'overlapping control pair')}`,
-            'no accidental overlap between unrelated interactive controls',
-            'Increase spacing, wrap the row or adjust positioning so interactive controls do not collide.',
-            {audit: 'peer-overlap', count: day.overlaps.length, places});
+    if (day.overlaps.size) {
+        const collisions = [];
+        for (const {pair, inset} of day.overlaps.values()) {
+            if (!inset || unstyled) {
+                collisions.push(pair);
+                continue;
+            }
+            add('REVIEW', 'space-no-overlap', pair[0],
+                `Search submit occupies ${inset.occupied_px} CSS px of ${inset.padding_px} CSS px reserved at the field edge`,
+                'the button leaves the editable area clear',
+                'Preserve the inset. Test long queries, keyboard focus, activation and reflow on the live form.',
+                {audit: 'peer-overlap', count: 1, places: pair, ...inset},
+                'The same form’s submit button fits inside the search field’s end padding. Both centres take hits; focus and activation are unverified.',
+                'intentional');
+        }
+        if (collisions.length) {
+            const places = [...new Set(collisions.flat())];
+            add('REVIEW', 'space-no-overlap', places[0],
+                `${some(collisions.length, 'overlapping control pair')}`,
+                'no accidental overlap between unrelated interactive controls',
+                'Test both controls. If either is obstructed, increase spacing, wrap the row or adjust positioning.',
+                {audit: 'peer-overlap', count: collisions.length, places},
+                'Control fragments overlap. The geometry does not establish a deliberate arrangement with usable hit areas.');
+        }
     }
     for (const target of day.targets.values()) judgeTarget(target);
     if (obscured.length)

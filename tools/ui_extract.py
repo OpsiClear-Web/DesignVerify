@@ -277,7 +277,9 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
         const nid = "n" + (nextIdx++);
         const fpx = parseFloat(st.fontSize);
         const fwt = parseFloat(st.fontWeight);
-        const disabled = !!el.disabled || el.getAttribute("aria-disabled") === "true";
+        // :disabled includes fieldset inheritance and its first-legend exception.
+        const nativeDisabled = el.matches(":disabled");
+        const disabled = nativeDisabled || el.getAttribute("aria-disabled") === "true";
         const looksLikeControl = kind === "UIControl"
           ? (rawCursorPtr || st.borderTopWidth !== "0px" || st.backgroundColor !== "rgba(0, 0, 0, 0)" || st.textDecorationLine.includes("underline"))
           : (cursorPtr || hasOnclick);
@@ -323,7 +325,8 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
             apiTarget = { method: m, path: dataApi };
           }
         }
-        const focusable = !disabled && vis && (nativeCtrl || (tabIndex !== null && tabIndex >= 0));
+        // aria-disabled declares unavailability but does not prevent focus or input.
+        const focusable = !nativeDisabled && vis && (nativeCtrl || (tabIndex !== null && tabIndex >= 0));
         const nodeRole = isRoot ? "document" : (hasCanvas ? (role === "img" ? "img" : "canvas") : (role || (kind === "UIContent" ? "text" : "region")));
 
         const record = {
@@ -367,8 +370,8 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
           affordance: {
             focusable,
             tab_index: tabIndex,
-            keyboard_activatable: nativeCtrl || (focusable && (role === "button" || role === "link")),
-            pointer_activatable: nativeCtrl || cursorPtr || hasOnclick,
+            keyboard_activatable: !nativeDisabled && (nativeCtrl || (focusable && (role === "button" || role === "link"))),
+            pointer_activatable: !nativeDisabled && (nativeCtrl || cursorPtr || hasOnclick),
             action_hint: actionHint,
             ...(targetHref ? { target_href: targetHref } : {}),
             ...(formActionAttr ? { form_action: formActionAttr, form_method: formMethod } : {}),

@@ -2,9 +2,17 @@
 
 Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every command.
 
+## Decide before editing
+
+[Review intent and evidence](audit.md#review-intent-and-evidence) for each finding, not just each rule ID. Keep the original report. Don't apply a shared selector change to every element just because one failed.
+
+- Preserve a genuinely disabled button's grey state. Test keyboard and pointer activation: `aria-disabled` or grey paint alone doesn't disable it. Check the enabled state and any explanation separately. For an active grey button, secondary text or a meaningful placeholder, fix insufficient contrast without flattening the hierarchy.
+- Keep purposeful spacing or an overlapping badge if grouping, legibility, focus and activation survive reflow. Fix actual clipping or blocked targets. Check the hit area and neighbours: a link in a sentence can qualify for an inline exception, not a standalone action merely styled inline.
+- If the evidence doesn't settle the decision, ask for the missing state, trace or human judgement. A smaller finding count is not a reason to change a design.
+
 ## Sequence work into verifiable units
 
-Fix one root-cause cluster at a time instead of bundling unrelated refactors into a single pass. After each edit slice, verify observable behavior rather than relying on static markup inspection alone:
+Fix one root cause at a time. After each change, remeasure under the same conditions. Compare the affected states and neighbouring controls, including the distinctions you meant to preserve:
 
 ```sh
 # Fast static regression check after a single edit slice:

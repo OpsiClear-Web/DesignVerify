@@ -13,6 +13,7 @@ from typing import Any
 import yaml
 
 import catalog
+from intent import annotate
 from primitives import nonblank, parse_json
 import tbox as tbox_mod
 
@@ -1343,14 +1344,16 @@ def _check_behavior_and_intents(
                     continue
                 sem = ctrl.get("semantics") or {}
                 vis = ctrl.get("visual") or {}
-                if vis.get("visible") is False or (sem.get("states") or {}).get("disabled") is True:
+                ctrl_states = sem.get("states") or {}
+                visible = vis.get("visible", ctrl_states.get("hidden") is not True)
+                if visible is False or ctrl_states.get("disabled") is True:
                     continue
                 aff = ctrl.get("affordance") or {}
                 role = (sem.get("role") or "").lower()
                 if role == "link":
                     target_href = (aff.get("target_href") or "").strip()
                     route = (snap.get("route") or "").strip()
-                    if (sem.get("states") or {}).get("current") or _is_same_page_link(route, target_href):
+                    if ctrl_states.get("current") or _is_same_page_link(route, target_href):
                         continue
                 cid = ctrl["id"]
                 trs = by_ctrl.get((sid, cid), ())
@@ -1704,7 +1707,7 @@ def audit_ui_model(
     abox = build_ui_abox(ui_ont, snapshots, behavior=behavior, intents=intents)
 
     findings: list[dict] = []
-    seen_keys: set[tuple[str, str, str, str]] = set()
+    seen_keys: set[tuple[str, ...]] = set()
     provenances = sorted({
         *(s["provenance"] for s in snapshots),
         *(([behavior["provenance"]] if behavior else [])),
@@ -1726,13 +1729,13 @@ def audit_ui_model(
     ) -> None:
         if rule not in adopted_rules:
             raise ValueError(f"Prover emitted unknown/unadopted rule ID: {rule!r}")
-        key = (rule, audit, where, entity_id, state)
-        if key in seen_keys:
-            return
-        seen_keys.add(key)
         # Axiom A1.1: inferred snapshots cannot emit corroborated FAIL or certify PASS.
         is_inferred = provenance == "inferred"
         out_status = "REVIEW" if is_inferred else (status or "FAIL")
+        key = (rule, audit, where, entity_id, state, out_status, observed)
+        if key in seen_keys:
+            return
+        seen_keys.add(key)
         row: dict[str, Any] = {
             "status": out_status,
             "rule": rule,
@@ -1752,6 +1755,7 @@ def audit_ui_model(
     _check_snapshots(snapshots, emit)
     _check_cross_view_consistency(snapshots, emit)
     reach = _check_behavior_and_intents(snapshots, behavior, intents, abox, emit)
+    annotate(findings)
 
     # Rebuild ABox with violates_rule bridge triples attached to findings.
     abox_final = build_ui_abox(ui_ont, snapshots, behavior=behavior, intents=intents, findings=findings)

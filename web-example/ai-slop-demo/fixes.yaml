@@ -1,8 +1,8 @@
 - rule: color-contrast
-  selector: .hero-sub, .btn-secondary, .section-note, .card p, .metric span, .newsletter p, footer, .foot-links a
-  detail: Darken supporting text on the light panels and hero gradient, lighten it in the navy panel and underline the inline link so it does not rely on colour alone.
+  selector: .hero-sub, .btn-secondary[href], .section-note, .card p, .metric span, .newsletter p, footer, .foot-links a
+  detail: Darken the active See metrics link but preserve the gray disabled Export metrics button. Adjust supporting text for each panel and underline the inline link.
   css: |
-    .hero-sub, .btn-secondary, .section-note, .card p, .metric span, footer, .foot-links a {
+    .hero-sub, .btn-secondary[href], .section-note, .card p, .metric span, footer, .foot-links a {
       color: #475569;
     }
     .newsletter h3 { color: #e2e8f0 !important; }

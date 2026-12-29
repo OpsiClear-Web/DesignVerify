@@ -1,20 +1,24 @@
 - rule: color-contrast
   selector: '.rank, .comhead, .subtext, .yclinks, #hnmain form'
-  detail: Darken the grey ranks, source domains, bylines, footer separators and search caption on the ivory table while keeping unread headlines black.
+  detail: The grey ranks, domains, bylines and search caption measure 3.54:1 on ivory. Darken that secondary text and its punctuation, keeping visited titles grey, unread titles black and the orange masthead unchanged.
   css: |
     #hnmain :is(.rank, .comhead, .comhead a, .subtext, .subtext a, .yclinks, form),
     #hnmain :is(.title, .yclinks) a:visited { color: #5a5a5a; }
 
+- rule: type-tabular-numerals
+  selector: '#hnmain table:has(.athing .rank)'
+  detail: Align the rank column with tabular digits. Leave scores in the bylines in their original type.
+  css: |
+    #hnmain .athing > td:has(.rank), #hnmain .rank { font-variant-numeric: tabular-nums; }
+
 - rule: state-target-size
-  selector: '#hnmain a[href], #hnmain input[name="q"]'
-  detail: Center the small vote arrows in 24 px targets, enlarge the fine print and align ranks. Let links wrap within the table rather than clipping long headlines or pushing the page sideways.
+  selector: '#hnmain a[href]:not(.subtext a, .noshow, .nosee, [hidden]), #hnmain input[name="q"]'
+  detail: Give the standalone links and search field 24 px targets, centring the 14 × 10 px vote controls beside the ranks. Keep byline links inline and let long headlines wrap without changing type sizes.
   css: |
     #hnmain { min-width: 0; }
-    #hnmain .title { font-size: 0.9375rem; overflow: visible; }
-    #hnmain :is(.subtext, .comhead, .yclinks) { font-size: 0.8125rem; }
-    #hnmain .athing > td:has(.rank), #hnmain :is(.rank, .score) { font-variant-numeric: tabular-nums; }
+    #hnmain .title { overflow: visible; }
     #hnmain .rank { white-space: nowrap; line-height: max(24px, 1.4em); }
-    #hnmain a[href]:not(.noshow), #hnmain input[name="q"] {
+    #hnmain a[href]:not(.subtext a, .noshow, .nosee, [hidden]), #hnmain input[name="q"] {
       display: inline-block;
       min-width: 24px;
       min-height: 24px;
@@ -24,7 +28,7 @@
       vertical-align: middle;
       overflow-wrap: anywhere;
     }
-    #hnmain .votelinks a[href]:not(.noshow), #hnmain a[href]:has(> img) {
+    #hnmain .votelinks a[href]:not(.noshow, .nosee, [hidden]), #hnmain a[href]:has(> img[src="y18.svg"]) {
       display: inline-grid;
       place-items: center;
       margin: 0;
@@ -32,22 +36,31 @@
     #hnmain .votearrow { margin: 0; }
 
 - rule: state-accessible-names
-  selector: '#hnmain img[src="y18.svg"], .hnname, .titleline, .morelink, #hnmain input[name="q"]'
-  detail: Name the home logo and search field, expose the masthead and stories as headings, and clarify that More opens the next page of stories.
+  selector: '#hnmain a[href]:has(> img[src="y18.svg"])'
+  detail: Name the image-only link by its destination, the Hacker News home page.
   edits:
-    - selector: '#hnmain img[src="y18.svg"]'
+    - selector: '#hnmain a[href] > img[src="y18.svg"]:not([alt])'
       set: {alt: Hacker News home}
+
+- rule: state-forms
+  selector: '#hnmain input[name="q"]'
+  detail: Give the search field the same accessible name as the visible Search caption.
+  edits:
     - selector: '#hnmain input[name="q"]'
       set: {aria-label: Search}
-    - selector: '.hnname'
+
+- rule: state-semantic-structure
+  selector: '#hnmain .hnname, #hnmain .titleline'
+  detail: Mark the masthead and story titles as headings on their wrappers so the nested headline and source links remain separate links.
+  edits:
+    - selector: '#hnmain .hnname'
       set: {role: heading, aria-level: '1'}
-    - selector: '.titleline'
+    - selector: '#hnmain .titleline'
       set: {role: heading, aria-level: '2'}
+
+- rule: state-link-purpose
+  selector: '.morelink[rel="next"]'
+  detail: Specify what the next page contains without changing the pagination destination.
+  edits:
     - selector: '.morelink[rel="next"]'
       text: More stories
-
-- rule: color-protan-contrast
-  selector: '#hnmain td[bgcolor="#ff6600"]:has(.pagetop)'
-  detail: Lighten only the orange masthead behind the black navigation links to increase contrast under the protanopia projection.
-  css: |
-    #hnmain td[bgcolor="#ff6600"]:has(.pagetop) { background-color: #ff751a; }

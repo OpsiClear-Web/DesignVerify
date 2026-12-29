@@ -7,7 +7,7 @@ Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every 
 - `uv run designverify diagnose page.html --json --summary` (or `--diagnose` on `check`/`audit`, or MCP `diagnose_page` with `summary: true`) runs deductive, inductive, abductive, and analogical diagnosis. Add `--intents FILE` for journey checks.
 - `uv run designverify ui` (or MCP `audit_ui_model`) audits framework-agnostic UI logic trees, multi-page directories (`--max-pages N`), live `aria-live` announcements, state transitions, backend route traceability (`--link-code REPO` / MCP `link_code`), and non-web exports (`--from FILE --adapter auto|flutter|android-xml|swiftui|figma`, `--export-umlxx OUT.json`).
 - Use `--live --explore --max-states N` only for exploratory clicks on sandboxed local HTML files. [Live checks](../SKILL.md#live-checks) on public HTTPS or localhost skip automatic active probes; replay only explicitly authorized `--steps`.
-- Abductive hypotheses and analogical probes are never proved causes or verdicts: confirm them independently and re-run `check` after fixing.
+- Abductive hypotheses and analogical probes are never proved causes or verdicts. [Review intent and evidence](audit.md#review-intent-and-evidence) at each affected element and state. Test the competing explanations independently; neither a similar example nor an exception on another control settles this one. Re-run `check` after fixing.
 
 ## Ontology and calibration
 

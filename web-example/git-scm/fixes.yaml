@@ -1,50 +1,69 @@
 - rule: color-not-alone
-  selector: '#masthead p a, #front-book p a, .release-info a, #show-all-results'
-  detail: Underline links in prose, keep each masthead link together when wrapping and use deeper teal on cream or brighter apricot on charcoal.
+  selector: '#masthead p a[href], #front-book p a[href]'
+  detail: Underline links in the introduction and book description so readers can identify them without colour. Keep them inline so phrases can wrap within a sentence.
   css: |
-    #home { --link-color: #00617a; }
-    :root[data-theme="dark"] #home { --link-color: #ffb683; }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) #home { --link-color: #ffb683; }
+    #masthead p a[href], #front-book p a[href] { text-decoration: underline; text-underline-offset: .14em; }
+
+- rule: color-contrast
+  selector: '#masthead p a[href], #front-book p a[href], .release-info a[href], #show-all-results'
+  detail: Deepen the teal used for prose, Release Notes and the search results caption on cream. Preserve the dark theme and leave the search script in charge of when the caption becomes a link.
+  css: |
+    :root[data-theme="light"] :is(#masthead p a[href], #front-book p a[href], .release-info a[href], #show-all-results) {
+      --link-color: #00617a;
     }
-    #masthead p a, #front-book p a { text-decoration: underline; text-underline-offset: .14em; }
-    #masthead p a { display: inline-block; }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) :is(#masthead p a[href], #front-book p a[href], .release-info a[href], #show-all-results) {
+        --link-color: #00617a;
+      }
+    }
 
 - rule: color-contrast
   selector: '#front-nav a h3, #front-downloads #download-link'
-  detail: Deepen Git orange for the navigation headings and Install button on cream. In dark mode, brighten the orange and use dark ink on the button.
+  detail: Deepen Git orange on the light theme’s navigation headings and Install button, not the logo. Keep the dark theme’s orange and replace the 2.9:1 white Install label with dark ink.
   css: |
-    #front-nav, #download-link { --orange: #b6371d; --orange-darker-5: #922b14; --install-ink: #fff; }
-    :root[data-theme="dark"] :is(#front-nav, #download-link) {
-      --orange: #ffb683; --orange-darker-5: #ffa467; --install-ink: #2a211d;
+    #front-nav a h3, #download-link { --orange: #b6371d; --orange-darker-5: #922b14; --install-ink: #fff; }
+    :root[data-theme="dark"] :is(#front-nav a h3, #download-link) {
+      --orange: inherit; --orange-darker-5: inherit; --install-ink: #2a211d;
     }
     @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) :is(#front-nav, #download-link) {
-        --orange: #ffb683; --orange-darker-5: #ffa467; --install-ink: #2a211d;
+      :root:not([data-theme="light"]) :is(#front-nav a h3, #download-link) {
+        --orange: inherit; --orange-darker-5: inherit; --install-ink: #2a211d;
       }
     }
     #front-downloads #download-link { color: var(--install-ink); }
 
 - rule: color-contrast
   selector: '#home footer, #home footer a'
-  detail: Use the current theme’s body ink for footer credits and links, with underlines and taller click areas to distinguish the links.
+  detail: Darken the faint credits on cream and lighten the links on charcoal using Git’s own greys. Keep the credits secondary and underline the links in both themes.
   css: |
-    #home footer { color: var(--font-color); }
-    #home footer a {
-      color: inherit;
-      text-decoration: underline;
+    #home footer { color: var(--light-font-color-darker-25); --credit-link: var(--light-font-color-darker-35); }
+    :root[data-theme="dark"] #home footer {
+      color: var(--light-font-color); --credit-link: var(--light-font-color-lighter-20);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) #home footer {
+        color: var(--light-font-color); --credit-link: var(--light-font-color-lighter-20);
+      }
+    }
+    #home footer a { color: var(--credit-link); text-decoration: underline; }
+    #home footer a:hover { text-decoration-thickness: 2px; }
+
+- rule: state-target-size
+  selector: '#home footer .site-source > a[href]:has(+ br)'
+  detail: About this site stands on its own line before a break. Raise its 14 px hit height to 24 px without enlarging the Conservancy link inside the membership sentence.
+  css: |
+    #home footer .site-source > a[href]:has(+ br) {
       display: inline-block;
       line-height: max(24px, 1.4em);
     }
-    #home footer a:hover { text-decoration-thickness: 2px; }
 
 - rule: shape-text-alternatives
   selector: '#masthead .illustration, #front-nav a img, #front-book img'
   detail: Describe the branching diagram and avoid repeating the adjacent navigation labels and book title for screen readers.
   edits:
-    - selector: '#masthead .illustration'
+    - selector: '#masthead .illustration:not([alt])'
       set:
         alt: 'A project history splits into branches that merge back into the main line.'
-    - selector: '#front-nav a img, #front-book img'
+    - selector: '#front-nav a > img:not([alt]):has(+ h3), #front-book > img:not([alt]):has(+ p)'
       set:
         alt: ''

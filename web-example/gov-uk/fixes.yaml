@@ -1,6 +1,6 @@
 - rule: state-target-size
   selector: .govuk-footer__list-item > .govuk-footer__link, .govuk-footer__inline-list-item > .govuk-footer__link
-  detail: Give each directory and support link a 24 px minimum hit height without changing the licence text or the footer columns.
+  detail: The directory and support links are separate list items, even where they sit side by side. Raise their 23 px hit height to 24 px and leave the link in the licence sentence inline.
   css: |
     .govuk-footer__list-item > .govuk-footer__link,
     .govuk-footer__inline-list-item > .govuk-footer__link {

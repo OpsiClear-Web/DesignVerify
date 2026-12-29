@@ -185,7 +185,7 @@
 <div class="report-head">
 <div>
 <h3>NovaPulse AI (specimen)</h3>
-<p class="site-note">Static: 25 → 0 FAIL · 20 → 0 REVIEW · 4 → 3 UNKNOWN (44 text, 17 targets)</p>
+<p class="site-note">Static: 25 → 0 FAIL · 21 → 1 REVIEW · 4 → 3 UNKNOWN (45 text, 17 targets)</p>
 </div>
 <div class="report-links">
 <a href="../web-example/ai-slop-demo/report.html">Compare screenshots</a>
@@ -193,7 +193,7 @@
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>25 FAIL: color-contrast (17), state-dead-controls (2), state-forms (1) (for example 2.56:1). Top REVIEW: state-target-size (6), color-polarity (1), state-label-in-name (1). 4 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Detection</dt><dd>25 FAIL: color-contrast (17), state-dead-controls (2), state-forms (1) (for example 2.56:1). Top REVIEW: state-target-size (6), color-contrast (2), color-polarity (1). 4 UNKNOWN caveats.</dd></div>
 <div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Replace stubs and fake metrics with real data or explicit demo labels, remove interactive styling from passive decoration, and bind generated views to shared tokens and primitives.</dd></div>
 </dl>
 </li>
@@ -210,14 +210,14 @@
 </div>
 <dl class="report-pair">
 <div><dt class="site-kicker">Detection</dt><dd>13 FAIL: color-contrast (13) (for example 3.17:1). Top REVIEW: state-target-size (23), space-no-overlap (1), color-contrast (1). 7 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Darken text ink or lighten backing tokens until all ordinary text meets &gt;= 4.5:1 and large/UI cues meet &gt;= 3:1.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Adjust failing pairs only. Keep ordinary text at 4.5:1 or higher and large text and essential UI cues at 3:1 or higher. Preserve genuinely inactive controls.</dd></div>
 </dl>
 </li>
 <li>
 <div class="report-head">
 <div>
 <h3>EFF</h3>
-<p class="site-note">Static: 16 → 0 FAIL · 51 → 8 REVIEW · 11 UNKNOWN (160 text, 123 targets)</p>
+<p class="site-note">Static: 16 → 0 FAIL · 50 → 6 REVIEW · 11 UNKNOWN (160 text, 123 targets)</p>
 </div>
 <div class="report-links">
 <a href="../web-example/eff/report.html">Compare screenshots</a>
@@ -225,7 +225,7 @@
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>16 FAIL: color-contrast (15), color-not-alone (1) (for example 3.77:1). Top REVIEW: state-target-size (43), space-no-overlap (1), state-accessible-names (1). 11 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Detection</dt><dd>16 FAIL: color-contrast (15), color-not-alone (1) (for example 3.77:1). Top REVIEW: state-target-size (43), state-accessible-names (1), shape-text-alternatives (1). 11 UNKNOWN caveats.</dd></div>
 <div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Pair every hue cue with a visible text label, underline, icon shape, or stroke pattern.</dd></div>
 </dl>
 </li>
@@ -233,7 +233,7 @@
 <div class="report-head">
 <div>
 <h3>Git</h3>
-<p class="site-note">Static: 23 → 0 FAIL · 4 → 0 REVIEW · 5 UNKNOWN (41 text, 20 targets)</p>
+<p class="site-note">Static: 23 → 0 FAIL · 2 → 0 REVIEW · 5 UNKNOWN (41 text, 20 targets)</p>
 </div>
 <div class="report-links">
 <a href="../web-example/git-scm/report.html">Compare screenshots</a>
@@ -241,7 +241,7 @@
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>23 FAIL: color-contrast (22), color-not-alone (1) (for example 3.39:1). Top REVIEW: color-protan-contrast (1), space-no-overlap (1), state-target-size (1). 5 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Detection</dt><dd>23 FAIL: color-contrast (22), color-not-alone (1) (for example 3.39:1). Top REVIEW: state-target-size (1), shape-text-alternatives (1). 5 UNKNOWN caveats.</dd></div>
 <div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Pair every hue cue with a visible text label, underline, icon shape, or stroke pattern.</dd></div>
 </dl>
 </li>
@@ -249,7 +249,7 @@
 <div class="report-head">
 <div>
 <h3>SQLite</h3>
-<p class="site-note">Static: 1 → 0 FAIL · 32 → 2 REVIEW · 4 → 3 UNKNOWN (10 text, 47 targets)</p>
+<p class="site-note">Static: 0 FAIL · 33 → 4 REVIEW · 4 UNKNOWN (10 text, 47 targets)</p>
 </div>
 <div class="report-links">
 <a href="../web-example/sqlite/report.html">Compare screenshots</a>
@@ -257,15 +257,15 @@
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>1 FAIL: state-dead-controls (1) (for example link uses a dead javascript: URL that performs no real navigation). Top REVIEW: state-target-size (27), state-accessible-names (1), type-measure (1). 4 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Show persistent visual signifiers without hover, make hover pop-ups dismissible/reachable, and add click/button alternatives.</dd></div>
+<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. Top REVIEW: state-target-size (27), state-accessible-names (1), type-measure (1). 4 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Enlarge deficient targets to the applicable minimum (24 CSS px for pointer or 44 for touch on both axes). Recheck neighbouring controls and separate destructive actions.</dd></div>
 </dl>
 </li>
 <li>
 <div class="report-head">
 <div>
 <h3>Hacker News</h3>
-<p class="site-note">Static: 241 → 0 FAIL · 185 → 0 REVIEW · 4 UNKNOWN (365 text, 201 targets)</p>
+<p class="site-note">Static: 241 → 0 FAIL · 184 → 0 REVIEW · 4 UNKNOWN (365 text, 201 targets)</p>
 </div>
 <div class="report-links">
 <a href="../web-example/hacker-news/report.html">Compare screenshots</a>
@@ -273,8 +273,8 @@
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>241 FAIL: color-contrast (241) (for example 3.54:1). Top REVIEW: state-target-size (111), color-contrast (67), color-protan-contrast (1). 4 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Darken text ink or lighten backing tokens until all ordinary text meets &gt;= 4.5:1 and large/UI cues meet &gt;= 3:1.</dd></div>
+<div><dt class="site-kicker">Detection</dt><dd>241 FAIL: color-contrast (241) (for example 3.54:1). Top REVIEW: state-target-size (111), color-contrast (67), state-accessible-names (1). 4 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Adjust failing pairs only. Keep ordinary text at 4.5:1 or higher and large text and essential UI cues at 3:1 or higher. Preserve genuinely inactive controls.</dd></div>
 </dl>
 </li>
 <li>
@@ -290,7 +290,7 @@
 </div>
 <dl class="report-pair">
 <div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. Top REVIEW: state-target-size (43), color-contrast (1). 5 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Enlarge deficient targets to the applicable minimum (24 CSS px for pointer or 44 for touch on both axes). Recheck neighbouring controls and separate destructive actions.</dd></div>
 </dl>
 </li>
 </ul>

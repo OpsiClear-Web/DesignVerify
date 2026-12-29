@@ -757,6 +757,29 @@ def audit(page):
     shows(page, '#findings-title', '2 not measured')
     shows(page, '#findings', 'an image or gradient behind it')
 
+    # The same grey is a failure on an enabled button, not on a disabled one.
+    # Neither ARIA alone nor hidden text establishes a native exception.
+    audited(page, """<style>button { appearance:none; color:#999; background:white; border:1px solid; padding:12px }</style>
+        <button>Publish</button><button disabled>Archive</button>
+        <button aria-disabled="true">Schedule</button><p hidden>Draft</p>""")
+    for label, disposition in [('Publish', 'Violation (FAIL)'), ('Archive', 'Exempt (REVIEW)'),
+                               ('Schedule', 'Unresolved (REVIEW)'), ('Draft', 'Unresolved (REVIEW)')]:
+        row = page.locator('#findings li', has_text=f'“{label}”').filter(has_text=disposition)
+        if label in ('Publish', 'Schedule'):
+            row = row.filter(has_text=ratio_text('#999999', '#ffffff'))
+        expect(row).to_have_count(1)
+    expect(page.locator('#findings li', has_text='Exempt (REVIEW)')).not_to_contain_text('Draft')
+
+    audited(page, '<button disabled>Archive</button>')
+    shows(page, '#findings', 'Exempt (REVIEW)', 'Text in disabled controls')
+    expect(page.locator('#abductive-summary')).to_be_hidden()
+
+    # Preserve evidence of a possible action without copying an executable URL into the preview.
+    audited(page, '<a href="javascript:openSearch()">Search</a> <a href="javascript:void(0)">Empty</a>')
+    expect(page.locator('#findings li', has_text='Script link')).to_contain_text('“Search”')
+    expect(page.locator('#findings li', has_text='Dead link')).to_contain_text('“Empty”')
+    expect(page.frame_locator('#page-preview .whole iframe').locator('a[href^="javascript:"]')).to_have_count(0)
+
     wide = sample_findings(page)
     marked(page, wide)
     stale, source = page.locator('#stale'), page.locator('#source-html')

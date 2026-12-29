@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from typing import Any
 
+from intent import annotate
 from primitives import nonblank
 import tbox as tbox_mod
 import ui_model
@@ -549,6 +550,7 @@ def link_ui_to_code(
                         "next": "Confirm the action offers undo or opens a confirmation dialog stating what will change.",
                     })
 
+    annotate(findings)
     orphaned_backend_routes = [
         {"id": r["id"], "method": r["method"], "path": r["path"], "file": r["file"], "line": r["line"], "handler": r["handler"]}
         for r in backend_routes

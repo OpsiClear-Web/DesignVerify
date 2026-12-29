@@ -26,6 +26,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 import axcheck
 import chrome
+import intent
 import live_probes
 import lookcheck
 import measure
@@ -584,8 +585,12 @@ async def _observe(
             if js_step:
                 result = await evaluate(js_step)
                 # The preview compares the last step to its immediately preceding DOM.
-                if inject_result is not None and index == len(steps) - 1 and not inject_result:
-                    inject_result.update(result)
+                if inject_result is not None and index == len(steps) - 1:
+                    if not inject_result:
+                        inject_result.update(result)
+                    elif result.get("protected"):
+                        # A shared edit can affect an inactive control in just one theme.
+                        inject_result["protected"] = True
             if css_step:
                 css_literal = json.dumps(css_step)
                 await evaluate(
@@ -840,6 +845,7 @@ async def _inspect(
     if not all(lookcheck.agrees(*face) for face in faces):
         raise ValueError(_DISAGREE)
     _hold_to_claims(report, faces, looks)
+    intent.annotate(report["findings"])
     pixel_note = " Composited pixel contrast was sampled over gradients, images and effects." if pixels else ""
     ax_note = " CDP accessibility tree was inspected." if ax else ""
     action_note = (

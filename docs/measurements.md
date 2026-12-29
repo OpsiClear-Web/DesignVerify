@@ -89,13 +89,13 @@ These findings carry [Lighthouse's](https://developer.chrome.com/docs/lighthouse
 
 Each screen measures up to 4,096 text runs and targets together and counts the rest. After the page, the checker goes through what scrolls by itself, such as a list in a dialog, in up to 12 steps. Text and controls that never come into view are counted too. These, and a page script that wasn't run, leave an UNKNOWN. `--touch` enables touch emulation and adds the [local target minimum](guide.md#can-a-compact-row-still-work) of 44 CSS px to the default pointer minimum of 24 CSS px. It doesn't select a phone, test gestures or tap the targets. Check computed accessible names, screen-reader behaviour and keyboard interaction separately.
 
-**A control's size** is its box, or that of a picture inside it if that is larger. For a tick box or a radio button, its label counts too. A small link is exempt if other words share its line, because they set its height ([WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). No control is sized while a stylesheet is missing, nor one that takes its size from a picture. To have that one measured, give the picture a width and a height.
+**A control's size** is its box, or that of a picture inside it if that is larger. For a tick box or a radio button, its label counts too. The checker uses surrounding words on the line to identify a possible [inline exception](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). Check the [actual context](#decide-what-to-change) before resizing. No control is sized while a stylesheet is missing, nor one that takes its size from a picture. To have that one measured, give the picture a width and a height.
 
 By default the checker loads same-origin stylesheets and fonts, but no pictures or video. Text on a picture is UNKNOWN, as is text across a line or shape of an inline drawing, and so is text that could lie on one once the picture has its real size, such as a title placed over a photo. For a local page, stylesheets and fonts must sit in the page's own folder. If a built site links to them from its root, such as `/assets/site.css`, name that folder: `uv run designverify check dist/docs/index.html --root dist`. The text output of `check` also names files that a local page needs and that aren't there, such as a missing picture. The JSON doesn't.
 
 | Status | What it tells you | Next step |
 | --- | --- | --- |
-| **FAIL** | A supported observation falls below its criterion, such as flat sRGB text below the applicable contrast minimum, or the markup has a fault, such as a button without a name. | Inspect that pair and its classification, change the design and repeat the measurement. |
+| **FAIL** | A supported observation falls below its criterion, such as flat sRGB text below the applicable contrast minimum, or the markup has a fault, such as a button without a name. | Check the classification and scope, fix the applicable fault and repeat the measurement. |
 | **REVIEW** | A possible symbol, a small target, a small link that may be in a sentence, horizontal overflow, cut or lost content, a page that phones shrink or can't zoom, an ARIA name without the visible words, text or a focus stop that nobody can see, field purpose or a keyboard question needs judgement. | Test actual hit areas, exceptions, reflow, form semantics, keyboard order and visible focus on the product. |
 | **UNKNOWN** | The checker lacks a reliable observation, e.g. unsupported paint, missing resources, no samples or truncated coverage. | Resolve missing inputs or measure the affected state another way. Never substitute a pass. |
 
@@ -106,7 +106,7 @@ By default the checker loads same-origin stylesheets and fonts, but no pictures 
 - Text hidden from assistive technology, which may be decoration, and text shown only without scripts.
 - Any text while a stylesheet is missing, including one on another host. The same goes for faults in the markup that a style could hide, but not for a missing language or title.
 
-**Hidden text isn't judged.** The checker goes by what Chrome paints, not by styles that only claim to hide something. One REVIEW counts the text out of sight, such as in closed menus or notes for screen readers, in folded details and in disabled controls. Check it in the state that shows it. For folded details, check a copy with an `open` attribute on each.
+**Skipped text has no measured ratio.** A REVIEW for text out of sight, such as in closed menus, screen-reader notes or folded details, is separate from skipped text in natively disabled controls. Check hidden content in the state that shows it. For folded details, check a copy with an `open` attribute on each.
 
 **A button's paint is UNKNOWN only if Chrome draws the button.** Once the page sets a background, a border or a corner radius, its text is measured like any other.
 
@@ -118,7 +118,7 @@ Check the label and whose data it requests: `type="email"` fits both your addres
 
 With `--json`, read `scope` and `verdict` first. The verdict is `failed` or `unverified`, never `verified`, so exit 0 isn't a pass. `counts` includes pessimistic coverage fields (`text_coverage`, `target_coverage` and `complete`, which is `false` whenever any text or control is unmeasured or any finding is `UNKNOWN`). `observations` gives anonymised measurements even without a failure. Both lists include `where` and a box (`x`, `y`, `w`, `h` in CSS px), not page text, URLs or element IDs.
 
-- `text_runs`: compare the unrounded `ratio` with `minimum_ratio` for the reported `criterion` (`text` or `large_text`). For `unclassified`, the minimum is `null` until you know whether it is text or a symbol. Check `foreground`, `background`, `text_px` and `weight` to understand the measurement.
+- `text_runs`: compare the unrounded `ratio` with `minimum_ratio` for the reported `criterion` (`text` or `large_text`). For `unclassified`, the minimum is `null`: resolve the run's role, state or missing styles first. Check `foreground`, `background`, `text_px` and `weight` to understand the measurement.
 - `scheme` in a text run is `light` or `dark`. Dark runs appear only where the colours differ.
 - `targets`: compare both dimensions with `minimum_px`, which is `null` for a small link in a sentence. For a smaller box, `sampled_square` gives the side of a centred square whose sampled points, at most 4 CSS px apart, all hit the control, or `null`. This credits a hit area enlarged by a pseudo-element or a label. `hit: true` means one fully onscreen box with a hit at its centre. It doesn’t establish the clickable area.
 - Some `targets` also have `label_bounds`, `text_px` and `label_alignment`. In the light rendering, the checker samples fully onscreen buttons (including `role="button"`) hit at the centre with one simple horizontal text run. A browser `Range` measures a text fragment, **not painted ink**. The [vertical offset](#check-a-button-label) is a REVIEW prompt, not a failure. No measurement means no conclusion, for example for icons, multiple runs, transformations or unavailable resources.
@@ -126,6 +126,26 @@ With `--json`, read `scope` and `verdict` first. The verdict is `failed` or `unv
 `counts` summarises text runs, targets and findings by status. `text_unmeasured` counts visible text runs that were found but not measured, `text_skipped` hidden and disabled ones, and `targets_unmeasured` the controls that weren't sized. Each entry in `findings` identifies `status`, `rule`, `where`, `observed`, `expected` and `next`, and `audit` where it isn't a measurement. One that covers several elements lists them in `places`, where text has a place of its own, and `count` is the number of elements. `unless` names what is missing and could still put a fault right: `scripts`, `styles` or `shadow` (a component's hidden contents). Look up the rule ID in `rules` for sources and a remedy. `looks` lists the [looks](#read-the-looks) that the page plainly has.
 
 `check`, `decompose` and `compose` exit **1** for any measured FAIL, including alongside UNKNOWN; **2** for UNKNOWN without FAIL or an input, file or browser error; **0** otherwise. REVIEW may remain at zero. A written file isn’t a verdict.
+
+### Decide what to change
+
+In `check --json`, each entry in `findings` keeps its measured `status`. Read `disposition` with `disposition_reason` to see how the checker interpreted **that observation**, not the whole rule or the designer's motives.
+
+| `disposition` | `status` | What to do |
+| --- | --- | --- |
+| `violation` | `FAIL` | Locate the fault and fix its cause. If you dispute the classification, show the counterevidence and repeat the check. |
+| `exempt` | `REVIEW` | Preserve the case covered by a specific exception. Check other states and requirements separately. |
+| `intentional` | `REVIEW` | Evidence supports a deliberate arrangement. Preserve it while testing what the measurement cannot settle. |
+| `unresolved` | `REVIEW` or `UNKNOWN` | Name the missing observation or judgement and get it before changing the design. |
+
+For **every rule and example**, use `uv run designverify explain RULE_ID` to check when it applies, its [tier](constitution.md#epistemic-tiers), level, exceptions and test. Read Do/Avoid pairs, variants, screens and journeys for the task and consequence, not as templates. A local `should` may yield to a documented trade-off. Intent alone never overrides an applicable `must`.
+
+- **Grey button:** [inactive controls](../views/examples.html#shop-state-disabled-reason) are excepted from [text](https://www.w3.org/TR/WCAG22/#contrast-minimum) and [non-text](https://www.w3.org/TR/WCAG22/#non-text-contrast) contrast minima only while inactive. Check native state and actual keyboard and pointer behaviour. Grey paint or `aria-disabled="true"` alone proves nothing. Check the enabled button and the explanation of what unlocks it separately.
+- **Muted text:** keep the hierarchy, but meet the applicable contrast minimum for secondary text, instructions and placeholders. A watermark is decorative only if it conveys nothing needed.
+- **Spacing and overlap:** a generous gap may separate groups; a badge may belong on an icon. Check ownership, clipping, focus and hit areas after reflow and text enlargement before closing the gap or moving the badge.
+- **[Inline targets](../views/examples.html#shop-state-target-size--inline-link):** a link in a sentence can stay small. An independent refund action doesn't inherit that exception from `display: inline`. Test actual hit areas, neighbours and supported inputs against the [applicable floors](guide.md#can-a-compact-row-still-work).
+
+Record your decision and evidence **alongside** the raw report. Neither an exception nor a justified choice erases a finding, changes counts or verifies a rule. A screenshot cannot establish behaviour; a successful action cannot establish comprehension. Get a trace or human trials as the [proof ceiling](constitution.md#three-layer-architecture) requires. After a change, remeasure the same states and check that the intended distinction still works.
 
 ### Read the looks
 

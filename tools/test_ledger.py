@@ -955,6 +955,21 @@ class LedgerTests(unittest.TestCase):
             self.findings[0]["status"] = status
             self.assertIn("so the rule applies", self.audit("--evidence", path, expected=2))
 
+    def test_exemption_does_not_verify_or_hide_a_failing_peer(self):
+        row = dict(rule="color-contrast", status="REVIEW", observed="2:1", expected="4.5:1",
+                   disposition="exempt", disposition_reason="Control is natively disabled.")
+        self.findings.append(row | dict(where="#inactive"))
+        self.assertIn("Control is natively disabled.", self.audit(expected=2))
+        self.assertIn("Control is natively disabled.", self.audit("--only", "unverified", expected=2))
+        good = self.write(self.folder / "good.yaml", self.evidence())
+        self.assertNotIn("Control is natively disabled.", self.audit("--evidence", good, expected=0))
+        self.findings.append(row | dict(status="FAIL", where="#active"))
+        text = self.audit("--evidence", good, expected=1)
+        self.assertEqual(text.count("Control is natively disabled."), 1)
+        self.assertIn("FAIL (violation)", text)
+        self.assertIn("At #active", text)
+        self.assertIn("At #inactive", text)
+
     def test_not_applicable_counts_with_a_reason_and_is_reported_as_such(self):
         document = self.evidence()
         next(row for row in document["records"] if row["rule"] == "time-flashing").update(

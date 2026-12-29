@@ -103,6 +103,27 @@ class CompareTests(unittest.TestCase):
             self.assertTrue(result["isError"])
             self.assertIn("intents.schema_version", json.loads(result["content"][0]["text"])["error"])
 
+    def test_compare_keeps_distinct_review_decisions_and_evidence_at_one_location(self):
+        finding = {
+            "rule": "color-contrast", "audit": "contrast", "where": "Order",
+            "status": "REVIEW", "reason": "inactive", "disposition": "exempt",
+            "disposition_reason": "The button is natively disabled.",
+        }
+        fieldset = {**finding, "disposition_reason": "The containing fieldset is disabled."}
+        pending = {
+            **finding, "disposition": "unresolved",
+            "disposition_reason": "Only aria-disabled is declared; verify activation.",
+        }
+        row = compare._variant_row(
+            "a.html", "a", {"text_runs": 3, "targets": 3, "text_unmeasured": 0, "targets_unmeasured": 0},
+            [finding, fieldset, pending, finding], None,
+        )
+        self.assertEqual(row["counts"]["REVIEW"], 3)
+        self.assertCountEqual(
+            [(f["disposition"], f["disposition_reason"]) for f in row["findings"]],
+            [(f["disposition"], f["disposition_reason"]) for f in (finding, fieldset, pending)],
+        )
+
     def test_incomplete_variant_cannot_dominate_measured_faults(self):
         with TemporaryDirectory() as tmp:
             unknown = Path(tmp) / "unknown.html"

@@ -6,6 +6,8 @@
 
 **Goal and scope.** The rationale gives the intended outcome. A remedy is one option, not another rule. Universal means across platforms and styles. Active means consider the rule’s own conditions. A known mismatch is outside scope; an unconfirmed feature or style is conditional, not waived.
 
+**Intent check.** Record the observation and why it matters. A demonstrated exception is **exempt**. A choice supported by evidence within the requirements is **intentional**. Missing evidence is **unresolved**. A demonstrated breach is a **violation**, even if deliberate. Review is not a pass.
+
 **Priority.** Keep every applicable **must**. A **should** is recommended. If requirements conflict, redesign or report the conflict. Choose between viable alternatives in this local order, not by evidence strength:
 
 Safety and correctness (`safety`) → Accessibility and legibility (`access`) → Task effectiveness (`task`) → Comprehension and hierarchy (`clarity`) → Consistency and efficiency (`consistency`) → Visual consistency and declared-look fidelity (`expression`).
@@ -116,6 +118,7 @@ Words and scripts, typefaces and fallbacks, size, weight, spacing, wrapping and 
 - **Rationale:** Read ordinary text and tell similar characters apart
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Record the body x-height in degrees from the profile’s CSS font size, x-height fraction and viewing geometry. Ask the makers for the viewing distance and pixel density. If nobody knows them, work out a desktop page at both 60 and 71 cm, at 96 CSS px per inch. Pass only if both reach the target, fail if neither does, and otherwise leave it unverified. For other devices, leave it unverified.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The text is too small, or its letters look alike.”
 - **Evidence:** Study + Derivation + Standard + Local choice · [`visual-angle`](evidence.md#evidence-visual-angle), [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011), [`office-viewing-distance`](evidence.md#evidence-office-viewing-distance)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -148,6 +151,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read ordinary text and tell similar characters apart
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Record modelled cap height in degrees per uppercase role and misread or unanswered labels / all recognition trials. Ask the makers for the viewing distance and pixel density. If nobody knows them, work out a desktop page at both 60 and 71 cm, at 96 CSS px per inch. Pass only if both reach the target, fail if neither does, and otherwise leave it unverified. For other devices, leave it unverified.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The text is too small, or its letters look alike.”
 - **Evidence:** Study + Derivation + Standard + Local choice · [`visual-angle`](evidence.md#evidence-visual-angle), [`font-metrics`](evidence.md#evidence-font-metrics), [`arditi-cho-2007`](evidence.md#evidence-arditi-cho-2007), [`office-viewing-distance`](evidence.md#evidence-office-viewing-distance)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -180,6 +184,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise the task and its most important information
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: For each weight and case, divide adjacent sizes in ascending order (larger / smaller). Record the minimum, including ties.
+- **Intent check:** Test the alternative against this risk: “I don’t know where to look first.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** Study + Local choice · [`alexander-2018`](evidence.md#evidence-alexander-2018), [`timpany-2018`](evidence.md#evidence-timpany-2018)
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -213,6 +218,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Spot the next action among repeated cards and controls
 - **Applicability:** Style: utility
 - **[Verification](rules.md#check-review):** Review: Count named roles, distinct purposes and equal-priority content groups split across multiple roles.
+- **Intent check:** Test the alternative against this risk: “Every card looks the same, so I miss the next step.” Look for evidence, not a waiver: Human inspection shows clear hierarchy, fast target location, and no confusion.
 - **Evidence:** Heuristic + Local choice · [`carbon-type`](evidence.md#evidence-carbon-type)
 - **Tier:** Tier 2 (H4) · Local review trigger
 - **Optional remedy:** Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
@@ -244,6 +250,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Spot the next action among repeated cards and controls
 - **Applicability:** Style: utility
 - **[Verification](rules.md#check-review):** Review: Count distinct text tiers per dense card and name any beyond eyebrow, title and supporting detail.
+- **Intent check:** Test the alternative against this risk: “Every card looks the same, so I miss the next step.” Look for evidence, not a waiver: Human inspection shows clear hierarchy, fast target location, and no confusion.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H4) · Local review trigger
 - **Optional remedy:** Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
@@ -275,6 +282,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read ordinary text and tell similar characters apart
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Verify the rendered fonts and score readings independently. Compare misread or unanswered labels / assigned labels by face. Match readers, strings and intended sizes; vary presentation order to check for practice effects.
+- **Intent check:** Test the alternative against this risk: “The text is too small, or its letters look alike.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** Study + Local choice · [`dobres-2016`](evidence.md#evidence-dobres-2016), [`arditi-cho-2005`](evidence.md#evidence-arditi-cho-2005), [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011)
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -289,6 +297,7 @@ Goal: `readable-type` · Priority: access · Principles: [Legibility](principles
 - **Rationale:** Read ordinary text and tell similar characters apart
 - **Applicability:** Universal
 - **[Verification](rules.md#check-user-test):** User test: Exact transcriptions / planned trials, counting omissions as misses. Report all-correct participants / participants and record character confusions.
+- **Intent check:** Missing trials leave the question unresolved. Use unaided attempts to test for this risk: “The text is too small, or its letters look alike.”
 - **Evidence:** House rule
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A2 · Multi-channel information theory
@@ -329,6 +338,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read an identifier in a task label without a jump in apparent size
 - **Applicability:** Style: utility
 - **[Verification](rules.md#check-review):** Review: Count rendered UI and monospace families separately from script fallbacks, plus text runs using synthetic bold or missing glyphs.
+- **Intent check:** Test the alternative against this risk: “Codes look bigger or smaller than the words beside them.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A2 · Multi-channel information theory
@@ -361,6 +371,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read ordinary text and tell similar characters apart
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Minimum estimated stem width in device pixels per weight and tested device pixel ratio, including the profile minimum.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “The text is too small, or its letters look alike.”
 - **Evidence:** Derivation + Local choice · [`stem-sampling`](evidence.md#evidence-stem-sampling)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -395,6 +406,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep content and controls usable as text or the viewport changes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Record minimum and maximum default line height divided by font size, both in CSS px, per role and script.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “Text gets cut off or overlaps when I zoom in.”
 - **Evidence:** Standard + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -426,6 +438,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep content and controls usable as text or the viewport changes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Measure minimum signed top and bottom clearance in CSS px from unclipped ink to padded bounds, including marks and descenders.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “Text gets cut off or overlaps when I zoom in.”
 - **Evidence:** Standard + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -458,6 +471,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep content and controls usable as text or the viewport changes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count content items lost and actions that stop working with all spacing overrides applied together, relative to the same view before overrides.
+- **Intent check:** Compare rendered states. A change in appearance alone does not prove or excuse this failure: “Text gets cut off or overlaps when I zoom in.”
 - **Evidence:** Standard · [`wcag-1.4.12`](evidence.md#evidence-wcag-1.4.12)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -490,6 +504,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find the next line of prose comfortably
 - **Applicability:** Feature: reading
 - **[Verification](rules.md#check-auto):** Automated: Record characters per nonfinal Latin prose line including spaces, font-size change and horizontal overflow in CSS px as panes narrow.
+- **Intent check:** Test the alternative against this risk: “The lines of text are so long that I lose the next one.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** Study + Standard + Local choice · [`atilgan-2020`](evidence.md#evidence-atilgan-2020), [`return-sweep`](evidence.md#evidence-return-sweep), [`dyson-haselgrove-2001`](evidence.md#evidence-dyson-haselgrove-2001), [`wcag-1.4.10`](evidence.md#evidence-wcag-1.4.10)
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -522,6 +537,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Scan related items and compare rows
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Measure prose start-edge offsets and same-place digit alignment spread in CSS px by direction. Include numbers of different widths where supported. Count centred prose blocks.
+- **Intent check:** Test the alternative against this risk: “Things don’t line up, and I can’t see what goes together.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** Study + Local choice · [`return-sweep`](evidence.md#evidence-return-sweep)
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -554,6 +570,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise the task and its most important information
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count all-caps prose passages in cased scripts and record the longest all-caps label in grapheme clusters.
+- **Intent check:** Test the alternative against this risk: “I don’t know where to look first.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** Study + Local choice · [`tinker-1963`](evidence.md#evidence-tinker-1963), [`arditi-cho-2007`](evidence.md#evidence-arditi-cho-2007)
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A2 · Multi-channel information theory
@@ -586,6 +603,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise the task and its most important information
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Record Latin tracking in em by role and size, noting normal spacing separately, and count rendered letter pairs with overlapping ink.
+- **Intent check:** Test the alternative against this risk: “I don’t know where to look first.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** Study + Local choice · [`crowding`](evidence.md#evidence-crowding)
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -618,6 +636,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Scan related items and compare rows — With equal digit widths, replacing a digit does not change the width of the number.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Measure widest minus narrowest rendered digit advance in CSS px for each changing or columnar number style.
+- **Intent check:** Test the alternative against this risk: “Things don’t line up, and I can’t see what goes together.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** Derivation
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -650,6 +669,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read an identifier in a task label without a jump in apparent size
 - **Applicability:** Style: utility
 - **[Verification](rules.md#check-auto):** Automated: Record the chosen size and signed mono minus sans x-height in CSS px. Note any deviation due to a floor or slot.
+- **Intent check:** Test the alternative against this risk: “Codes look bigger or smaller than the words beside them.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** Study + Standard + Local choice · [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011), [`font-metrics`](evidence.md#evidence-font-metrics)
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -682,6 +702,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Identify the right item in any supported language
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count qualified names with incorrect local or path ink roles, missing qualifiers or qualifiers preceding the local name.
+- **Intent check:** Test the alternative against this risk: “The names look the same, so I can’t tell which item is mine.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A2 · Multi-channel information theory
@@ -714,6 +735,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Identify the right item in any supported language
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: As width decreases, count names shortened before or alongside metadata, numbers or units cut short, and truncated titles unrecoverable by focus, hover or tap separately.
+- **Intent check:** Compare rendered states. A change in appearance alone does not prove or excuse this failure: “The names look the same, so I can’t tell which item is mine.”
 - **Evidence:** Standard + Heuristic + Local choice · [`npsa-screen-doses`](evidence.md#evidence-npsa-screen-doses), [`nasa-display-standard`](evidence.md#evidence-nasa-display-standard)
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A2 · Multi-channel information theory
@@ -746,6 +768,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Identify the right item in any supported language
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Among shortened paths and IDs, count missing roots, missing leaves, unrecoverable originals and distinct values sharing a visible string.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The names look the same, so I can’t tell which item is mine.”
 - **Evidence:** Study + Local choice · [`info-scent`](evidence.md#evidence-info-scent)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -779,6 +802,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep the meaning of entered and copied values
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count within-cluster cuts, caret stops and selection endpoints; tally deletions differing from the expected remaining string by key and cluster type. Accept a Backspace that removes one combining mark or the whole cluster.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “What I typed or pasted came out changed.”
 - **Evidence:** Standard + Local choice · [`unicode-graphemes`](evidence.md#evidence-unicode-graphemes)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -811,6 +835,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep content and controls usable as text or the viewport changes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Record default line count and changes in pill width and height in CSS px, counting clipped labels by translation and scale.
+- **Intent check:** Test the alternative against this risk: “Text gets cut off or overlaps when I zoom in.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -843,6 +868,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know what actually succeeded and what to fix
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count overflowing descriptions and errors by available width, and compare visible recovery steps with the source to tally missing instructions.
+- **Intent check:** Compare rendered states. A change in appearance alone does not prove or excuse this failure: “I can’t tell whether it worked or what to fix.”
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -875,6 +901,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep my bearings at any canvas scale
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-auto):** Automated: Record consecutive canvas slot size ratios in configured order, including ties, and count rendered sizes absent from the slot list.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “I get lost when I zoom or move around the diagram.”
 - **Evidence:** House rule
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -906,6 +933,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise a coherent family of shapes and symbols
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate.
+- **Intent check:** Test the alternative against this risk: “The icons and shapes don’t look like one set.” Look for evidence, not a waiver: Rendering non-Latin scripts, technical tables, or tested display typography.
 - **Evidence:** Standard + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
 - **Tier:** Tier 2 (H2) · Script-family typography default
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -938,6 +966,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Identify the right item in any supported language
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count strings with broken shaping, displaced or missing marks, clipping, collisions or inaccessible text by script, rendered font and translation.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “The names look the same, so I can’t tell which item is mine.”
 - **Evidence:** House rule
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -970,6 +999,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Identify the right item in any supported language
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count missing or incorrect languages exposed to assistive technology for page defaults and nonexempt language changes, separating initial and updated content.
+- **Intent check:** Listen to the passage with assistive technology. A proper name can keep the surrounding language; a passage in another language cannot use that exception.
 - **Evidence:** Standard · [`wcag-3.1.1`](evidence.md#evidence-wcag-3.1.1), [`wcag-3.1.2`](evidence.md#evidence-wcag-3.1.2)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -1002,6 +1032,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep the meaning of entered and copied values
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Tally display mismatches, rejected valid inputs and incorrect parsed values against known examples by locale and field type, including units and zones.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “What I typed or pasted came out changed.”
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H1) · Cultural and locale convention
 - **Axiom:** A2 · Multi-channel information theory
@@ -1034,6 +1065,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Identify the right item in any supported language
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count wrong layout or paragraph directions and mixed-direction strings with reordered ID or path segments, digits, punctuation or suffixes per layout.
+- **Intent check:** Compare rendered states. A change in appearance alone does not prove or excuse this failure: “The names look the same, so I can’t tell which item is mine.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -1066,6 +1098,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep content and controls usable as text or the viewport changes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count web pages whose viewport setting is missing, fixes a width or caps zoom below 200%. Count lost content and failed actions separately for text resizing and reflow; measure nonexempt cross-axis overflow in CSS px during reflow. List the words inside each picture, canvas and background image and count those not exempt.
+- **Intent check:** Try reading the data one column at a time. A map or comparison needing both axes can justify scrolling in two directions; surrounding prose and controls still need to reflow.
 - **Evidence:** Standard + Heuristic · [`wcag-1.4.4`](evidence.md#evidence-wcag-1.4.4), [`wcag-1.4.10`](evidence.md#evidence-wcag-1.4.10), [`wcag-1.4.5`](evidence.md#evidence-wcag-1.4.5), [`viewport-setting`](evidence.md#evidence-viewport-setting)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -1097,6 +1130,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep my bearings at any canvas scale
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-visual):** Visual: Per role, record missing eligible slots, maximum detail-size shortfall in CSS px, missing summaries below transition and failed detail reveals.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “I get lost when I zoom or move around the diagram.”
 - **Evidence:** Study + Local choice · [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -1131,6 +1165,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read and enter a critical amount without a tenfold slip
 - **Applicability:** Feature: amounts
 - **[Verification](rules.md#check-auto):** Automated: At every supported width and at 200% text, count whole amounts with a zero after the point, amounts below one without a zero before it, numbers touching a unit made of letters, units on the product’s banned list and numbers whose visible digits differ from the source.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “I missed the decimal point and got ten times too much.”
 - **Evidence:** Standard + Heuristic + Local choice · [`npsa-screen-doses`](evidence.md#evidence-npsa-screen-doses), [`ismp-error-prone`](evidence.md#evidence-ismp-error-prone), [`joint-commission-doses`](evidence.md#evidence-joint-commission-doses), [`nasa-display-standard`](evidence.md#evidence-nasa-display-standard)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
@@ -1166,6 +1201,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Understand every term without leaving the page
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Before looking at the page, agree the words its intended readers know. List every other abbreviation and specialist term. Count those with no full form or meaning at first use, either in the text or in help on the same page that also opens by keyboard and touch / terms listed. A link to another page is not enough. Then ask readers what each one means.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “It’s full of abbreviations I don’t know.”
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`grossman-liu-2022`](evidence.md#evidence-grossman-liu-2022), [`wcag-3.1.4`](evidence.md#evidence-wcag-3.1.4), [`govuk-abbreviations`](evidence.md#evidence-govuk-abbreviations)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -1180,6 +1216,7 @@ Goal: `plain-words` · Priority: clarity · Principles: [Legibility](principles.
 - **Rationale:** Read each script without crushed strokes or colliding lines
 - **Applicability:** Feature: languages
 - **[Verification](rules.md#check-visual):** Visual: For each supported non-Latin script, count lines or labels whose internal counters, dots, diacritics or inter-line channels touch or clip under the default Latin size and line height / all sampled strings per script.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “Non-Latin characters look cramped or their strokes blur together.”
 - **Evidence:** Study + Standard + Local choice · [`zhang-2007`](evidence.md#evidence-zhang-2007), [`majaj-2002`](evidence.md#evidence-majaj-2002), [`pelli-2006`](evidence.md#evidence-pelli-2006), [`alabdulkader-2017`](evidence.md#evidence-alabdulkader-2017), [`w3c-script-layout`](evidence.md#evidence-w3c-script-layout)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -1215,6 +1252,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Identify the right item in any supported language
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count mid-word prose breaks, CJK kinsoku violations, unsegmented Thai/Lao overflows and split sign-number-unit tokens / all wrapped lines and numeric-unit tokens.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “The names look the same, so I can’t tell which item is mine.”
 - **Evidence:** Standard · [`uax-14-kinsoku`](evidence.md#evidence-uax-14-kinsoku)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -1246,6 +1284,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read ordinary text and tell similar characters apart
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count text blocks invisible past first paint under stalled webfonts and PUA icon glyphs turning into tofu boxes under font override / all webfonts and icon glyphs.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “The text is too small, or its letters look alike.”
 - **Evidence:** Standard · [`css-fonts-4-display`](evidence.md#evidence-css-fonts-4-display)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
@@ -1277,6 +1316,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read ordinary text and tell similar characters apart
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count collapsed emphasis runs, clamped variable @font-face declarations, sheared Arabic/CJK/Indic italics and anisotropically stretched text runs / all styled runs and @font-face rules.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The text is too small, or its letters look alike.”
 - **Evidence:** Standard · [`css-fonts-4-synthesis`](evidence.md#evidence-css-fonts-4-synthesis)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
@@ -1308,6 +1348,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-auto):** Automated: Count flattened/clipped superscripts or subscripts, garbled AX math, concatenated clipboard copies or ambiguous nested-slash units / all formulas, exponents and compound units.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “The chart makes missing or estimated figures look real.”
 - **Evidence:** Standard · [`iso-80000-math`](evidence.md#evidence-iso-80000-math)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -1345,6 +1386,7 @@ Hue, saturation, luminance and opacity of ink, surfaces and cues across themes.
 - **Rationale:** Distinguish text, boundaries and state cues
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Passing pairs / supplied pairs; incomplete colour data leaves the share unknown. Report minimum unrounded contrast by class and state. Classify each run or sample separately, including mixed canvas text and graphics. For dark text on a gradient take 20 even steps between neighbouring stops; they can miss up to 0.02 of the ratio.
+- **Intent check:** Text on a genuinely inactive control is exempt. Grey is not evidence; aria-disabled alone leaves activation unresolved. Check native disabled state or test pointer and keyboard activation. Enabled labels, instructions, placeholders and secondary text still need contrast. For a decorative watermark, verify that removing it loses no information or function.
 - **Evidence:** Standard + Local choice · [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11), [`css-color-4`](evidence.md#evidence-css-color-4)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -1387,6 +1429,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read comfortably in light or dark mode without halation
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Record light theme availability, ambient viewing conditions and the minimum and maximum relative luminance of dark theme primary ink.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “Dark mode text blurs or glows, and there is no light option.”
 - **Evidence:** Study + Local choice · [`piepenbrock-2014`](evidence.md#evidence-piepenbrock-2014), [`dobres-2017`](evidence.md#evidence-dobres-2017), [`legge-1985-low-vision`](evidence.md#evidence-legge-1985-low-vision), [`palmen-2023`](evidence.md#evidence-palmen-2023)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -1425,6 +1468,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise the same states across themes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Divide component colour declarations lacking a semantic role reference by all component colour declarations.
+- **Intent check:** Test the alternative against this risk: “The same status looks different in dark mode.” Look for evidence, not a waiver: A raw value or off-grid step causes no visual, reflow, or consistency defect.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
 - **Optional remedy:** Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.
@@ -1455,6 +1499,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Distinguish text, boundaries and state cues
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Distinctions lost / intended distinctions by state, action and data encoding. Equalise the colours encoding alternatives, including lightness, while retaining ink-to-background contrast. Separately count instructions that point to something only by colour, shape, size, position or sound.
+- **Intent check:** Remove hue and ask which items changed state. A visible mark or label carrying the same meaning can support the colour choice; familiarity with the palette cannot.
 - **Evidence:** Standard + Local choice · [`wcag-1.4.1`](evidence.md#evidence-wcag-1.4.1), [`wcag-1.3.3`](evidence.md#evidence-wcag-1.3.3)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -1487,6 +1532,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Distinguish text, boundaries and state cues
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count unreadable or indistinguishable cues / cues inspected by type under each forced palette with shadows disabled. If the brief or the page invites printing, repeat the count in the print preview with background graphics off. Record a cue lost only on paper here, not under color-not-alone too.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “Text and buttons fade into the background.”
 - **Evidence:** Standard + Local choice · [`css-forced-colors`](evidence.md#evidence-css-forced-colors)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
@@ -1519,6 +1565,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Spot the next action among repeated cards and controls
 - **Applicability:** Style: utility
 - **[Verification](rules.md#check-visual):** Visual: Per region count distinct saturated accents, uses of each and visible area covered (%). If the design has none, count solid buttons instead. For each full view record wrong first choices and misses / search attempts and seconds per attempt. Recheck state and data distinctions.
+- **Intent check:** Test the alternative against this risk: “Every card looks the same, so I miss the next step.” Look for evidence, not a waiver: Human inspection shows clear hierarchy, fast target location, and no confusion.
 - **Evidence:** Study + Local choice · [`treisman-gelade-1980`](evidence.md#evidence-treisman-gelade-1980), [`rosenholtz-2007`](evidence.md#evidence-rosenholtz-2007), [`mairena-2020`](evidence.md#evidence-mairena-2020)
 - **Tier:** Tier 2 (H4) · Local review trigger
 - **Optional remedy:** Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
@@ -1550,6 +1597,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise the same states across themes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count off-palette colours and unrelated uses of status colours. By viewing condition record false mismatches / identical pairs, false matches / different pairs and omissions / all pairs. Under each simulation record indistinguishable pairs / rendered pairs, including thin lines and small marks.
+- **Intent check:** Test the alternative against this risk: “The same status looks different in dark mode.” Look for evidence, not a waiver: A raw value or off-grid step causes no visual, reflow, or consistency defect.
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`newton-colour-circle`](evidence.md#evidence-newton-colour-circle), [`goethe-afterimages`](evidence.md#evidence-goethe-afterimages), [`chevreul-simultaneous-contrast`](evidence.md#evidence-chevreul-simultaneous-contrast), [`albers-interaction-of-color`](evidence.md#evidence-albers-interaction-of-color), [`fairchild-2013`](evidence.md#evidence-fairchild-2013), [`kingdom-2011`](evidence.md#evidence-kingdom-2011), [`ware-1988`](evidence.md#evidence-ware-1988), [`szafir-2018`](evidence.md#evidence-szafir-2018), [`cam16-2017`](evidence.md#evidence-cam16-2017), [`hunt-1952`](evidence.md#evidence-hunt-1952)
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
 - **Axiom:** A2 · Multi-channel information theory
@@ -1582,6 +1630,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise the same states across themes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Divide roles missing from either theme by the number of distinct roles across both themes, by role family.
+- **Intent check:** Test the alternative against this risk: “The same status looks different in dark mode.” Look for evidence, not a waiver: A raw value or off-grid step causes no visual, reflow, or consistency defect.
 - **Evidence:** Study · [`hunt-1952`](evidence.md#evidence-hunt-1952)
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
 - **Axiom:** A2 · Multi-channel information theory
@@ -1613,6 +1662,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-visual):** Visual: Count mapping or legend discrepancies across filtered, reordered and compared views / distinct series or categories shown.
+- **Intent check:** Test the alternative against this risk: “The chart makes missing or estimated figures look real.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Heuristic + Local choice · [`golebiowska-coltekin-2022`](evidence.md#evidence-golebiowska-coltekin-2022), [`colorbrewer`](evidence.md#evidence-colorbrewer), [`crameri-2020`](evidence.md#evidence-crameri-2020)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A2 · Multi-channel information theory
@@ -1646,6 +1696,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read text on glass whatever is behind it
 - **Applicability:** Look: glass
 - **[Verification](rules.md#check-visual):** Visual: List each layer that holds text, an icon or a control, has opacity below 1 or a backdrop filter, and has content behind it that can change. Put its most see-through part over #000000 and over #ffffff, or over the lowest and highest RGB values that can pass behind it. For those narrower limits check its most solid part too, and for dark text the parts between. Count cues that miss their color-contrast ratio over either, or whose colour lies between the two results / cues checked. Leave see-through text unknown until it has also been checked over strong colours.
+- **Intent check:** Check the actual rendering (Look: glass), not just its name. Renaming it cannot resolve this risk: “The text disappears when something else scrolls behind it.”
 - **Evidence:** Standard + Heuristic + Local choice · [`nng-glassmorphism`](evidence.md#evidence-nng-glassmorphism), [`apple-sufficient-contrast`](evidence.md#evidence-apple-sufficient-contrast), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -1679,6 +1730,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise one colour throughout
 - **Applicability:** Look: monochrome
 - **[Verification](rules.md#check-auto):** Automated: Capture the whole page at rest at 390 and 1280 px wide with greyscale text smoothing. Leave out photographs, video, logos, what users add and any pictures of other products that the claim names as an exception. In OKLCH, count every pixel with chroma above 0.02. Count a plain fill from 0.01 to 0.02 only if it covers at least 1% of the page and its OKLab a and b are at least 0.02 from another such fill. Find the 30° arc of hue that holds the most of these coloured pixels. Report the share of all measured pixels that are coloured and outside that arc (local limit 0.1%), and list what they belong to. If you left out pictures of other products, report the share with them too.
+- **Intent check:** Check the brief (Look: monochrome) and any stated exclusions. Dropping a claim changes only its scope. While claimed, test for this mismatch: “It’s called monochrome, but I can see a second colour.”
 - **Evidence:** Standard + Heuristic + Local choice · [`nng-visual-glossary`](evidence.md#evidence-nng-visual-glossary), [`css-color-4`](evidence.md#evidence-css-color-4)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A1 · Epistemic and verification logic
@@ -1710,6 +1762,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Tell lines and buttons apart in one colour
 - **Applicability:** Look: monochrome
 - **[Verification](rules.md#check-visual):** Visual: In a design with one hue or none, list every chart with two or more series. Count series without their own direct label, marker, line style or pattern / series. In a greyscale copy, count wrong or missing answers / attempts to name a series.
+- **Intent check:** Check the actual rendering (Look: monochrome), not just its name. Renaming it cannot resolve this risk: “With one colour, I can’t tell which line or button is which.”
 - **Evidence:** Standard + Heuristic + Local choice · [`uk-chart-colours`](evidence.md#evidence-uk-chart-colours), [`wcag-g111`](evidence.md#evidence-wcag-g111), [`wcag-1.4.1`](evidence.md#evidence-wcag-1.4.1), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A2 · Multi-channel information theory
@@ -1743,6 +1796,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Scan the code first time in either theme
 - **Applicability:** Look: dark
 - **[Verification](rules.md#check-review):** Review: In each theme take a screenshot of every barcode, QR code or similar mark meant for a scanner. Count those whose marks aren’t darker than their panel, whose light margin is too narrow (under four modules for a QR code) or that a strict reader can’t decode / codes shown. Record the reader and its version.
+- **Intent check:** Check the actual rendering (Look: dark), not just its name. Renaming it cannot resolve this risk: “My ticket’s code won’t scan in dark mode.”
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`gs1-2d-barcodes`](evidence.md#evidence-gs1-2d-barcodes), [`moreton-2026`](evidence.md#evidence-moreton-2026), [`nng-dark-mode`](evidence.md#evidence-nng-dark-mode)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A2 · Multi-channel information theory
@@ -1774,6 +1828,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Stay in the dark while a page loads
 - **Applicability:** Look: dark
 - **[Verification](rules.md#check-visual):** Visual: In a dark theme record each navigation from the click to 2 s after loading ends. Count those with a frame less than half dark, with a plain area lighter than mid-grey that covers over 1% of the view, or with a page that doesn’t declare a dark color-scheme / navigations. Also report the share of the view that is dark and the share of text lighter than its background. Under half of either, it isn’t a dark theme.
+- **Intent check:** Check the actual rendering (Look: dark), not just its name. Renaming it cannot resolve this risk: “A bright flash hits my eyes in dark mode.”
 - **Evidence:** Standard + Heuristic + Local choice · [`apple-dark-interface`](evidence.md#evidence-apple-dark-interface), [`css-color-scheme`](evidence.md#evidence-css-color-scheme), [`material-dark-theme`](evidence.md#evidence-material-dark-theme)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -1805,6 +1860,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise the task and its most important information
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count unequal-priority adjacent pairs whose filled tiers collapse or invert in greyscale luminance without an outline, size, weight or position cue / all unequal-priority adjacent pairs inspected.
+- **Intent check:** Confirm task priority before comparing fills. Equal choices need no ranking. A quieter secondary action can use a different outline or position, but its text must still meet contrast.
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`chiaroscuro`](evidence.md#evidence-chiaroscuro), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11), [`zac-2026`](evidence.md#evidence-zac-2026), [`livingstone-hubel-1988`](evidence.md#evidence-livingstone-hubel-1988), [`cavanagh-1991`](evidence.md#evidence-cavanagh-1991), [`mullen-kingdom-2002`](evidence.md#evidence-mullen-kingdom-2002), [`machado-2009`](evidence.md#evidence-machado-2009)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -1842,6 +1898,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-visual):** Visual: Sample each continuous or ordinal legend at 11 or more evenly spaced points and count lightness reversals, unlabelled diverging midpoints and ambiguous category pairs / scales inspected.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The chart makes missing or estimated figures look real.”
 - **Evidence:** Study + Derivation + Heuristic + Local choice · [`bertin-1967`](evidence.md#evidence-bertin-1967), [`ware-1988`](evidence.md#evidence-ware-1988), [`borland-taylor-2007`](evidence.md#evidence-borland-taylor-2007), [`crameri-2020`](evidence.md#evidence-crameri-2020), [`colorbrewer`](evidence.md#evidence-colorbrewer), [`schloss-2019`](evidence.md#evidence-schloss-2019), [`golebiowska-coltekin-2022`](evidence.md#evidence-golebiowska-coltekin-2022), [`ottosson-2020`](evidence.md#evidence-ottosson-2020), [`szafir-2018`](evidence.md#evidence-szafir-2018), [`moreland-2009`](evidence.md#evidence-moreland-2009)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
@@ -1879,6 +1936,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find rare high-priority targets in a single glance
 - **Applicability:** Style: utility
 - **[Verification](rules.md#check-visual):** Visual: Count priority target classes sharing every one of their basic visual cues with at least one routine distractor class / all priority target classes in dense scanning views.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “Rare critical items blend into routine coloured tags.”
 - **Evidence:** Study + Local choice · [`treisman-gelade-1980`](evidence.md#evidence-treisman-gelade-1980), [`wolfe-2021-gs6`](evidence.md#evidence-wolfe-2021-gs6), [`wolfe-2005-prevalence`](evidence.md#evidence-wolfe-2005-prevalence), [`bauer-1996-linear-sep`](evidence.md#evidence-bauer-1996-linear-sep), [`healey-enns-2012`](evidence.md#evidence-healey-enns-2012)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
@@ -1914,6 +1972,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read positive, negative and directional colour cues accurately
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count inverted cue pairs within a flow and unlabelled locale-mismatched gain/loss encodings / all binary semantic pairs inspected.
+- **Intent check:** Test the alternative against this risk: “Red and green mean the opposite of what I expect here.” Look for evidence, not a waiver: Active locale or domain standard uses another mapping and signs/labels state it clearly.
 - **Evidence:** Study + Heuristic + Local choice · [`palmer-schloss-2010`](evidence.md#evidence-palmer-schloss-2010), [`bazley-2021`](evidence.md#evidence-bazley-2021), [`jonauskaite-2020`](evidence.md#evidence-jonauskaite-2020), [`braun-silver-1995`](evidence.md#evidence-braun-silver-1995), [`destructive-default`](evidence.md#evidence-destructive-default)
 - **Tier:** Tier 2 (H1) · Cultural and locale convention
 - **Axiom:** A2 · Multi-channel information theory
@@ -1947,6 +2006,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Avoid hazardous flashes and control movement and sound
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count large (&gt;0.006 sr or &gt;25% of a 10° field) repeating periodic graphic patterns with &gt;=5 cycles in the 1–8 cpd band and &gt;=3:1 luminance contrast / all large repeating graphic patterns.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “The screen flashes, moves or makes noise by itself.”
 - **Evidence:** Study + Local choice · [`wilkins-1995`](evidence.md#evidence-wilkins-1995)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -1980,6 +2040,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Distinguish text, boundaries and state cues
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count text runs and essential non-text cues that pass WCAG V(λ) contrast yet drop below 3:1 under protanopic luminance / all checked foreground-background pairs.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “Text and buttons fade into the background.”
 - **Evidence:** Study + Standard + Local choice · [`smith-pokorny-1975`](evidence.md#evidence-smith-pokorny-1975), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -2011,6 +2072,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise the same states across themes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count out-of-sRGB colour pairs, states or ramp stops that collapse, reverse lightness or fail contrast after sRGB clamping / all authored out-of-sRGB colour pairs and ramps.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The same status looks different in dark mode.”
 - **Evidence:** Standard · [`css-color-4-gamut`](evidence.md#evidence-css-color-4-gamut)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
@@ -2044,6 +2106,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-visual):** Visual: Count colour-coded small-mark pairs (&lt;0.5°) failing size-adjusted perceptual separation or differing only in S-cone hue without shape/label cues / all small-mark pairs.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The chart makes missing or estimated figures look real.”
 - **Evidence:** Study + Local choice · [`small-field-tritanopia`](evidence.md#evidence-small-field-tritanopia)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -2075,6 +2138,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** See photos, scans and codes without stretching one axis
 - **Applicability:** Feature: media
 - **[Verification](rules.md#check-visual):** Visual: Count HDR media containers with unbacked SDR overlays or unconstrained HDR headroom inside dark-mode reading flows / all embedded HDR media items.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “Photos, scans or QR codes look stretched and fail to read.”
 - **Evidence:** Standard · [`hdr-dynamic-range`](evidence.md#evidence-hdr-dynamic-range)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -2106,6 +2170,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-review):** Review: Count continuous heatmaps or choropleths lacking numeric readouts/tooltips, neutral gutters or discrete labelled bins where adjacent cells induce value shift / all unbordered value maps.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The chart makes missing or estimated figures look real.”
 - **Evidence:** Study + Heuristic · [`chevreul-simultaneous-contrast`](evidence.md#evidence-chevreul-simultaneous-contrast), [`adelson-1995`](evidence.md#evidence-adelson-1995), [`ware-1988`](evidence.md#evidence-ware-1988)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -2141,6 +2206,7 @@ Position and extent: grids, gaps, padding, hit areas and room for content to gro
 - **Rationale:** Scan related items and compare rows
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Record maximum deviation from a grid multiple (CSS px) and grid pitch minus the nearest whole device pixel per effective scale. Check exact products before rounding for display.
+- **Intent check:** Test the alternative against this risk: “Things don’t line up, and I can’t see what goes together.” Look for evidence, not a waiver: A raw value or off-grid step causes no visual, reflow, or consistency defect.
 - **Evidence:** Study + Derivation + Heuristic + Local choice · [`dpi-lcm`](evidence.md#evidence-dpi-lcm), [`swiss-modular-grid`](evidence.md#evidence-swiss-modular-grid), [`mcmanus-2010`](evidence.md#evidence-mcmanus-2010), [`amirshahi-2014`](evidence.md#evidence-amirshahi-2014)
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
 - **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
@@ -2174,6 +2240,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Scan related items and compare rows
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: For each group, at each layout width, record the smallest gap to its neighbours and its largest inner padding in CSS px. Divide the former by the latter and report the lowest result, flagging zero denominators.
+- **Intent check:** Ask which label belongs to which control before and after changing the gap. Enclosure can preserve grouping even where the spacing ratio calls for review.
 - **Evidence:** Study + Local choice · [`gestalt-proximity`](evidence.md#evidence-gestalt-proximity), [`cohn-2013`](evidence.md#evidence-cohn-2013)
 - **Tier:** Tier 2 (H4) · Local review trigger
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2209,6 +2276,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Scan related items and compare rows
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Keep positions fixed and vary a gap in the outline between groups. Ask which side owns the edge and which control each label describes. Before and after reflow, compare wrong, uncertain or missing matches / assigned matches, errors and seconds per attempt with and without each grouping cue. For each label and heading, compare the visible gap to its own content with the gap to any other and count those not nearer their own. For ordered 2D panel grids, compare row-gutter and column-gutter widths along the script’s scan order.
+- **Intent check:** Test the alternative against this risk: “Things don’t line up, and I can’t see what goes together.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Heuristic + Local choice · [`gestalt-proximity`](evidence.md#evidence-gestalt-proximity), [`common-region`](evidence.md#evidence-common-region), [`gestalt-organisation`](evidence.md#evidence-gestalt-organisation), [`label-proximity`](evidence.md#evidence-label-proximity), [`cohn-2013`](evidence.md#evidence-cohn-2013), [`palmer-rock-1994`](evidence.md#evidence-palmer-rock-1994)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2223,6 +2291,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proximity
 - **Rationale:** Scan related items and compare rows
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: At each layout width, report maximum minus minimum coordinate per declared peer edge, centre or rendered baseline and maximum shift on highlight (CSS px).
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “Things don’t line up, and I can’t see what goes together.”
 - **Evidence:** Study + Local choice · [`parush-1998`](evidence.md#evidence-parush-1998)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2254,6 +2323,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep content and controls usable as text or the viewport changes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Positive-area overlaps / non-contained same-layer peer pairs excluding intentional overlays. Separately count accidental zero-gap tangents between unrelated peers, missing visible routes, unrelated node interior crossings and apparent false attachments.
+- **Intent check:** Trace which control owns a badge, then reflow and test reading, focus and hit areas. Keep a deliberate overlay that leaves them intact. Covering a needed label or blocking an active control is not excused.
 - **Evidence:** Study + Local choice · [`ware-2002`](evidence.md#evidence-ware-2002), [`flom-1963`](evidence.md#evidence-flom-1963), [`field-hayes-hess-1993`](evidence.md#evidence-field-hayes-hess-1993), [`biederman-1987`](evidence.md#evidence-biederman-1987)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2289,6 +2359,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Scan related items and compare rows
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Measure default height minus summed rows, gaps and padding in CSS px; count clipped rows after content or setting changes.
+- **Intent check:** Test the alternative against this risk: “Things don’t line up, and I can’t see what goes together.” Look for evidence, not a waiver: A raw value or off-grid step causes no visual, reflow, or consistency defect.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
 - **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
@@ -2320,6 +2391,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep my bearings at any canvas scale
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-visual):** Visual: By orientation record fitted bounding-box area / usable viewport area, minimum text size (CSS px), maximum absolute change in node aspect ratio and wrong or unfinished traces / attempts.
+- **Intent check:** Test the alternative against this risk: “I get lost when I zoom or move around the diagram.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Heuristic + Local choice · [`vitruvius-proportion`](evidence.md#evidence-vitruvius-proportion)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2351,6 +2423,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find familiar workspace regions when I switch items
 - **Applicability:** Platform: desktop
 - **[Verification](rules.md#check-review):** Review: Count zone pairs changing left–right or above–below order / zone pairs compared within each mode, noting ties and missing zones.
+- **Intent check:** Test the alternative against this risk: “The panels move around when I switch items.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Local choice · [`scarr-2013`](evidence.md#evidence-scarr-2013)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2383,6 +2456,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Scan related items and compare rows
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Divide gap and padding declarations outside the named spacing scale by all gap and padding declarations.
+- **Intent check:** Test the alternative against this risk: “Things don’t line up, and I can’t see what goes together.” Look for evidence, not a waiver: A raw value or off-grid step causes no visual, reflow, or consistency defect.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
 - **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
@@ -2413,6 +2487,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find the right workspace and return to my place
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Before and after reallocating space, record unused area (CSS px²) and clipped items per region, then wrong or missed group assignments / attempts.
+- **Intent check:** Keep whitespace that separates groups. Move it experimentally and compare clipping and grouping errors; an empty region alone is not a defect.
 - **Evidence:** Heuristic + Local choice · [`ma-yuan-moonlight`](evidence.md#evidence-ma-yuan-moonlight)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2446,6 +2521,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find the right workspace and return to my place
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: At each breakpoint, record collapse order, failed primary tasks / attempts and unreachable collapsed items / collapsed items. Measure the hidden menu items with their gaps. Count menus where the next one fits beside the menu button or where all of them fit without it.
+- **Intent check:** Test the alternative against this risk: “I can’t find the right page or get back to where I was.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Heuristic + Local choice · [`sweller-cognitive-load`](evidence.md#evidence-sweller-cognitive-load), [`hidden-navigation`](evidence.md#evidence-hidden-navigation)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2479,6 +2555,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep content and controls usable as text or the viewport changes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Per orientation, absent or unreadable items / all eligible items and unavailable or failed operations / all planned eligible operations. Report missing items and impossible attempts separately; leave untested outcomes open.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “Text gets cut off or overlaps when I zoom in.”
 - **Evidence:** Standard + Heuristic + Local choice · [`wcag-1.3.4`](evidence.md#evidence-wcag-1.3.4), [`uswds-continuity`](evidence.md#evidence-uswds-continuity)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2511,6 +2588,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep my bearings at any canvas scale
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-auto):** Automated: Measure maximum unaffected-node displacement in graph units and viewport anchor drift in CSS px per update, noting collision moves and lost anchors.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “I get lost when I zoom or move around the diagram.”
 - **Evidence:** Study + Local choice · [`graph-orientation`](evidence.md#evidence-graph-orientation)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2545,6 +2623,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** See what I am editing and correct it with the on-screen keyboard open
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Per transition count lost or obscured edits / planned edits. For each correction record whether the caret was visible, the message readable and the action reachable and usable after scrolling.
+- **Intent check:** Compare rendered states. A change in appearance alone does not prove or excuse this failure: “The on-screen keyboard covers the box I’m typing in.”
 - **Evidence:** Heuristic + Local choice · [`windows-touch-keyboard`](evidence.md#evidence-windows-touch-keyboard)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2577,6 +2656,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Number the things along the shared axis, then write each control’s number in control order. Count reversed pairs, and level pairs with no label or joining line. Check that moving each control changes the value in the expected direction. Compare wrong selections / attempts between layouts.
+- **Intent check:** Test the alternative against this risk: “I can’t tell what a button does or what it will change.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`faa-hf-std-001b`](evidence.md#evidence-faa-hf-std-001b), [`four-burner-stoves`](evidence.md#evidence-four-burner-stoves), [`apple-sliders`](evidence.md#evidence-apple-sliders), [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2610,6 +2690,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare things without holding them in my head
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: From observed tasks, list each set of facts people compare or read together; a table cell and its headings always count. At each supported size subtract bars that stay in place, then measure from the top of the highest fact to the bottom of the lowest, and across. Count sets that do not fit and sums left to the reader.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “I have to scroll back and forth to compare them.”
 - **Evidence:** Standard + Heuristic + Local choice · [`nureg-0700`](evidence.md#evidence-nureg-0700), [`smith-mosier-1986`](evidence.md#evidence-smith-mosier-1986), [`content-dispersion`](evidence.md#evidence-content-dispersion), [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces), [`w3c-no-memory`](evidence.md#evidence-w3c-no-memory)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2643,6 +2724,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find everything I need here and nothing I don’t
 - **Applicability:** Look: minimal
 - **[Verification](rules.md#check-review):** Review: Count needs met too few times / needs listed and elements that can be hidden without breaking a need / elements. Record who listed the needs, whether they had seen the page and where two people marking independently disagreed.
+- **Intent check:** Check the brief (Look: minimal) and any stated exclusions. Dropping a claim changes only its scope. While claimed, test for this mismatch: “It looks clean, but something I need isn’t here.”
 - **Evidence:** Study + Heuristic + Local choice · [`nng-minimalism`](evidence.md#evidence-nng-minimalism), [`nureg-0700-relevance`](evidence.md#evidence-nureg-0700-relevance), [`smith-mosier-display`](evidence.md#evidence-smith-mosier-display)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A1 · Epistemic and verification logic
@@ -2678,6 +2760,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Follow one set of columns down the page
 - **Applicability:** Look: grid
 - **[Verification](rules.md#check-auto):** Automated: At each layout width, count side-by-side blocks with both edges within 1 CSS px of a declared column line / side-by-side blocks. Repeat against two other column counts.
+- **Intent check:** Check the brief (Look: grid) and any stated exclusions. Dropping a claim changes only its scope. While claimed, test for this mismatch: “It’s meant to follow a grid, but the blocks drift off it.”
 - **Evidence:** Heuristic + Local choice · [`swiss-modular-grid`](evidence.md#evidence-swiss-modular-grid)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A1 · Epistemic and verification logic
@@ -2713,6 +2796,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** See enough at once to compare and decide
 - **Applicability:** Look: dense
 - **[Verification](rules.md#check-auto):** Automated: At 1280 × 800 CSS px with typical data, count the text blocks, images and fields in the first view of each main working screen. Count a control with its label and icon once.
+- **Intent check:** Check the actual rendering (Look: dense), not just its name. Renaming it cannot resolve this risk: “I scroll all day on a screen that’s meant to be dense.”
 - **Evidence:** Heuristic + Local choice · [`tidwell-dense`](evidence.md#evidence-tidwell-dense)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A1 · Epistemic and verification logic
@@ -2745,6 +2829,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Spot critical status cues without crowding from lookalikes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count critical scanning cues embedded inside tight clusters of visually similar badges or uniform icon pills without a clear lane or distinct feature separation / all critical status cues inspected.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “Important status badges vanish inside a wall of pills.”
 - **Evidence:** Study + Local choice · [`bouma-1970`](evidence.md#evidence-bouma-1970), [`whitney-levi-2011`](evidence.md#evidence-whitney-levi-2011), [`rosenholtz-2016`](evidence.md#evidence-rosenholtz-2016), [`herzog-2015`](evidence.md#evidence-herzog-2015), [`crowding`](evidence.md#evidence-crowding), [`rosenholtz-2007`](evidence.md#evidence-rosenholtz-2007)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2778,6 +2863,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read the full label or value without guessing what was cut off
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count clipped text containers with no keyboard-accessible full-text reveal / all clipped text containers.
+- **Intent check:** Try to recover the full value with the keyboard. A working reveal can justify shortening; an ellipsis or hover hint alone cannot.
 - **Evidence:** Standard · [`wcag-1.4.10`](evidence.md#evidence-wcag-1.4.10), [`wcag-1.4.4`](evidence.md#evidence-wcag-1.4.4)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -2809,6 +2895,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Hear and scan items in the same order they appear on screen
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count reversed or CSS-reordered visual containers whose visual reading sequence contradicts DOM order / all sequenced containers.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “A screen reader reads items in a different order than shown.”
 - **Evidence:** Standard · [`wcag-1.3.2`](evidence.md#evidence-wcag-1.3.2)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -2840,6 +2927,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep content and controls usable as text or the viewport changes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count occluded in-page anchor targets plus atomic controls/blocks with zero unobstructed scroll offset / all anchor targets and sampled terminal/atomic items.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “Text gets cut off or overlaps when I zoom in.”
 - **Evidence:** Standard · [`css-scroll-snap-1`](evidence.md#evidence-css-scroll-snap-1), [`wcag-2.4.7`](evidence.md#evidence-wcag-2.4.7)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2871,6 +2959,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep edge-to-edge mobile and foldable content unobstructed.
 - **Applicability:** Platform: mobile
 - **[Verification](rules.md#check-auto):** Automated: Count readable text boxes or hit targets overlapping unsafe hardware cutouts, corner masks, OS gesture bars or foldable seams / all visible text and controls per orientation.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “Notches, rounded corners, gesture bars or hinges cover content.”
 - **Evidence:** Standard · [`css-env-safe-area`](evidence.md#evidence-css-env-safe-area)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2902,6 +2991,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Hit the intended control and cancel a slip
 - **Applicability:** Input: pointer
 - **[Verification](rules.md#check-auto):** Automated: Count visibly framed single controls or labelled rows with dead interior padding, unlinked labels or hit-stealing overlap / all framed or labelled single controls.
+- **Intent check:** Try the label, padding and corners. Artwork may extend beyond a control, but a visible part of its frame that activates a neighbour is not a decorative exception.
 - **Evidence:** Study + Heuristic · [`gibson-affordances`](evidence.md#evidence-gibson-affordances), [`fitts`](evidence.md#evidence-fitts)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -2933,6 +3023,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Inspect or dismiss a layer without losing my place
 - **Applicability:** Feature: overlay
 - **[Verification](rules.md#check-review):** Review: Count clipped or scroll-detached anchored overlays / all anchored overlays tested on edge triggers and scroll events.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “A pop-up gets in the way and won’t close.”
 - **Evidence:** Standard · [`css-anchor-positioning`](evidence.md#evidence-css-anchor-positioning)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2964,6 +3055,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find the next line of prose comfortably
 - **Applicability:** Feature: reading
 - **[Verification](rules.md#check-review):** Review: Count layout-perturbation transitions (resize, rotation, zoom, pane toggle) that eject the active scrolled content block outside the viewport / all tested transitions.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The lines of text are so long that I lose the next one.”
 - **Evidence:** Standard · [`css-scroll-anchoring`](evidence.md#evidence-css-scroll-anchoring)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -2995,6 +3087,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Preserve full, readable layout when printing or saving PDFs.
 - **Applicability:** Feature: print
 - **[Verification](rules.md#check-auto):** Automated: Count clipped scroll regions, overlapping fixed bars on pages &gt;=2, horizontal margin clips, split atomic blocks and orphaned headings / all printable sections and atomic blocks.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “Printed pages drop rows, stamp headers or split barcodes.”
 - **Evidence:** Standard · [`css-paged-media`](evidence.md#evidence-css-paged-media)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3028,6 +3121,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Prevent diplopia and motion sickness in stereoscopic XR.
 - **Applicability:** Feature: spatial
 - **[Verification](rules.md#check-review):** Review: Count sustained XR controls requiring prolonged mid-air elevation above chest height without resting/raycast alternatives, plus direct-touch drag/zoom readouts obscured directly under the finger / all spatial and touch precision controls.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “3D UI causes double vision, eye strain or motion sickness.”
 - **Evidence:** Study + Local choice · [`hincapie-ramos-2014`](evidence.md#evidence-hincapie-ramos-2014), [`bergstrom-lehtovirta-2014`](evidence.md#evidence-bergstrom-lehtovirta-2014)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -3063,6 +3157,7 @@ Contours and patterns: icons, line styles, borders, dividers, graph paths and an
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Verify which actions work for each input method. Before hover or activation, record wrong, uncertain or missing predictions / presentations by input and action. Distinguish unavailable actions users expect from available actions they miss. Then observe which actions they complete. List each control drawn exactly like inert text in the same view and count wrong and missed predictions for it.
+- **Intent check:** Compare rendered states. A change in appearance alone does not prove or excuse this failure: “I can’t tell what a button does or what it will change.”
 - **Evidence:** Study + Heuristic + Local choice · [`mackamul-2023`](evidence.md#evidence-mackamul-2023), [`gibson-affordances`](evidence.md#evidence-gibson-affordances), [`norman-signifiers`](evidence.md#evidence-norman-signifiers), [`control-look`](evidence.md#evidence-control-look)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A2 · Multi-channel information theory
@@ -3096,6 +3191,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise a coherent family of shapes and symbols
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count shared boundaries with multiple strokes / boundaries inspected. Compare wrong groupings / assignments and section misidentifications / prompts. For each pair, record rated appeal separately from completion, errors and seconds per attempt. Flag any incomplete task, extra error or slower attempt, even if the average improves.
+- **Intent check:** Test the alternative against this risk: “The icons and shapes don’t look like one set.” Look for evidence, not a waiver: A raw value or off-grid step causes no visual, reflow, or consistency defect.
 - **Evidence:** Study + Heuristic + Local choice · [`tufte-data-ink`](evidence.md#evidence-tufte-data-ink), [`bell-significant-form`](evidence.md#evidence-bell-significant-form), [`getty-formal-analysis`](evidence.md#evidence-getty-formal-analysis), [`occams-razor`](evidence.md#evidence-occams-razor), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`schlamann-2026`](evidence.md#evidence-schlamann-2026)
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
 - **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
@@ -3127,6 +3223,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise a coherent family of shapes and symbols
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count cards with absent, multiple or inconsistent identity cues / cards inspected per type.
+- **Intent check:** Test the alternative against this risk: “The icons and shapes don’t look like one set.” Look for evidence, not a waiver: A raw value or off-grid step causes no visual, reflow, or consistency defect.
 - **Evidence:** Heuristic + Local choice · [`gestalt-organisation`](evidence.md#evidence-gestalt-organisation)
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
 - **Axiom:** A2 · Multi-channel information theory
@@ -3159,6 +3256,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Preserve the actual connections and selected objects
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-auto):** Automated: Per operation, count unexpected ID changes or reuse, non-bijective copy mappings, incorrect references or endpoints and unflagged broken links.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “The diagram shows connections that aren’t really there.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -3190,6 +3288,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Follow the right connection through a dense graph
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-visual):** Visual: Count wrong, ambiguous or missing label-to-object matches / expected matches after each view or routing change.
+- **Intent check:** Compare rendered states. A change in appearance alone does not prove or excuse this failure: “I can’t follow a line from one box to the next.”
 - **Evidence:** Study + Local choice · [`common-region`](evidence.md#evidence-common-region)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3204,6 +3303,7 @@ Goal: `trace-links` · Priority: access · Principles: [Proximity](principles.md
 - **Rationale:** Follow the right connection through a dense graph
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-auto):** Automated: For each routing of the same visible graph, count crossing pairs involving the task path, all crossing pairs and obscured node names separately.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “I can’t follow a line from one box to the next.”
 - **Evidence:** Study + Derivation + Local choice · [`purchase-1997`](evidence.md#evidence-purchase-1997), [`ware-2002`](evidence.md#evidence-ware-2002), [`huang-2008`](evidence.md#evidence-huang-2008), [`planarity-bound`](evidence.md#evidence-planarity-bound)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3238,6 +3338,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Follow the right connection through a dense graph
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-auto):** Automated: Record branch deflection angles and minimum acute or right crossing angle in degrees, plus route length in graph units per alternative.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “I can’t follow a line from one box to the next.”
 - **Evidence:** Study + Local choice · [`ware-2002`](evidence.md#evidence-ware-2002), [`huang-2008`](evidence.md#evidence-huang-2008)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3272,6 +3373,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Follow the right connection through a dense graph
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-user-test):** User test: Compare reported and actual link counts by direction; tally conflations, reversals, misses and endpoint errors across all trace attempts.
+- **Intent check:** Missing trials leave the question unresolved. Use unaided attempts to test for this risk: “I can’t follow a line from one box to the next.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -3306,6 +3408,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Follow the right connection through a dense graph
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-review):** Review: Record mistaken link states, directions or endpoints and failed reveal-and-return attempts / attempts per authorised offscreen destination.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I can’t follow a line from one box to the next.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -3338,6 +3441,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Follow the right connection through a dense graph
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-visual):** Visual: Record unlabelled routes, failed two-endpoint traces / traces attempted and minimum essential cue contrast ratio per interaction state.
+- **Intent check:** Test the alternative against this risk: “I can’t follow a line from one box to the next.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Standard + Local choice · [`treisman-gelade-1980`](evidence.md#evidence-treisman-gelade-1980), [`ware-2002`](evidence.md#evidence-ware-2002), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3370,6 +3474,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Follow the right connection through a dense graph — Fixed end centres and radii leave a fixed sum of clearances. Equal centre spacing can still overlap larger neighbours.
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-auto):** Automated: In CSS px per side, record straight length minus summed diameters, each end inset minus corner and end-port radii, and minimum and spread of adjacent clearances (centre distance minus both radii).
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “I can’t follow a line from one box to the next.”
 - **Evidence:** Derivation + Local choice
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3401,6 +3506,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Preserve the actual connections and selected objects
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-auto):** Automated: Count header intersections, lost external links and out-of-bounds children. For moves, measure maximum displacement error in graph units for the selected subtrees and drift of unrelated boxes.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “The diagram shows connections that aren’t really there.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -3435,6 +3541,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Preserve the actual connections and selected objects
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-review):** Review: Record incorrect counts, member discrepancies and unexplained omissions. Tally false and missing paths over all planned pairs. Across collapse cases in one run test a real through-path and a false shortcut via disconnected members; the groups may differ.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “The diagram shows connections that aren’t really there.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -3467,6 +3574,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know what an icon does before I press it
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Before help appears, compare wrong or missing identifications / presentations by label pattern, familiarity and input. Count missing or wrong names and required labels / controls. Per trigger, tally missed reveals, early closures on entry or pause, unintended activations and failed Escape dismissals / attempts. Measure grid and stroke deviations in CSS px.
+- **Intent check:** Test the alternative against this risk: “I don’t know what this icon means.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`icon-meaning`](evidence.md#evidence-icon-meaning), [`carbon-icon-buttons`](evidence.md#evidence-carbon-icon-buttons), [`wcag-4.1.2`](evidence.md#evidence-wcag-4.1.2), [`wcag-2.5.3`](evidence.md#evidence-wcag-2.5.3), [`wcag-1.4.13`](evidence.md#evidence-wcag-1.4.13)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -3499,6 +3607,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Understand and operate the view without relying on its appearance
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Use assistive technology to count missing or distorted facts and relationships, misnamed controls and exposed decorations by content type. Play each recording and count missing captions, picture descriptions and transcripts.
+- **Intent check:** Remove the image and compare the task and accessible output. Only pure decoration can disappear without losing a fact, relationship or action. An empty text alternative alone proves nothing.
 - **Evidence:** Standard · [`wcag-1.1.1`](evidence.md#evidence-wcag-1.1.1), [`wcag-1.2`](evidence.md#evidence-wcag-1.2)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A2 · Multi-channel information theory
@@ -3513,6 +3622,7 @@ Goal: `accessible-structure` · Priority: access · Principles: [Unity](principl
 - **Rationale:** Recognise a coherent family of shapes and symbols
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count unnamed radius and stroke values; measure maximum absolute rendered deviation from each selected value in CSS px per display scale.
+- **Intent check:** Test the alternative against this risk: “The icons and shapes don’t look like one set.” Look for evidence, not a waiver: A raw value or off-grid step causes no visual, reflow, or consistency defect.
 - **Evidence:** Heuristic + Local choice · [`greenberg-medium-specificity`](evidence.md#evidence-greenberg-medium-specificity)
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
 - **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
@@ -3544,6 +3654,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-review):** Review: Measure maximum plotted value error and bar baseline offset in source units; count missing units, radius-scaled 2D symbols, 3D-extruded 1D/2D charts and mismatched comparison scales. Count charts with separate value axes for different series, and compared parts with neither a common baseline nor printed values.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The chart makes missing or estimated figures look real.”
 - **Evidence:** Study + Heuristic + Local choice · [`heer-bostock-2010`](evidence.md#evidence-heer-bostock-2010), [`correll-2020`](evidence.md#evidence-correll-2020), [`ons-chart-scales`](evidence.md#evidence-ons-chart-scales), [`ons-chart-axes`](evidence.md#evidence-ons-chart-axes), [`dual-axis-charts`](evidence.md#evidence-dual-axis-charts), [`bertin-1967`](evidence.md#evidence-bertin-1967), [`stevens-1957`](evidence.md#evidence-stevens-1957), [`cleveland-mcgill-1984`](evidence.md#evidence-cleveland-mcgill-1984), [`siegrist-1996`](evidence.md#evidence-siegrist-1996), [`vanderplas-2015`](evidence.md#evidence-vanderplas-2015)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
@@ -3590,6 +3701,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-review):** Review: Read the time and position of each point. Divide each gap in CSS px by its elapsed time and record the spread. Count lines joining categories that could be reordered without loss, and lines crossing a missing reading without a mark.
+- **Intent check:** Test the alternative against this risk: “The chart makes missing or estimated figures look real.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Heuristic + Local choice · [`zacks-tversky-1999`](evidence.md#evidence-zacks-tversky-1999), [`eu-time-scales`](evidence.md#evidence-eu-time-scales), [`ons-chart-axes`](evidence.md#evidence-ons-chart-axes)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A2 · Multi-channel information theory
@@ -3623,6 +3735,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** See each box, switch and button without its shadow
 - **Applicability:** Look: soft
 - **[Verification](rules.md#check-visual):** Visual: Turn shadows off. Count empty fields, switches, sliders and buttons without a readable label whose border, fill and icon all miss 3:1 / such controls. Also report the share of cards and buttons that have the same fill as their parent and are drawn only by one light and one dark shadow. Under half, it isn’t soft UI.
+- **Intent check:** Check the actual rendering (Look: soft), not just its name. Renaming it cannot resolve this risk: “I can’t see where the box or switch is.”
 - **Evidence:** Standard + Heuristic + Local choice · [`css-tricks-neumorphism`](evidence.md#evidence-css-tricks-neumorphism), [`soft-ui-critiques`](evidence.md#evidence-soft-ui-critiques), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3654,6 +3767,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** See photos, scans and codes without stretching one axis
 - **Applicability:** Feature: media
 - **[Verification](rules.md#check-visual):** Visual: Count stretched or squashed informative photos, maps, medical scans and 2D codes exceeding aspect tolerance / all informative replaced media inspected. Separately note essential subjects cut off by cover cropping.
+- **Intent check:** Check what readers must recognise or measure. Independent chart axes need not scale together; stretching a scan or code can change the information it carries.
 - **Evidence:** Standard + Local choice · [`iso-15415-anu`](evidence.md#evidence-iso-15415-anu), [`aapm-tg18`](evidence.md#evidence-aapm-tg18), [`css-images-3`](evidence.md#evidence-css-images-3)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3689,6 +3803,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-review):** Review: Count part-to-whole or stacked charts encoding overlapping categories, non-additive means/rates/mixed signs or silently omitted remainders / all partition and stacked charts.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The chart makes missing or estimated figures look real.”
 - **Evidence:** Derivation · [`wilkinson-grammar`](evidence.md#evidence-wilkinson-grammar)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -3722,6 +3837,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-review):** Review: Count binned continuous bar charts using unequal bin widths with raw count heights / all histograms and binned continuous charts.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The chart makes missing or estimated figures look real.”
 - **Evidence:** Derivation · [`freedman-density`](evidence.md#evidence-freedman-density)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -3753,6 +3869,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-auto):** Automated: Count connecting curve segments whose interior extrema leave [min(yᵢ, yᵢ₊₁), max(yᵢ, yᵢ₊₁)] without being labelled as a statistical model fit / all curved point-connector segments.
+- **Intent check:** Compare the curve with the underlying samples. An explicitly labelled model fit can depart from the readings; an unlabelled smoothing artefact can invent a peak.
 - **Evidence:** Derivation · [`fritsch-carlson-1980`](evidence.md#evidence-fritsch-carlson-1980)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -3786,6 +3903,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep thematic maps faithful to rates, density and true area.
 - **Applicability:** Feature: maps
 - **[Verification](rules.md#check-review):** Review: Count choropleth maps shading unequal-area or unequal-population polygons by unnormalized raw counts / all choropleth maps.
+- **Intent check:** Compare region areas and populations before interpreting totals. Counts in equal-area grid cells are not equivalent to counts painted across unequal administrative regions.
 - **Evidence:** Heuristic · [`monmonier-maps`](evidence.md#evidence-monmonier-maps)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -3817,6 +3935,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep thematic maps faithful to rates, density and true area.
 - **Applicability:** Feature: maps
 - **[Verification](rules.md#check-auto):** Automated: Count wide-extent thematic areal or dot-density maps using non-equal-area projections (such as Web Mercator) / all wide-extent thematic areal maps.
+- **Intent check:** Identify the task. Local street navigation can justify a conformal projection; comparing regional areas or densities calls for checking area distortion.
 - **Evidence:** Derivation · [`equal-area-projections`](evidence.md#evidence-equal-area-projections)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3848,6 +3967,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-auto):** Automated: Count dropped isolated peaks or outages after downsampling / all injected single-sample extrema across pixel buckets.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “The chart makes missing or estimated figures look real.”
 - **Evidence:** Derivation · [`jugel-2014-m4`](evidence.md#evidence-jugel-2014-m4)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3881,6 +4001,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Prevent passive badges, dots and cards from mimicking working controls.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Unintended clicks on non-interactive decorative elements per task session, and count of passive badges or cards mimicking active buttons or live telemetry dots.
+- **Intent check:** Compare the badge with real controls and live indicators. Even genuine decoration can mislead: check where people try to click and what they think is updating.
 - **Evidence:** Study + Heuristic · [`norman-signifiers`](evidence.md#evidence-norman-signifiers), [`sawicki-2026-llm-gui`](evidence.md#evidence-sawicki-2026-llm-gui), [`ma-2026-pace`](evidence.md#evidence-ma-2026-pace), [`nng-generative-ui`](evidence.md#evidence-nng-generative-ui)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -3918,6 +4039,7 @@ Which surfaces appear in front, what they cover, what remains visible behind the
 - **Rationale:** Keep my bearings at any canvas scale
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-auto):** Automated: Count reversed or tied layer pairs / ordered layer comparisons required by the profile, recording missing layers separately.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “I get lost when I zoom or move around the diagram.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3950,6 +4072,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Distinguish text, boundaries and state cues
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Record absolute relative luminance difference per rendered adjacent surface pair, separating bordered pairs. Over textures and photos, sample worst-case local pixel luminance [L_min, L_max] rather than the mean. Count masked foreground items and record wrong or missed panel assignments / attempts.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “Text and buttons fade into the background.”
 - **Evidence:** Study + Heuristic + Local choice · [`scharff-2000`](evidence.md#evidence-scharff-2000), [`chiaroscuro`](evidence.md#evidence-chiaroscuro), [`campbell-robson-1968`](evidence.md#evidence-campbell-robson-1968), [`legge-1985-normal`](evidence.md#evidence-legge-1985-normal), [`solomon-pelli-1994`](evidence.md#evidence-solomon-pelli-1994), [`majaj-2002`](evidence.md#evidence-majaj-2002)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -3986,6 +4109,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Distinguish text, boundaries and state cues
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: With effects combined and off, record the lowest rendered contrast per cue, lost cues / required cues, blocked taps / attempts and obscured focus stops. For moving effects compare dropped frames / total frames on the same device and task.
+- **Intent check:** Switch effects off and compare the same task. Keep decoration only if cues survive both versions and it never intercepts input, hides focus or breaks a safety limit.
 - **Evidence:** Standard + Heuristic + Local choice · [`css-forced-colors`](evidence.md#evidence-css-forced-colors), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11), [`animation-paint`](evidence.md#evidence-animation-paint)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4018,6 +4142,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Inspect or dismiss a layer without losing my place
 - **Applicability:** Feature: overlay
 - **[Verification](rules.md#check-visual):** Visual: Count overlays obscured by owners, prior layers visible above modals and overlays lacking both shadow and scrim, by type. Over a surface darker than #5a5a5a count overlays that lack both a lighter fill and a border.
+- **Intent check:** Compare rendered states. A change in appearance alone does not prove or excuse this failure: “A pop-up gets in the way and won’t close.”
 - **Evidence:** Heuristic + Local choice · [`dark-elevation`](evidence.md#evidence-dark-elevation)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -4050,6 +4175,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read text on glass whatever is behind it
 - **Applicability:** Look: glass
 - **[Verification](rules.md#check-visual):** Visual: Emulate prefers-reduced-transparency: reduce, then prefers-contrast: more. In each, count layers behind text or controls that are still see-through or still filter what is behind them / such layers in normal use. Check text and edges on the solid fills under color-contrast.
+- **Intent check:** Check the brief (Look: glass) and any stated exclusions. Dropping a claim changes only its scope. While claimed, test for this mismatch: “The text disappears when something else scrolls behind it.”
 - **Evidence:** Standard + Heuristic + Local choice · [`media-queries-5`](evidence.md#evidence-media-queries-5), [`ms-acrylic`](evidence.md#evidence-ms-acrylic), [`apple-sufficient-contrast`](evidence.md#evidence-apple-sufficient-contrast)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4081,6 +4207,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** See where each menu or dialog ends in the dark
 - **Applicability:** Look: dark
 - **[Verification](rules.md#check-visual):** Visual: In the dark theme open each menu, dialog, popover and tooltip that doesn’t fill the screen. Ignore shadows and any black scrim. Count those whose fill and border both stay within 1.1:1 of what is beneath them / such layers opened.
+- **Intent check:** Check the actual rendering (Look: dark), not just its name. Renaming it cannot resolve this risk: “In dark mode, I can’t see where the menu ends.”
 - **Evidence:** Heuristic + Local choice · [`dark-elevation`](evidence.md#evidence-dark-elevation)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -4112,6 +4239,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** See a flat design without raised or shiny parts
 - **Applicability:** Look: flat
 - **[Verification](rules.md#check-auto):** Automated: Per screen, state and theme, count visible elements with an offset or blurred shadow, a gradient fill, a bevelled border or a text shadow. List images that draw controls or panels separately as unchecked.
+- **Intent check:** Check the brief (Look: flat) and any stated exclusions. Dropping a claim changes only its scope. While claimed, test for this mismatch: “It’s called flat, but the buttons and cards look raised.”
 - **Evidence:** Heuristic + Local choice · [`nng-flat-design`](evidence.md#evidence-nng-flat-design)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A1 · Epistemic and verification logic
@@ -4144,6 +4272,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** See each box, switch and button without its shadow
 - **Applicability:** Look: soft
 - **[Verification](rules.md#check-visual):** Visual: Count sibling bevelled controls with inconsistent light hemispheres or resting controls shaded as recessed/pressed / all dual-shaded bevelled controls.
+- **Intent check:** Check the brief (Look: soft) and any stated exclusions. Dropping a claim changes only its scope. While claimed, test for this mismatch: “I can’t see where the box or switch is.”
 - **Evidence:** Study · [`ramachandran-1988`](evidence.md#evidence-ramachandran-1988)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -4175,6 +4304,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Prevent diplopia and motion sickness in stereoscopic XR.
 - **Applicability:** Feature: spatial
 - **[Verification](rules.md#check-review):** Review: Count stereoscopic UI overlays drawn in front of nearer occluders or sustained panels placed outside the headset comfort depth interval / all visible stereoscopic UI panels.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “3D UI causes double vision, eye strain or motion sickness.”
 - **Evidence:** Study · [`shibata-2011-vac`](evidence.md#evidence-shibata-2011-vac)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -4210,6 +4340,7 @@ When changes happen and how long they take: latency, progress and motion.
 - **Rationale:** Tell that input registered and follow ongoing work
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Verify the actual refresh rate and input-to-display instrumentation. Report on-time frames / planned frames and timely lag samples / planned inputs separately. Record peak milliseconds for each; missing measurements leave coverage incomplete.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “I press a button and nothing seems to happen.”
 - **Evidence:** Study + Derivation + Local choice · [`frame-period`](evidence.md#evidence-frame-period), [`touch-latency`](evidence.md#evidence-touch-latency)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4241,6 +4372,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Tell that input registered and follow ongoing work
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: By elapsed tier, count waits with missing or late cues and waits with unsupported estimates per visible wait. Beyond 10 s, count blocked background work / waits and unavailable safe cancellations / waits safe to cancel.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “I press a button and nothing seems to happen.”
 - **Evidence:** Study + Heuristic + Local choice · [`latency-limits`](evidence.md#evidence-latency-limits), [`task-satisfaction`](evidence.md#evidence-task-satisfaction)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4273,6 +4405,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Tell that input registered and follow ongoing work
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Verify the clock, cutoff and invocation log. Measure from activation to actual effect, failure or cutoff (ms). Report on-time successes / all planned invocations, peak completion time, late successes, failures and unfinished commands separately.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “I press a button and nothing seems to happen.”
 - **Evidence:** Study + Heuristic + Local choice · [`doherty-1982`](evidence.md#evidence-doherty-1982), [`next-paint`](evidence.md#evidence-next-paint)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4304,6 +4437,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recognise the task and its most important information
 - **Applicability:** Universal
 - **[Verification](rules.md#check-user-test):** User test: Compare first exposures with and without competing emphasis. Match groups, tasks, facts, state and question load. If several cues change, credit the version rather than one cue. Repeat across tasks, languages and layouts, including LTR and RTL. Record first items indicated and rivals by role. For purpose and starting action separately, record seconds and accepted, wrong or missing responses / assigned questions. Check nonvisual reading order and keyboard focus order separately.
+- **Intent check:** Test the alternative against this risk: “I don’t know where to look first.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Heuristic + Local choice · [`web-glance`](evidence.md#evidence-web-glance), [`nng-f-scanning`](evidence.md#evidence-nng-f-scanning), [`z-pattern`](evidence.md#evidence-z-pattern), [`w3c-content-load`](evidence.md#evidence-w3c-content-load), [`govuk-benchmark`](evidence.md#evidence-govuk-benchmark), [`bentley-2026`](evidence.md#evidence-bentley-2026)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -4318,6 +4452,7 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 - **Rationale:** Follow a change without needing to watch animation
 - **Applicability:** Feature: motion
 - **[Verification](rules.md#check-auto):** Automated: Measure uninterrupted duration errors (ms) and count easing mismatches. Count non-essential animations surviving reduction and checkpoints with missing, extra or changed functional values / planned checkpoints, including mid-transition switches.
+- **Intent check:** Replay with reduced motion and an instant update. If the task still works, the animation is not essential. Compare focus, available actions and state, not just the final frame.
 - **Evidence:** Standard + Heuristic + Local choice · [`wcag-2.3.3`](evidence.md#evidence-wcag-2.3.3), [`css-reduced-motion`](evidence.md#evidence-css-reduced-motion), [`apple-reduced-motion`](evidence.md#evidence-apple-reduced-motion)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4352,6 +4487,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Follow a change without needing to watch animation
 - **Applicability:** Feature: motion
 - **[Verification](rules.md#check-review):** Review: Compare matched animated and instant tasks on first use and across repeated actions, including keyboard runs. By input and repetition, record wrong or missed objects and causes / attempts, seconds from action to identification and delays before the next action is usable (ms).
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The animation makes me feel ill or hides what changed.”
 - **Evidence:** Study + Heuristic + Local choice · [`heer-robertson-2007`](evidence.md#evidence-heer-robertson-2007), [`chevalier-2014`](evidence.md#evidence-chevalier-2014), [`abrams-christ-2003`](evidence.md#evidence-abrams-christ-2003), [`aristotle-poetics`](evidence.md#evidence-aristotle-poetics), [`motion-replay`](evidence.md#evidence-motion-replay)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4384,6 +4520,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Avoid hazardous flashes and control movement and sound
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Per rolling one-second window record separate general and red counts and the largest simultaneous union of flashing areas across all effects and both types in any 10° field at typical viewing distance (steradians). Count overlapping pixels once.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “The screen flashes, moves or makes noise by itself.”
 - **Evidence:** Standard · [`wcag-2.3.1`](evidence.md#evidence-wcag-2.3.1)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4416,6 +4553,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Avoid hazardous flashes and control movement and sound
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Record motion duration (s); count uncontrolled items / applicable items separately for motion and auto-updates, crediting adjustable frequency for updates. Load each page with sound allowed, touch nothing for 10 seconds and count sounds lasting over 3 seconds without such a control.
+- **Intent check:** Pause the movement or updates. Show what part of the activity would become impossible before calling them essential; drawing attention is not enough.
 - **Evidence:** Standard · [`wcag-2.2.2`](evidence.md#evidence-wcag-2.2.2), [`wcag-1.4.2`](evidence.md#evidence-wcag-1.4.2)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4448,6 +4586,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Finish a timed task without losing work
 - **Applicability:** Feature: timeouts
 - **[Verification](rules.md#check-review):** Review: Per limit record advance switch-off, adjustment range and default. For each extension record warning lead, usable seconds and outcome. Do not add disconnected intervals or count disabled time.
+- **Intent check:** Try extending the actual deadline. An auction tied to a real closing time differs from a convenient timeout; document why no alternative would work.
 - **Evidence:** Standard · [`wcag-2.2.1`](evidence.md#evidence-wcag-2.2.1)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -4480,6 +4619,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Finish a timed task without losing work
 - **Applicability:** Feature: timeouts
 - **[Verification](rules.md#check-review):** Review: Measure warning lead (s); count missing disclosures, safe fields lost, undisclosed re-entry requirements and fields restored to another user.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “Time ran out before I could finish.”
 - **Evidence:** Standard + Local choice · [`wcag-2.2.6`](evidence.md#evidence-wcag-2.2.6)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -4512,6 +4652,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Tell that input registered and follow ongoing work
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Per operation, measure onset delay and stable-area duration when shown, result delay after readiness and post-completion busy time (ms). Count missing indicators and indicators shown for already finished work separately.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “I press a button and nothing seems to happen.”
 - **Evidence:** Heuristic + Local choice · [`latency-limits`](evidence.md#evidence-latency-limits)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4544,6 +4685,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know what actually succeeded and what to fix
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Per interruption trial count stale result, error, progress or feedback changes, missing or duplicate outcomes and blocked inputs. Separate background activations while modal from wrong focus returns and blocked actions after dismissal. Measure lag from state change to visible and accessible feedback separately (ms).
+- **Intent check:** Test the alternative against this risk: “I can’t tell whether it worked or what to fix.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Standard + Heuristic + Local choice · [`css-transition-events`](evidence.md#evidence-css-transition-events), [`motion-replay`](evidence.md#evidence-motion-replay), [`apg-modal`](evidence.md#evidence-apg-modal)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -4576,6 +4718,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep controls still while the page finishes loading
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Record cumulative layout shift (CLS) without recent user input via PerformanceObserver across initial load and settled states.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “Buttons or links jump away just as I try to click them.”
 - **Evidence:** Standard + Heuristic · [`w3c-layout-instability`](evidence.md#evidence-w3c-layout-instability), [`layout-shift-trace`](evidence.md#evidence-layout-shift-trace)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A4 · Geometry, topology and structural art foundations
@@ -4607,6 +4750,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep spoken audio intelligible and non-visual cues redundant.
 - **Applicability:** Feature: audio
 - **[Verification](rules.md#check-auto):** Automated: Count speech segments with &lt;20 dB SNR and no background-off control, plus uncoordinated concurrent playback pairs / all speech segments and audio-pair trials.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “Background sound drowns speech, or muted users miss cues.”
 - **Evidence:** Standard · [`wcag-1.4.7`](evidence.md#evidence-wcag-1.4.7)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4638,6 +4782,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep captions readable and synchronized with spoken video.
 - **Applicability:** Feature: timed-media
 - **[Verification](rules.md#check-review):** Review: Count caption cues failing #000/#FFF contrast, overlapping controls, omitting speaker/sound cues, flashing &lt;1.0 s or exceeding script-adjusted reading speed / all inspected cues.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “Captions wash out, cover controls, rush or drift from speech.”
 - **Evidence:** Standard + Local choice · [`wcag-maur-captions`](evidence.md#evidence-wcag-maur-captions)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4669,6 +4814,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep captions readable and synchronized with spoken video.
 - **Applicability:** Feature: timed-media
 - **[Verification](rules.md#check-review):** Review: Count synchronized speech segments exceeding [-125, +45] ms target (or [-185, +90] ms acceptability limit) / all synchronized audiovisual segments.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “Captions wash out, cover controls, rush or drift from speech.”
 - **Evidence:** Standard · [`itu-bt-1359`](evidence.md#evidence-itu-bt-1359)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4700,6 +4846,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Prevent diplopia and motion sickness in stereoscopic XR.
 - **Applicability:** Feature: spatial
 - **[Verification](rules.md#check-review):** Review: Count uncommanded camera rotations/accelerations, rigidly head-locked reading HUDs and smooth-only locomotion flows / all spatial scenes and transitions.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “3D UI causes double vision, eye strain or motion sickness.”
 - **Evidence:** Standard · [`iso-9241-394-vims`](evidence.md#evidence-iso-9241-394-vims)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4731,6 +4878,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Spot remote side effects and live row reorders reliably
 - **Applicability:** Feature: updates
 - **[Verification](rules.md#check-auto):** Automated: Count auto-dismissing notices vanishing before 1.5 s plus 250 ms per word (at 240 wpm) or failing to pause on hover/focus / all ephemeral notices.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “Something changed or reordered and I didn’t notice.”
 - **Evidence:** Study + Local choice · [`carver-1992`](evidence.md#evidence-carver-1992)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4762,6 +4910,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Follow a change without needing to watch animation
 - **Applicability:** Feature: motion
 - **[Verification](rules.md#check-review):** Review: Count animated transitions simultaneously combining more than one transformation dimension (e.g. axis rescale plus reorder plus shape morph) / all animated data transitions.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The animation makes me feel ill or hides what changed.”
 - **Evidence:** Study · [`pylyshyn-storm-1988`](evidence.md#evidence-pylyshyn-storm-1988), [`heer-robertson-2007`](evidence.md#evidence-heer-robertson-2007)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A3 · Optics, acoustics and temporal psychophysics
@@ -4797,6 +4946,7 @@ Object identity, focus, selection, available actions and transitions such as loa
 - **Rationale:** Recognise the same states across themes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count missing applicable states, pressed controls other than text links that look the same as hovered ones, indistinguishable selection combinations, unrelated targets appearing focused at once and draft errors attributed to saved items. Measure maximum target-edge displacement (CSS px) during transient changes.
+- **Intent check:** Exercise each supported transition. Muting can signal inactivity, but a working control mistaken for disabled or a selection mistaken for focus needs a distinct cue.
 - **Evidence:** Heuristic + Local choice · [`apg-keyboard`](evidence.md#evidence-apg-keyboard)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -4829,6 +4979,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Hit the intended control and cancel a slip
 - **Applicability:** Input: pointer
 - **[Verification](rules.md#check-auto):** Automated: Record declared and observed input capabilities, smallest hit-area side (CSS px) and below-minimum boxes / interactive boxes per rendering. Check actual geometry and exceptions separately.
+- **Intent check:** Read the surrounding sentence and probe the hit area. A link within prose can qualify for the inline exception; an isolated action styled inline cannot claim it. Check other exceptions and stricter input or profile limits separately.
 - **Evidence:** Study + Standard + Local choice · [`wcag-2.5.8`](evidence.md#evidence-wcag-2.5.8), [`pointer-capability`](evidence.md#evidence-pointer-capability), [`parhi-2006`](evidence.md#evidence-parhi-2006)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -4865,6 +5016,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Hit the intended control and cancel a slip
 - **Applicability:** Input: pointer
 - **[Verification](rules.md#check-review):** Review: Count actions executing on press and effects persisting after off-target release; distinguish undoable effects and essential press actions.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “People tap the wrong button.”
 - **Evidence:** Standard · [`wcag-2.5.2`](evidence.md#evidence-wcag-2.5.2)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -4896,6 +5048,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Hit the intended control and cancel a slip
 - **Applicability:** Input: pointer
 - **[Verification](rules.md#check-review):** Review: Measure object-to-action distance, travel from the start, hit width along the approach and destructive-target clearance (CSS px). By input, frequency and edge behaviour, compare ms to first attempt, misses and misactivations / first attempts. For constrained paths compare length and width (CSS px), ms per successful pass and attempts with exits / attempts at matched latency.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “People tap the wrong button.”
 - **Evidence:** Study + Heuristic + Local choice · [`fitts`](evidence.md#evidence-fitts), [`pointing-speed-accuracy`](evidence.md#evidence-pointing-speed-accuracy), [`steering-law`](evidence.md#evidence-steering-law), [`steering-latency`](evidence.md#evidence-steering-latency), [`windows-targeting`](evidence.md#evidence-windows-targeting)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -4930,6 +5083,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count distinct, equally prominent alternatives visible for the task across regions, not labels, icons, status or DOM nodes. Check repeated routes separately. For the same task before and after regrouping, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts by input, frequency and error cost. Can people find Save and Undo unaided, including by keyboard at narrow widths? Compare uniform and distinct cues for Save and Saved with labels and positions fixed. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance. Count buttons in the strongest style per view or dialog.
+- **Intent check:** Compare wrong choices and recovery with and without the repeat. A second route can serve a different item or save a long return trip; a count alone cannot show competition.
 - **Evidence:** Study + Heuristic + Local choice · [`mcgrenere-2002`](evidence.md#evidence-mcgrenere-2002), [`hick-hyman`](evidence.md#evidence-hick-hyman), [`menu-practice`](evidence.md#evidence-menu-practice), [`menu-grouping`](evidence.md#evidence-menu-grouping), [`alberti-composition`](evidence.md#evidence-alberti-composition), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`w3c-content-load`](evidence.md#evidence-w3c-content-load), [`one-main-button`](evidence.md#evidence-one-main-button)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -4944,6 +5098,7 @@ Goal: `discover-actions` · Priority: task · Principles: [Emphasis](principles.
 - **Rationale:** Find the right workspace and return to my place
 - **Applicability:** Universal
 - **[Verification](rules.md#check-user-test):** User test: Compare similar groups on first use and accept valid alternative paths. Do not credit depth alone if breadth or grouping changes. By destination and menu, compare completions / attempts and record seconds, wrong turns and backtracks per attempt, including failures. For equal assignments, compare people completing every task / participants per menu.
+- **Intent check:** Test the alternative against this risk: “I can’t find the right page or get back to where I was.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`menu-breadth`](evidence.md#evidence-menu-breadth), [`info-scent`](evidence.md#evidence-info-scent), [`iso-9241-115`](evidence.md#evidence-iso-9241-115), [`govuk-discovery`](evidence.md#evidence-govuk-discovery), [`govuk-benchmark`](evidence.md#evidence-govuk-benchmark)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -4958,6 +5113,7 @@ Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#pr
 - **Rationale:** Use shortcuts without disrupting typing or host commands
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count conflicts and blocked commands by host, keyboard layout, gesture and assistive technology. Try Copy Link and opening a new tab by modified or middle click where supported. For shareable searches, count wrong destinations or lost non-sensitive query, filters or page / visits via copied link, Back and Forward.
+- **Intent check:** Test the alternative against this risk: “Typing a letter sets off a command.” Look for evidence, not a waiver: Active locale or domain standard uses another mapping and signs/labels state it clearly.
 - **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`host-shortcuts`](evidence.md#evidence-host-shortcuts), [`browser-link-behaviour`](evidence.md#evidence-browser-link-behaviour)
 - **Tier:** Tier 2 (H1) · Cultural and locale convention
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -4990,6 +5146,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find the right workspace and return to my place
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count gestures moving unintended regions, failed parent handoffs and blocked page scroll or browser zoom attempts by input and boundary.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I can’t find the right page or get back to where I was.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5022,6 +5179,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Apply only the change I approved, once
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By event and input method, count unintended pane or selection changes, forbidden context changes and false approvals separately per event tried. Include keyboard focus, dismissal and timeout.
+- **Intent check:** Inspect selected items, location and saved state before and after hover. A reversible preview is different from navigation or consent.
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.2.1`](evidence.md#evidence-wcag-3.2.1), [`wcag-3.2.2`](evidence.md#evidence-wcag-3.2.2), [`error-taxonomy`](evidence.md#evidence-error-taxonomy), [`gdpr-consent`](evidence.md#evidence-gdpr-consent), [`edpb-consent`](evidence.md#evidence-edpb-consent)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5054,6 +5212,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count matched replays with differing outcomes or side effects / matched replay pairs across components and views. By route, tally completions, dropouts, needless re-entry and excess disclosures per eligible start.
+- **Intent check:** Test the alternative against this risk: “I can’t tell what a button does or what it will change.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`service-blueprinting`](evidence.md#evidence-service-blueprinting), [`govuk-joined-service`](evidence.md#evidence-govuk-joined-service)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -5086,6 +5245,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Preserve the actual connections and selected objects
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-auto):** Automated: Per view, count missing or extra selected IDs and incorrect group states; record hidden-count discrepancies and failed inspection or clearing attempts.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “The diagram shows connections that aren’t really there.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -5118,6 +5278,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know what actually succeeded and what to fix
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Try the next action for each cause of emptiness. Count panes missing an explanation, a working next action or both.
+- **Intent check:** Compare rendered states. A change in appearance alone does not prove or excuse this failure: “I can’t tell whether it worked or what to fix.”
 - **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -5132,6 +5293,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 - **Rationale:** Narrow or widen results without losing context
 - **Applicability:** Feature: filters
 - **[Verification](rules.md#check-review):** Review: Separately count common and safety-critical facts hidden before commitment. By task and pace, record failed selections, filters, detail lookups and returns to the original row / attempts at each.
+- **Intent check:** Test the alternative against this risk: “Results disappear and I can’t see which filters are on.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Heuristic + Local choice · [`shneiderman-1996`](evidence.md#evidence-shneiderman-1996), [`chinese-handscrolls`](evidence.md#evidence-chinese-handscrolls), [`govuk-details`](evidence.md#evidence-govuk-details)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -5163,6 +5325,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Understand which items matched and reach them
 - **Applicability:** Feature: search
 - **[Verification](rules.md#check-review):** Review: Per scoped query, count missing, extra and unreachable matches against authorised IDs; record total discrepancies and unmarked partial counts.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I searched, but can’t tell what was found or where it is.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -5196,6 +5359,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Narrow or widen results without losing context
 - **Applicability:** Feature: filters
 - **[Verification](rules.md#check-review):** Review: Count hidden active values by result and pane state; tally failed removals and unintended filter, query or sort changes by input.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “Results disappear and I can’t see which filters are on.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -5227,6 +5391,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-auto):** Automated: Count reversed pairs / surviving pairs tied on unchanged keys after each mutation and reordered refresh, including cross-page ties.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “The chart makes missing or estimated figures look real.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -5259,6 +5424,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep my bearings at any canvas scale
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-review):** Review: Compare find-and-return completions / attempts and elapsed seconds per attempt with and without the minimap, by graph density.
+- **Intent check:** Test the alternative against this risk: “I get lost when I zoom or move around the diagram.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5291,6 +5457,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Understand and operate the view without relying on its appearance
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: After each render change, count incorrect or missing heading levels, named regions, list relationships, cell headers and meaning-critical reading-order relationships. Count headings and labels that do not describe their content or control. Flag accessible names with four or more single letters in a row, and listen once wherever letters are split.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “My screen reader doesn’t explain what’s on the page.”
 - **Evidence:** Standard + Heuristic + Local choice · [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-1.3.2`](evidence.md#evidence-wcag-1.3.2), [`wcag-2.4.6`](evidence.md#evidence-wcag-2.4.6), [`split-words`](evidence.md#evidence-split-words)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -5326,6 +5493,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Reach every action and keep track of keyboard focus
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Record keystrokes to main content, failed bypasses and immediate returns to skipped blocks on subsequent sequential navigation.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “Using only the keyboard, I get stuck or lose my place.”
 - **Evidence:** Standard + Local choice · [`wcag-2.4.1`](evidence.md#evidence-wcag-2.4.1)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5358,6 +5526,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Follow the right connection through a dense graph
 - **Applicability:** Feature: graph
 - **[Verification](rules.md#check-review):** Review: Count missing or extra nodes, typed links and actions in each view against the expected projection, plus failed screen-reader traversals by direction.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I can’t follow a line from one box to the next.”
 - **Evidence:** Standard + Local choice · [`wcag-1.1.1`](evidence.md#evidence-wcag-1.1.1), [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -5390,6 +5559,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Reach every action and keep track of keyboard focus
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count keyboard-inaccessible or timing-dependent functions / functions tested; report movement-path exceptions separately.
+- **Intent check:** Try reaching the same result by different paths. Drawing a freehand stroke may need a path; choosing an endpoint does not. Test the latter without a pointer.
 - **Evidence:** Standard · [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5421,6 +5591,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Use shortcuts without disrupting typing or host commands
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count character bindings lacking safeguards and unintended original-binding activations after disabling, remapping or leaving the required focus scope.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “Typing a letter sets off a command.”
 - **Evidence:** Standard · [`wcag-2.1.4`](evidence.md#evidence-wcag-2.1.4)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5453,6 +5624,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Reach every action and keep track of keyboard focus
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count focus transitions breaking task sequence, focus stops in views the user cannot see, components trapping keyboard users and nonstandard exits lacking instructions.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “Using only the keyboard, I get stuck or lose my place.”
 - **Evidence:** Standard · [`wcag-2.4.3`](evidence.md#evidence-wcag-2.4.3), [`wcag-2.1.2`](evidence.md#evidence-wcag-2.1.2)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5484,6 +5656,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Reach every action and keep track of keyboard focus
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count lost focus, wrong focused item IDs and failed onward navigation by mutation, row recycling and view return.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “Using only the keyboard, I get stuck or lose my place.”
 - **Evidence:** Heuristic + Local choice · [`apg-keyboard`](evidence.md#evidence-apg-keyboard)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5515,6 +5688,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Inspect or dismiss a layer without losing my place
 - **Applicability:** Feature: overlay
 - **[Verification](rules.md#check-auto):** Automated: Per opening record entry ID and both traversal orders. Count skipped stops, wrong wraps, background activations, failed Escape dismissals and returns differing from the planned ID.
+- **Intent check:** Verify the layer is modal. A focus loop there protects the task only if the background is inert, dismissal works and focus returns to a usable target.
 - **Evidence:** Heuristic · [`apg-modal`](evidence.md#evidence-apg-modal)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5548,6 +5722,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Understand and operate the view without relying on its appearance
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count missing or incorrect accessibility properties and custom bounds, failed assistive updates and missed change notifications by control type.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “My screen reader doesn’t explain what’s on the page.”
 - **Evidence:** Standard + Local choice · [`wcag-4.1.2`](evidence.md#evidence-wcag-4.1.2), [`wai-aria`](evidence.md#evidence-wai-aria)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -5582,6 +5757,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Understand and operate the view without relying on its appearance
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By locale, count names omitting visible wording / visibly labelled controls and failed speech selections / spoken targeting attempts.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “My screen reader doesn’t explain what’s on the page.”
 - **Evidence:** Standard + Local choice · [`wcag-2.5.3`](evidence.md#evidence-wcag-2.5.3)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -5614,6 +5790,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Understand and operate the view without relying on its appearance
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By status type, count missing announcements and unexpected focus moves across asynchronous result, error and progress events. Trigger each message, wait 60 seconds and count those that vanished with an error, action or result found nowhere else.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “My screen reader doesn’t explain what’s on the page.”
 - **Evidence:** Standard + Heuristic + Local choice · [`wcag-4.1.3`](evidence.md#evidence-wcag-4.1.3), [`wcag-2.2.1`](evidence.md#evidence-wcag-2.2.1), [`lasting-messages`](evidence.md#evidence-lasting-messages)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -5646,6 +5823,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Reach every action and keep track of keyboard focus
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count stops without visible focus, including headings and messages that a script focuses after a key press, and measure maximum overlay overlap (CSS px²). Record minimum focused indicator-to-adjacent contrast, same-pixel change from baseline and focused label contrast separately. For a two-colour ring record the contrast between its colours.
+- **Intent check:** Tab through the actual states and inspect the whole indicator. A custom cue can replace the default outline; a screenshot with no keyboard focus cannot establish that it does.
 - **Evidence:** Standard + Heuristic + Local choice · [`wcag-2.4.7`](evidence.md#evidence-wcag-2.4.7), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-c40`](evidence.md#evidence-wcag-c40)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5680,6 +5858,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find the right workspace and return to my place
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count tasks without evidence from people, tasks without a matching reachable path and labels or groups without a documented task. By task and access method, compare wrong first choices and failures per attempt with and without each cue.
+- **Intent check:** Test the alternative against this risk: “I can’t find the right page or get back to where I was.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Standard + Heuristic + Local choice · [`iso-9241-210`](evidence.md#evidence-iso-9241-210), [`iso-9241-115`](evidence.md#evidence-iso-9241-115), [`govuk-discovery`](evidence.md#evidence-govuk-discovery), [`jobs-to-be-done`](evidence.md#evidence-jobs-to-be-done), [`sullivan-form-function`](evidence.md#evidence-sullivan-form-function), [`bauhaus-metal-workshop`](evidence.md#evidence-bauhaus-metal-workshop)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -5712,6 +5891,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: In a local test of prefill versus explicit choice, compare unintended selections, corrections, wrong final choices and seconds to finish or stop per matched attempt. Include a changed goal and judge the result against the stated goal, not uptake.
+- **Intent check:** Test the alternative against this risk: “I can’t tell what a button does or what it will change.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Heuristic + Local choice · [`jachimowicz-2019`](evidence.md#evidence-jachimowicz-2019), [`tesler`](evidence.md#evidence-tesler), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -5744,6 +5924,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By locale, count inconsistent names across views and contextual actions with ambiguous targets. Among people or items that share a name, or are on an agreed list of lookalike names, count those shown without a second identifier and wrong matches / matching attempts. For the same task, compare wrong or missing action and target predictions / prompts by label.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I can’t tell what a button does or what it will change.”
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.2.4`](evidence.md#evidence-wcag-3.2.4), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`furnas-1987`](evidence.md#evidence-furnas-1987), [`safer-patient-id`](evidence.md#evidence-safer-patient-id), [`lookalike-names`](evidence.md#evidence-lookalike-names)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A2 · Multi-channel information theory
@@ -5776,6 +5957,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find the right workspace and return to my place
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count missing location cues, misleading or absent titles, unreachable returns and unrequested shared-item order reversals by navigation event. Count pages outside a process that people can find in only one way.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I can’t find the right page or get back to where I was.”
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-2.4.2`](evidence.md#evidence-wcag-2.4.2), [`wcag-3.2.3`](evidence.md#evidence-wcag-3.2.3), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`info-scent`](evidence.md#evidence-info-scent), [`wcag-2.4.5`](evidence.md#evidence-wcag-2.4.5)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -5808,6 +5990,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Apply only the change I approved, once
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By mode and input method, count missing cues, failed exits, unintended commits and inputs still acting in the previous mode. Force each automatic change, such as a lost sensor or connection, and count those not announced.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I pressed once and was charged twice.”
 - **Evidence:** Study + Standard + Local choice · [`error-taxonomy`](evidence.md#evidence-error-taxonomy), [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -5840,6 +6023,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
 - **[Verification](rules.md#check-user-test):** User test: Report unaided first-time finds / assigned searches and detours per search by target and view, plus people finding every target / assigned participants. Count hinted finds as misses. Afterward ask how people planned to reach the goal. Distinguish a mistaken plan, choosing the wrong steps and being unable to execute the right ones. Use separate groups for named-command searches, coaching or delayed tests.
+- **Intent check:** Test the alternative against this risk: “I can’t tell what a button does or what it will change.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`norman-action-cycle`](evidence.md#evidence-norman-action-cycle), [`command-retention`](evidence.md#evidence-command-retention)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -5854,6 +6038,7 @@ Goal: `discover-actions` · Priority: task · Principles: [Feedback](principles.
 - **Rationale:** Open the intended object only while access is valid
 - **Applicability:** Feature: permissions
 - **[Verification](rules.md#check-review):** Review: By support mode, access and target status, count wrong or missing restorations, unauthorised actions, protected disclosures and failures without safe return on fresh opens.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “A link opened the wrong item or one I shouldn’t see.”
 - **Evidence:** Study + Local choice · [`proxy-support-2026`](evidence.md#evidence-proxy-support-2026)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -5886,6 +6071,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Use shortcuts without disrupting typing or host commands
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count frequent actions missing either route. By input method and practice, compare correct selections / attempts and seconds per attempt. Report correct shortcut selections / all correct selections separately from correct recall / assigned recall trials.
+- **Intent check:** Test the alternative against this risk: “Typing a letter sets off a command.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Heuristic + Local choice · [`malacria-2013`](evidence.md#evidence-malacria-2013), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`host-shortcuts`](evidence.md#evidence-host-shortcuts), [`command-retention`](evidence.md#evidence-command-retention)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5918,6 +6104,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find the right workspace and return to my place
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: By transition, count changed or lost eligible settings / all eligible settings and failed resumptions / planned returns. Compare selected and focused item IDs before and after. If repeat use matters, report separately what share of prior users with another opportunity in the stated window returned.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “I can’t find the right page or get back to where I was.”
 - **Evidence:** Standard + Heuristic + Local choice · [`iso-9241-110`](evidence.md#evidence-iso-9241-110), [`uswds-continuity`](evidence.md#evidence-uswds-continuity), [`heart-goals`](evidence.md#evidence-heart-goals)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -5950,6 +6137,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep my place while the page updates
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: On a cold load and after interaction, delay fonts, media and async content in turn. Count unexpected focus changes and popups; measure peak viewport and active-target displacement (CSS px) per update. With test data, aim at an enabled control before the update and tap or click that point afterwards. Count misses and wrong activations / attempts.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “The page jumps while I’m reading.”
 - **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`layout-shift-trace`](evidence.md#evidence-layout-shift-trace)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -5982,6 +6170,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know what actually succeeded and what to fix
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count visually indistinguishable state pairs, failures shown as empty and statuses missing the object or time. Per operation, tally conflicting current states, unclear partial results and premature or incorrect outcome claims.
+- **Intent check:** Compare rendered states. A change in appearance alone does not prove or excuse this failure: “I can’t tell whether it worked or what to fix.”
 - **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`norman-action-cycle`](evidence.md#evidence-norman-action-cycle)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6013,6 +6202,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know what is saved when connectivity changes
 - **Applicability:** Feature: offline
 - **[Verification](rules.md#check-review):** Review: By cache status, count missing freshness or pending indicators, premature sync claims and unresolved changes after reconnect and retry.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I went offline and don’t know what was saved.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6046,6 +6236,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know what actually succeeded and what to fix
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Per outage, count unsafe actions still enabled, unrelated workflows blocked, failed retries and unrelated edits lost on recovery. Per lost confirmation, tally missing or wrong owners, unresolved cases and duplicates.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “I can’t tell whether it worked or what to fix.”
 - **Evidence:** Heuristic + Local choice · [`govuk-joined-service`](evidence.md#evidence-govuk-joined-service)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6078,6 +6269,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Open the intended object only while access is valid
 - **Applicability:** Feature: permissions
 - **[Verification](rules.md#check-review):** Review: Per denial or revocation, count missing explanations, blocked recovery and leaks of data or object existence. By purpose and input (keyboard or pointer), compare actions, errors, failures and seconds per grant or withdrawal attempt. Count unauthorised reads or transfers per trial, including after reopening. For EU GDPR consent, tally missing advance notices and records retained without grounds or past their deletion deadline.
+- **Intent check:** Check actual choices, disclosures and outcomes. Stated intent cannot excuse this harm: “A link opened the wrong item or one I shouldn’t see.”
 - **Evidence:** Standard + Heuristic + Local choice · [`gdpr-consent`](evidence.md#evidence-gdpr-consent), [`edpb-consent`](evidence.md#evidence-edpb-consent), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -6110,6 +6302,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-visual):** Visual: Count missing entries visually indistinguishable from zero, estimates without adjacent uncertainty, ranges or error bars not explained on or beside the chart, and partial values or totals without coverage notices. Before and after reflow, tally detached labels or units, mismatches with source records or active filters and double-counted observations.
+- **Intent check:** Compare rendered states. A change in appearance alone does not prove or excuse this failure: “The chart makes missing or estimated figures look real.”
 - **Evidence:** Study + Local choice · [`error-bar-meaning`](evidence.md#evidence-error-bar-meaning)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -6142,6 +6335,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know what I agree to and be able to leave
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By keyboard and pointer, pair accept/refuse, enrol/cancel and open/close on matched offers and accounts. Record actions, errors, failures and seconds to finish or stop per attempt. Count missing terms, side effects of correction or pre-commit cancellation and mismatches between preview, choice, receipt and actual charges, access or data use through renewal or closure. For cancellations include the first renewal date on or after cancellation takes effect. Let each countdown reach zero and count offers that still stand; for long ones compare the end time in two fresh sessions. Check claims about stock, activity and reviews against records.
+- **Intent check:** Check actual choices, disclosures and outcomes. Stated intent cannot excuse this harm: “I agreed to something I didn’t expect and can’t cancel it.”
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.3.4`](evidence.md#evidence-wcag-3.3.4), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`nouwens-2020`](evidence.md#evidence-nouwens-2020), [`zac-2026`](evidence.md#evidence-zac-2026), [`schaffner-2026`](evidence.md#evidence-schaffner-2026), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024), [`edpb-consent`](evidence.md#evidence-edpb-consent), [`dmcc-2024`](evidence.md#evidence-dmcc-2024), [`mathur-2019`](evidence.md#evidence-mathur-2019)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6175,6 +6369,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Act on the intended set and recover partial failures
 - **Applicability:** Feature: bulk
 - **[Verification](rules.md#check-review):** Review: Record preview count errors in items and count unaccounted, misclassified or repeated item outcomes after partial failure and retry.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I changed many items at once and caught the wrong ones.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6207,6 +6402,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recover my work without overwriting another change
 - **Applicability:** Feature: editing
 - **[Verification](rules.md#check-review):** Review: By interruption and save outcome, count safe edits lost without explicit discard, unannounced re-entry fields and drafts exposed across users.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “My edits vanished or replaced someone else’s.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6239,6 +6435,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Take back a mistake, or be warned before it is final
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Safeguarded changes / logged changes. Separate exact undo, explicit conflict resolution and confirmation. Tally lost edits, invalid merges, silent overwrites, failed reloads and unconfirmed loss. Open each irreversible dialog afresh, once for Enter and once for Space, and count anything destroyed.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I deleted something by accident and can’t get it back.”
 - **Evidence:** Study + Heuristic + Local choice · [`warning-habituation`](evidence.md#evidence-warning-habituation), [`concurrent-edits`](evidence.md#evidence-concurrent-edits), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`destructive-default`](evidence.md#evidence-destructive-default)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6274,6 +6471,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recover my work without overwriting another change
 - **Applicability:** Feature: editing
 - **[Verification](rules.md#check-auto):** Automated: Compare named and actual commands; count mislabelled, split or merged steps and unrelated changes per Undo and Redo sequence.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “My edits vanished or replaced someone else’s.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6306,6 +6504,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Recover my work without overwriting another change
 - **Applicability:** Feature: editing
 - **[Verification](rules.md#check-auto):** Automated: Per concurrent save pair, count silent overwrites, unavailable versions, invalid merges and resolutions differing after reload.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “My edits vanished or replaced someone else’s.”
 - **Evidence:** Heuristic + Local choice · [`concurrent-edits`](evidence.md#evidence-concurrent-edits)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6337,6 +6536,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Apply only the change I approved, once
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count actual committed effects per intent, including zero, missing or inconsistent results and premature success reports. Compare concurrent retries, reload and service restart after a lost reply, and deliberate resubmission. On every control that moves, changes or disappears when used, click or tap twice within half a second at each layout width. In fresh runs, press Enter twice, press Space twice and hold Enter for 2 seconds. Count everything set off by another control, or by the same one after its meaning changed.
+- **Intent check:** Match requests to approvals and committed effects. Two distinct approvals can justify two commits; a retry of one approval cannot.
 - **Evidence:** Heuristic + Local choice · [`idempotent-retry`](evidence.md#evidence-idempotent-retry), [`double-click-time`](evidence.md#evidence-double-click-time)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6374,6 +6574,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep the meaning of entered and copied values
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: For app Copy commands, deny the write and count false success reports / denied writes. Retry with permission. Count plain-text insertions, deletions and substitutions in Unicode code points against the logical selection or full source identifier or path.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “What I typed or pasted came out changed.”
 - **Evidence:** Heuristic + Local choice · [`clipboard-outcome`](evidence.md#evidence-clipboard-outcome)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -6407,6 +6608,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Receive the data I chose to share
 - **Applicability:** Feature: sharing
 - **[Verification](rules.md#check-auto):** Automated: Against the authorised filtered source, count missing or extra records, field mismatches and changed relationship types, directions or endpoints.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “The file I exported doesn’t match the data I chose.”
 - **Evidence:** House rule
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -6438,6 +6640,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Control where private values appear
 - **Applicability:** Feature: sensitive
 - **[Verification](rules.md#check-review):** Review: By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Leave out only the identifiers that this rule lets stay visible. Leave out what someone is still typing, then check it again once submitted. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline.
+- **Intent check:** Check actual choices, disclosures and outcomes. Stated intent cannot excuse this harm: “Private details are showing where others can see them.”
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`gdpr-consent`](evidence.md#evidence-gdpr-consent), [`edpb-consent`](evidence.md#evidence-edpb-consent), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024), [`card-number-display`](evidence.md#evidence-card-number-display), [`nist-password-display`](evidence.md#evidence-nist-password-display)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -6470,6 +6673,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know what actually succeeded and what to fix
 - **Applicability:** Universal
 - **[Verification](rules.md#check-user-test):** User test: Report unaided recoveries / assigned error trials and people recovering every time / assigned participants. Count assisted attempts and stops as misses. Distinguish missed messages, misunderstood causes and failed remedies. By failure type, record repeated errors and seconds to recovery or stopping per trial. Check for lost work and duplicate effects.
+- **Intent check:** Test recovery without coaching. Withhold a correction only for a concrete risk such as disclosing an account; still identify the failure and a safe next step.
 - **Evidence:** Standard + Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`wcag-3.3.1`](evidence.md#evidence-wcag-3.3.1), [`wcag-3.3.3`](evidence.md#evidence-wcag-3.3.3), [`norman-action-cycle`](evidence.md#evidence-norman-action-cycle)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -6484,6 +6688,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
 - **[Verification](rules.md#check-user-test):** User test: Exact outcome predictions / all planned trials, counting omissions as misses. Report all-correct participants / assigned participants and confusions by label, target and scope.
+- **Intent check:** Test the alternative against this risk: “I can’t tell what a button does or what it will change.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Heuristic + Local choice · [`furnas-1987`](evidence.md#evidence-furnas-1987), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -6522,6 +6727,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-review):** Review: Count unsupported claims marked verified, examples or model outputs presented as observations, synthetic cases in human trial totals and results that cannot be reproduced from disclosed inputs, transformations and assumptions.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “The chart makes missing or estimated figures look real.”
 - **Evidence:** Study + Local choice · [`automation-bias`](evidence.md#evidence-automation-bias), [`amershi-2019`](evidence.md#evidence-amershi-2019), [`xu-2026`](evidence.md#evidence-xu-2026)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -6554,6 +6760,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Get help at the point of difficulty
 - **Applicability:** Feature: help
 - **[Verification](rules.md#check-review):** Review: Per view, count actions missing adjacent help, giving unusable instructions or blocked by a tour. For learning claims, report correct completions / assigned tasks, missed sessions and dropouts separately for guided practice, delayed retention and transfer.
+- **Intent check:** Test the alternative against this risk: “I’m stuck and there’s no help where I need it.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Heuristic + Local choice · [`carroll-rosson-1987`](evidence.md#evidence-carroll-rosson-1987), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`wiedenbeck-1995`](evidence.md#evidence-wiedenbeck-1995), [`perraud-2024`](evidence.md#evidence-perraud-2024)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -6586,6 +6793,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Get help at the point of difficulty
 - **Applicability:** Feature: help
 - **[Verification](rules.md#check-review):** Review: Per page pair and variant count unrequested reversals / shared pairs involving repeated help. Ignore pairs containing no help.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I’m stuck and there’s no help where I need it.”
 - **Evidence:** Standard · [`wcag-3.2.6`](evidence.md#evidence-wcag-3.2.6)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -6618,6 +6826,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know what actually succeeded and what to fix
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: In a narrow pane combine long translated labels with unbroken identifiers. Include RTL layouts where supported. Try keyboard alone and, on touch devices, tap without hovering. By input, pane size, locale and direction, count unreachable actions and omitted or rejected items missing from the report. Count critical lists and tables cut off without the number shown and the total.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “I can’t tell whether it worked or what to fix.”
 - **Evidence:** Standard + Heuristic + Local choice · [`boundary-values`](evidence.md#evidence-boundary-values), [`boundary-fixtures`](evidence.md#evidence-boundary-fixtures), [`npsa-screen-doses`](evidence.md#evidence-npsa-screen-doses), [`nasa-display-standard`](evidence.md#evidence-nasa-display-standard)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6652,6 +6861,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Work without precise paths, several fingers or moving the device
 - **Applicability:** Feature: gestures
 - **[Verification](rules.md#check-review):** Review: By input, count gestures lacking a path-free single-pointer route / nonessential multipoint or path-based gestures tested, and different outcomes / alternative attempts. List what moving the device or gesturing at it triggers. Count items with no on-screen control and those that still respond once motion is turned off.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I have to pinch, swipe or shake it, and I can’t.”
 - **Evidence:** Standard · [`wcag-2.5.1`](evidence.md#evidence-wcag-2.5.1), [`wcag-2.5.7`](evidence.md#evidence-wcag-2.5.7), [`wcag-2.5.4`](evidence.md#evidence-wcag-2.5.4)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -6684,6 +6894,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Complete an action without holding a drag
 - **Applicability:** Feature: drag
 - **[Verification](rules.md#check-review):** Review: By input and operation, count missing or inequivalent non-dragging single-pointer routes / nonexempt drag operations tested, and wrong results / alternative attempts from matched starts.
+- **Intent check:** Check whether dragging is itself essential or supplied unchanged by the browser. Otherwise complete the same task by single taps or clicks; keyboard access alone is not enough.
 - **Evidence:** Standard · [`wcag-2.5.7`](evidence.md#evidence-wcag-2.5.7), [`wcag-2.5.1`](evidence.md#evidence-wcag-2.5.1)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -6716,6 +6927,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Reach and dismiss what opens on hover or focus
 - **Applicability:** Feature: overlay
 - **[Verification](rules.md#check-review):** Review: By trigger, count failed pointer entries, premature disappearances and required dismissals impossible without moving focus or pointer.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “A menu or tip vanishes before I can reach it.”
 - **Evidence:** Standard · [`wcag-1.4.13`](evidence.md#evidence-wcag-1.4.13)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -6748,6 +6960,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Correct a submission without starting over
 - **Applicability:** Feature: forms
 - **[Verification](rules.md#check-review):** Review: Manually count missing or incorrect programmatic purposes / eligible fields. If using HTML technique H98, check autocomplete syntax and match tokens to the labelled purpose, e.g. given-name versus family-name. Record seconds and retries per form attempt, and completed, abandoned and blocked attempts by field and validation error. For tick boxes, press every option once, first to last, then clear the group and press them last to first: all stay on both times, apart from a labelled “None of these”. For radio buttons, only one is on after each press. Count mismatches and tick boxes where ticking means no.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “One mistake in the form made me start again.”
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-1.3.5`](evidence.md#evidence-wcag-1.3.5), [`wcag-3.3.1`](evidence.md#evidence-wcag-3.3.1), [`wcag-3.3.2`](evidence.md#evidence-wcag-3.3.2), [`wcag-3.3.3`](evidence.md#evidence-wcag-3.3.3), [`seckler-2014`](evidence.md#evidence-seckler-2014), [`choice-controls`](evidence.md#evidence-choice-controls)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6780,6 +6993,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep the meaning of entered and copied values
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By IME, count unintended commands or submissions, missing or duplicate insertions, retained cancelled text and failed separate submissions.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “What I typed or pasted came out changed.”
 - **Evidence:** Standard + Local choice · [`ui-composition-events`](evidence.md#evidence-ui-composition-events)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -6812,6 +7026,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep the meaning of entered and copied values
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: By typing or paste, count unapproved meaning changes at submission and reload, recording rejected and failed round trips separately. For each field submit real variants agreed in advance and count those rejected.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “What I typed or pasted came out changed.”
 - **Evidence:** Standard + Heuristic + Local choice · [`unicode-normalization`](evidence.md#evidence-unicode-normalization), [`forgiving-input`](evidence.md#evidence-forgiving-input)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -6844,6 +7059,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Sign in without a memory or transcription barrier
 - **Applicability:** Feature: authentication
 - **[Verification](rules.md#check-review):** Review: Count nonexempt cognitive challenges with neither a usable aid nor a test-free alternative at each authentication step. Where paste is the aid, paste a whole test code once, including into segmented fields. Count blocked or partial pastes / attempts.
+- **Intent check:** Try each factor with paste and a password manager. A security rationale does not demonstrate an effective aid, an alternative or an allowed exception.
 - **Evidence:** Standard · [`wcag-3.3.8`](evidence.md#evidence-wcag-3.3.8)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -6876,6 +7092,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Correct a submission without starting over
 - **Applicability:** Feature: forms
 - **[Verification](rules.md#check-review):** Review: With browser autofill turned off for the trial, count forced manual re-entries / nonexempt repeat requests in the same process, by step including reconnect.
+- **Intent check:** Trace the earlier value through the same process. Show why it expired or must be re-entered for security; going offline alone does not justify asking again.
 - **Evidence:** Standard · [`wcag-3.3.7`](evidence.md#evidence-wcag-3.3.7)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6908,6 +7125,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Correct a submission without starting over
 - **Applicability:** Feature: forms
 - **[Verification](rules.md#check-auto):** Automated: After each failure, count lost or uneditable safe fields, unannounced re-entry requirements and secrets retained for recovery.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “One mistake in the form made me start again.”
 - **Evidence:** Study + Local choice · [`seckler-2014`](evidence.md#evidence-seckler-2014)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6940,6 +7158,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read and enter a critical amount without a tenfold slip
 - **Applicability:** Feature: amounts
 - **[Verification](rules.md#check-review):** Review: List the critical amounts people judge or enter, each with its limits. For two people or items whose limits differ, count wrong or missing statuses. Enter a usual amount, ten times it, a tenth of it, zero, a negative and two decimal points. Count tenfold slips neither blocked nor questioned, and entries changed or ignored silently.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “I missed the decimal point and got ten times too much.”
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`thimbleby-cairns-2010`](evidence.md#evidence-thimbleby-cairns-2010), [`pump-limits`](evidence.md#evidence-pump-limits), [`nureg-0700`](evidence.md#evidence-nureg-0700), [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -6973,6 +7192,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Change only the record I mean to
 - **Applicability:** Feature: sensitive
 - **[Verification](rules.md#check-review):** Review: Open record A’s form. After scrolling and in each dialog, count views with fewer than two identifiers. Open record B in another tab, return and save: count writes to B. For typed IDs change one digit, swap two neighbours and enter someone else’s valid ID. Count slips the check digit should have caught and owners not shown before saving.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I changed the wrong person’s record.”
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`safer-patient-id`](evidence.md#evidence-safer-patient-id), [`wrong-patient-orders`](evidence.md#evidence-wrong-patient-orders), [`nhs-number-check`](evidence.md#evidence-nhs-number-check), [`payee-check`](evidence.md#evidence-payee-check)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -7010,6 +7230,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Notice what needs action and know when it is over
 - **Applicability:** Feature: alerts
 - **[Verification](rules.md#check-review):** Review: Agree a severity table before looking at the screens. Replay a normal shift or visit. Count routine alerts that block the task, looks or placement slots shared by urgent alerts with routine notices, promotions or adverts, repeats for a case already dealt with and routine alerts that can’t be put off. Where logs exist, report correct alerts / alerts and overrides / alerts by type.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I missed the one warning that mattered.”
 - **Evidence:** Study + Standard + Local choice · [`tiered-alerts`](evidence.md#evidence-tiered-alerts), [`alert-overrides`](evidence.md#evidence-alert-overrides), [`wcag-2.2.4`](evidence.md#evidence-wcag-2.2.4), [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces), [`warning-habituation`](evidence.md#evidence-warning-habituation), [`benway-1998`](evidence.md#evidence-benway-1998), [`burke-2005`](evidence.md#evidence-burke-2005), [`owens-2011`](evidence.md#evidence-owens-2011)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -7043,6 +7264,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Notice what needs action and know when it is over
 - **Applicability:** Feature: alerts
 - **[Verification](rules.md#check-review):** Review: Agree which values are critical. Trigger an alarm, then acknowledge it, mute it, leave and reload while the cause lasts. Separately change a critical value while no one is looking, then change it back. Count active or unseen items missing from view, muted alarms without a mark and alarms with no stated action.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I missed the one warning that mattered.”
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces), [`nureg-0700`](evidence.md#evidence-nureg-0700), [`change-blindness`](evidence.md#evidence-change-blindness)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -7078,6 +7300,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare offers by their real cost and know who is behind them
 - **Applicability:** Feature: selling
 - **[Verification](rules.md#check-review):** Review: Count extras already added or ticked before the buyer acts. Buy the cheapest option and refuse every extra. Subtract the first price shown from the final charge and itemise the difference. Count compulsory charges missing from the first price, and charges that can’t be known yet without a stated way to work them out beside it.
+- **Intent check:** Check actual choices, disclosures and outcomes. Stated intent cannot excuse this harm: “The price went up when I came to pay.”
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`dmcc-2024`](evidence.md#evidence-dmcc-2024), [`blake-2021`](evidence.md#evidence-blake-2021), [`ftc-dark-patterns-2022`](evidence.md#evidence-ftc-dark-patterns-2022), [`paid-extras-consent`](evidence.md#evidence-paid-extras-consent)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A2 · Multi-channel information theory
@@ -7111,6 +7334,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare offers by their real cost and know who is behind them
 - **Applicability:** Feature: selling
 - **[Verification](rules.md#check-review):** Review: Get the list of paid items from the advertising or ranking system and match it to the screen. Count paid items without a label beside them in the same view, and labels that fail color-contrast or are missing from assistive output. Leave out the paid items and count results that break the stated order. Ask people to point out the adverts and report those missed / adverts shown.
+- **Intent check:** Check actual choices, disclosures and outcomes. Stated intent cannot excuse this harm: “The price went up when I came to pay.”
 - **Evidence:** Standard + Heuristic + Local choice · [`ucpd-paid-ranking`](evidence.md#evidence-ucpd-paid-ranking), [`dsa-2022`](evidence.md#evidence-dsa-2022), [`ftc-dark-patterns-2022`](evidence.md#evidence-ftc-dark-patterns-2022)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A2 · Multi-channel information theory
@@ -7142,6 +7366,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare offers by their real cost and know who is behind them
 - **Applicability:** Feature: selling
 - **[Verification](rules.md#check-review):** Review: From a product page, the checkout and an error page, count missing items among the legal name, postal address and contact route, and the steps to reach each. Use the contact route. Record whether a person replied and after how long.
+- **Intent check:** Check actual choices, disclosures and outcomes. Stated intent cannot excuse this harm: “The price went up when I came to pay.”
 - **Evidence:** Standard + Heuristic + Local choice · [`ecommerce-regs-2002`](evidence.md#evidence-ecommerce-regs-2002), [`dmcc-2024`](evidence.md#evidence-dmcc-2024), [`dsa-2022`](evidence.md#evidence-dsa-2022), [`w3c-human-help`](evidence.md#evidence-w3c-human-help)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -7156,6 +7381,7 @@ Goal: `honest-offers` · Priority: safety · Principles: [Feedback](principles.m
 - **Rationale:** Know when a machine is speaking and catch its mistakes
 - **Applicability:** Feature: automation
 - **[Verification](rules.md#check-review):** Review: Open each chat, call and automated reply. Count those that have not said they are automated by their first reply, and handovers to or from a person that go unannounced. Ask “Are you a person?” and count false answers.
+- **Intent check:** Check actual choices, disclosures and outcomes. Stated intent cannot excuse this harm: “I trusted the system’s advice and it was wrong.”
 - **Evidence:** Standard + Local choice · [`ai-act-2024`](evidence.md#evidence-ai-act-2024), [`dsa-2022`](evidence.md#evidence-dsa-2022)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -7170,6 +7396,7 @@ Goal: `check-the-machine` · Priority: safety · Principles: [Feedback](principl
 - **Rationale:** Know when a machine is speaking and catch its mistakes
 - **Applicability:** Feature: automation
 - **[Verification](rules.md#check-user-test):** User test: Give people similar cases in random order, without saying which advice is wrong. Report correct decisions / cases with right advice, with wrong advice and with none. Count advice shown without the facts needed to check it.
+- **Intent check:** Missing trials leave the question unresolved. Use unaided attempts to test for this risk: “I trusted the system’s advice and it was wrong.”
 - **Evidence:** Study + Standard + Local choice · [`goddard-2012`](evidence.md#evidence-goddard-2012), [`bucinca-2021`](evidence.md#evidence-bucinca-2021), [`automation-bias`](evidence.md#evidence-automation-bias), [`ai-act-2024`](evidence.md#evidence-ai-act-2024)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -7201,6 +7428,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Read and use every step in my own language
 - **Applicability:** Feature: languages
 - **[Verification](rules.md#check-review):** Review: On every page of a task, including the first and the error page, count missing switches, languages not named in themselves and flags without a name. Switch halfway through a form and count lost answers and wrong pages.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “It opened in a language I can’t read.”
 - **Evidence:** Heuristic + Local choice · [`w3c-language-links`](evidence.md#evidence-w3c-language-links), [`govuk-language-navigation`](evidence.md#evidence-govuk-language-navigation)
 - **Tier:** Tier 2 (H1) · Cultural and locale convention
 - **Axiom:** A2 · Multi-channel information theory
@@ -7232,6 +7460,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Understand and operate the view without relying on its appearance
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: List every link’s accessible name and destination and group them by name. Count groups with more than one destination that the sentence, list item or table headers do not tell apart, and links whose name and context say only “here”, “more” or a web address. Follow each link and count those that open nothing or something else.
+- **Intent check:** Read a repeated link with its programmatically associated context. A row header can identify the destination; a visually nearby name alone cannot.
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-2.4.4`](evidence.md#evidence-wcag-2.4.4), [`govuk-link-text`](evidence.md#evidence-govuk-link-text), [`info-scent`](evidence.md#evidence-info-scent), [`link-promise`](evidence.md#evidence-link-promise)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A2 · Multi-channel information theory
@@ -7263,6 +7492,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know when there is more than I can see
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Open each page at every supported width and at heights of 600, 680, 768, 800, 900 and 1080 px. Without scrolling, list pages and panels whose content continues. Count a page or panel only if none of these sizes shows a cue on that side: a cut-off item, a count, an arrow, a scrollbar or a link to what follows. Count a scrollbar only if it also stays visible on systems that hide unused ones, such as macOS and tablets. If you can’t check that, don’t count it. A background that fills the screen is no cue. Separately count cuts that run through a number, except at the bottom edge of the window when the whole page scrolls.
+- **Intent check:** Test the alternative against this risk: “I didn’t realise there was more below.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Standard + Heuristic + Local choice · [`completeness-illusion`](evidence.md#evidence-completeness-illusion), [`smith-mosier-1986`](evidence.md#evidence-smith-mosier-1986), [`nasa-display-standard`](evidence.md#evidence-nasa-display-standard), [`npsa-screen-doses`](evidence.md#evidence-npsa-screen-doses), [`faa-hf-std-001b`](evidence.md#evidence-faa-hf-std-001b)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A2 · Multi-channel information theory
@@ -7296,6 +7526,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Tell lines and buttons apart in one colour
 - **Applicability:** Look: monochrome
 - **[Verification](rules.md#check-visual):** Visual: In each theme pair every quiet working control with a disabled one of the same kind. Count pairs whose text, fill and border each differ by less than 0.02 in OKLab and that have no other visible difference / pairs. If disabled text is greyed, also count working controls whose text is within 0.02 of that grey, unless an underline, solid border or icon sets them apart. Separately count working controls that people say they can’t use / controls shown.
+- **Intent check:** Compare a working secondary action with a disabled one. Keep the quieter emphasis if people can still identify the working action and its text meets contrast.
 - **Evidence:** Standard + Heuristic + Local choice · [`nng-low-contrast`](evidence.md#evidence-nng-low-contrast), [`ms-contrast-themes`](evidence.md#evidence-ms-contrast-themes), [`css-color-4`](evidence.md#evidence-css-color-4)
 - **Tier:** Tier 2 (H5) · Self-declared look contract
 - **Axiom:** A2 · Multi-channel information theory
@@ -7310,6 +7541,7 @@ Goal: `one-hue-cues` · Priority: access · Principles: [Feedback](principles.md
 - **Rationale:** Spot remote side effects and live row reorders reliably
 - **Applicability:** Feature: updates
 - **[Verification](rules.md#check-review):** Review: Count silent remote value changes or list reorders lacking a steady visual cue or interaction pause / all tested update events.
+- **Intent check:** Test the alternative against this risk: “Something changed or reordered and I didn’t notice.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Local choice · [`change-blindness`](evidence.md#evidence-change-blindness), [`rensink-1997`](evidence.md#evidence-rensink-1997), [`simons-rensink-2005`](evidence.md#evidence-simons-rensink-2005)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -7343,6 +7575,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** See action outcomes, errors and Undo where I acted
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count action errors, outcomes or unique Undo controls placed outside a 200% magnified viewport centred on the trigger / all tested action outcomes.
+- **Intent check:** Cover the corner notification and repeat the task under magnification. A redundant copy can be distant; the only error message or Undo cannot.
 - **Evidence:** Study + Standard + Local choice · [`w3c-low-vision-proximity`](evidence.md#evidence-w3c-low-vision-proximity), [`szpiro-2016`](evidence.md#evidence-szpiro-2016), [`simons-chabris-1999`](evidence.md#evidence-simons-chabris-1999), [`rensink-1997`](evidence.md#evidence-rensink-1997), [`wcag-4.1.3`](evidence.md#evidence-wcag-4.1.3)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -7376,6 +7609,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Every active button or link performs a real action
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count enabled interactive controls producing neither navigation nor state change / all enabled controls tested.
+- **Intent check:** Verify inactivity before excluding a control. For an enabled action, trace the result through navigation or state change; a missing inline handler alone settles nothing.
 - **Evidence:** Standard · [`wcag-4.1.2`](evidence.md#evidence-wcag-4.1.2)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -7407,6 +7641,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Reach and scroll overflowing panels using only the keyboard
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count overflowing scrollable containers unreachable by keyboard / all overflowing scrollable containers.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “I can’t scroll a wide table or panel with the keyboard.”
 - **Evidence:** Standard · [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1), [`axe-scrollable-region`](evidence.md#evidence-axe-scrollable-region)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -7438,6 +7673,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Find the right workspace and return to my place
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count hijacked scroll inputs plus overflowing mandatory-snap items whose interior cannot rest in view / all tested scroll actions and mandatory-snap items.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “I can’t find the right page or get back to where I was.”
 - **Evidence:** Standard · [`css-scroll-snap-1`](evidence.md#evidence-css-scroll-snap-1), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -7469,6 +7705,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count conditionally disabled task controls lacking a visible or focus/touch-reachable precondition explanation (or trapping it inside title on native disabled) / all conditionally disabled task controls.
+- **Intent check:** Check the actual precondition. Empty history can explain unavailable Undo; for a blocked task, try to find what to change without hovering.
 - **Evidence:** Heuristic · [`nng-disabled-buttons`](evidence.md#evidence-nng-disabled-buttons)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -7500,6 +7737,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Inspect or dismiss a layer without losing my place
 - **Applicability:** Feature: overlay
 - **[Verification](rules.md#check-review):** Review: Count dialogs reversing the product’s established relative (cancel, commit) order or camouflaging terminal commits in a routine Next slot / all dialog pairs and wizard terminal steps.
+- **Intent check:** Test the alternative against this risk: “A pop-up gets in the way and won’t close.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study · [`mathur-2019`](evidence.md#evidence-mathur-2019)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -7532,6 +7770,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Spot remote side effects and live row reorders reliably
 - **Applicability:** Feature: updates
 - **[Verification](rules.md#check-auto):** Automated: Count growing live regions using aria-atomic='true', routine progress/timers using assertive/alert, or unthrottled per-token mutation bursts / all live-region update episodes.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “Something changed or reordered and I didn’t notice.”
 - **Evidence:** Standard · [`aria-live-pacing`](evidence.md#evidence-aria-live-pacing)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
@@ -7563,6 +7802,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Control where private values appear
 - **Applicability:** Feature: sensitive
 - **[Verification](rules.md#check-review):** Review: Count workflows displaying a completion cue before securing an irrecoverable one-time output or mandatory trailing step without an exit interlock / all such workflows.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “Private details are showing where others can see them.”
 - **Evidence:** Study · [`byrne-bovair-1997`](evidence.md#evidence-byrne-bovair-1997)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -7594,6 +7834,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-review):** Review: Count comparative rates/percentages lacking sample size or denominator, plus relative changes lacking absolute baseline / all comparative metrics and KPIs.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The chart makes missing or estimated figures look real.”
 - **Evidence:** Study + Local choice · [`gigerenzer-2007`](evidence.md#evidence-gigerenzer-2007)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -7627,6 +7868,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Know when a machine is speaking and catch its mistakes
 - **Applicability:** Feature: automation
 - **[Verification](rules.md#check-review):** Review: Count dead/unanchored citations, non-verbatim text styled as direct quotes, indistinguishable quote vs synthesis spans and uncalibrated confidence badges / all displayed citations, quotes and badges.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “I trusted the system’s advice and it was wrong.”
 - **Evidence:** Study · [`liu-2023-citations`](evidence.md#evidence-liu-2023-citations)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -7660,6 +7902,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep spoken audio intelligible and non-visual cues redundant.
 - **Applicability:** Feature: audio
 - **[Verification](rules.md#check-review):** Review: Count sound-only or haptic-only events lacking a distinguishable visible and AX state change, plus identical cues for opposite outcomes / all sound or haptic events.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “Background sound drowns speech, or muted users miss cues.”
 - **Evidence:** Standard · [`wcag-1.3.3`](evidence.md#evidence-wcag-1.3.3), [`wcag-1.4.7`](evidence.md#evidence-wcag-1.4.7)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -7691,6 +7934,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep users in control of scrolling, selection and halting streams.
 - **Applicability:** Feature: streaming
 - **[Verification](rules.md#check-review):** Review: Count scroll-fight yanks while detached, collapsed text selections and unstoppable or prefix-erasing halts / all streaming sessions tested.
+- **Intent check:** Trace the task through failure and recovery. Require evidence for any claimed exception to the rule behind “Live output yanks scrolling, wipes selections or won’t stop.”
 - **Evidence:** Study · [`amershi-2019`](evidence.md#evidence-amershi-2019)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A5 · Motor physics and input-channel topology
@@ -7724,6 +7968,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep automated agent actions approved, auditable and stoppable.
 - **Applicability:** Feature: agentic
 - **[Verification](rules.md#check-review):** Review: Count unapproved/drifted external calls, silent unlogged mutations and post-halt dispatches / all agent tool executions and halt trials.
+- **Intent check:** Compare the approved target and arguments with the executed ones. A broad instruction cannot stand in for approval of a changed action.
 - **Evidence:** Study · [`parasuraman-2000`](evidence.md#evidence-parasuraman-2000)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A6 · Control theory, state integrity and error tolerance
@@ -7757,6 +8002,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-review):** Review: Count filled bars carrying error bars without distributional/raw-point cues, plus uncalibrated confidence readouts displaying spurious decimal precision / all uncertainty and confidence displays.
+- **Intent check:** Compare both choices on the same task. Keep a trade-off only if the observations show it protects against this risk without breaking a requirement: “The chart makes missing or estimated figures look real.”
 - **Evidence:** Study · [`newman-scholl-2012`](evidence.md#evidence-newman-scholl-2012), [`guo-2017-calibration`](evidence.md#evidence-guo-2017-calibration)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -7790,6 +8036,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep spoken menus short, interruptible and explicitly grounded before action.
 - **Applicability:** Feature: voice
 - **[Verification](rules.md#check-review):** Review: Count flat spoken prompts exceeding 4 unchunked options, disabling barge-in interruption, or committing irreversible actions without slot read-back / all voice-only flows.
+- **Intent check:** Verify the operating conditions before excluding a measurement. Test the applicable limits for this risk: “Voice menus forget options, block barge-in or act unconfirmed.”
 - **Evidence:** Study + Local choice · [`clark-brennan-1991`](evidence.md#evidence-clark-brennan-1991), [`cowan-2001`](evidence.md#evidence-cowan-2001)
 - **Tier:** Tier 1 · Bounded physical and biological parameters
 - **Axiom:** A2 · Multi-channel information theory
@@ -7823,6 +8070,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Ensure programmatic ARIA and label references point to real targets.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count reference tokens with zero or multiple matching elements / all ID reference tokens on visible controls and form labels in each tested state.
+- **Intent check:** Check the test covers the affected inputs. A missing case is unresolved, not evidence against this risk: “ARIA ID references point to targets that do not exist.”
 - **Evidence:** Study + Standard · [`wai-aria`](evidence.md#evidence-wai-aria), [`webaim-million-aria`](evidence.md#evidence-webaim-million-aria), [`calo-2026-semantic-gap`](evidence.md#evidence-calo-2026-semantic-gap), [`ma-2026-pace`](evidence.md#evidence-ma-2026-pace)
 - **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
 - **Axiom:** A2 · Multi-channel information theory
@@ -7858,6 +8106,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep shipped screens free of unrendered stubs, placeholders and fake metrics.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Count of user-visible placeholder tokens, stub strings, or ungrounded synthetic metrics and testimonials per rendered screen.
+- **Intent check:** Check the data source and how the screen identifies a demonstration. Sample figures marked as such differ from fabricated figures presented as live.
 - **Evidence:** Study + Heuristic · [`sawicki-2026-llm-gui`](evidence.md#evidence-sawicki-2026-llm-gui), [`leviathan-2026-genui`](evidence.md#evidence-leviathan-2026-genui), [`nng-generative-ui`](evidence.md#evidence-nng-generative-ui)
 - **Tier:** Tier 0-N · Normative agency and disclosure
 - **Axiom:** A7 · Human agency, disclosure and empirical comprehension
@@ -7889,6 +8138,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Rationale:** Keep navigation, tokens and controls stable across AI-generated screens.
 - **Applicability:** Feature: ai-generated
 - **[Verification](rules.md#check-review):** Review: Cross-view discrepancies in navigation placement, control semantics or repeated action labels per generated multi-screen flow.
+- **Intent check:** Test the alternative against this risk: “AI-generated views shift navigation, labels and control patterns.” Look for evidence, not a waiver: Task-matched user trials show no miss-rate or error increase.
 - **Evidence:** Study + Heuristic · [`nng-generative-ui`](evidence.md#evidence-nng-generative-ui), [`yoon-2025-a11yn`](evidence.md#evidence-yoon-2025-a11yn), [`calo-2026-semantic-gap`](evidence.md#evidence-calo-2026-semantic-gap), [`anthropic-distributional-convergence`](evidence.md#evidence-anthropic-distributional-convergence)
 - **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
 - **Axiom:** A6 · Control theory, state integrity and error tolerance

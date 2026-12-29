@@ -149,9 +149,11 @@ input[type="file"]::file-selector-button { margin-inline-end: var(--site-space-3
 }
 #findings li:has([aria-pressed="true"]):active { --fill: var(--site-hairline); }
 #findings li > div { min-width: 0; padding-block: var(--site-space-1); }
+#findings .disposition { margin-top: var(--site-space-1); }
 #findings .own { color: var(--site-ink); }
 .reading {
   display: flex;
+  align-self: start;
   flex-direction: column;
   align-items: flex-start;
   min-height: 44px;

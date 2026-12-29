@@ -15,7 +15,7 @@ Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every 
    - Extend static checks when needed:
      - `--pixels` samples rendered screenshot pixels behind text on gradients, images or CSS effects.
      - `uv run designverify check page.html --ax` inspects Chrome's full accessibility tree via CDP (catches shadow DOM and complex ARIA gaps).
-     - `--sarif` writes SARIF 2.1.0 JSON for CI code scanning, `--baseline PREV.json` suppresses existing findings to gate PRs on regressions only, and `--report OUT.html` writes a self-contained annotated HTML report.
+     - `--sarif` writes SARIF 2.1.0 JSON for CI code scanning, `--baseline PREV.json` filters a regression-only comparison, and `--report OUT.html` writes a self-contained annotated HTML report. Keep the unfiltered report for the audit.
      - `--summary` (on `check --json`) omits bulky raw `observations` and rule metadata to guard agent context.
      - `--live` executes page scripts, loads images and checks rendered states such as forced colours and reduced motion. Use only trusted builds. `audit` takes a local file. For `check --live` on public HTTPS or localhost, there are no automatic active probes; scripts can still make requests. Use [sandboxed local files for exploratory clicks](../SKILL.md#live-checks).
      - `--steps STEPS.yaml` (requires `--live`) replays explicitly authorized interactions (`click`, `fill` + `value`, `press`, `wait_ms`), checks `state-focus-recovery` when focus vanishes, and re-audits each state.
@@ -28,7 +28,7 @@ Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every 
 7. Fill in `made_by` and `checked_by` (you).
    - **Distinct session IDs:** when separate agent sessions make and verify a design, use genuinely distinct names — do **not** rely on text in parentheses or brackets (e.g. `agent (maker)` vs `agent (checker)`), because DesignVerify strips parenthetical/bracketed roles when comparing identities and treats them as the same maker.
    - Under `absent`, say how you know each no. If nobody knows, leave it open and report it.
-8. Above each record are its requirement and test. Triage worst harm first using `tier` (`tier0` / `tier0-normative` / `tier1` / `H1`–`H6`), `axiom` (`A1`–`A7` or `null` for ungrounded `H3`/`H4` hygiene/triggers) and `proof_ceiling` (`A`–`D`). Test the source and the running page.
+8. Above each record are its requirement and test. [Review intent and evidence](#review-intent-and-evidence) for each, worst harm first. Test the source and the running page.
    - Say what you saw: name the element or its text. In both `observed` and `absent`, numbers, the rulebook's words, repeated wording and **polish-only words** (`_polish_only` — such as “clean”, “modern”, “simple”, “minimal”, “professional”, “checked”, “verified”, “passed”, or “safe”) do not count.
    - **Bias traps:** visual polish creates the aesthetic-usability effect and processing fluency can feel like correctness. Never treat a clean screenshot or attractive layout as evidence that a fault is absent.
    - Saw a fault: `fail`, finished or not. Saw none, but didn't finish or the behaviour isn't connected: leave `result` blank and fill in `observed`.
@@ -36,9 +36,16 @@ Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every 
    - Record entries with `uv run designverify evidence record` or edit the YAML directly; validate structure and expiry without a full verdict using `--validate-evidence`.
 9. Get the verdict with `--for brief.yaml --evidence evidence.yaml` (add `--pixels` / `--live` / `--steps` consistently if you audited that mode).
 
+## Review intent and evidence
+
+1. For every rule, including ones the checker doesn't measure, run `uv run designverify explain RULE_ID` as needed. Match the brief, task, state and input to the applicability condition, exceptions, `level`, `tier` and `axiom`. A heuristic `should` may yield to a documented trade-off; a preference cannot waive an applicable `must`. In each Do/Avoid pair, variant, screen or journey, identify the consequence, not a style to copy.
+2. Compare the rendered layout with DOM and accessibility semantics and actual behaviour. Respect `proof_ceiling`: **A** measures a property directly, **B** needs a state trace, **C** checks records against a plan, **D** counts real human trials. Don't infer behaviour from a still or comprehension from a click.
+3. In `check --json`, keep `status`, `disposition` and `disposition_reason` together. `FAIL` is `violation`; `UNKNOWN` is `unresolved`. A `REVIEW` is `unresolved` unless evidence supports a specific exception (`exempt`) or deliberate arrangement (`intentional`). These are not ledger results. Never suppress a finding or turn an evidence gap into a pass.
+4. **Preserve** a supported choice or exception only within its scope. **Fix** an applicable fault with the smallest effective change and remeasure all affected states. **Request judgement** when uncertain: name the missing observation, who can supply it and what would change the decision. If you edit the design, follow the [independent handoff](fix-loop.md#independent-handoff).
+
 ## Report format
 
-Copy the verdict and required-item counts verbatim. List failures, worst harm first (`tier`, `axiom`, `proof_ceiling`): rule ID, element or its text, observed value and limit, who it affects, fix. End with what is unverified, open, switched off, not covered, assumed and what visitors may see differently.
+Copy the verdict and required-item counts verbatim. List failures, worst harm first (`tier`, `axiom`, `proof_ceiling`): rule ID, element or its text, observed value and limit, who it affects, fix. Explain what you preserved and cite the supporting evidence separately. End with what is unverified, open, switched off, not covered, assumed and what visitors may see differently.
 
 - Exit 1 is failed, 2 unverified, a new file or bad input, 0 verified.
 - **REVIEW** needs judgement. **UNKNOWN** wasn't measured.

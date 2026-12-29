@@ -118,7 +118,7 @@ _FOCUSABLE_LIST_JS = _js_with_sel("""(() => {
     const q = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"]),[role=button],[role=link]';
     const out = [];
     for (const el of document.querySelectorAll(q)) {
-        if (el.disabled || el.closest('[inert],[aria-hidden="true"]')) continue;
+        if (el.matches(':disabled') || el.closest('[inert],[aria-hidden="true"]')) continue;
         const s = getComputedStyle(el);
         if (s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0') continue;
         const r = el.getBoundingClientRect();
@@ -169,7 +169,7 @@ async def _probe_forced_colors(send, evaluate):
                 if (r.width <= 1 || r.height <= 1) continue;
                 if (s.forcedColorAdjust === 'none') {
                     if (overrides.length < 30) overrides.push(selOf(el));
-                } else if (el.matches('button,[role=button]') && !el.disabled) {
+                } else if (el.matches('button,[role=button]') && !el.matches(':disabled')) {
                     const hasBorder = ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(s[`border${side}Width`]) > 0 && s[`border${side}Style`] !== 'none');
                     const hasOutline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
                     if (!hasBorder && !hasOutline && borderless.length < 30) borderless.push(selOf(el));
@@ -361,7 +361,7 @@ async def _probe_input_preservation(page, evaluate):
             const s = getComputedStyle(form);
             if (s.display === 'none' || s.visibility === 'hidden') continue;
             const fields = Array.from(form.querySelectorAll('input[type="text"],input[type="email"],input[type="search"],input:not([type])'))
-                .filter(el => !el.disabled && !el.readOnly && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
+                .filter(el => !el.matches(':disabled') && !el.readOnly && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
             const req = fields.find(el => el.required && !(el.value || '').trim());
             const keep = fields.find(el => el !== req && !(el.value || '').trim());
             if (!req || !keep) continue;
@@ -571,7 +571,7 @@ async def _probe_modal_focus(page, evaluate, modal_sel):
 
 _STATE_CONTRAST_MEASURE_JS = """sel => {
     const el = document.querySelector(sel);
-    if (!el) return null;
+    if (!el || el.matches(':disabled')) return null;
     const parseColor = str => {
         const m = (str || '').match(/rgba?\\(\\s*([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,\\s/]+([\\d.]+))?\\s*\\)/i);
         if (!m) return null;
@@ -605,6 +605,7 @@ _STATE_CONTRAST_MEASURE_JS = """sel => {
     return {
         fg: s.color,
         bg: bg.slice(0, 3).join(','),
+        ariaDisabled: !!el.closest('[aria-disabled="true" i]'),
         ratio: Number(ratio(fg, bg).toFixed(4)),
         limit,
     };
@@ -618,7 +619,7 @@ async def _probe_state_contrast(page, evaluate):
         const q = 'a[href],button,[role="button"]';
         const out = [];
         for (const el of document.querySelectorAll(q)) {
-            if (el.disabled || el.closest('[inert],[aria-hidden="true"]')) continue;
+            if (el.matches(':disabled') || el.closest('[inert],[aria-hidden="true"]')) continue;
             const s = getComputedStyle(el);
             if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
             const r = el.getBoundingClientRect();
@@ -667,8 +668,9 @@ async def _probe_state_contrast(page, evaluate):
                     continue
                 if cur["ratio"] < cur["limit"] and (sel, state_name) not in seen:
                     seen.add((sel, state_name))
-                    findings.append({
-                        "status": "FAIL",
+                    aria_disabled = cur["ariaDisabled"]
+                    finding = {
+                        "status": "REVIEW" if aria_disabled else "FAIL",
                         "rule": "color-contrast",
                         "audit": "state-contrast-drop",
                         "where": sel,
@@ -676,7 +678,12 @@ async def _probe_state_contrast(page, evaluate):
                         "observed": f"{state_name} contrast dropped from {rest['ratio']:.2f}:1 to {cur['ratio']:.2f}:1 (limit {cur['limit']:.1f}:1)",
                         "expected": f"contrast stays at least {cur['limit']:.1f}:1 in {state_name} state",
                         "next": f"Adjust foreground or background colours for :{state_name} so contrast remains >= {cur['limit']:.1f}:1.",
-                    })
+                    }
+                    if aria_disabled:
+                        finding["review"] = "aria-disabled"
+                        finding["observed"] += "; aria-disabled, operability untested"
+                        finding["next"] = "Test keyboard and pointer operation. If active, check contrast in each state."
+                    findings.append(finding)
     finally:
         try:
             await evaluate("""(() => {
@@ -847,7 +854,7 @@ async def _probe_click_not_hover(page, evaluate):
         const q = 'button,a[href],[role="button"],input:not([type=hidden])';
         const out = [];
         for (const el of document.querySelectorAll(q)) {
-            if (el.disabled || el.closest('[inert],[aria-hidden="true"]')) continue;
+            if (el.matches(':disabled') || el.closest('[inert],[aria-hidden="true"]')) continue;
             const s = getComputedStyle(el);
             if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
             const r = el.getBoundingClientRect();
@@ -931,7 +938,7 @@ async def _probe_ime_composition(page, evaluate):
         const q = 'input[type="text"],input[type="search"],input[type="email"],input:not([type]),textarea';
         const out = [];
         for (const el of document.querySelectorAll(q)) {
-            if (el.disabled || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
+            if (el.matches(':disabled') || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
             const s = getComputedStyle(el);
             if (s.display === 'none' || s.visibility === 'hidden') continue;
             const r = el.getBoundingClientRect();
@@ -996,7 +1003,7 @@ async def _probe_boundary_data(evaluate):
     info = await evaluate(_js_with_sel("""(() => {
         const q = 'input[type="text"],input[type="search"],input:not([type])';
         for (const el of document.querySelectorAll(q)) {
-            if (el.disabled || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
+            if (el.matches(':disabled') || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
             const s = getComputedStyle(el);
             if (s.display === 'none' || s.visibility === 'hidden') continue;
             const container = el.form || el.parentElement;
@@ -1079,7 +1086,7 @@ async def _probe_input_normalization(evaluate):
     candidate = await evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
         for (const el of document.querySelectorAll('input[type="email"], input[type="tel"]')) {
-            if (el.disabled || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
+            if (el.matches(':disabled') || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
             const s = getComputedStyle(el);
             if (s.display === 'none' || s.visibility === 'hidden') continue;
             return {
@@ -1416,7 +1423,7 @@ async def _probe_component_states(page, evaluate):
             const s = getComputedStyle(el);
             return [s.backgroundColor, s.borderColor, s.color, s.boxShadow, s.transform, s.outlineColor, s.opacity, s.filter].join('|');
         };
-        for (const el of document.querySelectorAll('button:not(:disabled),[role="button"]:not([aria-disabled="true"])')) {
+        for (const el of document.querySelectorAll('button:not(:disabled),[role="button"]:not(:disabled):not([aria-disabled="true" i])')) {
             if (out.length >= 6) break;
             if (el.closest('[inert],[aria-hidden="true"]')) continue;
             const s = getComputedStyle(el);
@@ -1578,7 +1585,7 @@ async def _probe_direct_links(page, evaluate):
         for (const list of document.querySelectorAll('[role="tablist"]')) {
             const tabs = Array.from(list.querySelectorAll('[role="tab"]')).filter(el => {
                 const s = getComputedStyle(el);
-                return s.display !== 'none' && s.visibility !== 'hidden' && !el.disabled && !el.closest('[inert],a[href]');
+                return s.display !== 'none' && s.visibility !== 'hidden' && !el.matches(':disabled') && !el.closest('[inert],a[href]');
             });
             if (tabs.length < 2) continue;
             const active = tabs.find(t => t.getAttribute('aria-selected') === 'true');
@@ -1684,7 +1691,7 @@ async def _probe_persistence(page, evaluate):
         if (!document.querySelector('script')) return null;
         const q = 'input[type="search"], input[name*="filter" i], input[name*="search" i], input[id*="filter" i], input[id*="search" i]';
         for (const el of document.querySelectorAll(q)) {
-            if (el.disabled || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
+            if (el.matches(':disabled') || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
             if ((el.value || '').trim()) continue;
             const s = getComputedStyle(el);
             if (s.display === 'none' || s.visibility === 'hidden') continue;
@@ -1830,7 +1837,7 @@ async def _probe_aria_toggles_and_dead_buttons(page, evaluate):
             const q = '[aria-expanded],[aria-pressed],[role="switch"][aria-checked],[role="tab"][aria-selected="false"]';
             const out = [];
             for (const el of document.querySelectorAll(q)) {{
-                if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.closest('[inert],[aria-hidden="true"],a[href]')) continue;
+                if (el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true' || el.closest('[inert],[aria-hidden="true"],a[href]')) continue;
                 const s = getComputedStyle(el);
                 if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
                 const r = el.getBoundingClientRect();
@@ -1883,7 +1890,7 @@ async def _probe_aria_toggles_and_dead_buttons(page, evaluate):
             const skipSels = new Set({json.dumps(sorted(tested_sels))});
             const out = [];
             for (const el of document.querySelectorAll('button[type="button"]')) {{
-                if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.closest('form,[inert],[aria-hidden="true"]')) continue;
+                if (el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true' || el.closest('form,[inert],[aria-hidden="true"]')) continue;
                 if (el.hasAttribute('aria-expanded') || el.hasAttribute('aria-pressed') || el.hasAttribute('aria-controls') || el.hasAttribute('popovertarget')) continue;
                 const s = getComputedStyle(el);
                 if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;

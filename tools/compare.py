@@ -68,7 +68,7 @@ def _compact_variant_finding(finding: dict) -> dict[str, Any]:
         "observed": finding.get("observed"),
         "next": finding.get("next"),
     }
-    for key in ("reason", "scheme", "state"):
+    for key in ("reason", "scheme", "state", "disposition", "disposition_reason"):
         if finding.get(key):
             out[key] = finding[key]
     return out
@@ -151,9 +151,9 @@ def _variant_row(
         if not isinstance(f, dict) or self_verify._is_placeholder_finding(f):
             continue
         status, rule = f.get("status"), f.get("rule")
-        reason = ""
+        reason = str(f.get("reason") or "")
         if status == "UNKNOWN":
-            reason = str(f.get("reason") or f.get("observed") or "unknown")
+            reason = reason or str(f.get("observed") or "unknown")
             unknown_reasons.add(reason)
         key = (
             str(rule or ""),
@@ -163,6 +163,8 @@ def _variant_row(
             str(f.get("scheme") or ""),
             str(f.get("state") or ""),
             reason,
+            str(f.get("disposition") or ""),
+            str(f.get("disposition_reason") or ""),
         )
         if key in seen:
             continue

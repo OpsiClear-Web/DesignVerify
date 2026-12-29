@@ -771,6 +771,20 @@ CORPUS: tuple[dict[str, Any], ...] = (
         slice_name="realworld",
     ),
     _page(
+        "unavailable-export", "clean", "Unavailable export",
+        "<main><h1>Reports</h1><p id='reason'>Choose a report before exporting.</p>"
+        "<button disabled aria-describedby='reason'>Export report</button></main>",
+        extra_css="h1 { background: #ff6600; color: #000; font-size: 18px; } button { background: white; color: #aaa; }",
+        slice_name="regression",
+    ),
+    _page(
+        "active-export", "flawed", "Available export",
+        "<main><h1>Reports</h1><form action='/reports/export'><button>Export report</button></form></main>",
+        extra_css="button { background: white; color: #aaa; }",
+        expected_rules=("color-contrast",),
+        slice_name="regression",
+    ),
+    _page(
         "duplicate-controls-target", "flawed", "Ambiguous Controlled Panel",
         "<main><h1>Orders</h1><button type='button' aria-controls='panel'>Show details</button>"
         "<p id='panel'>Order date</p><p id='panel'>Shipping address</p></main>",

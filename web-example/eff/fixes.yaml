@@ -1,42 +1,62 @@
 - rule: color-contrast
   selector: '#main-content .view-updates .node-date'
-  detail: Darken the dates in The Latest from light gray to charcoal so the small print stands out on white without changing the bylines.
+  detail: The dates in The Latest measure 3.54:1 on white. Darken just the dates, keeping them a quieter grey than the blue author links and leaving the bylines in place.
   css: |
     #main-content .view-updates .node-date {
-      color: #626262;
+      color: #6f6f6f;
     }
 
 - rule: color-contrast
-  selector: '#footer .pane-custom p a, #footer-bottom .menu a'
-  detail: Underline Charity Navigator so it reads as a link even without color. Use the footer text blue there and a deeper navy for the four links on the darker legal strip.
+  selector: '#footer .pane-custom p a[href^="https://www.charitynavigator.org/"], #footer-bottom .menu li a[href]'
+  detail: Use the surrounding blue for Charity Navigator and underline it so the link remains distinct in the sentence. Deepen the blue only on the four legal links against the darker strip.
   css: |
-    #footer .pane-custom p a {
+    #footer .pane-custom p a[href^="https://www.charitynavigator.org/"] {
       color: #254b66;
       text-decoration: underline;
       text-underline-offset: 0.15em;
     }
-    #footer-bottom .menu li a {
+    #footer-bottom .menu li a[href] {
       color: #17364d;
     }
 
 - rule: state-target-size
-  selector: '#main-menu-nav .pane-main-nav-menu > ul > li > a, .pane-featured-homepage-projects .node-content-type-byline.issues > a, #footer .pane-block .menu a, #footer-bottom .menu a'
-  detail: Give the masthead links, Issues labels and footer menu links a 24 px minimum hit height. Keep wrapped labels in flow and leave the dropdowns, social icons and prose links alone.
+  selector: '#main-menu-nav .pane-main-nav-menu > ul > li > a[href]'
+  detail: Give the 15 px high masthead links a 24 px hit height without changing the type, Donate accent or nested menus.
   css: |
-    #main-menu-nav .pane-main-nav-menu > ul > li > a,
-    .pane-featured-homepage-projects .node-content-type-byline.issues > a,
-    #footer-bottom .menu li a {
+    #main-menu-nav .pane-main-nav-menu > ul > li > a[href] {
+      display: inline-block;
+      line-height: max(24px, 1.25em);
+    }
+
+- rule: state-target-size
+  selector: '.pane-featured-homepage-projects .node-content-type-byline.issues > a[href]'
+  detail: Give the standalone Issues links a 24 px hit height without enlarging the labels or competing with the project titles below them.
+  css: |
+    .pane-featured-homepage-projects .node-content-type-byline.issues > a[href] {
+      display: inline-block;
+      line-height: max(24px, 1.25em);
+    }
+
+- rule: state-target-size
+  selector: '#footer .pane-block .menu li a[href], #footer-bottom .menu li a[href]'
+  detail: Move the gap between footer rows into their links and give legal links a 24 px minimum hit height. Keep the columns, social icons and inline rating link as they are.
+  css: |
+    #footer .pane-block .menu li:has(> a[href]) {
+      margin-bottom: 0;
+    }
+    #footer .pane-block .menu li a[href] {
+      padding-block: 0.25rem;
+      min-height: 24px;
+    }
+    #footer-bottom .menu li a[href] {
       display: inline-block;
       line-height: max(24px, 1.25em);
       margin-bottom: 0;
     }
-    #footer .pane-block .menu li a {
-      line-height: max(24px, 1.25em);
-    }
 
 - rule: state-focus-order
-  selector: 'body.front .donate-banner-wrapper:focus-within, #main-content'
-  detail: Reveal the clipped Donate today banner in normal flow while it has focus, outline its link and leave room above the skip destination for the sticky masthead.
+  selector: 'body.front .donate-banner-wrapper, #main-content'
+  detail: Reveal the clipped Donate today banner only while it contains focus so the keyboard stop is visible without permanently promoting the banner. Leave room above the skip destination for the sticky masthead.
   css: |
     body.front .donate-banner-wrapper:focus-within {
       position: relative;

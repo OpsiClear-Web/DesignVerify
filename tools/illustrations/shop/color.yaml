@@ -39,6 +39,23 @@
           </div>
         </div>
       risk: "The lighter grey falls short. Rounding up to 4.5:1 would give the fee a false pass."
+    - key: inactive
+      title: "Check which delivery options still work"
+      lead: "Express delivery is sold out. Standard delivery still accepts orders. Which label needs to change?"
+      do: |-
+        <div class="sample ui" style="background:#fff">
+          <b>Delivery options</b>
+          <div class="ui-row"><span class="ui-toggle" style="background:white;color:#555;border-color:#555">Standard</span><span>Available · $4</span></div>
+          <div class="ui-row"><span class="ui-toggle" style="background:white;color:#aaa;border-color:#aaa">Express</span><span>Sold out</span></div>
+        </div>
+      why: "Standard stays readable. The inactive-control exception covers Express only while it cannot be selected. The separate sold-out message still needs contrast."
+      avoid: |-
+        <div class="sample ui" style="background:#fff">
+          <b>Delivery options</b>
+          <div class="ui-row"><span class="ui-toggle" style="background:white;color:#aaa;border-color:#aaa">Standard</span><span>Available · $4</span></div>
+          <div class="ui-row"><span class="ui-toggle" style="background:white;color:#aaa;border-color:#aaa">Express</span><span>Sold out</span></div>
+        </div>
+      risk: "Standard looks unavailable even though it works. Grey styling and aria-disabled alone don’t prevent activation. Check pointer and keyboard behaviour in the running checkout."
 
 - id: color-polarity
   title: "Offer a paper view of the receipt"

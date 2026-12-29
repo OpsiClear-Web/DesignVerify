@@ -650,8 +650,8 @@ mechanisms:
   necessary:
   - color-contrast
   shared_element_signal: true
-  discriminating_test: Check computed luminance ratios across resting, hover, selected, and disabled text runs in both light and dark schemes.
-  remedy: Darken text ink or lighten backing tokens until all ordinary text meets >= 4.5:1 and large/UI cues meet >= 3:1.
+  discriminating_test: Check contrast by state and theme. Verify that an apparently disabled action cannot be activated by pointer or keyboard. Check its enabled state and any separate instructions.
+  remedy: Adjust failing pairs only. Keep ordinary text at 4.5:1 or higher and large text and essential UI cues at 3:1 or higher. Preserve genuinely inactive controls.
 - id: dark-surface-collapse
   name: Dark-theme luminance and edge collapse
   summary: 'Dark surfaces rely on black shadows or overly bright #FFF ink without distinct elevation steps or non-shadow edges.'
@@ -756,8 +756,8 @@ mechanisms:
   - space-hit-box-congruence
   necessary: []
   shared_element_signal: true
-  discriminating_test: Measure hit-box widths/heights and edge-to-edge gaps in pointer and touch modes, especially near destructive buttons.
-  remedy: Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls.
+  discriminating_test: Probe actual hit areas and gaps for each input mode. Check applicable exceptions such as inline links before changing the layout.
+  remedy: Enlarge deficient targets to the applicable minimum (24 CSS px for pointer or 44 for touch on both axes). Recheck neighbouring controls and separate destructive actions.
 - id: rigid-box-geometry
   name: Rigid layout dimensions and blocked reflow
   summary: Fixed pixel widths/heights, disabled viewport zoom, or overflow clipping prevent content from reflowing cleanly.

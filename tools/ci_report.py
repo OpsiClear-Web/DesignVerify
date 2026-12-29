@@ -9,6 +9,8 @@ import math
 import re
 import struct
 
+import intent
+
 
 _NODE_SUFFIX = re.compile(r"\s+\[childNodes\[\d+\]\]$")
 _SARIF_LEVEL = {"FAIL": "error", "REVIEW": "warning", "UNKNOWN": "note"}
@@ -98,6 +100,26 @@ def apply_baseline(report: dict, baseline_doc: dict) -> dict:
     return report
 
 
+def _ledger_rules(report: dict):
+    """Full and section-filtered audits keep measurements under their ledger rules."""
+    if isinstance(report.get("findings"), list):
+        return
+    sections = ("rules", "outside_failures") if isinstance(report.get("rules"), list) else report.get("only", ())
+    for key in sections:
+        if key in ("rules", "outside_failures", "failed", "unverified", "outside"):
+            yield from (rule for rule in report.get(key, ()) if isinstance(rule, dict))
+
+
+def _measurements(rule: dict):
+    for row in rule.get("findings") or ():
+        if isinstance(row, dict):
+            yield row if row.get("rule") else dict(row, rule=rule.get("id"))
+
+
+def _assessment(row: dict) -> dict:
+    return {"disposition": intent.disposition(row), "disposition_reason": intent.explain(row)}
+
+
 def _iter_sarif_items(report: dict, rules_meta: dict | None):
     meta_map = rules_meta if isinstance(rules_meta, dict) else (report.get("rules") if isinstance(report.get("rules"), dict) else {})
     if isinstance(report.get("findings"), list):
@@ -108,16 +130,29 @@ def _iter_sarif_items(report: dict, rules_meta: dict | None):
             meta = meta_map.get(rid) or (report.get("rules") if isinstance(report.get("rules"), dict) else {}).get(rid) or {}
             if not isinstance(meta, dict):
                 meta = {}
-            yield rid, row.get("status", "REVIEW"), row.get("observed", ""), row.get("where", ""), meta, row.get("next", "")
-    elif isinstance(report.get("rules"), list):
-        for r in report["rules"]:
-            if not isinstance(r, dict):
-                continue
-            st = r.get("status")
-            if st == "failed":
-                yield r.get("id", ""), "FAIL", r.get("title", ""), r.get("id", ""), r, r.get("remedy", "")
-            elif st == "unverified":
-                yield r.get("id", ""), "UNKNOWN", r.get("title", ""), r.get("id", ""), r, r.get("remedy", "")
+            level = _SARIF_LEVEL.get(row.get("status", "REVIEW"), "note")
+            yield rid, level, row.get("observed", ""), row.get("where", ""), meta, row.get("next", ""), _assessment(row)
+        return
+
+    # Keep rule-level diagnostics separate from their measurements. For example, a
+    # recorded failure can stand even when every measured item is a REVIEW.
+    for rule in _ledger_rules(report):
+        status = rule.get("status")
+        props = {"ledger_status": status}
+        # Keep text evidence, not arbitrary probe payloads (e.g. non-finite coordinates).
+        measured = [
+            {key: str(row[key]) for key in ("rule", "status", "audit", "reason", "where", "state",
+                                             "scheme", "observed", "expected", "next") if row.get(key) is not None}
+            | _assessment(row)
+            for row in _measurements(rule)
+        ]
+        if measured:
+            props["findings"] = measured
+        elif status not in ("failed", "unverified"):
+            continue
+        level = {"failed": "error", "unverified": "note"}.get(status, "none")
+        rid = rule.get("id", "")
+        yield rid, level, rule.get("title", ""), rid, rule, rule.get("remedy", ""), props
 
 
 def to_sarif(report: dict, target: str, *, version: str = "unknown", rules_meta: dict | None = None) -> dict:
@@ -125,7 +160,7 @@ def to_sarif(report: dict, target: str, *, version: str = "unknown", rules_meta:
     driver_rules: dict[str, dict] = {}
     results: list[dict] = []
 
-    for rid, status, observed, where, meta, fix in _iter_sarif_items(report, rules_meta):
+    for rid, level, observed, where, meta, fix, properties in _iter_sarif_items(report, rules_meta):
         if not rid:
             continue
         if rid not in driver_rules:
@@ -154,7 +189,9 @@ def to_sarif(report: dict, target: str, *, version: str = "unknown", rules_meta:
             msg = f"{msg} (at {where})"
         results.append({
             "ruleId": rid,
-            "level": _SARIF_LEVEL.get(status, "note"),
+            "level": level,
+            **({"kind": "informational"} if level == "none" else {}),
+            "properties": properties,
             "message": {"text": msg},
             "locations": [{
                 "physicalLocation": {
@@ -299,30 +336,32 @@ def _normalize_findings(report: dict | None) -> list[dict]:
         return []
     if isinstance(report.get("findings"), list):
         return [r for r in report["findings"] if isinstance(r, dict)]
-    if isinstance(report.get("rules"), list):
-        out = []
-        for r in report["rules"]:
-            if not isinstance(r, dict):
-                continue
-            st = r.get("status")
-            if st == "failed":
-                norm_status = "FAIL"
-            elif st == "unverified":
-                norm_status = "UNKNOWN"
-            else:
-                continue
-            rid = r.get("id", "")
-            out.append({
-                "status": norm_status,
-                "rule": rid,
-                "where": rid,
-                "observed": r.get("title", ""),
-                "next": r.get("remedy", ""),
-                "tier": r.get("tier"),
-                "axiom": r.get("axiom"),
-            })
-        return out
-    return []
+    return [row for rule in _ledger_rules(report) for row in _measurements(rule)]
+
+
+def _ledger_summary(report: dict) -> str:
+    """Report evidence gaps without manufacturing findings or dispositions for them."""
+    rows = []
+    counts = Counter()
+    for rule in _ledger_rules(report):
+        status = rule.get("status")
+        if status not in ("failed", "unverified"):
+            continue
+        counts[status] += 1
+        rows.append(
+            f'<tr><td>{status}</td><td><code>{escape(str(rule.get("id", "")))}</code>'
+            f'<br><small>{escape(str(rule.get("tier") or ""))} {escape(str(rule.get("axiom") or ""))}</small></td>'
+            f'<td>{escape(str(rule.get("title") or ""))}</td><td>{escape(str(rule.get("remedy") or ""))}</td></tr>'
+        )
+    if not rows:
+        return ""
+    return (
+        '<details class="card"><summary><strong>Evidence ledger: '
+        f'{counts["failed"]} failed, {counts["unverified"]} unverified</strong></summary>'
+        '<div style="overflow-x:auto"><table><thead><tr><th>Status</th><th>Rule</th>'
+        '<th>Requirement</th><th>Remedy</th></tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table></div></details>'
+    )
 
 
 def _preview_pairs(before: list[dict], after: list[dict]) -> list[tuple[dict | None, dict | None]]:
@@ -379,13 +418,21 @@ def _finding_cells(row: dict, names: dict, meta_map: dict) -> tuple[str, ...]:
     if fg and bg:
         bg_text = ", ".join(str(c) for c in bg) if isinstance(bg, list) else str(bg)
         det_parts.append(f"[{fg} on {bg_text}]")
+    disposition = intent.disposition(row)
+    assessment = f'<strong>{escape(disposition)}</strong>'
+    preserve = disposition in ("intentional", "exempt")
+    # Ordinary failures and gaps already show the observation and limit in Detection.
+    if preserve or row.get("review") or not observed:
+        assessment += f'<br>{escape(intent.explain(row))}'
+    next_step = row.get("next") or ("Preserve." if preserve else meta.get("remedy"))
     return (
         f'<span class="badge b-{status_cls}">{escape(status)}</span>',
         f'<code>{escape(rid)}</code><br><small>{escape(str(meta.get("tier") or ""))} {escape(str(meta.get("axiom") or ""))}</small>'
         + (f'<br><small>{context}</small>' if context else ""),
         f'<code class="el-label">{escape(str(label))}</code>',
         escape(" ".join(det_parts)),
-        escape(str(row.get("next") or meta.get("remedy") or "")),
+        assessment,
+        escape(str(next_step or "")),
     )
 
 
@@ -475,6 +522,7 @@ def render_html_report(
         escalated_rules = (reviewed - fail_rules) & failed_after
 
     rows_html = []
+    original_only = []
     rows = pairs if preview else ((row, None) for row in findings)
     for idx, (before, after) in enumerate(rows, 1):
         idx_cell = str(idx)
@@ -530,7 +578,9 @@ def render_html_report(
                 badge, change = "open", "Status changed"
             preview_td = f'<td><span class="badge b-{badge}">{change}</span>{note}</td>'
 
-        rows_html.append(
+        # Group by the remeasurement without changing the screenshot indices.
+        group = original_only if preview and after is None else rows_html
+        group.append(
             f'<tr data-finding-row="{idx}" data-row-status="{" ".join(statuses)}">'
             f'<td>{idx_cell}</td>'
             + "".join(f"<td>{cell}</td>" for cell in cells)
@@ -547,14 +597,20 @@ def render_html_report(
             if isinstance(m, dict) and m.get("id")
         }
         corr_entries = []
-        if top_hyp:
+        candidates = {
+            str(row["rule"]) for row in findings
+            if row.get("rule") and intent.disposition(row) not in ("exempt", "intentional")
+        }
+        if top_hyp and candidates:
             mech_ids = [str(mid) for mid in (top_hyp.get("mechanisms") or ())]
             labels = list(top_hyp.get("labels") or ())
             remedies = list(top_hyp.get("remedies") or ())
             for i, mid in enumerate(mech_ids):
                 m = cand_map.get(mid)
                 if m:
-                    covered = [str(r) for r in (m.get("covered") or ())]
+                    covered = [str(r) for r in (m.get("covered") or ()) if str(r) in candidates]
+                    if not covered:
+                        continue
                     corr_entries.append({
                         "name": str(m.get("name") or mid),
                         "rules": covered,
@@ -590,9 +646,18 @@ def render_html_report(
                 '<thead><tr><th>Mechanism</th><th>Detected rules</th><th>Proposed correction</th><th>How to verify</th></tr></thead>'
                 f'<tbody>{"".join(crows)}</tbody>'
                 '</table></div>'
-                '<p class="meta">Advisory root-cause hypotheses and proposed corrections only — confirm independently and re-run DesignVerify after editing; never certifies a page or product.</p>'
+                '<p class="meta">These hypotheses do not apply to exempt or intentional findings. Confirm the cause independently and re-run DesignVerify after editing.</p>'
                 '</section>'
             )
+
+    remaining_html = ""
+    if preview:
+        tally = Counter(intent.disposition(row) for row in after_findings)
+        breakdown = " · ".join(f"{escape(label)}: {n}" for label, n in tally.items())
+        remaining_html = (
+            f'<p class="meta"><a href="#findings">Remaining findings: {len(after_findings)}</a>'
+            + (f' — {breakdown}' if breakdown else "") + '</p>'
+        )
 
     preview_notice = ""
     if no_edits:
@@ -617,7 +682,7 @@ def render_html_report(
         caveat_note = (
             ' Remaining offline-static UNKNOWN items (such as <code>scripts</code>, <code>resources</code>, '
             '<code>media</code>, <code>field</code>, or <code>generated</code>) and collapsed-menu '
-            '<code>skipped</code> items are intentional unmeasured boundaries under Axiom A1.1 that require '
+            '<code>skipped</code> items are gaps in evidence that require '
             '<code>--live --steps</code> or human inspection rather than stylesheet patches.'
             if (after_counts[2] > 0 or has_skipped_after)
             else ""
@@ -775,7 +840,8 @@ def render_html_report(
     )
 
     findings_filter_html = ""
-    if preview and rows_html:
+    total_rows = len(rows_html) + len(original_only)
+    if preview and total_rows:
         findings_filter_html = (
             '<div class="seg" role="group" aria-label="Filter findings by status">'
             '<button type="button" data-row-filter="all" aria-pressed="true">All</button>'
@@ -785,9 +851,17 @@ def render_html_report(
             '</div>'
         )
 
-    col_span = 7 if show_changes else 6
+    col_span = 8 if show_changes else 7
     preview_th = "<th>Preview</th>" if show_changes else ""
-    tbody = "\n".join(rows_html) or f'<tr><td colspan="{col_span}">No findings in this report.</td></tr>'
+
+    def row_group(rows, label):
+        heading = f'<tr><th scope="rowgroup" colspan="{col_span}">{label}</th></tr>' if label else ""
+        return f'<tbody>{heading}{"".join(rows)}</tbody>' if rows else ""
+
+    tbody = row_group(rows_html, "Remaining findings" if preview else "")
+    tbody += row_group(original_only, "Original only")
+    if not tbody:
+        tbody = f'<tbody><tr><td colspan="{col_span}">No measured findings in this report.</td></tr></tbody>'
 
     curtain_script = ""
     if labels_button or findings_filter_html:
@@ -849,6 +923,9 @@ def render_html_report(
       const f = btn.dataset.rowFilter;
       document.querySelectorAll('tr[data-row-status]').forEach(tr => {
         tr.hidden = f !== 'all' && !tr.dataset.rowStatus.split(' ').includes(f);
+      });
+      document.querySelectorAll('#findings tbody').forEach(group => {
+        group.hidden = !group.querySelector('tr[data-row-status]:not([hidden])');
       });
       document.querySelectorAll('.ann-group').forEach(g => {
         g.style.display = f === 'all' || g.dataset.status === f ? '' : 'none';
@@ -973,20 +1050,23 @@ def render_html_report(
   </div>
   {stats_html}
   {preview_notice}
+  {remaining_html}
   {scope_html}
 </header>
+{_ledger_summary(report)}
 {curtain_open}{shot_html}{curtain_close}
 {patch_html}
 {corr_html}
-<section class="card">
+<section class="card" id="findings">
   <div class="sec-head">
-    <h2>Findings ({len(rows_html)})</h2>
+    <h2>Findings ({total_rows})</h2>
     {findings_filter_html}
   </div>
+  <p class="meta">Dispositions explain the evidence. They neither change measured statuses and counts nor certify the design.</p>
   <div style="overflow-x:auto">
   <table>
-    <thead><tr><th>#</th><th>Status</th><th>Rule</th><th>Element</th><th>Detection</th><th>Proposed correction</th>{preview_th}</tr></thead>
-    <tbody>{tbody}</tbody>
+    <thead><tr><th>#</th><th>Status</th><th>Rule</th><th>Element</th><th>Detection</th><th>Disposition</th><th>Next step</th>{preview_th}</tr></thead>
+    {tbody}
   </table>
   </div>
 </section>

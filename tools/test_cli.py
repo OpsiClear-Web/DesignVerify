@@ -152,6 +152,7 @@ class CommandTests(unittest.TestCase):
         text = self.command("explain", "color-contrast")
         self.assertEqual(rule["url"], "https://opsiclear-web.github.io/DesignVerify/views/rules.html#rule-color-contrast")
         self.assertIn(rule["url"], text)
+        self.assertIn(f"Intent check: {rule['intent_guidance']}", text)
         for field in ("claim", "assumes", "computed", "open"):
             self.assertIn(rule["model"][field], text)
         self.assertIn("contrast_quantifier_gap", rule["proofs"])
@@ -443,12 +444,16 @@ class FirstAuditTests(unittest.TestCase):
         import mcp_server
 
         self.findings[0].update(scheme="dark", state="receipt")
+        self.findings[-3].update(disposition="exempt", disposition_reason="Inline link in a sentence.")
         self.findings[-1]["state"] = "entry"
         args = ("check", str(self.page), "--summary", "--json")
         raw = self.run_command(*args, expected=1)
         baseline = self.folder / "baseline.json"
         baseline.write_text(raw, encoding="utf-8")
-        self.assertEqual(json.loads(raw)["findings"][0]["state"], "receipt")
+        rows = json.loads(raw)["findings"]
+        self.assertEqual(rows[0]["state"], "receipt")
+        self.assertEqual(rows[-3]["disposition"], "exempt")
+        self.assertEqual(rows[-3]["disposition_reason"], "Inline link in a sentence.")
 
         state = mcp_server.ServerState()
         request = {"target": str(self.page), "summary": True}
@@ -459,6 +464,7 @@ class FirstAuditTests(unittest.TestCase):
 
         compact, error = mcp_server.call_tool("check_page", request, state)
         self.assertFalse(error, compact)
+        self.assertEqual(compact["findings"], rows)
         self.assertEqual(compact["findings"][-1]["state"], "entry")
         self.assertEqual(compact["findings"][-1]["reason"], "field")
         self.assertEqual(compact["findings"][0]["scheme"], "dark")
@@ -467,6 +473,36 @@ class FirstAuditTests(unittest.TestCase):
         self.findings[-1]["reason"] = "resources"
         changed = json.loads(self.run_command(*args, "--baseline", str(baseline), expected=1))
         self.assertEqual([f["status"] for f in changed["findings"]], ["FAIL", "UNKNOWN"])
+
+    def test_preserved_reviews_have_their_own_evidence_not_a_shared_fix(self):
+        row = dict(rule="space-no-overlap", status="REVIEW", observed="button inside field",
+                   expected="clear input area", next="Move the button.")
+        self.findings[:] = [
+            row | dict(where="#first", disposition="intentional", disposition_reason="Reserved end padding."),
+            row | dict(where="#second", disposition="intentional", disposition_reason="Reserved start padding."),
+        ]
+        text = self.run_command("check", str(self.page), expected=0)
+        self.assertNotIn("Move the button.", text)
+        self.assertNotIn("Remedy:", text)
+        self.findings.append(row | dict(where="#other"))
+        check = self.run_command("check", str(self.page), expected=0)
+        for text in (self.first(expected=2), check):
+            self.assertIn("intentional", text)
+            self.assertIn("Reserved end padding.", text)
+            self.assertIn("Reserved start padding.", text)
+            self.assertIn("unresolved", text)
+            for where in ("#first", "#second", "#other"):
+                self.assertIn(where, text)
+        self.assertEqual(check.count("Move the button."), 1)
+
+    def test_glance_shows_why_skipped_disabled_text_is_exempt(self):
+        self.findings[:] = [dict(rule="color-contrast", status="REVIEW", where="button", reason="skipped",
+                                 observed="disabled text", expected="readable when active", next="Check active state.",
+                                 disposition="exempt", disposition_reason="Native disabled state applies.")]
+        text = self.first(expected=2)
+        self.assertIn("Native disabled state applies.", text)
+        self.assertIn("exempt", text)
+        self.assertNotIn("Fix:", text)
 
     def test_it_leads_with_the_faults_and_ends_with_one_command(self):
         text = self.first()
@@ -710,12 +746,18 @@ class FirstAuditTests(unittest.TestCase):
             "context: {platform: desktop, product: form, density: regular, audience: general, theme: light, input: [mouse]}\n",
             encoding="utf-8",
         )
+        self.findings[-3].update(disposition="exempt", disposition_reason="Inline link in prose.")
         summary = json.loads(self.first("--for", "brief.yaml", "--summary", "--json"))
         self.assertTrue(summary["summary"])
         self.assertIn("verdict", summary)
         self.assertIn("counts", summary)
         self.assertNotIn("rules", summary)
         self.assertNotIn("questions", summary)
+        self.assertEqual(summary["dispositions"]["violation"], 5)
+        self.assertEqual(summary["dispositions"]["exempt"], 1)
+        failures = json.loads(self.first("--for", "brief.yaml", "--summary", "--only", "failed", "--json"))
+        self.assertEqual(failures["dispositions"], {"violation": 5, "unresolved": 1})
+        self.assertIn("1 exempt", self.first("--for", "brief.yaml", "--summary"))
 
         only = json.loads(self.first("--for", "brief.yaml", "--only", "failed,open", "--json"))
         self.assertEqual(only["only"], ["failed", "open"])

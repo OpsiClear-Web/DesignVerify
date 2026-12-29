@@ -66,6 +66,85 @@ _APPLY_EDITS = r"""(edits => {
 })"""
 
 
+# Run in the same isolated world as the edits. A selector in an audit record
+# doesn't constrain a stylesheet: combinators, inheritance and variables can
+# reach other controls, including ones absent from the measured text runs.
+_GUARD = r"""((apply, css, protectedSites, selector, sites) => {
+    let matched;
+    if (selector) {
+        let scope;
+        try {
+            scope = Array.from(document.querySelectorAll(selector));
+        } catch (error) {
+            if (error.name !== 'SyntaxError') throw error;
+            return {lost: true};
+        }
+        if (!scope.length) return {lost: true};
+        matched = sites.filter(path => {
+            if (path === 'document') return true;
+            const el = document.querySelector(path);
+            return el && scope.some(node => node.contains(el) || el.contains(node));
+        });
+        if (!matched.length) return {stale: true};
+    }
+    // :disabled includes the fieldset rules, including the first legend
+    // exception. ARIA is protected because its operability is *unknown*.
+    const roots = new Set(document.querySelectorAll(':disabled:not(fieldset), [inert]'));
+    const control = 'a[href],button,input,select,textarea,summary,[role],[tabindex]';
+    for (const node of document.querySelectorAll(control)) {
+        if (node.closest('[aria-disabled="true" i]')) roots.add(node);
+    }
+    for (const field of roots) {
+        for (const label of field.labels || []) roots.add(label);
+        for (const id of (field.getAttribute('aria-labelledby') || '').split(/\s+/)) {
+            const label = id && document.getElementById(id);
+            if (label) roots.add(label);
+        }
+    }
+    for (const path of protectedSites) {
+        const node = document.querySelector(path);
+        if (!node) return {lost: true};
+        roots.add(node);
+    }
+    const guarded = new Set(roots);
+    for (const root of roots) {
+        for (const child of root.querySelectorAll('*')) guarded.add(child);
+    }
+    const appearance = node => {
+        const s = getComputedStyle(node);
+        return [s.color, s.webkitTextFillColor, s.textShadow, s.textDecoration, s.font,
+                s.background, s.opacity, s.visibility, s.display, s.pointerEvents, s.filter,
+                s.transform, s.border, s.padding, s.width, s.height, s.position].join('|');
+    };
+    const before = new Map();
+    for (const node of guarded) before.set(node, appearance(node));
+    const markup = new Map();
+    for (const root of roots) markup.set(root, root.outerHTML);
+    const result = apply();
+    if (result.lost || result.collision) return result;
+    if (css) {
+        const style = document.createElement('style');
+        style.setAttribute('data-dv-autofix', '1');
+        style.textContent = css;
+        (document.head || document.documentElement).appendChild(style);
+    }
+    for (const [node, html] of markup) {
+        if (!node.isConnected || node.outerHTML !== html) return {protected: true};
+    }
+    for (const [node, original] of before) {
+        if (original !== appearance(node)) return {protected: true};
+    }
+    if (matched) result.matched = matched;
+    return result;
+})"""
+
+
+def guarded_step(css: str, js: str, protected: set[str], *, selector: str | None, sites: list[str]) -> str:
+    """Measure both parts atomically, retaining the pre-edit selector matches."""
+    data = ", ".join(json.dumps(value) for value in (css, sorted(protected), selector, sites))
+    return f"{_GUARD}(() => ({js or '{}'}), {data})"
+
+
 def _required(record: dict, key: str, where: str) -> str:
     value = record.get(key)
     if not isinstance(value, str) or not value.strip():
@@ -101,6 +180,8 @@ def _validate_edit(edit: dict, where: str) -> None:
             raise ValueError(f"{where} cannot set attribute {name!r}")
         if not isinstance(value, str):
             raise ValueError(f"{where}.set.{name} must be a string")
+        if name in ("aria-disabled", "aria-hidden") and value.strip().lower() == "true":
+            raise ValueError(f"{where} cannot suppress findings by setting {name} to true")
         if name == "href" and not re.fullmatch(r"#\S+", value):
             raise ValueError(f"{where}.set.href must be a local fragment such as #main")
         if name in remove:

@@ -78,13 +78,13 @@ def _faults(facts, looks, limits):
     if "glass" in looks:
         for read in facts["reads"]:
             if read["ink"] and read["on"] and (ratio := _worst(read["ink"], read["on"])) < _floor(read):
-                yield "color-glass-backdrops", read["where"], "FAIL", ratio
+                yield "color-glass-backdrops", read["where"], "REVIEW" if read.get("review") else "FAIL", ratio
         for box in bare:
             if isinstance(under := box["under"], dict) and not box["unread"]:
                 ratio = min(inf if _readable(box, at) else _edge(box, box["lines"] + box["rings"], at)
                             for at in map(_over, under.get("among") or (under["lo"], under["hi"])))
                 if ratio < ui:
-                    yield "color-glass-backdrops", box["where"], "FAIL", ratio
+                    yield "color-glass-backdrops", box["where"], "REVIEW" if box.get("review") else "FAIL", ratio
     if "dark" in looks:
         for box in facts["boxes"]:
             fill, under = _now(box["fill"]), _now(box["under"])
@@ -97,7 +97,7 @@ def _faults(facts, looks, limits):
             if all(map(_now, (box["fill"], box["under"], *box["lines"]))) and (ratio := _edge(box, box["lines"], _now)) < ui:
                 named = _readable(box, _now)
                 if not named or box["hint"]:
-                    yield "shape-soft-edges", box["where"], "REVIEW" if named or box["unread"] else "FAIL", ratio
+                    yield "shape-soft-edges", box["where"], "REVIEW" if named or box["unread"] or box.get("review") else "FAIL", ratio
 
 
 def _oklab(rgb):

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 import mimetypes
 import os
@@ -14,6 +14,7 @@ import yaml
 
 import axcheck
 import chrome
+import intent
 import live_probes
 import lookcheck
 import pagecheck
@@ -460,7 +461,14 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                     report["findings"].append(finding)
                     names_map.setdefault(finding["where"], finding["where"])
 
-        seen_keys = {(f["rule"], f.get("audit", ""), f["where"]) for f in report["findings"]}
+        # A path can change from an inactive exception to an operable failure.
+        # Compare complete findings, including grouped places and measurements,
+        # before adding the step name so identical repeats still count once.
+        seen = defaultdict(list)
+        if steps:
+            for row in report["findings"]:
+                seen[row["rule"], row["where"]].append(row)
+        step_results = []
         for step in steps:
             state_names.append(step["name"])
             target_info = await evaluate(f"({live_probes._STEP_TARGET_JS})({json.dumps(step.get('click'))})")
@@ -482,37 +490,19 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                 frame = current
                 world = (await send("Page.createIsolatedWorld", {"frameId": frame["id"]}))["executionContextId"]
                 await inject()
-            step_new_findings = []
+            candidates = []
             if tab_url_before is not None and page.url == tab_url_before:
-                f_tab = {
+                candidates.append({
                     "status": "REVIEW",
                     "rule": "state-direct-links",
                     "audit": "tab-view-without-url-state",
                     "where": step["click"],
-                    "state": step["name"],
                     "observed": f"tab step '{step['name']}' did not update URL ({page.url})",
                     "expected": "primary view switches update the URL hash, query or path so links restore the view",
                     "next": "Sync active tab/view state with location.hash, query parameters or History API pushState/replaceState.",
-                }
-                key_tab = (f_tab["rule"], f_tab["audit"], f_tab["where"])
-                if key_tab not in seen_keys:
-                    seen_keys.add(key_tab)
-                    report["findings"].append(f_tab)
-                    step_new_findings.append(f_tab)
-            for ef in await live_probes._probe_ephemeral_dwell(page, wait_budget_ms=0):
-                ef["state"] = step["name"]
-                ekey = (ef["rule"], ef.get("audit", ""), ef["where"])
-                if ekey not in seen_keys:
-                    seen_keys.add(ekey)
-                    report["findings"].append(ef)
-                    step_new_findings.append(ef)
-            for af in await live_probes._probe_live_announcements(evaluate):
-                af["state"] = step["name"]
-                akey = (af["rule"], af.get("audit", ""), af["where"])
-                if akey not in seen_keys:
-                    seen_keys.add(akey)
-                    report["findings"].append(af)
-                    step_new_findings.append(af)
+                })
+            candidates.extend(await live_probes._probe_ephemeral_dwell(page, wait_budget_ms=0))
+            candidates.extend(await live_probes._probe_live_announcements(evaluate))
             # Focus recovery check: if previously focused node disconnected and focus fell back to body.
             if prev_sel:
                 lost = await evaluate("""(() => {
@@ -523,18 +513,15 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                     return !prev.isConnected && atBody;
                 })()""")
                 if lost:
-                    f = {
+                    candidates.append({
                         "status": "REVIEW",
                         "rule": "state-focus-recovery",
                         "audit": "focus-lost",
                         "where": prev_sel,
-                        "state": step["name"],
                         "observed": f"focused element disappeared after step '{step['name']}' and focus fell back to body",
                         "expected": "focus moves to a valid neighbouring control or heading when its target vanishes",
                         "next": "Move focus programmatically to a logical neighbour or container after deleting or collapsing the focused item.",
-                    }
-                    report["findings"].append(f)
-                    step_new_findings.append(f)
+                    })
             step_report, step_pixels, _, _, _ = await _observe_state(page, send, evaluate, bounds, touch=touch, pixels=True)
             pixel_runs.extend(step_pixels)
             step_report["findings"].extend(await live_probes._probe_broken_images(evaluate, page_origin=page_origin))
@@ -544,16 +531,22 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                 if modal_sel:
                     await evaluate(live_probes._GUARD_NAVIGATION_JS)
                     step_report["findings"].extend(await live_probes._probe_modal_focus(page, evaluate, modal_sel))
-            for sf in step_report["findings"]:
-                if sandboxed and sf["rule"] == "state-focus-visible" and sf["observed"] == "keyboard interaction not exercised":
+            candidates.extend(step_report["findings"])
+            new = []
+            for row in candidates:
+                if sandboxed and row["rule"] == "state-focus-visible" and row["observed"] == "keyboard interaction not exercised":
                     continue
-                key = (sf["rule"], sf.get("audit", ""), sf["where"])
-                if key not in seen_keys:
-                    seen_keys.add(key)
-                    sf["state"] = step["name"]
-                    report["findings"].append(sf)
-                    step_new_findings.append(sf)
-            await record_names(places_of(step_new_findings) | {row["id"] for row in step_pixels})
+                previous = seen[row["rule"], row["where"]]
+                if row not in previous:
+                    previous.append(row)
+                    new.append(row)
+            step_results.append((step["name"], new))
+            await record_names(places_of(new) | {row["id"] for row in step_pixels})
+
+        for state, findings in step_results:
+            for row in findings:
+                row["state"] = state
+            report["findings"].extend(findings)
 
         # Include late observations (including the persistence reload) exactly
         # once per affected state, outside the cross-state DOM deduplication.
@@ -582,6 +575,8 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                 "expected": "every referenced same-origin script and stylesheet resolves cleanly",
                 "next": "Fix the missing path or remove the dead script/stylesheet reference.",
             })
+
+        intent.annotate(report["findings"])
 
         # Recompute finding status counts cleanly.
         counts = Counter(f["status"] for f in report["findings"])

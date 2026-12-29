@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import yaml
 from playwright.async_api import async_playwright
 
 import autofix
@@ -41,16 +42,25 @@ class AutofixMathTests(unittest.TestCase):
         self.assertIsNone(autofix.solve_contrast_color("#111111", ["#ffffff"], 4.5))
 
     def test_solve_protan_contrast_color_clears_both_metrics(self):
-        fixed = autofix.solve_protan_contrast_color("#b91c1c", ["#2a2a2a"], 4.5)
+        fixed = autofix.solve_protan_contrast_color("#b91c1c", ["#2a2a2a"], 4.5, projection=4.5)
         self.assertIsNotNone(fixed)
         fg_rgb = autofix._parse_hex(fixed)[:3]
         bg_rgb = autofix.composite_background(["#2a2a2a"])
         self.assertGreaterEqual(autofix.contrast_ratio(fg_rgb, bg_rgb), 4.5)
         self.assertGreaterEqual(autofix.protan_contrast_ratio(fg_rgb, bg_rgb), 4.5)
 
-    def test_solve_protan_pair_adjusts_hn_orange_background(self):
-        # Black on #ff6600 passes sRGB (>6:1) but fails protanopia (~4.44:1).
-        fixed_fg, fixed_bg = autofix.solve_protan_pair("#000000", ["#ff6600"], 4.5)
+    def test_projection_floor_is_distinct_from_body_text_floor(self):
+        # The projected contrast is ~4.44:1. Don't lighten this masthead to
+        # meet the *standard* text floor under the wrong projection.
+        self.assertEqual(autofix.solve_protan_pair("#000000", ["#ff6600"], 4.5), (None, None))
+        fixed, bg = autofix.solve_protan_pair("#ff0000", ["#000000"], 4.5)
+        self.assertIsNone(bg)
+        ink = autofix._parse_hex(fixed)[:3]
+        self.assertGreaterEqual(autofix.contrast_ratio(ink, (0, 0, 0)), 4.5)
+        self.assertGreaterEqual(autofix.protan_contrast_ratio(ink, (0, 0, 0)), 3)
+
+    def test_solve_protan_pair_can_adjust_background_for_stricter_profiles(self):
+        fixed_fg, fixed_bg = autofix.solve_protan_pair("#000000", ["#ff6600"], 4.5, projection=4.5)
         self.assertIsNotNone(fixed_fg)
         self.assertIsNotNone(fixed_bg)
         fg_rgb = autofix._parse_hex(fixed_fg)[:3]
@@ -88,6 +98,9 @@ class AutofixMathTests(unittest.TestCase):
 
     def test_build_patch_synthesizes_css_and_dom_ops(self):
         report = {
+            "observations": {"targets": [
+                dict(where="html > body > button", w=18, h=22, hit=True, minimum_px=24, square_failed=True),
+            ]},
             "findings": [
                 {
                     "status": "FAIL",
@@ -109,15 +122,45 @@ class AutofixMathTests(unittest.TestCase):
                     "audit": "placeholder-stub-text",
                     "where": "html > body > p",
                 },
+                dict(rule="state-target-size", status="REVIEW", where="html > body > button",
+                     w=18, h=22, limit=24),
             ]
         }
         css, js, actions = autofix.build_patch(report)
         self.assertIn("color: #", css)
-        self.assertIn("dangling_aria", js)
-        self.assertIn("fix_stub", js)
-        self.assertGreaterEqual(len(actions), 3)
+        self.assertIn("size_target", js)
+        self.assertEqual({a["rule"] for a in actions}, {"color-contrast", "state-target-size"})
 
-    def test_build_patch_emits_new_ai_slop_dom_ops(self):
+    def test_box_alone_never_justifies_growth_and_probe_is_site_specific(self):
+        small = dict(rule="state-target-size", where="html > body > button", status="REVIEW",
+                     w=12, h=18, limit=24)
+        target = dict(where=small["where"], hit=True, minimum_px=24, sampled_square=None)
+        for sample in (target, dict(target, hit=False), dict(target, sampled_square=24),
+                       dict(target, square_failed=True, where="html > body > a")):
+            with self.subTest(sample=sample):
+                report = {"findings": [small], "observations": {"targets": [sample]}}
+                self.assertEqual(autofix.build_patch(report), ("", "", []))
+
+    def test_no_mechanical_rewrite_for_unproven_contrast_or_size_exceptions(self):
+        text = dict(rule="color-contrast", where="html > body > p", status="REVIEW",
+                    foreground="#bbbbbb", background=["#ffffff"], limit=4.5)
+        size = dict(rule="state-target-size", where="html > body > a", status="REVIEW",
+                    w=12, h=18, limit=24)
+        for row in (
+            text, dict(text, status="UNKNOWN"), dict(text, audit="pixel-contrast"),
+            dict(text, review="aria-disabled"), dict(text, review="inactive"),
+            dict(text, review="decoration"), dict(text, review="symbol"),
+            dict(size, count=1, places=[size["where"]]), dict(size, status="UNKNOWN"),
+            dict(size, disposition="exempt", disposition_reason="Link occurs in a sentence."),
+            dict(size, disposition="intentional", disposition_reason="Verified equivalent hit area."),
+        ):
+            for reviewed in (False, True):
+                with self.subTest(row=row, reviewed=reviewed):
+                    sample = dict(where=size["where"], minimum_px=24, hit=True, square_failed=True)
+                    report = {"findings": [row], "observations": {"targets": [sample]}}
+                    self.assertEqual(autofix.build_patch(report, mechanical_only=reviewed), ("", "", []))
+
+    def test_build_patch_does_not_invent_missing_behavior_content_or_states(self):
         report = {
             "findings": [
                 {
@@ -152,17 +195,9 @@ class AutofixMathTests(unittest.TestCase):
                 },
             ]
         }
-        css, js, actions = autofix.build_patch(report)
-        for op_name in (
-            "fix_unfocusable_aria",
-            "fix_nested_interactive",
-            "fix_aria_state_mismatch",
-            "fix_stub_handler",
-            "fix_placeholder_url",
-        ):
-            self.assertIn(op_name, js)
-        self.assertIn(":focus-visible", css)
-        self.assertEqual(len(actions), 7)
+        css, _, actions = autofix.build_patch(report)
+        self.assertEqual(css, "")
+        self.assertEqual([a["rule"] for a in actions], ["state-semantic-structure"])
 
     def test_regressions_include_escalations_group_growth_and_unknown_swaps(self):
         first = "html > :nth-child(2) > :nth-child(1)"
@@ -277,21 +312,90 @@ class AutofixBrowserTests(unittest.TestCase):
         finally:
             wait(page.close())
 
-    def test_label_insertion_keeps_css_on_the_original_paragraph(self):
+    gray_buttons = (
+        '<button class="gray" id="enabled">Export</button>'
+        '<button class="gray" id="inactive" disabled>Later</button>'
+        '<button class="gray" id="uncertain" aria-disabled="true">Paused</button>'
+    )
+    gray_styles = 'button.gray {appearance:none; color:#aaa; border:0; width:96px; font:16px/32px Arial}'
+
+    def test_only_measured_active_ink_changes_in_a_shared_gray_style(self):
+        result, colors = self._preview(
+            self.gray_buttons,
+            styles=self.gray_styles,
+            inspect_patch="() => Array.from(document.querySelectorAll('.gray'), b => getComputedStyle(b).color)",
+        )
+        self.assertNotEqual(colors[0], "rgb(170, 170, 170)")
+        self.assertEqual(colors[1:], ["rgb(170, 170, 170)"] * 2)
+        remaining = [f for f in result["after_report"]["findings"] if f["rule"] == "color-contrast"]
+        self.assertEqual({(f["status"], f["disposition"]) for f in remaining},
+                         {("REVIEW", "exempt"), ("REVIEW", "unresolved")})
+        self.assertNotIn("color-contrast", result["delta"]["resolved_rules"])
+
+    def test_authored_changes_cannot_spend_progress_elsewhere_on_protected_controls(self):
+        group = dict(rule="color-contrast", selector="#enabled", css="#enabled { color: #555 }")
+        proposals = [
+            dict(group, detail="Broad", css=".gray { color:#555 !important }"),
+            dict(group, detail="ARIA", css="#enabled, #uncertain { color:#555 }"),
+            dict(group, detail="Dark", css="#enabled { color:#555 } @media (prefers-color-scheme: dark) "
+                                           "{ #inactive { color:#555 } }"),
+            dict(group, detail="Unrelated edit", edits=[dict(selector="#inactive", text="Activate")]),
+            dict(group, detail="Stale", selector="#inactive"),
+            dict(group, detail="Scoped"),
+        ]
+        result = self._preview(self.gray_buttons, styles="html { color-scheme: light dark }" + self.gray_styles,
+                               proposals=proposals)
+        self.assertEqual([entry["detail"] for entry in result["rejected"]],
+                         ["Broad", "ARIA", "Dark", "Unrelated edit", "Stale"])
+        self.assertEqual([a["detail"] for a in result["actions"] if a.get("source") == "llm"], ["LLM: Scoped"])
+        self.assertNotIn("#inactive", result["patch_css"])
+
+    def test_authored_ink_does_not_spill_into_inactive_labels_or_unclassified_art(self):
+        result = self._preview(
+            '<p id="active">Open report</p><label for="notify">Subscribe</label><input id="notify" disabled>'
+            '<span aria-hidden="true">Watermark</span>',
+            styles='p, label, span { color:#aaa }',
+            proposals=[
+                dict(rule="color-contrast", selector="#active", detail="Also label", css="p, label {color:#555}"),
+                dict(rule="color-contrast", selector="#active", detail="Also art", css="p, span {color:#555}"),
+            ],
+        )
+        self.assertEqual([r["detail"] for r in result["rejected"]], ["Also label", "Also art"])
+        self.assertEqual({f.get("review") for f in result["after_report"]["findings"] if f.get("review")},
+                         {"decoration", "inactive"})
+        self.assertEqual(result["delta"]["fail_after"], 0)
+
+    def test_proposal_must_improve_the_reviewed_site_not_just_its_rule(self):
+        result = self._preview(
+            '<p id="first" class="gray">First</p><p id="other" class="gray">Other</p>',
+            styles=".gray {color:#aaa}",
+            proposals=[dict(rule="color-contrast", selector="#first", detail="Wrong paragraph.",
+                            css="#other {color:#555}")],
+        )
+        self.assertIn("no progress", result["rejected"][0]["reason"].lower())
+        self.assertNotIn("#other", result["patch_css"])
+        self.assertEqual(result["delta"]["fail_after"], 0)
+
+    def test_moving_a_nested_button_keeps_css_on_the_original_paragraph(self):
         result, rendered = self._preview(
-            '<input placeholder="Name"><p style="color:#aaa">Read me</p>',
+            '<label for="field">Name</label><input id="field">'
+            '<a href="#target">Details <button type="button">Copy</button></a>'
+            '<p id="target" style="color:#aaa">Read me</p>',
+            styles="a {display:inline-flex; gap:12px; align-items:center}",
             inspect_patch="""() => ({
                 label: document.querySelector('input').labels[0]?.textContent,
+                detached: document.querySelector('a + button')?.textContent,
                 input: getComputedStyle(document.querySelector('input')).color,
                 paragraph: getComputedStyle(document.querySelector('p')).color,
             })""",
         )
         self.assertEqual(rendered["label"], "Name")
+        self.assertEqual(rendered["detached"], "Copy")
         self.assertEqual(rendered["input"], "rgb(18, 52, 86)")
         self.assertNotEqual(rendered["paragraph"], "rgb(170, 170, 170)")
         self.assertGreater(result["delta"]["fail_before"], 0)
         self.assertEqual(result["delta"]["fail_after"], 0, result["after_report"]["findings"])
-        # The same unmeasured field moved; it is neither a new gap nor resolved.
+        # The unmeasured field is neither a new gap nor resolved.
         self.assertTrue(any(f.get("reason") == "field" for f in result["after_report"]["findings"]))
         self.assertNotIn("color-contrast", result["delta"]["resolved_rules"])
 
@@ -319,15 +423,15 @@ class AutofixBrowserTests(unittest.TestCase):
             }""",
         )
         self.assertEqual(rendered["submitted"], ["working", "send"])
-        self.assertEqual(rendered["disabled"], ["stub", "blocked"])
+        self.assertEqual(rendered["disabled"], [])
         self.assertEqual(rendered["href"], "#save")
-        self.assertIn("state-dead-controls", result["delta"]["resolved_rules"])
+        self.assertIn("state-dead-controls", result["delta"]["remaining_rules"])
 
-    def test_final_fallback_rejects_label_pushing_input_into_button(self):
+    def test_final_fallback_rejects_detached_button_covering_input(self):
         result, overlap = self._preview(
-            """<div class="stack"><div><input placeholder="Name"></div>
-            <div class="other"><button type="button">Next</button></div></div>""",
-            styles=".stack {position:relative} .other {position:absolute;left:0;top:35px} button {width:100px}",
+            '<a href="#field">Details <button type="button">Copy</button></a><input id="field" aria-label="Name">',
+            styles="""a {display:inline-flex; gap:12px; align-items:center}
+                      input, a + button {position:absolute;left:0;top:150px;width:100px}""",
             inspect_patch="""() => {
                 const field = document.querySelector('input').getBoundingClientRect();
                 const button = document.querySelector('button').getBoundingClientRect();
@@ -341,33 +445,38 @@ class AutofixBrowserTests(unittest.TestCase):
 
     def _preview_target_growth(self, proposals):
         return self._preview(
-            """<input placeholder="Name">
+            """<input id="field" placeholder="Name">
+            <a href="#field">Details <button type="button">Copy</button></a>
             <button class="tiny" aria-label="First"></button>
             <button class="neighbor" aria-label="Second"></button>
             <button class="tiny safe" aria-label="Third"></button>""",
-            styles="""button {position:absolute; top:200px; left:0; width:32px; padding:0; border:0}
+            styles="""a {display:inline-flex; gap:12px; align-items:center}
+                      :where(button[aria-label]) {position:absolute; top:200px; left:0; width:32px; padding:0; border:0}
                       .tiny {width:16px; height:16px} .neighbor {left:16px} .safe {left:100px}""",
             proposals=proposals,
         )
 
-    def test_fallback_keeps_safe_target_growth_after_label_shift(self):
+    def test_fallback_keeps_safe_target_growth_after_sibling_shift(self):
         result = self._preview_target_growth(None)
         targets = result["after_report"]["observations"]["targets"]
         widths = {box["x"]: box["w"] for box in targets if box["y"] == 200}
         self.assertEqual(widths[0], 16)
         self.assertGreaterEqual(widths[100], 24)
-        self.assertEqual(result["delta"]["fail_after"], 0)
+        self.assertIn("state-semantic-structure", result["delta"]["resolved_rules"])
+        self.assertIn("state-forms", result["delta"]["remaining_rules"])
         self.assertFalse(any(f["rule"] == "space-no-overlap" for f in result["after_report"]["findings"]))
 
-    def test_contrast_survives_rejected_label_regressions(self):
-        body = '<input placeholder="Name"><p style="color:#bbb">Faint text</p><p id="readable">Important</p>'
+    def test_contrast_survives_rejected_structural_regressions(self):
+        body = ('<a href="#readable">Details <button type="button">Copy</button></a>'
+                '<p style="color:#bbb">Faint text</p><p id="readable">Important</p>')
         for declaration in ("color:#ccc", "visibility:hidden", "background:linear-gradient(white,#eee)",
                             "height:1px;overflow:hidden"):
             with self.subTest(declaration=declaration):
-                result = self._preview(body, styles="label ~ #readable {" + declaration + "}")
+                styles = "a {display:inline-flex; gap:12px; align-items:center} a + button ~ #readable {"
+                result = self._preview(body, styles=styles + declaration + "}")
                 self.assertGreaterEqual(result["delta"]["fail_before"], 2)
                 self.assertEqual({a["rule"] for a in result["actions"]}, {"color-contrast"})
-                self.assertIn("state-forms", result["delta"]["remaining_rules"])
+                self.assertIn("state-semantic-structure", result["delta"]["remaining_rules"])
                 self.assertNotIn("color-contrast", result["delta"]["remaining_rules"])
                 self.assertFalse(autofix._coverage_lost(result["before_report"], result["after_report"], {}))
 
@@ -466,11 +575,13 @@ class AutofixBrowserTests(unittest.TestCase):
 
         result = asyncio.run(run())
         self.assertGreater(result["delta"]["fail_before"], 0)
-        self.assertEqual(result["delta"]["fail_after"], 0)
+        self.assertLess(result["delta"]["fail_after"], result["delta"]["fail_before"])
         self.assertEqual(result["screenshot_mime"], "image/webp")
         self.assertTrue(result["before_screenshot"])
         self.assertTrue(result["after_screenshot"])
-        self.assertIn("state-forms", result["delta"]["resolved_rules"])
+        self.assertIn("state-forms", result["delta"]["remaining_rules"])
+        self.assertIn("state-dead-controls", result["delta"]["remaining_rules"])
+        self.assertNotIn("color-contrast", result["delta"]["remaining_rules"])
         self.assertNotIn("color-contrast", result["delta"]["resolved_rules"])
 
     def test_narrow_preview_wraps_a_word_wider_than_the_viewport(self):
@@ -481,7 +592,7 @@ class AutofixBrowserTests(unittest.TestCase):
         self.assertTrue(any(f.get("overflow_px") for f in result["before_report"]["findings"]))
         self.assertFalse([f for f in result["after_report"]["findings"] if f["rule"] == "type-user-scaling"])
 
-    def test_ai_slop_demo_reaches_zero_fail_and_zero_review_with_keyboard(self):
+    def test_reviewed_demo_clears_failures_without_erasing_inactive_state(self):
         specimen = ROOT / "web-example" / "ai-slop-demo" / "index.html"
         if not specimen.is_file():
             self.skipTest("ai-slop-demo specimen missing")
@@ -499,13 +610,15 @@ class AutofixBrowserTests(unittest.TestCase):
                         pixels=True,
                         full_page=False,
                         keyboard=True,
+                        proposals=yaml.safe_load(specimen.with_name("fixes.yaml").read_text(encoding="utf-8")),
                     )
                 finally:
                     await chrome.close_async(browser)
 
         res = asyncio.run(run())
         self.assertEqual(res["delta"]["fail_after"], 0)
-        self.assertEqual(res["delta"]["review_after"], 0, res["after_report"]["findings"])
+        reviews = [f for f in res["after_report"]["findings"] if f["status"] == "REVIEW"]
+        self.assertEqual([(r["rule"], r["disposition"]) for r in reviews], [("color-contrast", "exempt")], reviews)
         outside = [
             f for f in res["after_report"]["findings"]
             if f.get("status") == "UNKNOWN" and f.get("reason") == "outside"
@@ -548,7 +661,7 @@ class AutofixBrowserTests(unittest.TestCase):
         ]
         self.assertEqual(outside, [])
 
-    def test_search_button_stays_inside_input_group_when_fixing_overlap(self):
+    def test_inset_search_button_with_reserved_padding_is_not_rebuilt(self):
         html = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -602,16 +715,13 @@ class AutofixBrowserTests(unittest.TestCase):
                                 ),
                             )
                         geom = await page.evaluate("""() => {
-                            const grp = document.querySelector('[data-dv-input-group]');
                             const inp = document.querySelector('#q');
                             const btn = document.querySelector('form.sf button');
-                            if (!grp || !inp || !btn) return null;
-                            const gr = grp.getBoundingClientRect();
                             const ir = inp.getBoundingClientRect();
                             const br = btn.getBoundingClientRect();
                             return {
-                                bg: getComputedStyle(grp).backgroundColor,
-                                gr: {left: gr.left, right: gr.right, top: gr.top, bottom: gr.bottom},
+                                parent: inp.parentElement.localName,
+                                padding: parseFloat(getComputedStyle(inp).paddingRight),
                                 ir: {left: ir.left, right: ir.right},
                                 br: {left: br.left, right: br.right, top: br.top, bottom: br.bottom},
                             };
@@ -626,15 +736,13 @@ class AutofixBrowserTests(unittest.TestCase):
             f for f in res["after_report"]["findings"]
             if f.get("rule") == "space-no-overlap"
         ]
-        self.assertEqual(overlaps, [])
-        self.assertIsNotNone(geom)
-        self.assertEqual(geom["bg"], "rgb(255, 255, 255)")
-        self.assertGreaterEqual(geom["br"]["left"], geom["ir"]["right"] - 0.5)
-        self.assertGreaterEqual(geom["br"]["left"], geom["gr"]["left"] - 0.5)
-        self.assertLessEqual(geom["br"]["right"], geom["gr"]["right"] + 0.5)
+        self.assertEqual([f["disposition"] for f in overlaps], ["intentional"])
+        self.assertNotIn("space-no-overlap", [a["rule"] for a in res["actions"]])
+        self.assertEqual(geom["parent"], "form")
+        self.assertGreaterEqual(geom["br"]["left"], geom["ir"]["right"] - geom["padding"] - 0.5)
+        self.assertLessEqual(geom["br"]["right"], geom["ir"]["right"] + 0.5)
 
-    def test_autofix_resolves_new_ai_slop_static_detectors(self):
-        import self_verify
+    def test_autofix_separates_nested_button_without_inventing_content_or_behavior(self):
 
         html = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -699,12 +807,11 @@ class AutofixBrowserTests(unittest.TestCase):
             "placeholder-asset-url",
         ):
             self.assertIn(expected, before_audits, f"Missing before audit: {expected} in {before_audits}")
-        self.assertEqual(res["delta"]["fail_after"], 0, res["after_report"]["findings"])
-        remaining_slop = [
-            f for f in res["after_report"]["findings"]
-            if self_verify._is_ai_slop_finding(f)
-        ]
-        self.assertEqual(remaining_slop, [], remaining_slop)
+        remaining = {f.get("audit") for f in res["after_report"]["findings"]}
+        self.assertNotIn("nested-interactive", remaining)
+        self.assertTrue({"unfocusable-aria-control", "aria-state-mismatch", "stub-click-handler",
+                         "placeholder-stub-text", "placeholder-asset-url"} <= remaining)
+        self.assertIn("state-keyboard", res["delta"]["remaining_rules"])
 
 
 if __name__ == "__main__":

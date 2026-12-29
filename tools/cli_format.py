@@ -44,6 +44,8 @@ def _explanation(rule):
     yield f"Rationale: {rule['rationale']}"
     yield f"Applicability: {rule['applicability']}"
     yield f"How to verify: {rule['verification']}"
+    if guidance := rule.get("intent_guidance"):
+        yield f"Intent check: {guidance}"
     yield f"Evidence: {rule['basis']}"
     if tier_label := rule.get("tier_label"):
         yield f"Tier: {tier_label}"
@@ -134,7 +136,9 @@ def _gaps(report, rows):
         if row.get("reason") == "scripts":
             yield ledger.SCRIPTED
         elif row.get("reason") != "resources":
-            yield f"{row['observed']}. At {ledger.located(row.get('places') or [row['where']], report.get('names', {}))}"
+            decision, reason = ledger.assessment(row)
+            note = f" — {row['status']} ({decision}); preserve: {reason}" if reason else ""
+            yield f"{row['observed']}. At {ledger.located(row.get('places') or [row['where']], report.get('names', {}))}{note}"
         elif not report["unloaded"]:
             yield "Files that didn't load, such as pictures, media or frames"
 
@@ -161,10 +165,7 @@ def _glance(report):
         )
         for rid, alike in ordered:
             yield f"  {rid} [{rules_map[rid]['level'].upper()}]: {rules_map[rid]['title']}"
-            seen = list(ledger.seen(alike, names))
-            yield from seen[:_FEW]
-            if len(seen) > _FEW:
-                yield f"    and {len(seen) - _FEW} more like this"
+            yield from ledger.seen(alike, names, limit=_FEW)
             if kind == "failed":
                 yield from (f"    Fix: {text}" for text in dict.fromkeys(row["next"] for row in alike))
     if looks := report.get("looks"):
@@ -218,16 +219,15 @@ def _summary_lines(report):
     must = report["counts"]["must"]
     yield f"Verdict: {report['verdict']}"
     yield f"Required rules: {', '.join(f'{c} {s}' for s, c in must.items())}, of {sum(must.values())}."
-    if "failed" in report:
-        yield ""
-        yield "Failed"
-        for row in report["failed"]:
-            yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
-    if "unverified" in report:
-        yield ""
-        yield "Unverified"
-        for row in report["unverified"]:
-            yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
+    if counts := report.get("dispositions"):
+        yield "Finding dispositions: " + ", ".join(f"{n} {decision}" for decision, n in counts.items()) + "."
+    for section in ("failed", "unverified"):
+        if section in report:
+            yield ""
+            yield section.capitalize()
+            for row in report[section]:
+                yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
+                yield from ledger.seen(row["findings"], report["names"])
     if "open" in report:
         yield ""
         yield "Open questions"
@@ -238,6 +238,7 @@ def _summary_lines(report):
         yield "Outside failures"
         for row in report["outside"]:
             yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
+            yield from ledger.seen(row["findings"], report["names"])
     if "not_counted" in report:
         yield ""
         yield "Not counted"
@@ -281,6 +282,13 @@ def _headline(report):
     return ", ".join(parts)
 
 
+def _finding_advice(expected, next_step, decision, reason):
+    yield f"    Expected: {expected}"
+    yield f"    Disposition: {decision}" + (f" — preserve: {reason}" if reason else "")
+    if not reason:
+        yield f"    Next: {next_step}"
+
+
 def _observations(report):
     if design := report.get("design"):
         yield f"Blueprint: {design['nodes']} nodes; {design['styles']} styles. {design['scope']}"
@@ -306,7 +314,8 @@ def _observations(report):
     yield from report.get("unloaded", ())
     grouped = defaultdict(lambda: defaultdict(list))
     for row in report["findings"]:
-        grouped[row["rule"]][row["expected"], row["next"]].append(row)
+        decision, reason = ledger.assessment(row)
+        grouped[row["rule"]][row["expected"], row["next"], decision, reason].append(row)
     ordered_rules = sorted(
         grouped.items(),
         key=lambda item: min(
@@ -323,7 +332,7 @@ def _observations(report):
             criteria.items(),
             key=lambda item: min(_STATUS_RANK.get(r.get("status"), 99) for r in item[1]),
         )
-        for (expected, next_step), rows in ordered_criteria:
+        for criterion, rows in ordered_criteria:
             alike = defaultdict(list)
             for row in rows:
                 alike[row["status"], row["observed"], row.get("state")] += row.get("places") or [row["where"]]
@@ -339,10 +348,12 @@ def _observations(report):
                 yield from (f"    {place}" for place in shown)
                 if more:
                     yield f"    and {more} more, listed with --json"
-            yield f"    Expected: {expected}"
-            yield f"    Next: {next_step}"
+            yield from _finding_advice(*criterion)
         yield f"  Why: {rule['rationale']}"
-        yield f"  Remedy: {rule['remedy']}"
+        if not any(reason for _, _, _, reason in criteria):
+            yield f"  Remedy: {rule['remedy']}"
+        elif any(decision == "violation" for _, _, decision, _ in criteria):
+            yield f"  Remedy for FAIL only: {rule['remedy']}"
         sources = ", ".join(s["id"] + (" (unverified)" if "verify" in s else "") for s in rule["evidence"])
         yield f"  Basis: {rule['basis']}" + (f". Sources: {sources}" if sources else "")
         yield f"  Rule and examples: {rule['url']}"
@@ -539,8 +550,7 @@ def _ui_lines(report):
             yield f"  - {err}"
     for f in report["findings"]:
         yield f"  {f['status']} {f['rule']} [{f['audit']}] at {f['where']}: {f['observed']}"
-        yield f"    Expected: {f['expected']}"
-        yield f"    Next: {f['next']}"
+        yield from _finding_advice(f["expected"], f["next"], *ledger.assessment(f))
     if st.get("derived_triples"):
         yield f"Ontology closure: {st['derived_triples']} derived triple(s) from {st['asserted_triples']} asserted."
     if ct := report.get("code_traceability"):

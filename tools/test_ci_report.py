@@ -69,7 +69,8 @@ class CIReportTests(unittest.TestCase):
         self.assertIn('data:image/png;base64,AAAA', html_out)
         self.assertIn('<rect x="10.0" y="20.0"', html_out)
         self.assertIn("Accessibility tree: 12 nodes", html_out)
-        self.assertIn("<th>Detection</th><th>Proposed correction</th>", html_out)
+        self.assertIn("violation", html_out)
+        self.assertIn("unresolved", html_out)
 
     def test_html_report_renders_detection_and_advisory_corrections_escaped(self):
         report = {
@@ -129,6 +130,26 @@ class CIReportTests(unittest.TestCase):
         self.assertIn("Low &lt;script&gt;alert(1)&lt;/script&gt; contrast", html_out)
         # Mechanism covering FAIL rule sorts before REVIEW-only mechanism.
         self.assertLess(html_out.index("Darken ink to &gt;= 4.5:1."), html_out.index("Enlarge targets."))
+
+    def test_diagnosis_does_not_propose_corrections_for_protected_findings(self):
+        report = {
+            "findings": [
+                {"status": "REVIEW", "rule": "color-contrast", "observed": "2:1",
+                 "disposition": "exempt", "disposition_reason": "The button is disabled."},
+                {"status": "FAIL", "rule": "state-forms", "observed": "Missing label"},
+            ],
+            "diagnosis": {"abduction": {
+                "hypotheses": [{"mechanisms": ["palette", "labelling"]}],
+                "candidate_mechanisms": [
+                    {"id": "palette", "covered": ["color-contrast"], "remedy": "Darken the button."},
+                    {"id": "labelling", "covered": ["state-forms"], "remedy": "Add a visible label."},
+                ],
+            }},
+        }
+        html = ci_report.render_html_report(report, "form.html")
+        self.assertNotIn("Darken the button.", html)
+        self.assertIn("Add a visible label.", html)
+        self.assertIn("The button is disabled.", html)
 
     def test_axcheck_summary_and_deduplicated_merge(self):
         raw_nodes = [
@@ -222,8 +243,9 @@ class CIReportTests(unittest.TestCase):
         html_out = ci_report.render_html_report(audit_doc, "page.html", rules_meta=audit_doc["rules"])
         self.assertIn("color-contrast", html_out)
         self.assertIn("type-line-height", html_out)
-        self.assertIn("FAIL: 1", html_out)
-        self.assertIn("UNKNOWN: 1", html_out)
+        self.assertIn("1 failed, 1 unverified", html_out)
+        self.assertIn("No measured findings in this report.", html_out)
+        self.assertNotIn("violation", html_out)
         self.assertIn("Darken text", html_out)
         self.assertIn("tier1 A3", html_out)
 
@@ -236,6 +258,23 @@ class CIReportTests(unittest.TestCase):
         self.assertEqual(len(audit_doc["rules"]), 1)
         self.assertEqual(audit_doc["rules"][0]["id"], "type-line-height")
         self.assertEqual(audit_doc["baseline"], {"previous_total": 1, "suppressed": 1, "new_count": 1, "resolved_count": 0})
+
+    def test_ledger_failure_does_not_reclassify_nested_measurements(self):
+        finding = {
+            "rule": "color-contrast", "where": "button", "status": "REVIEW", "observed": "2.1:1",
+            "disposition": "exempt", "disposition_reason": "Native <button> is disabled.",
+        }
+        audit = {"rules": [{"id": "color-contrast", "status": "failed", "findings": [dict(finding, x=float("nan"))]}]}
+        html = ci_report.render_html_report(audit, "review.html")
+        self.assertIn("1 failed", html)
+        self.assertIn("REVIEW: 1", html)
+        self.assertIn("Native &lt;button&gt; is disabled.", html)
+        self.assertNotIn("violation", html)
+        result, = ci_report.to_sarif(audit, "review.html")["runs"][0]["results"]
+        self.assertEqual(result["level"], "error")
+        self.assertNotIn("disposition", result["properties"])
+        self.assertEqual(result["properties"]["findings"], [finding])
+        json.dumps(result, allow_nan=False)
 
     def test_xss_svg_unicode_and_nonfinite_coords_hardened(self):
         payload = '</script><img src=x onerror=alert(1)> " onmouseover="x <svg onload=alert(1)> \u202e中文🚀'
@@ -540,6 +579,32 @@ class CIReportTests(unittest.TestCase):
         self.assertEqual(one_left.count(">Still open</span>"), 1)
         self.assertEqual(one_left.count(">Resolved</span>"), 2)
         self.assertNotIn(">Escalated</span>", one_left)
+
+    def test_identical_screenshots_keep_remaining_evidence_first_and_escape_it(self):
+        before = self._sample_report()
+        review = {"rule": "color-contrast", "where": "button.save", "status": "REVIEW", "observed": "2.3:1"}
+        before["findings"][1] = review
+        after = {"findings": [{
+            **review, "disposition": "exempt",
+            "disposition_reason": "Inactive <button disabled> & its label.",
+        }], "rules": {"color-contrast": {"remedy": "Raise contrast."}}}
+        shot = self._solid_png_b64(100, 100)
+        html = ci_report.render_html_report(
+            before, "page.html", screenshot_b64=shot, after_report=after, after_screenshot_b64=shot,
+        )
+        self.assertIn("Remaining findings: 1", html)
+        self.assertIn("exempt: 1", html)
+        self.assertIn("REVIEW 1</span>", html)
+        self.assertIn("unresolved", html)
+        self.assertIn("Inactive &lt;button disabled&gt; &amp; its label.", html)
+        self.assertNotIn("<button disabled>", html)
+        self.assertNotIn("Raise contrast.", html)
+        self.assertLess(html.index("button.save"), html.index("p.bad"))
+        self.assertEqual(html.count("2.3:1"), 1)
+        self.assertNotIn('role="slider"', html)
+        result, = ci_report.to_sarif(after, "page.html")["runs"][0]["results"]
+        self.assertEqual(result["level"], "warning")
+        self.assertEqual(result["properties"]["disposition"], "exempt")
 
     def test_preview_no_edits_shows_original_and_explains_rejected_changes(self):
         before = self._sample_report()

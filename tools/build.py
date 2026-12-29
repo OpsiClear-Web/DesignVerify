@@ -701,6 +701,10 @@ def _check_guide_files(directory, stems):
             raise ValueError(f"{path}: unexpected illustration file")
 
 
+def _intent_check(entry):
+    return f'<p class="intent-check"><strong>Intent check:</strong> {_unsplit(entry["intent_guidance"])}</p>'
+
+
 def _guide_levels(directory, live, principles, descriptions, examples, fallbacks, anchors):
     applications = defaultdict(lambda: defaultdict(dict))
     screens_by, journeys_by = defaultdict(list), defaultdict(list)
@@ -719,6 +723,7 @@ def _guide_levels(directory, live, principles, descriptions, examples, fallbacks
                 fallback = "" if target == domain else f" · {escape(EXAMPLE_DOMAINS[target])} example"
                 items.append(f'<p><a class="journey-rule" href="#{_example_anchor(target, rid)}">{escape(rule["title"])}</a> '
                              f'{escape(_scoped_level(entry))}{fallback}</p>')
+                items.append(_intent_check(entry))
                 # A journey can use the same rule in a step and an optional tactic.
                 applications[target, rid][group][anchor] = (domain, title)
                 for pid in rule["principles"]:
@@ -949,6 +954,7 @@ def _example_basis(rule, entry, checks, principles, proof_lines, dependencies, a
 <p class="rule-statement">{_unsplit(entry["requirement"])}</p>
 <p class="rule-goal"><strong>Goal:</strong> {_unsplit(entry["rationale"])}</p>
 <p class="verification"><strong>How to test:</strong> {verification}</p>{_example_terms(words)}
+{_intent_check(entry)}
 <details class="basis">
 <summary>Fix, reasons and sources</summary>
 <p><strong>One way to fix it:</strong> {_unsplit(entry["remedy"])}</p>
@@ -1318,7 +1324,7 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         "lean.html": _lean_page(proof_lines, lean, rules, primaries),
         "constitution.html": _constitution_page(rules, ownership, looks, evidence, checks, primaries,
                                                 ont_data=ont_data, art_ref=art_ref, completeness=completeness),
-        "rules-index.json": _rules_index_json(rules, ownership, primaries, automation),
+        "rules-index.json": _rules_index_json(rules, ownership, primaries, automation, descriptions),
         "rules-search.js": _rules_search_js(decisions, live, principles, evidence, descriptions, examples,
                                             list(order(openers)), screens, journeys, automation),
     }
@@ -1343,6 +1349,8 @@ def _rule_entry(rule, decision, principles, evidence, checks, proof_lines, depen
     if entry["verification"]:
         label = _link("rules", "check", rule["check"], "Verification") if "check" in rule else "Verification"
         yield f"- **{label}:** {escape(render(entry['verification']), quote=False)}"
+    if guidance := entry.get("intent_guidance"):
+        yield f"- **Intent check:** {escape(guidance, quote=False)}"
     citations = sources(rule, evidence)
     yield f"- **Evidence:** {entry['basis']}" + (f" · {citations}" if citations else "")
     if "tier_label" in entry:
@@ -1398,6 +1406,9 @@ def view_rules(rules, elements, principles, by_rule, evidence, checks, proof_lin
         "**Goal and scope.** The rationale gives the intended outcome. A remedy is one option, not another rule. "
         "Universal means across platforms and styles. Active means consider the rule’s own conditions. "
         "A known mismatch is outside scope; an unconfirmed feature or style is conditional, not waived.\n",
+        "**Intent check.** Record the observation and why it matters. A demonstrated exception is **exempt**. "
+        "A choice supported by evidence within the requirements is **intentional**. Missing evidence is **unresolved**. "
+        "A demonstrated breach is a **violation**, even if deliberate. Review is not a pass.\n",
         "**Priority.** Keep every applicable **must**. A **should** is recommended. If requirements conflict, "
         "redesign or report the conflict. Choose between viable alternatives in this local order, not by evidence strength:\n",
         priority + ".\n",

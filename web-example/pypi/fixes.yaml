@@ -1,42 +1,27 @@
 - rule: color-contrast
-  selector: .sponsors__description
-  detail: Use solid grey for sponsor roles so the small captions stay readable on white but remain lighter than the sponsor names.
+  selector: '.sponsors__sponsor[href] > .sponsors__description'
+  detail: Sponsor roles are informative text on active links, not disabled labels. Replace the translucent grey measuring 3.17:1 with a readable grey still lighter than the bold sponsor names.
   css: |
-    .sponsors__description { color: #616161; }
-
-- rule: space-no-overlap
-  selector: .homepage-banner .search-form
-  detail: Give the search button its own space beside the field instead of covering the right end of the input.
-  css: |
-    #content .homepage-banner .search-form { display: flex; gap: 6px; }
-    #content .homepage-banner #search { flex: 1; min-width: 0; padding-right: 7px; }
-    #content .homepage-banner .search-form .search-form__button {
-      position: static;
-      margin: 0;
-      transform: none;
-      flex: 0 0 48px;
-      background-color: #fff;
-      color: #005d93;
-      border-radius: 2px;
-    }
-    .homepage-banner .search-form :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .sponsors__sponsor[href] > .sponsors__description { color: #616161; }
 
 - rule: state-target-size
-  selector: .footer__menu a, .footer__status a
-  detail: Move the menu row padding into the clickable links and give the status link the same minimum height.
+  selector: '.footer__menu li > a[href]'
+  detail: Move 2 px of padding above and below each menu label into the link. Keep the footer columns, row spacing and text size instead of enlarging the whole menu.
   css: |
-    .footer__menu li { padding-block: 1px; }
-    .footer__menu a, .footer__status a {
+    .footer__menu li:has(> a[href]) { padding-block: 1px; }
+    .footer__menu li > a[href] {
       display: inline-block;
-      line-height: max(24px, 1.4em);
+      padding-block: 2px;
+      min-height: 24px;
+      max-width: 100%;
       overflow-wrap: anywhere;
     }
 
 - rule: state-target-size
-  selector: .legal-footer a, .footer__tagline a
-  detail: Give the site map and attribution links a 24px hit area while allowing long organization names to wrap in narrow columns.
+  selector: '.footer__status > a[href], .legal-footer a[href="/sitemap/"]'
+  detail: Give the standalone status and Site map links a 24 px hit height. Keep the status dot beside its label and let the attribution and trademark links wrap with their sentences.
   css: |
-    .legal-footer a, .footer__tagline a {
+    .footer__status > a[href], .legal-footer a[href="/sitemap/"] {
       display: inline-block;
       max-width: 100%;
       line-height: max(24px, 1.4em);

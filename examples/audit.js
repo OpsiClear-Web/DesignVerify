@@ -134,13 +134,20 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     return line;
   }
 
-  function finding(row) {
+  const preserve = row => row.disposition === 'exempt' || row.disposition === 'intentional';
+  function dispositionText(row) {
+    const {status, disposition, disposition_reason, translated, next} = row;
+    const label = disposition[0].toUpperCase() + disposition.slice(1);
+    return `${label} (${status})${translated ? '' : `: ${disposition_reason}`}${preserve(row) && next ? ` ${next}` : ''}`;
+  }
+
+  function finding(row, index) {
     const item = element('li'), body = element('div'), note = element('p', '', 'site-note');
     const reading = element(row.places.length ? 'button' : 'div', '', 'reading');
     // Names are spelled out on hover, on focus and when chosen. A row that can't be chosen shows them whole.
     row.cut = [];
     const cut = row.places.length ? row.cut : null;
-    if (row.rule) {
+    if (!row.reason) {
       reading.append(element('strong', row.value));
       if (row.limit) reading.append(element('span', ` limit ${row.limit}`));
       const where = element('p', row.count ? plural(row.count, 'element') : 'The whole page');
@@ -158,8 +165,11 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
       note.append(words(row.labels, cut));
     }
     if (note.textContent) body.append(note);
+    body.append(element('p', dispositionText(row), 'disposition'));
     if (row.places.length) {
       reading.type = 'button';
+      body.id = `finding-${index}`;
+      reading.setAttribute('aria-describedby', body.id);
       reading.setAttribute('aria-pressed', 'false');
       reading.append(element('span', '. Show on the page', 'unseen'));
       reading.addEventListener('focus', () => { for (const spellOut of row.cut) spellOut(); });
@@ -190,23 +200,29 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
   function showFindings({below, review, missed, facts}, view) {
     const host = $('findings');
     host.replaceChildren();
+    let index = 0;
     function section(title, rows, facts = []) {
       if (!rows.length && !facts.length) return;
       host.append(element('h3', title));
       let list, rule;
       for (const row of rows) {
-        if (!list || row.rule !== rule) {
-          rule = row.rule;
+        const headingRule = row.reason ? null : row.rule;
+        if (!list || headingRule !== rule) {
+          rule = headingRule;
           list = element('ul');
           if (rule) host.append(heading(titles[rule], AuditFindings.anchor(rule), AuditFindings.ruleMeta(rule)));
           if (rule === 'state-target-size')
-            host.append(element('p', 'On touch screens the limit is 44 px. A small control can pass if its label takes clicks too, or if nothing else is close by.', 'site-note'));
+            host.append(element('p', 'On touch screens the limit is 44 px. Include a label in the hit area only if it also takes clicks.', 'site-note'));
           host.append(list);
         }
-        list.append(finding(row));
+        list.append(finding(row, index++));
       }
       if (!list) host.append(list = element('ul'));
-      for (const fact of facts) list.append(element('li', fact, 'site-note'));
+      for (const fact of facts) {
+        const item = element('li', fact.detail, 'site-note');
+        if (fact.disposition) item.append(` ${dispositionText(fact)}`);
+        list.append(item);
+      }
     }
     section('Failed', below);
     section('To review', review);
@@ -271,6 +287,8 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
       $('measured').replaceChildren('From ', name, `. ${result.measured}`);
     }
     $('unmeasured').textContent = result.unmeasured || '';
+    if (result.review.some(preserve) || result.missed.some(preserve))
+      $('unmeasured').append(' Check unresolved cases. Exempt and intentional findings aren’t repair requests.');
     $('copy-summary-status').textContent = '';
     setAgentCommand(source);
     $('page-preview').hidden = result.pictured === false;
@@ -443,7 +461,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
         const link = node.querySelector('a'), meta = node.querySelector('.rule-meta')?.textContent;
         lines.push(`- **${link ? link.textContent : node.textContent}**${meta ? ` (${meta})` : ''}`);
       } else {
-        const text = node.textContent.replace(/\s+/g, ' ').replace(/\. Show on the page$/, '').trim();
+        const text = node.innerText.replace('. Show on the page', '').replace(/\s+/g, ' ').trim();
         if (text) lines.push(`  - ${text}`);
       }
     }
@@ -556,7 +574,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     button.addEventListener('click', copyText);
   }
   function abductiveHypotheses(result) {
-    const active = new Set([...(result.below || []), ...(result.review || [])].map(r => r.rule).filter(Boolean));
+    const active = new Set(result.below.map(row => row.rule));
     const mechs = window.AuditMeta?.mechanisms || [];
     const hits = [];
     for (const m of mechs) {
@@ -590,15 +608,29 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     box.hidden = false;
   }
 
-  function _rowToFinding(row, status) {
+  // Not measured includes both UNKNOWNs and REVIEW notices, such as an
+  // inactive control. Never infer the original status from the section.
+  function* reportRows({below, review, missed, facts}) {
+    yield* below;
+    yield* review;
+    yield* missed;
+    for (const fact of facts) if (fact.status) yield fact;
+  }
+
+  function evidence({status, disposition, disposition_reason, code}) {
+    return {status, disposition, disposition_reason, reason: code};
+  }
+
+  function _rowToFinding(row) {
     return {
-      status,
-      rule: row.rule || null,
-      title: row.rule ? (titles[row.rule] || row.rule) : null,
+      ...evidence(row),
+      rule: row.rule,
+      title: titles[row.rule] || row.rule,
       value: row.value || null,
       limit: row.limit || null,
       count: row.count || 0,
-      detail: row.detail || '',
+      detail: row.detail || row.reason,
+      next: row.next,
       places: (row.places || []).map(p => p.where || p)
     };
   }
@@ -613,10 +645,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
       target: source.name,
       headline: $('findings-title').textContent,
       counts: result.counts,
-      findings: [
-        ...(result.below || []).map(r => _rowToFinding(r, 'FAIL')),
-        ...(result.review || []).map(r => _rowToFinding(r, 'REVIEW'))
-      ],
+      findings: Array.from(reportRows(result), _rowToFinding),
       unmeasured: result.missed || [],
       hypotheses: abductiveHypotheses(result)
     };
@@ -625,21 +654,19 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
   function buildSarifReport() {
     if (!lastResult) return {};
     const {source, result} = lastResult;
-    const allRows = [
-      ...(result.below || []).map(r => ({row: r, level: 'error'})),
-      ...(result.review || []).map(r => ({row: r, level: 'warning'}))
-    ];
     const ruleMap = new Map();
-    const results = allRows.map(({row, level}) => {
-      const rid = row.rule || 'unknown';
+    const results = Array.from(reportRows(result), row => {
+      const rid = row.rule;
       if (!ruleMap.has(rid)) {
         ruleMap.set(rid, {id: rid, shortDescription: {text: titles[rid] || rid}});
       }
       const where = row.places?.[0]?.where || 'document';
-      const msg = [row.value, row.detail].filter(Boolean).join(': ') || rid;
+      const reading = row.limit ? `${row.value} (limit ${row.limit})` : row.value;
+      const msg = [reading, row.detail || row.reason, dispositionText(row)].filter(Boolean).join(' · ');
       return {
         ruleId: rid,
-        level,
+        level: row.status === 'FAIL' ? 'error' : row.disposition === 'unresolved' && row.value ? 'warning' : 'note',
+        properties: evidence(row),
         message: {text: msg},
         locations: [{physicalLocation: {artifactLocation: {uri: source.name || 'page.html'}, region: {snippet: {text: String(where)}}}}]
       };

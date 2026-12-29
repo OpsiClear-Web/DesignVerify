@@ -39,6 +39,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     // Set while something that scrolls by itself is gone through, after the page.
     let panels = samplePage.panels.get(win);
     const runs = [], targets = [], missing = [], unread = [], unseen = [], concealed = [], overlaps = [], pixelCandidates = [], controlBoxes = [];
+    const searchInsets = {};
     const range = page('createRange')(), boxes = [], samples = [], generated = new WeakSet();
     const labelParts = new WeakMap(), buttons = new WeakMap();
     const controls = 'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=checkbox],' +
@@ -317,7 +318,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     // WCAG 2.5.8 excepts a link in a sentence, where the words beside it set the height of the line. Words on one of its own
     // lines settle that. Three elsewhere in its block only suggest it, and a separator between menu links does neither.
     function inSentence(el) {
-        if (!matches(el, 'a[href],[role=link]') || getComputedStyle(el).display !== 'inline') return false;
+        if (!matches(el, 'a[href]:not([role]),[role=link i]') || getComputedStyle(el).display !== 'inline') return false;
         const blockOf = up => {
             while (parentOf(up) && getComputedStyle(up).display === 'inline') up = parentOf(up);
             return up;
@@ -329,16 +330,17 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             range.selectNodeContents(node);
             // Only a full stop may be left of the text on that line, so look for a piece wider than it is high.
             beside ||= visible(e) && blockOf(e) === block && Array.from(range.getClientRects(), plain).some(r => r.width > r.height &&
-                lines.some(line => r.top < line.top + line.height / 2 && r.bottom > line.top + line.height / 2));
+                !hidden(e, r) && lines.some(line => r.top < line.top + line.height / 2 && r.bottom > line.top + line.height / 2));
             return true;
         });
-        return beside ? 'sure' : words(around).length >= 3 && 'maybe';
+        if (beside && textIn(el, (e, node) => visible(e) && wordy(node.data))) return 'sure';
+        return (beside || words(around).length >= 3) && 'maybe';
     }
     // A link has a box for each of its lines, only as high as the text. What it holds, such as a picture, takes clicks too,
     // and so does the label of a tick box or a radio button. Return the box with the longest short side.
-    function largest(el) {
+    function largest(el, fragments) {
         const short = box => Math.min(box.width, box.height), larger = (a, b) => short(b) > short(a) ? b : a;
-        const best = Array.from(fragmentsOf(el), plain).reduce(larger);
+        const best = fragments.reduce(larger);
         if (short(best) >= floor) return best;
         const held = Array.prototype.slice.call(el.querySelectorAll('*'), 0, 50);
         if (matches(el, toggle)) held.push(...el.labels || []);
@@ -360,6 +362,36 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         }
         return true;
     }
+
+    // An overlaid submit button may occupy space reserved for it, not the search text.
+    // Only infer the arrangement: hit samples cannot establish focus or activation.
+    function searchInset(field, button) {
+        const {el: input, rect} = field, {el: submit, rect: inset} = button;
+        if (!field.hit || !button.hit || Math.min(rect.height, inset.width, inset.height) < floor ||
+            !matches(input, 'input:enabled:not([readonly])') ||
+            !matches(submit, 'button:enabled,input:enabled') || !input.form || input.form !== submit.form ||
+            parentOf(input) !== parentOf(submit) || !covers(rect, inset)) return;
+        // The inert Audit preview replaces submit buttons with inert buttons.
+        const type = idCounts && tagOf(submit) === 'button' ? attribute(submit, 'dv-button-type') : submit.type;
+        if (type !== 'submit' || input.type !== 'search' && !(input.type === 'text' && matches(input.form, '[role=search i]'))) return;
+        const style = getComputedStyle(input), action = getComputedStyle(submit);
+        const unavailable = '[aria-disabled=true i],[aria-hidden=true i]';
+        if (action.position !== 'absolute' || style.writingMode !== 'horizontal-tb' || transformed(action) ||
+            closest(input, unavailable) || closest(submit, unavailable)) return;
+        for (let up = input; up; up = parentOf(up)) if (transformed(getComputedStyle(up))) return;
+        const left = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+        const right = rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+        const height = rect.height - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth) -
+            parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const padding = parseFloat(style.paddingInlineEnd), font = parseFloat(style.fontSize);
+        const occupied = style.direction === 'rtl' ? inset.right - rect.left : rect.right - inset.left;
+        if (!(padding >= occupied && right - left >= floor && height >= font && font > 0 && style.textIndent === '0px')) return;
+        const y = rect.top + rect.height / 2;
+        if (elementFromPoint(left + 1, y) !== input || elementFromPoint(right - 1, y) !== input) return;
+        return {padding_px: padding, occupied_px: occupied};
+    }
+    const collide = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) >= 2 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >= 2;
 
     const order = list => new Map(Array.from(list, (node, i) => [node, i]));
     const places = once(el => order(childrenOf(el))), nodes = once(el => order(nodesOf(el)));
@@ -704,12 +736,6 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 if (Math.max(dx, dy) > 32) continue;
                 if (lumRatio(a.bg, b.bg) < 1.15) note('value-hierarchy-flat', b.el);
             }
-        }
-        // state-dead-controls: javascript: placeholder links.
-        for (const el of all('a[href]')) {
-            if (!met(el) || matches(el, ':disabled') || closest(el, '[inert]') || (role(el) && role(el) !== 'link')) continue;
-            const href = attribute(el, 'href') || '';
-            if (attribute(el, 'dv-dead-href') === 'javascript' || /^\s*javascript\s*:/i.test(href)) note('dead-control', el);
         }
         // Scan stylesheets once for orientation-lock, reduced-motion, hover-only-content,
         // forced-colors text-clip, P3 fallbacks, and safe-area-inset.
@@ -1582,12 +1608,26 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             const lbl = (attribute(el, 'aria-label') || '').trim().toLowerCase();
             if (lbl && genericAriaRe.test(lbl)) note('generic-aria-label', el);
         }
-        // 6. state-dead-controls: bare href="#" placeholder links without role/onclick handler.
+        // 6. state-dead-controls: the inert preview keeps only the effect class of a JavaScript URL.
+        const clickHandler = el => attribute(el, idCounts ? 'dv-onclick' : 'onclick');
+        function scriptHref(el) {
+            if (idCounts) {
+                const code = attribute(el, 'dv-dead-href');
+                return code === 'javascript-action' ? 'unknown' : code === 'javascript' ? 'inert' : null;
+            }
+            const href = attribute(el, 'href').trim();
+            return /^javascript\s*:/i.test(href) ? samplePage.scriptEffect(href) : null;
+        }
         for (const el of all('a[href]')) {
             if (isHiddenSubtree(el) || !met(el) || matches(el, ':disabled') || closest(el, '[inert]') || (role(el) && role(el) !== 'link')) continue;
-            const deadAttr = attribute(el, 'dv-dead-href');
-            const href = (attribute(el, 'href') || '').trim();
-            if ((deadAttr === 'hash' || href === '#') && attribute(el, 'onclick') === null && attribute(el, 'dv-onclick') === null) {
+            const script = scriptHref(el), handler = clickHandler(el);
+            if (script) {
+                const click = handler === null ? null : samplePage.scriptEffect(handler);
+                // Known stubs with no remaining action are reported by the click check below.
+                if (click === 'cancelled' || click === 'inert' && script !== 'unknown') continue;
+                const unsure = script === 'unknown' || click === 'unknown';
+                note('dead-control', el, unsure && {unsure});
+            } else if (handler === null && (attribute(el, 'dv-dead-href') === 'hash' || attribute(el, 'href').trim() === '#')) {
                 note('empty-hash-control', el);
             }
         }
@@ -1626,8 +1666,8 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         // An inline logger does not cancel navigation, submission or a declarative action.
         function nativeAction(el) {
             if (matches(el, 'a[href]')) {
-                const href = attribute(el, 'href').trim();
-                return !attribute(el, 'dv-dead-href') && href !== '#' && !/^javascript\s*:/i.test(href);
+                const script = scriptHref(el);
+                return script ? script === 'unknown' : attribute(el, 'dv-dead-href') !== 'hash' && attribute(el, 'href').trim() !== '#';
             }
             if (!matches(el, 'button,input')) return matches(el, 'summary,label,select,textarea');
             const type = attribute(el, 'dv-button-type') || el.type;
@@ -1639,25 +1679,13 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             const commandFor = attribute(el, 'commandfor') ?? attribute(el, 'dv-commandfor');
             return commandFor && elementById(commandFor) && says(el, 'command', 'dv-command');
         }
-        // Consume only known inert statements. Don't treat a quoted "return false" as cancellation
-        // or assume that an expression passed to a logger has no side effects.
-        const inertStatement = /\s+|;|javascript\s*:|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|void\s*(?:\(\s*0\s*\)|0\b)|return[ \t]+true\b|(?:window\.)?(?:alert|console\.(?:log|warn|info|debug|error))\s*\((?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[\w$.,\s])*\)|(return[ \t]+false\b|event\.preventDefault\s*\(\s*\))/y;
-        function stubClick(el, handler) {
-            let cancelled = false;
-            inertStatement.lastIndex = 0;
-            while (inertStatement.lastIndex < handler.length) {
-                const part = inertStatement.exec(handler);
-                if (!part) return false;
-                if (part[1]) cancelled = true;
-            }
-            return cancelled || !nativeAction(el);
-        }
-        for (const el of all('[onclick],[dv-onclick]')) {
+        for (const el of all(idCounts ? '[dv-onclick]' : '[onclick]')) {
             if (isHiddenSubtree(el) || !met(el) || matches(el, ':disabled,[aria-disabled=true i]') || closest(el, '.sample')) continue;
             if (!matches(el, 'button,[role=button i],[role=link i],a[href],input:is([type=button i],[type=submit i],[type=reset i],[type=image i])')) {
                 if (!matches(el, 'div,span') || closest(el, `${controls},label`) || el.querySelector(controls)) continue;
             }
-            if (stubClick(el, attribute(el, 'onclick') ?? attribute(el, 'dv-onclick'))) note('stub-click-handler', el);
+            const click = samplePage.scriptEffect(clickHandler(el));
+            if (click === 'cancelled' || click === 'inert' && !nativeAction(el)) note('stub-click-handler', el);
         }
         return found;
     }
@@ -2010,7 +2038,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         return upper >= 0 && stack.indexOf(box.el) > upper;
     }
 
-    // The label of a field that can't be used is as exempt as the field.
+    // A linked label may serve other purposes. Neither a reference nor ARIA establishes an exemption.
     const inactive = new Set();
     for (const field of page('querySelectorAll')(':disabled,[aria-disabled=true i]')) {
         for (const label of field.labels || []) inactive.add(label);
@@ -2117,16 +2145,22 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 }
             }
             for (const line of lines) note(el, line, frame(el), {ink: true});
-            if (closest(el, ':disabled:not(fieldset)')) { skip('disabled'); continue; }
             if (!rect) {
                 skip(lines.some(l => l.width > 0 && l.height > 0 && l.right + scrollX > 0 && l.bottom + scrollY > 0)
                     ? 'outside' : 'hidden');
                 continue;
             }
+            // Use the nearest control, never an arbitrary disabled ancestor. Native :disabled
+            // includes fieldset inheritance except for controls in its first legend.
+            const control = closest(el, controls);
+            if (control && matches(control, 'button:disabled')) {
+                skip(hidden(el, rect) ? 'hidden' : 'disabled');
+                continue;
+            }
             if (full) { skip('limit'); continue; }
             // Count only sampled fragments, never read the whole control or
             // its accessible name. A word split across spans isn't a set of icons.
-            const control = closest(el, controls), lexical = wordy(node.data);
+            const lexical = wordy(node.data);
             if (control && lexical) labelParts.set(control, (labelParts.get(control) || 0) + 1);
             const single = lexical && /^[^\p{L}\p{N}]*\p{L}[^\p{L}\p{N}]*$/u.test(node.data);
             const caption = control && lexical && !single && lines.length === 1 && buttons.get(control);
@@ -2168,14 +2202,14 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         else if (painted(style)) for (const rect of Array.from(fragmentsOf(node), plain))
             for (const part of parts(style, rect, pictureOf(node, style, rect))) note(node, part, frame(holder(node)));
         if (embedded) gap('media', node);
-        else if (field && matches(node, ':disabled')) unread.push([where(node), 'disabled']);
+        else if (field && matches(node, ':is(input,select,textarea):disabled')) unread.push([where(node), 'disabled']);
         else if (field) gap('field', node);
         if (added.length || wordyMarker(node, style)) gap('generated', node);
         // Native :disabled accounts for the first legend of a disabled
         // fieldset. ARIA alone doesn't establish that a control is inoperable.
         if (!control) continue;
         if (full) { unseen.push(where(node)); continue; }
-        const area = largest(node);
+        const fragments = Array.from(fragmentsOf(node), plain), area = largest(node, fragments);
         // A link can sit in the middle of a label.
         const hit = covers(screen, area) && (matches(node, toggle) ? [.5, .1, .3, .7, .9] : [.5])
             .some(share => reaches(elementFromPoint(area.x + area.width * share, area.y + area.height / 2), node));
@@ -2205,7 +2239,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 const pos = getComputedStyle(up).position;
                 if (pos === 'fixed' || pos === 'sticky') { fixed = true; break; }
             }
-            if (!fixed) controlBoxes.push({el: node, rect: r, where: target.where});
+            if (!fixed) controlBoxes.push({el: node, rect: r, fragments, hit, where: target.where});
         }
         targets.push(target);
     }
@@ -2213,13 +2247,16 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const a = controlBoxes[i];
         for (let j = i + 1; j < controlBoxes.length && overlaps.length < 50; j++) {
             const b = controlBoxes[j];
-            if (contains(a.el, b.el) || contains(b.el, a.el)) continue;
+            if (!collide(a.rect, b.rect) || contains(a.el, b.el) || contains(b.el, a.el)) continue;
             if (a.el.control === b.el || b.el.control === a.el) continue;
             const la = a.el.labels, lb = b.el.labels;
             if ((la && Array.prototype.includes.call(la, b.el)) || (lb && Array.prototype.includes.call(lb, a.el))) continue;
-            const ox = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
-            const oy = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
-            if (ox >= 2 && oy >= 2) overlaps.push([a.where, b.where]);
+            // A wrapped inline link does not occupy the empty ends of its lines.
+            if ((a.fragments.length > 1 || b.fragments.length > 1) &&
+                !a.fragments.some(x => b.fragments.some(y => collide(x, y)))) continue;
+            const inset = searchInset(a, b) || searchInset(b, a);
+            if (inset) searchInsets[overlaps.length] = inset;
+            overlaps.push([a.where, b.where]);
         }
     }
     for (const {node, el, rect, control, lexical, single, caption} of samples) {
@@ -2282,10 +2319,25 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         phone_px: phone.width || phone['initial-scale'] ? parseFloat(phone.width) || null : 'unset',
         zoom_locked: userZoom === 'no' || Math.abs(parseFloat(userZoom)) < 1 || parseFloat(phone['maximum-scale']) < 2
     }};
+    if (overlaps.length) out.searchInsets = searchInsets;
     if (pixels) out.pixel_candidates = pixelCandidates;
     return out;
 }
 samplePage.panels = new WeakMap();
+// Recognize only known stubs. A quoted "return false" isn't cancellation and expressions
+// passed to a logger may have side effects. Never execute the action to classify it.
+samplePage.scriptEffect = handler => {
+    const inertStatement = /\s+|;|javascript\s*:|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|void\s*(?:\(\s*0\s*\)|0\b)|return[ \t]+true\b|(?:window\.)?(?:alert|console\.(?:log|warn|info|debug|error))\s*\((?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[\w$.,\s])*\)|(return[ \t]+false\b|event\.preventDefault\s*\(\s*\))/y;
+    // URL schemes are case-insensitive; JavaScript identifiers are not.
+    if (/^javascript\s*:/i.test(handler)) inertStatement.lastIndex = handler.indexOf(':') + 1;
+    let effect = 'inert';
+    while (inertStatement.lastIndex < handler.length) {
+        const part = inertStatement.exec(handler);
+        if (!part) return 'unknown';
+        if (part[1]) effect = 'cancelled';
+    }
+    return effect;
+};
 // Data blocks (e.g. JSON) don't run, so their presence cannot excuse an unresolved template.
 samplePage.scriptType = /^(?:module|(?:application|text)\/(?:x-)?(?:java|ecma)script|text\/(?:javascript1\.[0-5]|jscript|livescript))?$/i;
 samplePage.countIds = (elements, counts = new Map()) => {

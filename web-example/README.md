@@ -8,17 +8,19 @@ These snapshots cover six public sites and one fictional landing page. An LLM re
 
 | Site | Before (F / R / U) | Preview (F / R / U) | Original coverage (text / targets) | Evidence | Proposals |
 | --- | ---: | ---: | ---: | --- | --- |
-| [NovaPulse AI](ai-slop-demo/index.html) | 25 / 20 / 4 | 0 / 0 / 3 | 97.8% / 100% | [Compare](ai-slop-demo/report.html) · [JSON](ai-slop-demo/report.json) | [Demo fixes](ai-slop-demo/fixes.yaml) |
+| [NovaPulse AI](ai-slop-demo/index.html) | 25 / 21 / 4 | 0 / 1 / 3 | 97.8% / 100% | [Compare](ai-slop-demo/report.html) · [JSON](ai-slop-demo/report.json) | [Demo fixes](ai-slop-demo/fixes.yaml) |
 | [PyPI](https://pypi.org/) | 13 / 25 / 7 | 0 / 3 / 7 | 71.6% / 98.1% | [Compare](pypi/report.html) · [JSON](pypi/report.json) | [PyPI fixes](pypi/fixes.yaml) |
-| [EFF](https://www.eff.org/) | 16 / 51 / 11 | 0 / 8 / 11 | 100% / 99.2% | [Compare](eff/report.html) · [JSON](eff/report.json) | [EFF fixes](eff/fixes.yaml) |
-| [Git](https://git-scm.com/) | 23 / 4 / 5 | 0 / 0 / 5 | 100% / 100% | [Compare](git-scm/report.html) · [JSON](git-scm/report.json) | [Git fixes](git-scm/fixes.yaml) |
-| [SQLite](https://sqlite.org/) | 1 / 32 / 4 | 0 / 2 / 3 | 15.2% / 100% | [Compare](sqlite/report.html) · [JSON](sqlite/report.json) | [SQLite fixes](sqlite/fixes.yaml) |
-| [Hacker News](https://news.ycombinator.com/) | 241 / 185 / 4 | 0 / 0 / 4 | 100% / 100% | [Compare](hacker-news/report.html) · [JSON](hacker-news/report.json) | [Hacker News fixes](hacker-news/fixes.yaml) |
+| [EFF](https://www.eff.org/) | 16 / 50 / 11 | 0 / 6 / 11 | 100% / 99.2% | [Compare](eff/report.html) · [JSON](eff/report.json) | [EFF fixes](eff/fixes.yaml) |
+| [Git](https://git-scm.com/) | 23 / 2 / 5 | 0 / 0 / 5 | 100% / 100% | [Compare](git-scm/report.html) · [JSON](git-scm/report.json) | [Git fixes](git-scm/fixes.yaml) |
+| [SQLite](https://sqlite.org/) | 0 / 33 / 4 | 0 / 4 / 4 | 15.2% / 100% | [Compare](sqlite/report.html) · [JSON](sqlite/report.json) | [SQLite fixes](sqlite/fixes.yaml) |
+| [Hacker News](https://news.ycombinator.com/) | 241 / 184 / 4 | 0 / 0 / 4 | 100% / 100% | [Compare](hacker-news/report.html) · [JSON](hacker-news/report.json) | [Hacker News fixes](hacker-news/fixes.yaml) |
 | [GOV.UK](https://www.gov.uk/) | 0 / 44 / 5 | 0 / 1 / 5 | 99.2% / 100% | [Annotations](gov-uk/report.html) · [JSON](gov-uk/report.json) | [GOV.UK fixes](gov-uk/fixes.yaml) |
 
 F / R / U means FAIL / REVIEW / UNKNOWN. A rule with remaining REVIEW or UNKNOWN findings is not counted as resolved. Under `autofix`, the JSON records accepted LLM edits (`authored_changes`), rejected proposals (`rejected_changes`) and the remeasured findings (`after_report`).
 
-For example, EFF retained the date and footer contrast changes but rejected a navigation change that obscured keyboard focus. On GOV.UK, larger link hit areas left the text and layout visually unchanged, so the report uses one screenshot.
+Each finding keeps its measured status alongside `disposition` and `disposition_reason`. NovaPulse’s active **See metrics** link and disabled **Export metrics** button start with the same gray text. The preview darkens only the active link. The disabled caption stays in the REVIEW count as **exempt** for this state. Compare the [delivery options lesson](../views/examples.html#shop-color-contrast--inactive).
+
+SQLite’s Search link has a script handler. The static check can’t confirm whether it opens the panel. That’s **unresolved**, not a reason to replace its behavior. SQLite’s text coverage also stays low: declaring a background just to make more text measurable would change the evidence.
 
 ## Regenerate the reports
 

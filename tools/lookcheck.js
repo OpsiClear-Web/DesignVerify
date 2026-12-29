@@ -24,6 +24,7 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
     const scrollHeight = getter('Element', 'scrollHeight'), clientHeight = getter('Element', 'clientHeight');
     const scrollWidth = getter('Element', 'scrollWidth'), clientWidth = getter('Element', 'clientWidth');
     const matches = method('Element', 'matches'), attribute = method('Element', 'getAttribute');
+    const closest = method('Element', 'closest');
     const rectOf = method('Element', 'getBoundingClientRect'), all = method('Element', 'querySelectorAll');
     const rendered = method('Element', 'checkVisibility'), slotted = method('HTMLSlotElement', 'assignedNodes');
     const root = getter('Document', 'documentElement')(document), body = getter('Document', 'body')(document);
@@ -878,6 +879,10 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
     for (const entry of listed.slice(500)) area.unsure += entry.px;
 
     const pairs = new Map(), reads = new Map(), layers = new Map(), idle = new Set(), letters = {pictures: 0, unsure: 0};
+    function contrastDoubt(node) {
+        if (node.control && closest(node.control.el, '[aria-disabled=true i]')) return 'aria-disabled';
+        if (closest(node.el, '[aria-hidden=true i]')) return 'decoration';
+    }
     function holds(made, kind) {
         const {free, behind, unsure} = onto(made);
         if (!(free > 0) || !behind.layer || unsure) return;
@@ -905,7 +910,10 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
         if (on.blurs && !(on.free > 0)) idle.add(on.blurs);
         // Several colours in one icon can't be judged as one.
         if (!on.behind?.layer || on.unsure || kind === 'icon' && item.inks?.length > 1) continue;
-        const read = {kind, ink: fact(made.ink), on: fact(on), px, weight}, key = JSON.stringify(read);
+        // Disabled ink is still part of the look, but outside the active contrast test.
+        // Don't group uncertain cues with active ones just because their colours match.
+        if (node.control && matches(node.control.el, ':is(button,input,select,textarea):disabled')) continue;
+        const read = {kind, ink: fact(made.ink), on: fact(on), px, weight, review: contrastDoubt(node)}, key = JSON.stringify(read);
         if (reads.has(key)) reads.get(key).n++;
         else reads.set(key, {...read, n: 1, where: where(node, index), layer: where(on.behind.layer)});
     }
@@ -937,7 +945,7 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
         const label = kind === 'button' && view && region === 'main' ? (value || textOf(el).slice(0, 2000)).trim() : '';
         if (label && !labels.has(label)) labels.set(label, labels.size + 1);
         return {
-            ...box, native: about.plain, off: matches(el, ':disabled,[aria-disabled=true i]'), hint,
+            ...box, native: about.plain, off: matches(el, ':disabled'), review: contrastDoubt(node), hint,
             unread: !!(about.unread || node.generated) || node.pictures > about.icons.length,
             texts: [...about.texts.flatMap(inside).slice(0, 4), ...shown],
             icons: about.icons.flatMap(inside).slice(0, 4), label: labels.get(label) || 0, key: /^(?:.|\d\d)$/u.test(label)
@@ -1191,11 +1199,11 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
                 next.push('At 45% or less, no colour of ordinary text can pass.');
             if (read.on.why !== 'gradient')
                 next.push('If only some colours can pass behind, test the darkest and the lightest of them.');
-            fault('FAIL', 'color-glass-backdrops', read.where, `${kind} on glass: ` +
+            fault(read.review ? 'REVIEW' : 'FAIL', 'color-glass-backdrops', read.where, `${kind} on glass: ` +
                 (read.lost ? `some background hides it (${each})` : `${ratio(read.ratio, limit)} over ${read.over}`) +
                 places(n),
                 `at least ${limit}:1 over ${ends.map(end => end.over).join(' and over ')}`, next.join(' '), {
-                    ratio: read.ratio, limit, basis: read.basis, over: read.over, opacity,
+                    ratio: read.ratio, limit, basis: read.basis, over: read.over, opacity, review: read.review,
                     needed_opacity: least && least / 100
                 });
         }
@@ -1204,11 +1212,11 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
                 const at = colour => over(colour, back);
                 return readable(box, at) ? Infinity : edge(box, [...box.lines, ...box.rings], at);
             }));
-            if (worst < L.ui_ratio) fault('FAIL', 'color-glass-backdrops', box.where,
+            if (worst < L.ui_ratio) fault(box.review ? 'REVIEW' : 'FAIL', 'color-glass-backdrops', box.where,
                 `${box.kind} on glass: its edge is ${ratio(worst, L.ui_ratio)} at worst${places(box.n)}`,
                 `an edge of at least ${L.ui_ratio}:1 over the darkest and lightest backgrounds`,
                 'Give it a border or fill that stands out over both, or a readable label inside.',
-                {ratio: worst, ...held('ui_ratio')});
+                {ratio: worst, review: box.review, ...held('ui_ratio')});
         }
         for (const [name, sample] of requests) for (const layer of sample.layers.slice(0, 40))
             fault('FAIL', 'depth-glass-solid', layer.where, `still see-through when the browser asks for ${name}`,
@@ -1273,7 +1281,8 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
         const sure = !partial || sum(strays, 'px') > L.stray_share * facts.page.h * facts.view.w;
 
         const {boxes, charts} = facts;
-        const solid = boxes.filter(b => b.kind === 'button' && b.view && b.region === 'main' && !b.off && !b.key)
+        const markedOff = b => b.off || b.review === 'aria-disabled';
+        const solid = boxes.filter(b => b.kind === 'button' && b.view && b.region === 'main' && !markedOff(b) && !b.key)
             .filter(b => now(b.fill) && now(b.under))
             .map(b => ({...b, strength: contrast(now(b.fill), now(b.under))}))
             .filter(b => b.strength >= L.ui_ratio).sort((a, b) => b.strength - a.strength);
@@ -1292,10 +1301,10 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
                 cues(a).every((ink, i) => ink && other[i] ? alike(ink, other[i]) : !ink && !other[i]);
         };
         const controls = boxes.filter(b => /^(?:button|field|switch)$/.test(b.kind));
-        const idle = controls.filter(b => b.off && !b.icons.length && !b.unread);
-        for (const b of controls) if (!b.off && idle.some(other => twins(b, other)))
+        const idle = controls.filter(b => markedOff(b) && !b.icons.length && !b.unread);
+        for (const b of controls) if (!markedOff(b) && idle.some(other => twins(b, other)))
             fault('REVIEW', 'state-quiet-disabled', b.where,
-                `works, but looks the same as an unavailable ${b.kind}${places(b.n)}`,
+                `looks the same as a ${b.kind} marked disabled${places(b.n)}`,
                 `text, fill or border that differs by ${L.same_oklab} or more in OKLab, or another cue`,
                 'Give the unavailable one a lock, a label or a reason, or make this one stronger.', held('same_oklab'));
         for (const {where, tones, labels, dashed, patterned} of charts) if (tones > 1 && !dashed && !patterned)
@@ -1418,11 +1427,11 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
         for (const box of bare.filter(b => now(b.fill) && now(b.under) && b.lines.every(now))) {
             const best = edge(box, box.lines, now), named = readable(box, colour => now(colour) || [0, 0, 0]);
             if (best >= L.ui_ratio || named && !box.hint) continue;
-            fault(named || box.unread ? 'REVIEW' : 'FAIL', 'shape-soft-edges', box.where,
+            fault(named || box.unread || box.review ? 'REVIEW' : 'FAIL', 'shape-soft-edges', box.where,
                 `without its shadows, the edge of this ${box.kind} is ${ratio(best, L.ui_ratio)}` +
                 (named ? '; only its hint shows where it is' : box.unread ? '; part of it wasn’t read' : '') + places(box.n),
                 `a border, fill or icon of at least ${L.ui_ratio}:1 that isn’t a shadow`,
-                'Add one. Shadows fade into the page, and forced colours remove them.', {ratio: best, ...held('ui_ratio')});
+                'Add one. Shadows fade into the page, and forced colours remove them.', {ratio: best, review: box.review, ...held('ui_ratio')});
         }
         const most = n => all > 0 && n >= all * L.soft_share;
         const fits = partial ? UNKNOWN : most(soft) ? 'yes' : most(soft + vague) ? UNKNOWN : 'no';
@@ -1537,6 +1546,23 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
         };
     });
 
+    // A claim can fail without the page being defective. Neither a missing view nor
+    // appearance alone establishes an exception to a requirement.
+    for (const row of findings) {
+        const {status, look, observed, review} = row;
+        row.disposition = status === 'FAIL' ? 'violation' : 'unresolved';
+        if (review === 'aria-disabled' || review === 'decoration') {
+            row.disposition_reason = review === 'aria-disabled' ?
+                'aria-disabled alone does not show that keyboard and pointer activation are blocked.' :
+                'aria-hidden alone does not establish that the cue is purely decorative.';
+            row.next = (review === 'aria-disabled' ? 'Test actual operability. If active: ' :
+                'Check whether the cue conveys information. If needed: ') + row.next;
+        } else {
+            const why = status === 'FAIL' ? `The ${look} requirement was not met` :
+                status === 'UNKNOWN' ? `Insufficient evidence for the ${look} claim` : `Needs verification for the ${look} look`;
+            row.disposition_reason = `${why}: ${observed}${/[.!?]$/.test(observed) ? '' : '.'}`;
+        }
+    }
     return {looks, findings, limits: L, unscripted: !!facts.unscripted};
 }
 

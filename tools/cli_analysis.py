@@ -307,7 +307,7 @@ def summarize_check_report(report: dict) -> dict:
         item = {
             k: f[k]
             for k in ("status", "rule", "audit", "reason", "scheme", "state", "where", "where_label",
-                      "observed", "expected", "next")
+                      "observed", "expected", "next", "disposition", "disposition_reason")
             if k in f and f[k] is not None
         }
         compact_findings.append(item)

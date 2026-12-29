@@ -184,7 +184,7 @@ window.AuditFindings = (() => {
     'clickable-non-control': ['shape-signifiers', 'Fake control', 'Looks or acts clickable, with no button or link role and no keyboard focus'],
     'forced-colors-boundary': ['color-forced-colors', 'No border', 'Filled control has no border or outline and can vanish in forced colours'],
     'media-aspect-distorted': ['shape-media-proportion', 'Stretched', 'Rendered aspect ratio diverges from intrinsic media proportions'],
-    'peer-overlap': ['space-no-overlap', 'Overlapping', 'Adjacent controls collide on the same plane'],
+    'peer-overlap': ['space-no-overlap', 'Overlapping', 'The controls’ boxes intersect'],
     'value-hierarchy-flat': ['color-value-hierarchy', 'Same greyscale value', 'Adjacent differently coloured controls collapse to nearly equal luminance in greyscale'],
     'dark-ink-halation': ['color-polarity', 'Bright dark-mode ink', 'Very bright body text on a deep dark surface exceeds the 0.7–0.9 luminance target'],
     'chromostereopsis-pair': ['color-contrast', 'Red/blue shimmer', 'Small saturated red text on saturated blue (or vice versa) can cause chromostereopsis focus shimmer'],
@@ -256,7 +256,7 @@ window.AuditFindings = (() => {
     picture: 'Controls whose picture didn’t load',
     styles: 'The size of controls, because some CSS is missing',
     limit: 'Text on a screen too dense to measure in full. Paste one section at a time.',
-    skipped: 'Text that is hidden or in disabled controls',
+    skipped: 'Text out of sight or in collapsed details',
     generated: 'Text beside ::before, ::after or list marker content',
     native: 'Text on buttons drawn by the browser itself',
     style: 'Text with a shadow, an outline or an unsupported colour',
@@ -276,16 +276,8 @@ window.AuditFindings = (() => {
     fonts: 'Web fonts not loaded, so text may wrap differently',
     shadow: 'Content in a shadow root left out',
     length: 'The page is too long to measure all of it. Paste one section at a time.',
-    empty: 'No visible text found',
+    empty: 'No visible text could be measured',
     section: 'This is a section of a page, so its title, language, phone settings and links within the page weren’t checked.'
-  };
-  // Why text below the limit may still be fine.
-  const doubts = {
-    styles: 'Some CSS is missing, so the real colours may differ',
-    'aria-disabled': 'Exempt only if truly disabled',
-    inactive: 'The label of a disabled field',
-    decoration: 'Hidden from screen readers. Fine only as decoration',
-    noscript: 'Shown only without scripts'
   };
 
   const px = n => `${Number(n.toFixed(2))} px`;
@@ -300,7 +292,9 @@ window.AuditFindings = (() => {
       value: below(ratio, limit, ratio.toFixed(2), ':1'), order: ratio, limit: `${limit}:1`, colours: [foreground, ...background],
       dark: scheme === 'dark',
       detail: `${foreground} on ${background.join(' + ')}${scheme === 'dark' ? ' in the dark theme' : ''}` +
-        (review === 'symbol' ? `. A symbol needs ${limit}:1, text ${text_limit}:1` : review ? `. ${doubts[review]}` : '')
+        (review === 'symbol' ? `. An essential symbol needs ${limit}:1, text ${text_limit}:1`
+          : review === 'styles' ? '. Some CSS is missing, so the real colours may differ'
+          : review === 'noscript' ? '. Shown only without scripts' : '')
     }),
     'color-not-alone': ({ratio, limit, foreground, background}) => ({
       value: below(ratio, limit, ratio.toFixed(2), ':1'), order: ratio, limit: `${limit}:1`, colours: [foreground, ...background],
@@ -308,7 +302,8 @@ window.AuditFindings = (() => {
     }),
     'state-target-size': ({w, h, limit, count, status}) => ({
       value: below(Math.min(w, h), limit, Number(Math.min(w, h).toFixed(2)), ' px'), order: Math.min(w, h), limit: `${limit} px`,
-      detail: count ? 'In a sentence, where a link can be smaller' : status === 'FAIL' ? 'Too close to another control to make up for it' : ''
+      detail: count ? 'Check whether the link is part of a sentence, where it can be smaller'
+        : status === 'FAIL' ? 'Too close to another control to make up for it' : 'Check the clickable area and spacing around the control'
     }),
     'type-user-scaling': ({overflow_px, zoom_overflow, where, out_of_reach, phone_px, wide_px, screen_px}) =>
       phone_px ? {value: 'Shrunk', detail: `Phones lay this page out about ${phone_px} px wide and shrink it, so 15 px text looks like ${
@@ -363,8 +358,15 @@ window.AuditFindings = (() => {
   }
 
   function add(rows, key, row, places) {
+    // Equal readings can have different evidence, even for the same rule and state.
+    // Default reasons repeat raw measurements (e.g. both box dimensions).
+    // Group on the displayed measurement and retain any independent rationale.
+    key = JSON.stringify([key, row.status, row.disposition, row.translated ? null : row.disposition_reason]);
     if (!rows.has(key)) rows.set(key, {...row, places: []});
-    rows.get(key).places.push(...places);
+    const group = rows.get(key);
+    if (group.disposition_reason !== row.disposition_reason)
+      group.disposition_reason = row.detail || row.reason;
+    group.places.push(...places);
   }
 
   const severity = Object.keys(titles);
@@ -376,13 +378,29 @@ window.AuditFindings = (() => {
   // Every total is the sum of the rows below it. A row about the whole page adds one.
   const total = rows => rows.reduce((sum, {count}) => sum + (count || 1), 0);
 
+  // Older reports have no evidence of an exception. A default explanation restates
+  // the measurement, which the page already puts into words; keep it for exports.
+  function assessment({rule, status, observed, expected, next, unless, disposition, disposition_reason}) {
+    return {
+      rule, status, next,
+      disposition: disposition || (status === 'FAIL' ? 'violation' : 'unresolved'),
+      disposition_reason: disposition_reason || (status === 'FAIL' ? 'The reported result fails this check.' : 'The report leaves this check open.'),
+      translated: !!unless || !!(observed && disposition_reason) && disposition_reason === defaultDispositionReason(status, observed, expected)
+    };
+  }
+
   // What was missing and could still put a fault right.
   const causes = {scripts: 'script', styles: 'stylesheet', shadow: 'component'};
   function collect(findings) {
     const failed = new Map(), review = new Map();
     for (const finding of findings) {
       const {status, rule, audit, at, unless, scheme} = finding, [, value, detail] = faults[audit] || [];
-      const row = {rule, ...value && !('ratio' in finding) ? {value, detail, dark: scheme === 'dark'} : numbers[rule](finding)};
+      const row = {...assessment(finding), ...value && !('ratio' in finding) ? {value, detail, dark: scheme === 'dark'} : numbers[rule](finding)};
+      if (audit === 'dead-control' && status === 'REVIEW') {
+        row.value = 'Script link';
+        row.detail = 'The link uses a javascript: URL. Test its action with the keyboard and pointer';
+      }
+      if (audit === 'peer-overlap' && finding.observed) row.detail = finding.observed;
       if (unless) row.detail += `. A ${unless.map(cause => causes[cause]).join(' or ')} may change this`;
       if (row.detail.includes('. ')) row.detail += '.';
       add(status === 'FAIL' ? failed : review, [rule, row.value, row.limit, row.detail, scheme || ''].join(), row, at);
@@ -392,31 +410,39 @@ window.AuditFindings = (() => {
 
   // What the engine found on a pasted page.
   function group({findings, observations: {targets, text_runs}, counts, left}) {
-    const missed = new Map(), notes = new Set(), unstyled = left.stylesheets > 0 || left.unsure;
-    for (const {reason, scheme, at} of findings) {
+    const missed = new Map(), notes = [], unstyled = left.stylesheets > 0 || left.unsure;
+    const note = (detail, finding) => notes.push(finding ? {detail, code: finding.reason, ...assessment(finding)} : {detail});
+    let narrow = true;
+    for (const finding of findings) {
+      const {rule, reason, scheme, at, disposition} = finding;
       const night = scheme === 'dark' ? ', in the dark theme' : '';
-      if (reason in facts) notes.add(facts[reason]);
-      else if (reason in reasons && at.length) add(missed, reason + night, {reason: reasons[reason] + night, code: reason, dark: Boolean(night)}, at);
+      if (reason in facts) note(facts[reason] + night, finding);
+      else if (reason in reasons && at.length) {
+        const label = reason !== 'skipped' ? reasons[reason] : disposition === 'exempt' ? 'Text in disabled controls'
+          : disposition ? reasons.skipped : 'Text not judged in this state';
+        add(missed, reason + night, {...assessment(finding), reason: label + night, code: reason, dark: Boolean(night)}, at);
+      } else if (reason === 'scripts') note(`${plural(left.scripts, 'script')} not run`, finding);
+      else if (reason === 'styles' && rule === 'type-user-scaling') {
+        narrow = false;
+        note('The page at 320 px wide, because some CSS is missing', finding);
+      } else if (reason === 'styles') note('Some CSS is missing, so the real colours may differ', finding);
+      else if (reason in reasons) note(reasons[reason] + night, finding);
+      else if (rule === 'state-focus-visible')
+        note('Keyboard focus not tested. Tab through the page and check that you can always see where you are.', finding);
     }
     const {below, review} = collect(findings.filter(({rule, reason}) => rule in rules && !reason));
 
-    if (left.stylesheets) notes.add(`${plural(left.stylesheets, 'linked stylesheet')} not loaded. Paste the CSS into a <style> element, or run the full audit below.`);
-    if (left.embeds) notes.add(`${plural(left.embeds, 'embedded item')} left out`);
-    if (left.scripts) notes.add(`${plural(left.scripts, 'script')} not run`);
-    if (left.markup) notes.add(`${plural(left.markup, 'unsupported element')} left out`);
+    if (left.stylesheets) note(`${plural(left.stylesheets, 'linked stylesheet')} not loaded. Paste the CSS into a <style> element, or run the full audit below.`);
+    if (left.embeds) note(`${plural(left.embeds, 'embedded item')} left out`);
+    if (left.markup) note(`${plural(left.markup, 'unsupported element')} left out`);
     if (left.css.size) {
       const properties = [...left.css];
-      notes.add(`CSS left out: ${properties.slice(0, 4).join(', ')}${properties.length > 4 ? ` and ${properties.length - 4} more` : ''}` +
+      note(`CSS left out: ${properties.slice(0, 4).join(', ')}${properties.length > 4 ? ` and ${properties.length - 4} more` : ''}` +
         (left.unsure ? '. It can change how text looks, so check the page itself or run the full audit below.' : ''));
     }
-    if (findings.some(({rule}) => rule === 'state-focus-visible'))
-      notes.add('Keyboard focus not tested. Tab through the page and check that you can always see where you are.');
-
-    const narrow = !findings.some(({rule, reason}) => rule === 'type-user-scaling' && reason === 'styles');
-    if (!narrow) notes.add('The page at 320 px wide, because some CSS is missing');
     const rows = finish(missed), covered = total(rows.filter(({code}) => code === 'target'));
     return {
-      below, review, missed: rows, facts: [...notes],
+      below, review, missed: rows, facts: notes,
       counts: {below: total(below), review: total(review), missed: total(rows), text: counts.text_runs > 0, tested: Object.keys(rules).length, unstyled, unscripted: left.scripts > 0},
       measured: `Measured at 1280 px wide: ${plural(elements(text_runs).length, 'piece of text', 'pieces of text')} and ${
         plural(targets.length - covered, 'control')}.${narrow ? ' Measured at 320 px, 200% text size and increased text spacing: whether the page still fits.' : ''}`,
@@ -432,7 +458,7 @@ window.AuditFindings = (() => {
       below, review, missed: [],
       facts: ['Text that Lighthouse couldn’t judge, such as text over a picture. It doesn’t say how much.',
               ...untested.map(rule => `Lighthouse didn’t finish checking this: ${titles[rule]}`),
-              ...cut ? ['Only the first 1000 elements of each check were read.'] : []],
+              ...cut ? ['Only the first 1000 elements of each check were read.'] : []].map(detail => ({detail})),
       counts: {below: total(below), review: total(review), missed: 0, text, tested},
       unmeasured: `Not a pass. Not tested: keyboard use, ${wide ? '' : 'sideways scrolling, '}other widths, a dark theme and anything that opens on a tap or click.`
     };

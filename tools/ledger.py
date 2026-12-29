@@ -16,6 +16,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 import yaml
 
 from decisions import QUESTIONS, near, scope_label
+import intent
 from primitives import UniqueLoader, load_yaml
 import pagecheck
 from pagecheck import HTML_LIMIT, too_large
@@ -1023,13 +1024,31 @@ def located(wheres, names):
     return ", ".join(shown) + (f" and {more} more" if more else "")
 
 
-def seen(findings, names):
-    """One line for each thing measured, however many places share it."""
-    alike = defaultdict(list)
+def assessment(finding):
+    """The observation and limit already explain ordinary faults; preserve exceptions with their evidence."""
+    decision = intent.disposition(finding)
+    return decision, intent.explain(finding) if decision in ("intentional", "exempt") else ""
+
+
+def seen(findings, names, limit=None):
+    """Group equal measurements only within one status, disposition and reason."""
+    if not findings:
+        return
+    alike = defaultdict(lambda: defaultdict(list))
     for finding in findings:
-        alike[finding["observed"], finding["expected"]] += finding.get("places") or [finding["where"]]
-    for (observed, expected), wheres in alike.items():
-        yield f"    Measured {short(observed).rstrip('.')}; expected {expected}. At {located(wheres, names)}"
+        decision, reason = assessment(finding)
+        group = alike[finding["status"], decision, reason]
+        group[finding["observed"], finding.get("expected"), finding.get("state")] += finding.get("places") or [finding["where"]]
+    for (status, decision, reason), group in alike.items():
+        yield f"    {status} ({decision})" + (f" — preserve: {reason}" if reason else "")
+        label = "Measured" if status == "FAIL" else "Reported"
+        for index, ((observed, expected, state), wheres) in enumerate(group.items()):
+            if index == limit:
+                yield f"    and {len(group) - index} more like this"
+                break
+            detail = f"; expected {expected}" if expected else ""
+            where = located(wheres, names) + (f" (state: {state})" if state else "")
+            yield f"    {label} {short(observed).rstrip('.')}{detail}. At {where}"
 
 
 def _tally(counts):
@@ -1038,7 +1057,7 @@ def _tally(counts):
 
 def _failure(row, names):
     yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
-    yield from seen((finding for finding in row["findings"] if finding["status"] == "FAIL"), names)
+    yield from seen(row["findings"], names)
     for record in row["records"]:
         if record["result"] == "fail":
             note = " (recorded on an earlier version)" if record["earlier_version"] else ""
@@ -1143,6 +1162,11 @@ def lines(report):
         yield "Unverified, by kind of harm, not by risk on this page"
         for row in unverified:
             yield f"  {row['id']}: {row['title']}" + (f" ({row['note']})" if row["note"] else "")
+            yield from seen(row["findings"], report["names"])
 
     yield ""
     yield f"Recommended rules, which don't change the verdict: {_tally(report['counts']['should'])}."
+    for row in report["rules"]:
+        if row["level"] == "should" and row["status"] == "unverified" and row["findings"]:
+            yield f"  {row['id']}: {row['title']}"
+            yield from seen(row["findings"], report["names"])

@@ -504,6 +504,15 @@ PAGES = {
     "native and authored buttons": page("button {width:99px;height:40px} .own {color:#999;background:#fff;border:1px solid} .square {border-radius:0}",
                                         '<button>Native</button><button class="own">Own</button><button class="square">Square</button>'
                                         "<button disabled>Off</button>"),
+    "native inactivity and uncertain actions": page(
+        "button {display:block;width:160px;height:44px;border:0;color:#aaa;background:white}",
+        '<button disabled>Inactive</button><button>Active</button><button aria-disabled="true">Pending</button>'
+        '<p hidden>Hidden</p><a href="javascript:void(0)" onclick="toggle_search()">Search</a>'
+        '<a href="javascript:open_help()">Help</a>'),
+    "inset search submit": page(
+        "form {position:relative;width:300px} input {width:100%;height:44px;box-sizing:border-box;padding-right:44px}"
+        "button {position:absolute;right:0;top:0;width:44px;height:44px}",
+        '<form role="search"><input type="text" aria-label="Query"><button type="submit">Go</button></form>'),
     "links in sentences": page("nav a {margin-right:8px}", '<nav><a href="#">Guide</a><a href="#">Prices</a></nav>'
                                '<p>Read the <a href="#">long guide</a> before you <a href="#">start</a>.</p>'),
     "cut-off text and a wide box": page(".cut {white-space:nowrap;overflow:hidden} .wide {min-width:900px}",
@@ -795,6 +804,31 @@ class PageObservationTests(LocalPage):
         self.assertEqual([row["where"] for row in self.purposes(report)], [target["where"]])
         explanation, = report["observations"]["text_runs"]
         self.assertEqual([row["where"] for row in self.found(report, "color-contrast", "FAIL")], [explanation["where"]])
+        skipped, = self.found(report, "color-contrast", "REVIEW")
+        self.assertEqual((skipped["disposition"], skipped["count"]), ("exempt", 3))
+        self.assertNotIn(target["where"], skipped["places"])
+
+    def test_disabled_contrast_exception_excludes_first_legend_enabled_and_hidden_text(self):
+        report = self.check(page(
+            "button:not([hidden]) {appearance:none;display:block;width:180px;height:44px;font:16px Arial;border:0;background:white;color:#aaa}",
+            """<fieldset disabled>
+                <legend><button>Enabled</button></legend>
+                <button><span>Unavailable</span></button>
+            </fieldset>
+            <button disabled>Inactive</button><button data-disposition="exempt">Active</button>
+            <button hidden disabled>Hidden</button><p hidden>Hidden instructions</p>"""))
+        enabled, active = report["observations"]["text_runs"]
+        failures = self.found(report, "color-contrast", "FAIL")
+        self.assertEqual([(f["where"], f["disposition"]) for f in failures],
+                         [(run["where"], "violation") for run in (enabled, active)])
+        skipped = [f for f in self.found(report, "color-contrast", "REVIEW") if f.get("reason") == "skipped"]
+        self.assertEqual(report["counts"]["text_skipped"], 4)
+        self.assertCountEqual([(f["disposition"], f["count"]) for f in skipped], [("exempt", 2), ("unresolved", 2)])
+        exempt = next(f for f in skipped if f["disposition"] == "exempt")
+        self.assertIn("1.4.3", exempt["disposition_reason"])
+        self.assertIn("disabled", exempt["disposition_reason"])
+        self.assertEqual({self.names[p].split(" ")[0] for p in exempt["places"]}, {"button", "span"})
+        self.assertTrue(all("Hidden" not in self.names[p] for p in exempt["places"]))
 
     def test_symbolic_and_possibly_inactive_controls_do_not_exempt_other_language(self):
         report = self.check("""
@@ -811,6 +845,8 @@ class PageObservationTests(LocalPage):
         reviews = [r for r in report["findings"] if r["rule"] == "color-contrast" and r["status"] == "REVIEW"]
         self.assertEqual([r["where"] for r in reviews], [close["where"], arrow["where"], disabled["where"]])
         self.assertIn("aria-disabled", reviews[-1]["observed"])
+        self.assertEqual({r["disposition"] for r in reviews}, {"unresolved"})
+        self.assertIn("activation", reviews[-1]["disposition_reason"])
         for run in (close, arrow, disabled):
             self.assertEqual(run["criterion"], "unclassified")
             self.assertIsNone(run["minimum_ratio"])
@@ -1046,6 +1082,52 @@ class PageObservationTests(LocalPage):
                 self.assertEqual([(row["status"], row["observed"]) for row in self.found(report, "type-user-scaling")],
                                  [("UNKNOWN", "stylesheet unavailable; narrow layout not judged")])
 
+    def test_search_inset_is_not_a_blanket_exception_for_colliding_controls(self):
+        base = PAGES["inset search submit"]
+        form = re.search(r"<form.*?</form>", base)[0]
+        body = "".join((form.replace("<input", '<input style="padding-right:20px"'),
+                        form.replace('type="submit"', 'type="button" dv-button-type="submit"'),
+                        form.replace("<button", '<button style="pointer-events:none"')))
+        report = self.check(base.replace("</body>", body + "</body>"))
+        rows = self.found(report, "space-no-overlap")
+        self.assertEqual({r["status"] for r in rows}, {"REVIEW"})
+        inset, collisions = sorted(rows, key=lambda r: r["count"])
+        self.assertEqual((inset["disposition"], inset["padding_px"], inset["occupied_px"]), ("intentional", 44, 44))
+        self.assertIn("activation", inset["disposition_reason"])
+        self.assertEqual((collisions["disposition"], collisions["count"]), ("unresolved", 3))
+        targets = report["observations"]["targets"]
+        self.assertEqual(inset["places"], [t["where"] for t in targets[:2]])
+        self.assertEqual(collisions["places"], [t["where"] for t in targets[2:]])
+        self.assertFalse(targets[-1]["hit"])
+        self.assertIn(targets[-1]["where"], [r["where"] for r in self.found(report, "state-target-size", "UNKNOWN")])
+
+    def test_wrapped_link_whitespace_is_not_a_peer_collision(self):
+        css = "p {font:16px/24px monospace} a + a {position:relative;left:%dpx}"
+        body = '<p><a href="/a">Long link on two lines<br>End</a> <a href="/b">Next</a></p>'
+        self.assertFalse(self.found(self.check(page(css % 0, body)), "space-no-overlap"))
+        collision, = self.found(self.check(page(css % -20, body)), "space-no-overlap")
+        self.assertEqual((collision["status"], collision["disposition"]), ("REVIEW", "unresolved"))
+
+    def test_only_failed_target_probes_authorize_size_repairs(self):
+        screen = dict(runs=[], unread=[], unseen=[], concealed=[], missing=[], page=dict(language=True, title=True))
+        target = dict(x=40, y=40, w=16, h=16, hit=True)
+        screen["targets"] = [target | dict(where=name) | extra for name, extra in (
+            ("failed", dict(square=None)), ("missing", {}), ("covered", dict(hit=False, square=None)),
+            ("enlarged", dict(square=24)), ("uncertain", dict(square=None, sentence="maybe")),
+            ("inline", dict(square=None, sentence="sure")))]
+        samples = dict(light=[screen], reflow=dict(overflow=0, wide=[], cut=[], gone=[]))
+        report = self.wait(self.tab().evaluate("([samples, limits]) => judgePage(samples, limits)", [samples, pagecheck.limits(None)]))
+        self.assertEqual([t["where"] for t in report["observations"]["targets"] if t.get("square_failed")], ["failed"])
+
+    def test_inline_size_exception_does_not_waive_a_blocked_link(self):
+        report = self.check(page("a {pointer-events:none}", '<p>Read the <a href="/guide">guide</a> first.</p>'))
+        target, = report["observations"]["targets"]
+        self.assertEqual((target["minimum_px"], target["size_exception"], target["hit"]), (None, "inline-link", False))
+        self.assertIn("shares a line", target["size_exception_reason"])
+        blocked, = self.found(report, "state-target-size")
+        self.assertEqual((blocked["status"], blocked["disposition"]), ("UNKNOWN", "unresolved"))
+        self.assertFalse(report["counts"]["complete"])
+
     def test_enlarged_hit_areas_and_links_in_sentences_are_not_small_boxes(self):
         style = """<style>html {background:white;font:16px/20px Arial} a.box {position:relative;display:block;
             width:20px;height:20px;margin:40px} .wide::before {content:"";position:absolute;inset:-14px}</style>"""
@@ -1157,6 +1239,7 @@ class PageObservationTests(LocalPage):
                               for colour in ("#bbb", "#222"))
                 self.assertEqual([row["status"] for row in low], ["REVIEW"])
                 self.assertRegex(low[0]["observed"], f"^1.92:1; .*{doubt}")
+                self.assertEqual(low[0]["disposition"], "unresolved")
                 # The same text in a colour that is dark enough raises no question.
                 self.assertEqual(clear, [])
 
@@ -1515,7 +1598,8 @@ class PageObservationTests(LocalPage):
 
     def test_the_command_line_and_the_audit_page_give_the_same_answers(self):
         def answers(findings):
-            return sorted((row["rule"], row["status"], row["where"], row["observed"], row["expected"], row.get("audit", ""),
+            return sorted((row["rule"], row["status"], row["disposition"], row["disposition_reason"],
+                           row["where"], row["observed"], row["expected"], row.get("audit", ""),
                            *(row["places"] if "audit" in row and "places" in row else ())) for row in findings)
 
         tabs, named = [self.tab(**options) for options in VISITORS], set()
@@ -1717,6 +1801,18 @@ class PageObservationTests(LocalPage):
             with self.assertRaises(ValueError):
                 pagecheck._source(str(huge), None)
 
+    def test_protan_minimum_is_three_without_lowering_ordinary_text_contrast(self):
+        report = self.check(page("", """<p style="color:black;background:#ff6600">News</p>
+            <p style="color:#f00;background:black">Alert</p><p style="color:#888;background:white">Normal</p>"""))
+        orange, red, grey = report["observations"]["text_runs"]
+        self.assertGreater(orange["ratio"], 4.5)
+        self.assertGreater(red["ratio"], 4.5)
+        projected, = self.found(report, "color-protan-contrast")
+        self.assertEqual((projected["places"], projected["limit"]), ([red["where"]], 3))
+        self.assertLess(projected["protan_ratio"], 3)
+        low, = self.found(report, "color-contrast", "FAIL")
+        self.assertEqual((low["where"], low["limit"]), (grey["where"], 4.5))
+
     def test_art_history_rule_detectors_positive_and_negative(self):
         # color-protan-contrast: red text on dark background passing sRGB (>=4.5) yet failing protanopia
         bad_protan = page("body { background:#111; color:#ff3838; }", "<p>Critical alert</p>")
@@ -1890,6 +1986,28 @@ class PageObservationTests(LocalPage):
         self.assertNotIn("aria-state-mismatch", rows)
         missing = self.check(page("", '<button aria-expanded="true" aria-controls="missing">Show</button>'))
         self.assertEqual([r["audit"] for r in self.found(missing, "state-aria-reference-integrity", "FAIL")], ["dangling-aria-ref"])
+
+    def test_javascript_link_with_possible_action_is_unresolved_but_stubs_fail(self):
+        report = self.check(page("", """
+            <a href="javascript:void(0)" onclick="toggle_search()">Search</a>
+            <input type="search" id="query" hidden>
+            <script>function toggle_search() {
+                const field = document.getElementById('query');
+                field.hidden = !field.hidden;
+                if (!field.hidden) field.focus();
+            }</script>
+            <a href="javascript:open_help()">Help</a>
+            <a href="javascript:open_orders()" onclick="console.log('orders')">Orders</a>
+            <a href="JavaScript:void(0)" dv-dead-href="javascript-action">Unavailable</a>
+            <a href="javascript:void(0)" onclick="console.log('later')">Stub</a>
+            <a href="javascript:open_orders()" onclick="return false">Cancelled</a>"""))
+        review, = self.found(report, "state-dead-controls", "REVIEW")
+        self.assertEqual((review["audit"], review["disposition"]), ("dead-control", "unresolved"))
+        self.assertIn("unverified", review["observed"])
+        self.assertEqual(review["places"], [t["where"] for t in report["observations"]["targets"][:3]])
+        failures = self.found(report, "state-dead-controls", "FAIL")
+        self.assertEqual({f["audit"]: len(f["places"]) for f in failures}, {"dead-control": 1, "stub-click-handler": 2})
+        self.assertNotIn("toggle_search", json.dumps(report))
 
     def test_stub_handlers_distinguish_native_actions_from_cancellation(self):
         good = """

@@ -280,7 +280,8 @@ window.AuditFrame = (() => {
           declarations(node.style);
           output.style.cssText = node.style.cssText;
         } else if (name === 'href' && node.localName === 'a') {
-          if (/^\s*javascript\s*:/i.test(value)) output.setAttribute('dv-dead-href', 'javascript');
+          if (/^\s*javascript\s*:/i.test(value))
+            output.setAttribute('dv-dead-href', samplePage.scriptEffect(value.trim()) === 'unknown' ? 'javascript-action' : 'javascript');
           else if (value.trim() === '#') output.setAttribute('dv-dead-href', 'hash');
           if (placeholderHost.test(value.trim())) output.setAttribute('dv-placeholder-url', '1');
           // Only a link within the page keeps its destination. A bare '#' would lead to *this* page.
@@ -531,7 +532,7 @@ window.AuditFrame = (() => {
       const report = await measure(frame, doc, left, /color-scheme|light-dark\(/.test(source), work, idCounts);
       await label(report, win, work);
       if (!report.counts.text_runs && !report.counts.targets && !left.shadow &&
-          !report.findings.some(({status, at}) => status === 'UNKNOWN' && at.length))
+          !report.findings.some(({status, disposition, at}) => (status === 'UNKNOWN' || disposition === 'exempt') && at.length))
         throw new PageError(left.scripts
           ? 'No visible text or controls found. Scripts don’t run here, so use the page’s rendered HTML.'
           : 'No visible text or controls found. Use the HTML of a page that shows some.');
