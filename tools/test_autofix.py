@@ -399,6 +399,14 @@ class AutofixBrowserTests(unittest.TestCase):
         self.assertIn("state-forms", result["delta"]["resolved_rules"])
         self.assertNotIn("color-contrast", result["delta"]["resolved_rules"])
 
+    def test_narrow_preview_wraps_a_word_wider_than_the_viewport(self):
+        result = self._preview(
+            "<h2>Internationalization</h2>",
+            styles="h2 {font: 48px monospace}",
+        )
+        self.assertTrue(any(f.get("overflow_px") for f in result["before_report"]["findings"]))
+        self.assertFalse([f for f in result["after_report"]["findings"] if f["rule"] == "type-user-scaling"])
+
     def test_ai_slop_demo_reaches_zero_fail_and_zero_review_with_keyboard(self):
         specimen = ROOT / "web-example" / "ai-slop-demo" / "index.html"
         if not specimen.is_file():
@@ -423,7 +431,7 @@ class AutofixBrowserTests(unittest.TestCase):
 
         res = asyncio.run(run())
         self.assertEqual(res["delta"]["fail_after"], 0)
-        self.assertEqual(res["delta"]["review_after"], 0)
+        self.assertEqual(res["delta"]["review_after"], 0, res["after_report"]["findings"])
         outside = [
             f for f in res["after_report"]["findings"]
             if f.get("status") == "UNKNOWN" and f.get("reason") == "outside"

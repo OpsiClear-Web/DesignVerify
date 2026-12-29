@@ -873,7 +873,7 @@ def build_patch(
             add_css(
                 sel,
                 "max-width: 100% !important; min-width: 0 !important; flex-wrap: wrap !important; "
-                "padding-inline: 12px !important; gap: 8px 12px !important;",
+                "overflow-wrap: anywhere !important; padding-inline: 12px !important; gap: 8px 12px !important;",
                 "type-user-scaling",
                 "Wrap and constrain overflowing element inside 320 px viewport.",
                 media="(max-width: 480px)",

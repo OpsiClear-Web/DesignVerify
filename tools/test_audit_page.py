@@ -259,12 +259,16 @@ class PastedPageTests(Page):
 
     def test_a_failure_names_its_stage_and_never_quotes_the_page(self):
         for name, stage in (
+                ("window.samplePage.countIds", "reading the page"),
                 ("window.samplePage", "measuring screen 1 of 1"),
                 ("Document.prototype.createDocumentFragment", "listing the findings")):
             with self.subTest(stage):
                 self.page.goto(AUDIT)
-                self.page.evaluate(f"() => {{ {name} = () => {{ throw new TypeError('Due today'); }}; }}")
-                self.paste(page(FAINT))
+                # Fail only the call, keeping the sampler's helpers available while reading the page.
+                self.page.evaluate(f"""() => {{
+                    {name} = new Proxy({name}, {{apply() {{ throw new TypeError('Due today'); }}}});
+                }}""")
+                self.paste(page('<div id="ward">' + FAINT + '</div>'))
                 self.page.locator("#audit").press("Enter")
                 self.expect("#audit-error").to_contain_text(f"The check failed while {stage} (TypeError). The fault is ours")
                 self.expect("#audit-error").not_to_contain_text("Due today")
