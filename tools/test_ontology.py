@@ -271,6 +271,55 @@ class OntologyTests(unittest.TestCase):
         self.assertIn("closure_summary", exported)
         self.assertEqual(exported["closure_summary"]["derived_count"], closure["derived_count"])
 
+    def test_ai_generated_brief_tensions_cli_and_mcp(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import cli
+        import mcp_server
+
+        profile = [
+            "state-aria-reference-integrity", "state-placeholder-content", "shape-false-affordance",
+            "state-generative-consistency", "state-dead-controls", "state-semantic-structure",
+            "state-accessible-names", "state-forms", "shape-text-alternatives", "color-contrast",
+            "depth-effects", "state-empty", "state-operational-states", "state-focus-visible",
+            "state-keyboard", "space-silent-truncation",
+        ]
+        state = mcp_server.ServerState()
+        with TemporaryDirectory() as tmp:
+            brief = Path(tmp) / "brief.yaml"
+            for call_id, features in enumerate(("ai-generated", "automation"), 1):
+                with self.subTest(features=features):
+                    brief.write_text(
+                        "context:\n"
+                        "  platform: desktop\n"
+                        "  product: reader\n"
+                        "  density: regular\n"
+                        "  input: [mouse, keyboard]\n"
+                        "  audience: general\n"
+                        "  theme: light\n"
+                        f"  features: [{features}]\n",
+                        encoding="utf-8",
+                    )
+                    out = StringIO()
+                    with redirect_stdout(out):
+                        self.assertEqual(cli.main(["ontology", "--for", str(brief), "--json"]), 0)
+                    response = mcp_server.handle_request({
+                        "jsonrpc": "2.0", "id": call_id, "method": "tools/call",
+                        "params": {"name": "query_ontology", "arguments": {"brief_path": str(brief)}},
+                    }, state)["result"]
+                    self.assertFalse(response["isError"], response)
+                    for closure in (json.loads(out.getvalue()), json.loads(response["content"][0]["text"])):
+                        matched = [t for t in closure["tensions"] if t["scope"] == "ai-generated"]
+                        if features == "ai-generated":
+                            self.assertEqual(len(matched), 1)
+                            self.assertCountEqual(matched[0]["rules"], profile)
+                            self.assertIn("state-generative-consistency", closure["active_rules"])
+                        else:
+                            self.assertEqual(matched, [])
+                            self.assertIn("state-generative-consistency", closure["conditional_rules"])
+
     def test_umlxx_ontology_ir_roundtrip_and_cli_mcp(self):
         from contextlib import redirect_stdout
         from io import StringIO

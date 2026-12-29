@@ -36,8 +36,12 @@ window.AuditFindings = (() => {
     'state-announcements': 'Announce results and errors without moving focus',
     'state-drag-alternative': 'Offer a way to do every drag without dragging',
     'state-redundant-entry': 'Don’t ask for the same information twice without need',
+    'state-aria-reference-integrity': 'Keep every ARIA ID reference valid',
+    'shape-false-affordance': 'Don’t style decorative elements to look interactive',
+    'state-keyboard': 'Make every function work with a keyboard',
     // must: tier0-normative
     'shape-text-alternatives': 'Describe images, charts and recordings in text',
+    'state-placeholder-content': 'Don’t ship placeholder copy or fabricated metrics',
     // must: tier1
     'color-contrast': 'Keep text readable against its background',
     'color-protan-contrast': 'Keep red-heavy text and cues readable under protanopia',
@@ -227,7 +231,20 @@ window.AuditFindings = (() => {
     'down-event-activation': ['state-pointer-cancellation', 'Down-event action', 'Control binds a pointer-down handler without an up or click handler'],
     'drag-without-alternative': ['state-drag-alternative', 'Drag only', 'Draggable element has no visible single-pointer alternative control'],
     'unreadable-caption-overlay': ['time-caption-fidelity', 'Unreadable captions', 'Caption styling or overlay fails 4.5:1 over black/white or overlaps controls'],
-    'redundant-form-entry': ['state-redundant-entry', 'Repeated entry', 'Form asks for the same non-secret information twice without prefill or reuse']
+    'redundant-form-entry': ['state-redundant-entry', 'Repeated entry', 'Form asks for the same non-secret information twice without prefill or reuse'],
+    'dangling-aria-ref': ['state-aria-reference-integrity', 'Broken IDREF', 'ARIA or label attribute points to an ID that does not exist in the document'],
+    'ambiguous-aria-ref': ['state-aria-reference-integrity', 'Shared ID', 'An ARIA or label attribute points to an ID shared by multiple elements'],
+    'unmounted-aria-panel': ['state-aria-reference-integrity', 'Missing panel', 'Open the collapsed control and check that exactly one panel has the referenced ID'],
+    'placeholder-stub-text': ['state-placeholder-content', 'Placeholder copy', 'Visible text contains template tokens, Lorem ipsum or explicit stub markers'],
+    'decorative-control-mimic': ['shape-false-affordance', 'False affordance', 'Passive badge or pulsing dot mimics interactive controls or live telemetry'],
+    'tautological-alt': [alternatives, 'Generic alt', 'Image alternative text is purely generic or a raw filename'],
+    'generic-aria-label': [names, 'Generic label', 'Control aria-label uses a generic role word instead of naming its action'],
+    'empty-hash-control': ['state-dead-controls', 'Empty # link', 'Link uses a bare # placeholder href without a handler or destination'],
+    'unfocusable-aria-control': ['state-keyboard', 'Not focusable', 'Custom ARIA widget role lacks tabindex="0" or native keyboard focus'],
+    'nested-interactive': [structure, 'Nested control', 'Interactive control is nested inside another interactive control'],
+    'aria-state-mismatch': ['state-aria-reference-integrity', 'State mismatch', 'ARIA expanded or error state contradicts the controlled element visibility'],
+    'stub-click-handler': ['state-dead-controls', 'Stub handler', 'The click handler only logs, alerts or does nothing and leaves no native action'],
+    'placeholder-asset-url': ['state-placeholder-content', 'Placeholder URL', 'Image or link points to a dummy placeholder-asset host']
   };
 
   // What wasn't measured, by the engine's code for the reason.
@@ -429,11 +446,15 @@ window.AuditFindings = (() => {
     if (!raw) return `views/examples.html#ehr-${rule}`;
     return raw.startsWith('#') ? `views/examples.html${raw}` : raw;
   }
+  const levelLabels = {must: 'Required', should: 'Recommended'};
+  const tierLabels = {tier0: 'Tier 0', 'tier0-normative': 'Tier 0', tier1: 'Tier 1', H2: 'Tier 2', H6: 'Tier 2'};
   function ruleMeta(rule) {
     const entry = metaSource().meta?.[rule];
     if (!entry) return '';
     if (typeof entry === 'string') return entry;
-    return [entry.level, entry.tier].filter(Boolean).join(' · ');
+    const level = levelLabels[entry.level] || entry.level;
+    const tier = tierLabels[entry.tier] || entry.tier;
+    return [level, tier].filter(Boolean).join(' · ');
   }
 
   return {rules, titles, failures, reviews, faults, reasons: Object.keys({...reasons, ...facts}), group, lighthouse, plural, cut, shorten, anchor, ruleMeta};

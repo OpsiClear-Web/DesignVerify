@@ -8,9 +8,9 @@ import webbrowser
 
 import yaml
 
-from cli_analysis import dispatch_report
+from cli_analysis import COMPARE_EXIT_HELP, LIVE_HELP, dispatch_report
 from cli_format import (
-    _benchmark_lines, _diagnosis_lines, _evidence_recorded, _explanation, _ledger, _listing,
+    _benchmark_lines, _compare_lines, _diagnosis_lines, _evidence_recorded, _explanation, _ledger, _listing,
     _looks, _observations, _ontology_lines, _presets, _self_verify_lines, _ui_lines,
     _verify_fix_lines,
 )
@@ -20,6 +20,9 @@ from cli_ops import (
 from design import printable
 import presets
 from rulebook import AXIOMS, TIERS, VERIFICATION_CALCULI
+
+
+_EXPLORE_HELP = "explore a sandboxed local file automatically (requires --live); use --steps for server URLs"
 
 
 class _Parser(argparse.ArgumentParser):
@@ -97,8 +100,7 @@ def _arguments(argv):
                        help="with --for, comma-separated subset of: failed,unverified,open,outside,not_counted")
     audit.add_argument("--pixels", action="store_true",
                        help="sample rendered screenshot pixels for text on gradients, images or effects")
-    audit.add_argument("--live", action="store_true",
-                       help="run page scripts, load real images, emulate forced-colors and probe keyboard focus")
+    audit.add_argument("--live", action="store_true", help=LIVE_HELP)
     audit.add_argument("--steps", metavar="STEPS.yaml",
                        help="YAML interaction steps to run after load (requires --live)")
     audit.add_argument("--include-names", action="store_true",
@@ -125,12 +127,14 @@ def _arguments(argv):
     for command in (check, decompose, compose):
         command.add_argument("--touch", action="store_true", help="emulate touch and apply the touch target minimum")
     check.add_argument("--pixels", action="store_true", help="sample rendered screenshot pixels for text on gradients, images or effects")
-    check.add_argument("--live", action="store_true", help="run page scripts, load real images, emulate forced-colors and probe keyboard focus")
+    check.add_argument("--live", action="store_true", help=LIVE_HELP)
     check.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps to run after load (requires --live)")
     check.add_argument("--include-names", action="store_true",
                        help="with --json, include page element names (where_label) and next_action")
     check.add_argument("--no-observations", action="store_true",
                        help="omit raw `observations` from --json output")
+    check.add_argument("--summary", action="store_true",
+                       help="with --json, omit raw observations and rule metadata; keep findings usable as a baseline")
     check.add_argument("--ax", action="store_true",
                        help="inspect Chrome's full accessibility tree via CDP")
     check.add_argument("--sarif", action="store_true",
@@ -190,16 +194,18 @@ def _arguments(argv):
     diagnose_cmd.add_argument("--root", metavar="DIR", help=_ROOT)
     diagnose_cmd.add_argument("--touch", action="store_true", help="emulate touch and apply the touch target minimum")
     diagnose_cmd.add_argument("--pixels", action="store_true", help="sample rendered screenshot pixels")
-    diagnose_cmd.add_argument("--live", action="store_true", help="run scripts, live images, forced-colors and keyboard probes")
+    diagnose_cmd.add_argument("--live", action="store_true", help=LIVE_HELP)
     diagnose_cmd.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps (requires --live)")
     diagnose_cmd.add_argument("--for", dest="brief", metavar="BRIEF.yaml", help="optional design brief for scope closure")
     diagnose_cmd.add_argument("--intents", metavar="FILE", help="optional ui-intents/1 YAML/JSON file for journey checks")
     diagnose_cmd.add_argument("--no-ui", action="store_true", help="skip UI logic-tree semantic provers")
-    diagnose_cmd.add_argument("--explore", action="store_true", help="autonomously explore live UI states (requires --live)")
+    diagnose_cmd.add_argument("--explore", action="store_true", help=_EXPLORE_HELP)
     diagnose_cmd.add_argument("--max-states", type=int, default=8, help="maximum states for --explore (1-25)")
     diagnose_cmd.add_argument("--evidence", metavar="FILE.yaml", action="append", default=[],
                               help="include recorded evidence status; repeat for several")
     diagnose_cmd.add_argument("--evidence-dir", metavar="DIR", help="load sorted evidence*.yaml files from DIR")
+    diagnose_cmd.add_argument("--summary", action="store_true",
+                              help="with --json, emit a compact context-safe summary omitting bulky raw arrays")
     diagnose_cmd.add_argument("--json", action="store_true", help="write JSON diagnosis")
 
     ont_cmd = commands.add_parser(
@@ -236,10 +242,10 @@ def _arguments(argv):
     ui_cmd.add_argument("--root", metavar="DIR", help=_ROOT)
     ui_cmd.add_argument("--live", action="store_true", help="run scripts and capture live interactive state transitions")
     ui_cmd.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps to run after load (requires --live)")
-    ui_cmd.add_argument("--explore", action="store_true", help="autonomously explore live UI states via BFS (requires --live)")
+    ui_cmd.add_argument("--explore", action="store_true", help=_EXPLORE_HELP)
     ui_cmd.add_argument("--max-states", type=int, default=8, help="maximum states to discover with --explore (1-25)")
     ui_cmd.add_argument("--max-pages", type=int, default=25, help="maximum HTML pages to crawl when TARGET is a directory (1-100)")
-    ui_cmd.add_argument("--allow-destructive", action="store_true", help="allow --explore to click destructive-looking controls")
+    ui_cmd.add_argument("--allow-destructive", action="store_true", help="allow --explore to click destructive-looking controls on sandboxed local files only")
     ui_cmd.add_argument("--from", dest="from_path", metavar="FILE", help="ingest canonical ui-snapshot/1, bundle, or non-web UI tree")
     ui_cmd.add_argument("--adapter", choices=("auto", "flutter", "android-xml", "swiftui", "figma"), default=None,
                         help="non-web UI adapter for --from FILE")
@@ -258,10 +264,16 @@ def _arguments(argv):
 
     bench_cmd = commands.add_parser(
         "benchmark", allow_abbrev=False,
-        help="run the held-out Gate #4 calibration benchmark across clean and flawed pages",
+        help="run Gate 4 calibration and separate regression checks",
+        description="Run Gate 4 calibration and regression checks separately. Both must succeed when regressions are present.",
     )
     bench_cmd.add_argument("--corpus", metavar="DIR", help="optional directory with manifest.yaml and .html pages")
     bench_cmd.add_argument("--no-ui", action="store_true", help="skip UI logic-tree provers during benchmark")
+    bench_cmd.add_argument("--add-repro", metavar="PAGE.html",
+                           help="promote a minimized HTML repro into --corpus DIR/manifest.yaml")
+    bench_cmd.add_argument("--id", metavar="SLUG", help="repro entry ID (lowercase slug) for --add-repro")
+    bench_cmd.add_argument("--expect", metavar="RULE", action="append", default=[],
+                           help="expected rule ID for a flawed repro (omit for clean false-positive regression); repeatable")
     bench_cmd.add_argument("--json", action="store_true", help="write JSON report")
 
     sv_cmd = commands.add_parser(
@@ -271,7 +283,7 @@ def _arguments(argv):
     sv_cmd.add_argument("--no-pixels", action="store_true", help="skip screenshot pixel sampling on public surfaces")
     sv_cmd.add_argument("--no-live", action="store_true", help="skip live probes and autonomous BFS exploration")
     sv_cmd.add_argument("--max-states", type=int, default=6, help="maximum states per page for --explore (1-25)")
-    sv_cmd.add_argument("--with-benchmark", action="store_true", help="also run the held-out Gate #4 benchmark")
+    sv_cmd.add_argument("--with-benchmark", action="store_true", help="also run Gate 4 calibration and regression checks")
     sv_cmd.add_argument("--json", action="store_true", help="write JSON report")
 
     vf_cmd = commands.add_parser(
@@ -284,13 +296,33 @@ def _arguments(argv):
     vf_src.add_argument("--before-page", metavar="OLD.html", help="previous version of the page to measure and compare")
     vf_cmd.add_argument("--root", metavar="DIR", help=_ROOT)
     vf_cmd.add_argument("--pixels", action="store_true", help="sample rendered screenshot pixels")
-    vf_cmd.add_argument("--live", action="store_true", help="run scripts, live images, forced-colors and keyboard probes")
+    vf_cmd.add_argument("--live", action="store_true", help=LIVE_HELP)
     vf_cmd.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps (requires --live)")
-    vf_cmd.add_argument("--explore", action="store_true", help="autonomously explore live UI states (requires --live)")
+    vf_cmd.add_argument("--explore", action="store_true", help=_EXPLORE_HELP)
     vf_cmd.add_argument("--max-states", type=int, default=8, help="maximum states for --explore (1-25)")
     vf_cmd.add_argument("--no-ui", action="store_true", help="skip UI logic-tree provers")
     vf_cmd.add_argument("--intents", metavar="FILE", help="optional ui-intents/1 YAML/JSON file")
+    vf_cmd.add_argument("--attempt", type=int, default=1,
+                        help="fix iteration number (>= 1); attempt >= 2 with unchanged/regressed findings triggers a premise check")
     vf_cmd.add_argument("--json", action="store_true", help="write JSON report")
+
+    cmp_cmd = commands.add_parser(
+        "compare", allow_abbrev=False,
+        help="compare 2-6 HTML variants side by side under identical checks (no composite score)",
+        epilog=COMPARE_EXIT_HELP + " Invalid input or errors also exit 2.",
+    )
+    cmp_cmd.add_argument("targets", nargs="+", metavar="VARIANT", help="2-6 local .html/.htm paths or public HTTPS URLs")
+    cmp_cmd.add_argument("--root", metavar="DIR", help=_ROOT)
+    cmp_cmd.add_argument("--for", dest="brief", metavar="BRIEF.yaml", help="optional design brief to highlight active must failures")
+    cmp_cmd.add_argument("--touch", action="store_true", help="emulate touch and apply the touch target minimum")
+    cmp_cmd.add_argument("--pixels", action="store_true", help="sample rendered screenshot pixels")
+    cmp_cmd.add_argument("--live", action="store_true", help=LIVE_HELP)
+    cmp_cmd.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps (requires --live)")
+    cmp_cmd.add_argument("--no-ui", action="store_true", help="skip UI logic-tree provers")
+    cmp_cmd.add_argument("--intents", metavar="FILE", help="optional ui-intents/1 YAML/JSON file")
+    cmp_cmd.add_argument("--report", metavar="OUT.html", help="write a self-contained side-by-side HTML comparison report")
+    cmp_cmd.add_argument("--summary", action="store_true", help="with --json, omit per-variant findings arrays")
+    cmp_cmd.add_argument("--json", action="store_true", help="write JSON comparison report")
 
     args = parser.parse_args(argv)
     if args.command == "ui":
@@ -355,6 +387,18 @@ def _arguments(argv):
             vf_cmd.error("--explore requires --live")
         if not (1 <= args.max_states <= 25):
             vf_cmd.error("--max-states must be between 1 and 25")
+        if args.attempt < 1:
+            vf_cmd.error("--attempt must be >= 1")
+    if args.command == "compare":
+        if not (2 <= len(args.targets) <= 6):
+            cmp_cmd.error("provide between 2 and 6 variant targets")
+        if args.steps and not args.live:
+            cmp_cmd.error("--steps requires --live")
+    if args.command == "benchmark":
+        if args.add_repro and (not args.corpus or not args.id):
+            bench_cmd.error("--add-repro requires both --corpus DIR and --id SLUG")
+        if (args.id or args.expect) and not args.add_repro:
+            bench_cmd.error("--id and --expect require --add-repro PAGE.html")
     if args.command == "compose" and not args.list_presets:
         if not args.target:
             compose.error("target blueprint FILE.json is required (or use --list-presets)")
@@ -385,6 +429,9 @@ def main(argv=None):
             return mcp_server.main()
         report, code = dispatch_report(args)
         screenshot_b64 = report.pop("_screenshot", None)
+        screenshot_size = report.pop("_screenshot_size", None)
+        screenshot_mime = report.pop("_screenshot_mime", "image/png")
+        compare_shots = report.pop("_screenshots", None)
         target_label = (
             getattr(args, "target", None)
             or getattr(args, "from_path", None)
@@ -395,9 +442,17 @@ def main(argv=None):
             import ci_report
 
             out_path = _file(args.report, (".html", ".htm"), new=True)
-            html_out = ci_report.render_html_report(
-                report, target_label, screenshot_b64=screenshot_b64, rules_meta=report.get("rules"),
-            )
+            if args.command == "compare":
+                html_out = ci_report.render_compare_report(report, screenshots=compare_shots)
+            else:
+                html_out = ci_report.render_html_report(
+                    report,
+                    target_label,
+                    screenshot_b64=screenshot_b64,
+                    screenshot_size=tuple(screenshot_size) if screenshot_size else None,
+                    screenshot_mime=screenshot_mime,
+                    rules_meta=report.get("rules"),
+                )
             _save(out_path, html_out.encode("utf-8"))
         if getattr(args, "sarif", False):
             import ci_report
@@ -413,6 +468,18 @@ def main(argv=None):
             payload = {key: value for key, value in report.items() if key not in strip}
             if args.command == "check" and args.no_observations:
                 payload.pop("observations", None)
+            if args.command == "check" and getattr(args, "summary", False):
+                import cli_analysis as _ca
+
+                payload = _ca.summarize_check_report(payload)
+            elif args.command == "diagnose" and getattr(args, "summary", False):
+                import cli_analysis as _ca
+
+                payload = _ca.summarize_diagnose_report(payload)
+            elif args.command == "compare" and getattr(args, "summary", False):
+                import compare as _cmp
+
+                payload = _cmp.summarize_compare(payload)
             _write(json.dumps(payload, allow_nan=False))
         elif args.command == "compose" and args.list_presets:
             _write("\n".join(map(printable, _presets(report))))
@@ -428,7 +495,8 @@ def main(argv=None):
                      "audit": _ledger, "diagnose": _diagnosis_lines, "ontology": _ontology_lines,
                      "ui": _ui_lines, "benchmark": _benchmark_lines,
                      "self-verify": _self_verify_lines,
-                     "verify-fix": _verify_fix_lines}.get(
+                     "verify-fix": _verify_fix_lines,
+                     "compare": _compare_lines}.get(
                          args.command, _observations
                      )(report)
             _write("\n".join(map(printable, lines)))

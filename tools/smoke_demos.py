@@ -129,7 +129,7 @@ def fits(page):
 
 def in_repo(link):
     """The offline checks can't open GitHub. Check that the file it names exists here."""
-    url = link.get_attribute('href') or link.inner_text().split()[-1]
+    url = link.get_attribute('href')
     path = url.removeprefix(f'{REPO}/blob/main/')
     assert path != url and (ROOT / path).is_file(), url
 
@@ -798,6 +798,17 @@ def address_by_keyboard(browser):
     tab_to(page, '#findings button[aria-pressed="false"]')
     page.keyboard.press('Space')
     expect(page.locator(':focus')).to_have_attribute('aria-pressed', 'true')
+    page.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+    enter(page, '[data-copy="agent-command"]')
+    shows(page, '#command-status', 'Copied')
+    assert page.evaluate('navigator.clipboard.readText()') == f'uv run designverify check {FAULTY}'
+
+    # Valid URL characters can also start a second shell command. Never copy them or a redirect from the report.
+    page.locator('#source-address').fill(FAULTY + ';echo')
+    enter(page, '#audit')
+    audit_result(page)
+    expect(page.locator('#command-status')).to_be_empty()
+    expect(page.locator('#agent-command')).to_have_text('uv run designverify audit page.html')
     page.close()
 
 
@@ -825,12 +836,12 @@ def audit_without_script(page):
     site_links(page, 'Audit', 'page')
     shows(page, 'main', 'needs JavaScript')
     expect(page.locator('main :is(button, input, textarea, select, details):visible')).to_have_count(0)
-    prompt = page.locator('#agent-prompt')
-    expect(prompt).to_be_visible()
-    expect(prompt).to_contain_text('Audit this project with DesignVerify. Follow ')
-    in_repo(prompt)
-    expect(page.locator('#agent-command')).to_have_text(f'uvx --from git+{REPO}@v0.1.0 designverify audit page.html')
-    shows(page, '#full-audit', 'covers every rule that applies to your design', 'You need Git, Google Chrome and uv')
+    skill = 'skills/designverify/SKILL.md'
+    shows(page, '#agent-prompt', 'Audit this project with DesignVerify.', f'Follow {skill} in the DesignVerify checkout')
+    assert (ROOT / skill).is_file()
+    expect(page.locator('#agent-command')).to_have_text('uv run designverify audit page.html')
+    shows(page, '#full-audit', 'covers every rule that applies to your design', 'You need Git, Google Chrome and uv',
+          'root of your DesignVerify checkout', 'Replace page.html with the path to your HTML file')
     fits(page)
 
 

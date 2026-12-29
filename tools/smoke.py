@@ -9,6 +9,7 @@ from threading import Event, Thread
 from playwright.sync_api import expect, sync_playwright
 
 from policy import LIMITS, contrast
+import views_html
 
 # Without scripts, the example reader takes several seconds to lay out on a machine without a GPU.
 expect.set_options(timeout=20000)
@@ -254,7 +255,7 @@ def cases_page(page):
     page.goto(CASES + "#public-reports")
     public_section = page.locator("#public-reports")
     expect(public_section).to_be_visible()
-    for slug in ("w3c", "gov-uk", "mdn", "python-org", "hacker-news"):
+    for slug, _ in views_html.PUBLIC_SITE_REPORTS:
         expect(public_section.locator(f'a[href="../web-example/{slug}/report.html"]')).to_be_visible()
 
     for anchor in ("shop-journey", "studio-journey-handoff"):

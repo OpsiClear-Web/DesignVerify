@@ -25,7 +25,7 @@
 | [Feedback](principles.md#principle-feedback) | on-time share | proportion; standalone Wilson 95% interval for one kind only | events | heuristic | — | 63 |
 | [Forgiveness](principles.md#principle-forgiveness) | safeguard coverage | proportion | actions | heuristic | 1.0 | 62 |
 | [Legibility](principles.md#principle-legibility) | exact transcription share | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 63 |
-| [Predictability](principles.md#principle-predictability) | prediction agreement | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 59 |
+| [Predictability](principles.md#principle-predictability) | prediction agreement | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 63 |
 
 ### <a id="principle-proximity"></a>Proximity
 
@@ -139,16 +139,16 @@ Can people follow the intended path without losing their place?
 
 Do whole screens feel like parts of one system and agree about each object's state?
 
-**Review prompt** (23 adopted rules): Compare representative screens from one workflow. Trace how layout, spacing, type and colour group and rank content. Count unexplained variations per comparable region; note differences justified by task, platform or access needs. Select and edit the same object in two views, checking its ID, label, styling, actions and selection. Keep drafts distinct from saved values and verify that commits in either view appear in the other.
+**Review prompt** (24 adopted rules): Compare representative screens from one workflow. Trace how layout, spacing, type and colour group and rank content. Count unexplained variations per comparable region; note differences justified by task, platform or access needs. Select and edit the same object in two views, checking its ID, label, styling, actions and selection. Keep drafts distinct from saved values and verify that commits in either view appear in the other.
 
 ### <a id="principle-fidelity"></a>Fidelity
 
 Does the interface represent values, identities, provenance, costs and obligations truthfully without distortion or hidden deception?
 
-**Review prompt** (36 adopted rules): Compare displayed numbers, scales, citations, prices, states and copied or exported files against their underlying source records. Flag omitted denominators, unlabelled estimates or simulated output, hidden mandatory fees, mismatched chart scales, or flattened notation that changes meaning.
+**Review prompt** (37 adopted rules): Compare displayed numbers, scales, citations, prices, states and copied or exported files against their underlying source records. Flag omitted denominators, unlabelled estimates or simulated output, hidden mandatory fees, mismatched chart scales, or flattened notation that changes meaning.
 
 ### <a id="principle-equivalence"></a>Equivalence
 
 Can people perceive and operate every function equivalently across assistive technology, keyboard, pointer, touch, audio and viewing modes?
 
-**Review prompt** (37 adopted rules): Exercise each core task with keyboard only, assistive technology, reduced motion, muted audio, forced colours, print and alternate orientations. List any state, cue or control that collapses or becomes unreachable in one supported modality while remaining clear in another.
+**Review prompt** (39 adopted rules): Exercise each core task with keyboard only, assistive technology, reduced motion, muted audio, forced colours, print and alternate orientations. List any state, cue or control that collapses or becomes unreachable in one supported modality while remaining clear in another.

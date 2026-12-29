@@ -25,7 +25,8 @@ class LiveCheckTests(unittest.TestCase):
 
         cls.loop = asyncio.new_event_loop()
         cls.playwright = cls.loop.run_until_complete(async_playwright().start())
-        cls.browser = cls.loop.run_until_complete(chrome.launch(cls.playwright))
+        # Livecheck isolates file contexts offline; the localhost fixture needs DNS enabled.
+        cls.browser = cls.loop.run_until_complete(chrome.launch(cls.playwright, offline=False))
 
     @classmethod
     def tearDownClass(cls):
@@ -140,15 +141,52 @@ class LiveCheckTests(unittest.TestCase):
 <body>
   <main id="app"><p>Initial content</p></main>
   <button class="flat" id="go">Go</button>
+  <button type="button" id="publish">Publish</button>
+  <div role="tablist" aria-label="Queues">
+    <button role="tab" aria-selected="true">Drafts</button>
+    <button role="tab" aria-selected="false" onclick="post('queue')">Queued</button>
+  </div>
+  <form novalidate>
+    <input type="search" aria-label="Filter">
+    <input type="email" aria-label="Email" required>
+    <button>Save</button>
+  </form>
+  <dialog><button>Continue</button></dialog>
   <script>
     const p = document.createElement('p');
     p.textContent = 'Mounted over HTTP';
     document.getElementById('app').appendChild(p);
+    const post = action => fetch('/' + action, {method: 'POST'});
+    const go = document.querySelector('#go');
+    for (const event of ['focus', 'mouseenter', 'pointerdown']) {
+      go.addEventListener(event, () => post(event));
+    }
+    for (const event of ['keydown', 'input', 'change', 'submit']) {
+      document.addEventListener(event, e => { e.preventDefault(); post(event); });
+    }
+    document.querySelector('#publish').onclick = () => {
+      post('publish');
+      document.querySelector('dialog').showModal();
+      for (const version of [1, 2]) {
+        const script = document.createElement('script');
+        script.src = '/missing.js?v=' + version;
+        document.head.append(script);
+      }
+    };
   </script>
 </body></html>"""
+        posts = []
 
         class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                posts.append(self.path)
+                self.send_response(204)
+                self.end_headers()
+
             def do_GET(self):
+                if self.path.startswith("/missing.js"):
+                    self.send_error(404)
+                    return
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(html)))
@@ -181,6 +219,82 @@ class LiveCheckTests(unittest.TestCase):
         self.assertEqual(len(borderless), 1)
         self.assertEqual(borderless[0]["status"], "REVIEW")
         self.assertIn("Go", report["names"][borderless[0]["where"]])
+        self.assertEqual(posts, [])
+        self.assertTrue(any(f["observed"] == "keyboard interaction not exercised" for f in report["findings"]))
+
+        # Authorizing a click does not authorize a Tab/Escape sweep in the resulting modal.
+        bounds = pagecheck.limits(PROFILE["targets"])
+        scripted = self.loop.run_until_complete(livecheck._inspect_live_async(
+            url, bounds, browser=self.browser, steps=[{"name": "publish", "click": "#publish"}],
+        ))
+        self.assertEqual(posts, ["/publish"])
+        broken = [f for f in scripted["findings"] if f.get("audit") == "broken-local-resource"]
+        self.assertEqual([f["state"] for f in broken], ["publish"])
+        self.assertIn("1 stylesheet/script resource(s) failed to load: 404 /missing.js", broken[0]["observed"])
+
+    def test_live_automatic_navigation_keeps_original_document(self):
+        self.write("next.html", """<!doctype html><title>Destination</title>
+            <script>throw new Error("automatic navigation escaped")</script>""")
+        page = self.write("navigation.html", """<!doctype html><html lang="en">
+            <title>Original page</title><main>
+              <a aria-expanded="false" href="next.html">Details</a>
+              <button aria-pressed="false" onclick="location.assign('next.html')">View item</button>
+              <button type="button" onclick="setTimeout(() => location.replace('next.html'), 0)">Open item</button>
+              <button type="button" id="inert-action">Preview report</button>
+            </main></html>""")
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(page), pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+        ))
+        audits = {f.get("audit") for f in report["findings"]}
+        self.assertNotIn("runtime-page-error", audits)
+        self.assertNotIn("stale-aria-state", audits)
+        dead = next(f for f in report["findings"] if f.get("audit") == "dead-button-live")
+        self.assertEqual(len(dead["places"]), 1)
+        self.assertIn("Preview report", report["names"][dead["where"]])
+
+    def test_live_step_runtime_failures_follow_each_state_and_explicit_navigation(self):
+        page = self.write("steps.html", """<!doctype html><html lang="en">
+            <title>Start</title>
+            <button id="load" type="button">Load chart</button>
+            <a id="next" href="next.html">Next</a>
+            <script>
+              document.querySelector('#load').onclick = () => {
+                const script = document.createElement('script');
+                script.src = 'missing-chart.js';
+                document.head.append(script);
+                const image = document.createElement('img');
+                image.width = image.height = 100;
+                image.src = 'missing-chart.png';
+                document.body.append(image);
+                throw new Error('chart click failed');
+              };
+              throw new Error('initialization failed');
+            </script></html>""")
+        self.write("next.html", """<!doctype html><html lang="en">
+            <title>Destination</title><link rel="stylesheet" href="missing-theme.css">
+            <main>Destination</main><script>throw new Error('destination failed')</script></html>""")
+        steps = [
+            {"name": "chart", "click": "#load"},
+            {"name": "unchanged", "wait_ms": 0},
+            {"name": "destination", "click": "#next"},
+        ]
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(page), pagecheck.limits(PROFILE["targets"]), browser=self.browser, steps=steps,
+        ))
+        errors = [f for f in report["findings"] if f.get("audit") == "runtime-page-error"]
+        self.assertEqual([(f["state"], f["status"]) for f in errors],
+                         [("initial", "FAIL"), ("chart", "FAIL"), ("destination", "FAIL")])
+        self.assertIn("chart click failed", errors[1]["observed"])
+        self.assertIn("destination failed", errors[2]["observed"])
+        broken = [f for f in report["findings"] if f.get("audit") == "broken-local-resource"]
+        self.assertEqual([(f["state"], f["status"]) for f in broken],
+                         [("chart", "REVIEW"), ("destination", "REVIEW")])
+        self.assertIn("missing-chart.js", broken[0]["observed"])
+        self.assertIn("missing-theme.css", broken[1]["observed"])
+        images = [f["state"] for f in report["findings"] if f.get("audit") == "broken-image-live"]
+        self.assertEqual(images, ["chart"])
+        for status in ("FAIL", "REVIEW"):
+            self.assertEqual(report["counts"][status], sum(f["status"] == status for f in report["findings"]))
 
     def test_live_detects_motion_transparency_dead_link_and_ax_tree(self):
         page = self.write("live_extra.html", """<!doctype html>
@@ -412,7 +526,10 @@ class LiveCheckTests(unittest.TestCase):
       <input id="q" type="search" name="filter">
     </form>
   </main>
-  <script>void 0;</script>
+  <script>
+    if (sessionStorage.visited) throw new Error("reload failed");
+    sessionStorage.visited = "yes";
+  </script>
 </body></html>""")
         clean = self.write("norm_persist_ok.html", """<!doctype html>
 <html lang="en">
@@ -441,6 +558,9 @@ class LiveCheckTests(unittest.TestCase):
         bad_audits = {(f["rule"], f.get("audit"), f["status"]) for f in rep_bad["findings"]}
         self.assertIn(("state-input-normalization", "valid-variant-rejected", "REVIEW"), bad_audits)
         self.assertIn(("state-persistence", "filter-not-persisted", "REVIEW"), bad_audits)
+        reload_errors = [f for f in rep_bad["findings"] if f.get("audit") == "runtime-page-error"]
+        self.assertEqual([f["state"] for f in reload_errors], ["initial"])
+        self.assertIn("reload failed", reload_errors[0]["observed"])
 
         rep_ok = self.loop.run_until_complete(livecheck._inspect_live_async(str(clean), bounds, browser=self.browser))
         ok_audits = {f.get("audit") for f in rep_ok["findings"]}
@@ -610,6 +730,91 @@ class LiveCheckTests(unittest.TestCase):
             p = self.write(f"bad-steps-{idx}.yaml", body)
             with self.assertRaises(ValueError, msg=f"case {idx} accepted: {body!r}"):
                 livecheck.load_steps(str(p))
+
+    def test_live_ai_slop_probes_and_clean_page(self):
+        bad = self.write("ai_slop_live.html", """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live AI Slop</title>
+<link rel="stylesheet" href="missing-theme.css">
+<style>
+  html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; }
+  button { min-height: 44px; padding: 8px 14px; background: #eee; border: 1px solid #222; }
+  button:active { background: #ccc; }
+</style>
+</head>
+<body>
+  <main>
+    <h1>Demo</h1>
+    <img src="missing-hero.png" width="120" height="80" alt="Product hero">
+    <button type="button" id="stale" aria-expanded="false">Details</button>
+    <button type="button" id="stub-alert">Run report</button>
+    <button type="button" id="noop">Preview report</button>
+  </main>
+  <script>
+    document.getElementById('stub-alert').addEventListener('click', () => alert('Coming soon'));
+    throw new Error('Boom during hydration');
+  </script>
+</body></html>""")
+        bounds = pagecheck.limits(PROFILE["targets"])
+        rep = self.loop.run_until_complete(
+            livecheck._inspect_live_async(str(bad), bounds, browser=self.browser)
+        )
+        audits = {(f["rule"], f.get("audit")) for f in rep["findings"]}
+        for expected in (
+            ("shape-text-alternatives", "broken-image-live"),
+            ("state-component-states", "stale-aria-state"),
+            ("state-dead-controls", "stub-alert-control"),
+            ("state-dead-controls", "dead-button-live"),
+            ("state-operational-states", "runtime-page-error"),
+            ("state-operational-states", "broken-local-resource"),
+        ):
+            self.assertIn(expected, audits, f"missing {expected} in {sorted(audits)}")
+
+        good = self.write("ai_slop_live_clean.html", """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Clean</title>
+<style>
+  html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; }
+  button { min-height: 44px; padding: 8px 14px; background: #eee; border: 1px solid #222; }
+  button:active { background: #ccc; }
+</style>
+</head>
+<body>
+  <main>
+    <h1>Working Page</h1>
+    <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='60'><rect width='80' height='60' fill='%231d4ed8'/></svg>" width="80" height="60" alt="Blue rectangle">
+    <button type="button" id="tog" aria-expanded="false" aria-controls="panel">Details</button>
+    <div id="panel" hidden>Panel content.</div>
+    <button type="button" id="act">Show count</button>
+    <p id="out" role="status"></p>
+  </main>
+  <script>
+    document.getElementById('tog').addEventListener('click', (e) => {
+      const p = document.getElementById('panel');
+      const next = p.hidden;
+      p.hidden = !next;
+      e.currentTarget.setAttribute('aria-expanded', String(next));
+    });
+    document.getElementById('act').addEventListener('click', () => {
+      document.getElementById('out').textContent = '3 items ready';
+    });
+  </script>
+</body></html>""")
+        grep = self.loop.run_until_complete(
+            livecheck._inspect_live_async(str(good), bounds, browser=self.browser)
+        )
+        gaudits = {f.get("audit") for f in grep["findings"]}
+        for unexpected in (
+            "broken-image-live",
+            "stale-aria-state",
+            "stub-alert-control",
+            "dead-button-live",
+            "runtime-page-error",
+            "broken-local-resource",
+        ):
+            self.assertNotIn(unexpected, gaudits, f"unexpected {unexpected} in {sorted(a for a in gaudits if a)}")
 
 
 if __name__ == "__main__":

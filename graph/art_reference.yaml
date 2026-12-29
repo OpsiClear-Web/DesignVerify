@@ -524,6 +524,16 @@ lineages:
     rules:
     - space-biomechanical-comfort
     - state-voice-grounding
+  - name: Generative UI semantic ARIA integrity, authentic copy, honest affordances & cross-view stability
+    disposition: adopted_rule
+    rules:
+    - state-aria-reference-integrity
+    - state-placeholder-content
+    - shape-false-affordance
+    - state-generative-consistency
+  - name: AI distributional convergence clichés (purple gradients, Inter, 3-card grids, sparkles)
+    disposition: tier3_excluded_or_diagnostic
+    rationale: Aesthetic taste convergence (Anthropic, 2025), excluded as universal bans unless causing measurable contrast, affordance, or functional harm.
 - id: formal-aesthetics-science
   name: Formal & Empirical Aesthetics Science (Fechner, Birkhoff, Eysenck, Berlyne, Schmidhuber, Reber, Leder–Chatterjee)
   era: 1876–2015
@@ -718,6 +728,7 @@ matrix:
   status: covered
   rules:
   - color-barcode-polarity
+  - shape-false-affordance
   - shape-icons
   - shape-identity-cue
   - shape-text-alternatives
@@ -1230,6 +1241,7 @@ matrix:
   status: covered
   rules:
   - state-accessible-names
+  - state-aria-reference-integrity
   - state-clipboard
   - state-data-quality
   - state-denominator-disclosure
@@ -1268,6 +1280,7 @@ matrix:
   rules:
   - state-boundary-data
   - state-edit-conflict
+  - state-generative-consistency
   - state-input-normalization
   - state-input-preservation
   - state-offline
@@ -1339,6 +1352,7 @@ matrix:
   - state-operational-states
   - state-paid-placement
   - state-permissions
+  - state-placeholder-content
   - state-platform-conventions
   - state-post-completion-guard
   - state-progressive-failure

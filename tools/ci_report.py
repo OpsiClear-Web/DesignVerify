@@ -1,10 +1,13 @@
 """CI/CD reporting helpers: baseline diffing, SARIF 2.1.0 export, and annotated HTML reports."""
 from __future__ import annotations
 
-from collections import Counter
+import base64
+from collections import Counter, defaultdict, deque
+from collections.abc import Iterable
 from html import escape
 import math
 import re
+import struct
 
 
 _NODE_SUFFIX = re.compile(r"\s+\[childNodes\[\d+\]\]$")
@@ -182,6 +185,39 @@ def _finite_number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def _image_dimensions(b64_data: str | None, fallback: tuple[int, int] = (1280, 800)) -> tuple[int, int]:
+    """Decode PNG IHDR or WebP VP8/VP8L/VP8X dimensions safely without external image libs."""
+    if not b64_data or not isinstance(b64_data, str):
+        return fallback
+    try:
+        raw = base64.b64decode(b64_data[:128], validate=False)
+    except Exception:
+        return fallback
+    if len(raw) >= 24 and raw[:8] == b"\x89PNG\r\n\x1a\n" and raw[12:16] == b"IHDR":
+        w, h = struct.unpack(">II", raw[16:24])
+        if 0 < w <= 20000 and 0 < h <= 20000:
+            return int(w), int(h)
+    if len(raw) >= 30 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        chunk = raw[12:16]
+        if chunk == b"VP8X" and len(raw) >= 30:
+            w = 1 + int.from_bytes(raw[24:27], "little")
+            h = 1 + int.from_bytes(raw[27:30], "little")
+            if 0 < w <= 20000 and 0 < h <= 20000:
+                return w, h
+        if chunk == b"VP8L" and len(raw) >= 25 and raw[20] == 0x2F:
+            bits = int.from_bytes(raw[21:25], "little")
+            w = 1 + (bits & 0x3FFF)
+            h = 1 + ((bits >> 14) & 0x3FFF)
+            if 0 < w <= 20000 and 0 < h <= 20000:
+                return w, h
+        if chunk == b"VP8 " and len(raw) >= 30 and raw[23:26] == b"\x9d\x01\x2a":
+            w, h = struct.unpack("<HH", raw[26:30])
+            w, h = w & 0x3FFF, h & 0x3FFF
+            if 0 < w <= 20000 and 0 < h <= 20000:
+                return w, h
+    return fallback
+
+
 def _box_index(report: dict) -> dict[str, dict]:
     obs = report.get("observations") or {}
     if not isinstance(obs, dict):
@@ -195,22 +231,57 @@ def _box_index(report: dict) -> dict[str, dict]:
             if where and all(_finite_number(item.get(k)) for k in ("x", "y", "w", "h")):
                 boxes.setdefault(where, item)
                 boxes.setdefault(_base_where(where), item)
+    elem_boxes = obs.get("element_boxes")
+    if isinstance(elem_boxes, dict):
+        for where, item in elem_boxes.items():
+            if where and isinstance(item, dict) and all(_finite_number(item.get(k)) for k in ("x", "y", "w", "h")):
+                boxes.setdefault(where, item)
+                boxes.setdefault(_base_where(where), item)
     return boxes
 
 
-def render_html_report(
-    report: dict,
-    target: str,
-    *,
-    screenshot_b64: str | None = None,
-    rules_meta: dict | None = None,
-) -> str:
-    """Render a self-contained, offline, XSS-safe annotated HTML report."""
-    meta_map = rules_meta if isinstance(rules_meta, dict) else (report.get("rules") if isinstance(report.get("rules"), dict) else {})
+def _build_overlays(findings: Iterable[dict | None], boxes: dict[str, dict], view_w: int, view_h: int, *, side: str) -> dict[int, str]:
+    overlays = {}
+    color_map = {"FAIL": "#b91c1c", "REVIEW": "#b45309", "UNKNOWN": "#475569"}
+    slot_offsets: dict[tuple[int, int], float] = {}
+    for idx, row in enumerate(findings, 1):
+        if row is None:
+            continue
+        status = str(row.get("status") or "UNKNOWN")
+        where = str(row.get("where") or "document")
+        stroke = color_map.get(status, "#475569")
+        box = boxes.get(where) or boxes.get(_base_where(where))
+        if not (box and 0 <= box["x"] < view_w and 0 <= box["y"] < view_h and box["w"] > 0 and box["h"] > 0):
+            continue
+        x, y = max(0.0, float(box["x"])), max(0.0, float(box["y"]))
+        w, h = min(float(view_w) - x, float(box["w"])), min(float(view_h) - y, float(box["h"]))
+        badge_y = max(0.0, y - 18.0)
+        pill_w = max(22.0, len(str(idx)) * 7.5 + 8.0)
+        slot = (round(x / 8.0), round(badge_y / 8.0))
+        offset = slot_offsets.get(slot, 0.0)
+        bx = min(float(view_w) - pill_w, x + offset)
+        slot_offsets[slot] = offset + pill_w + 2.0
+        st_cls = status.lower() if status in color_map else "unknown"
+        fill_tint = {"FAIL": "rgba(185,28,28,0.08)", "REVIEW": "rgba(180,83,9,0.07)", "UNKNOWN": "rgba(71,85,105,0.06)"}.get(status, "none")
+        overlays[idx] = (
+            f'<g class="ann-group ann-{st_cls}" data-status="{st_cls}" data-side="{side}" data-idx="{idx}">'
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" '
+            f'fill="{fill_tint}" stroke="{stroke}" stroke-width="2.5"/>'
+            f'<rect x="{bx:.1f}" y="{badge_y:.1f}" width="{pill_w:.1f}" height="18" fill="{stroke}"/>'
+            f'<text x="{bx + pill_w / 2.0:.1f}" y="{badge_y + 13.0:.1f}" fill="#fff" '
+            f'font-size="11" font-weight="700" text-anchor="middle">{idx}</text>'
+            f'</g>'
+        )
+    return overlays
+
+
+def _normalize_findings(report: dict | None) -> list[dict]:
+    if not isinstance(report, dict):
+        return []
     if isinstance(report.get("findings"), list):
-        findings = [r for r in report["findings"] if isinstance(r, dict)]
-    elif isinstance(report.get("rules"), list):
-        findings = []
+        return [r for r in report["findings"] if isinstance(r, dict)]
+    if isinstance(report.get("rules"), list):
+        out = []
         for r in report["rules"]:
             if not isinstance(r, dict):
                 continue
@@ -222,7 +293,7 @@ def render_html_report(
             else:
                 continue
             rid = r.get("id", "")
-            findings.append({
+            out.append({
                 "status": norm_status,
                 "rule": rid,
                 "where": rid,
@@ -231,69 +302,180 @@ def render_html_report(
                 "tier": r.get("tier"),
                 "axiom": r.get("axiom"),
             })
-    else:
-        findings = []
+        return out
+    return []
+
+
+def _preview_pairs(before: list[dict], after: list[dict]) -> list[tuple[dict | None, dict | None]]:
+    """Reserve exact matches before pairing status changes. Each occurrence is used once."""
+    def without_status(row):
+        rule, check, _, where, scheme = finding_fingerprint(row)
+        return rule, check, where, scheme
+
+    matched = {}
+    used = set()
+    for key in (finding_fingerprint, without_status):
+        pending = defaultdict(deque)
+        for j, row in enumerate(after):
+            if j not in used:
+                pending[key(row)].append(j)
+        for i, row in enumerate(before):
+            if i not in matched and (candidates := pending.get(key(row))):
+                j = candidates.popleft()
+                matched[i] = after[j]
+                used.add(j)
+        if len(used) == min(len(before), len(after)):
+            break
+
+    pairs = [(row, matched.get(i)) for i, row in enumerate(before)]
+    pairs.extend((None, row) for j, row in enumerate(after) if j not in used)
+    return pairs
+
+
+def _finding_counts(report: dict, findings: list[dict]) -> tuple[int, int, int]:
     counts = report.get("counts") or {}
-    boxes = _box_index(report)
+    if not all(status in counts for status in ("FAIL", "REVIEW", "UNKNOWN")):
+        counts = {**Counter(r.get("status") for r in findings), **counts}
+    return int(counts.get("FAIL", 0)), int(counts.get("REVIEW", 0)), int(counts.get("UNKNOWN", 0))
+
+
+def _finding_cells(row: dict, names: dict, meta_map: dict) -> tuple[str, ...]:
+    status = str(row.get("status") or "UNKNOWN")
+    status_cls = status.lower() if status in _SARIF_LEVEL else "unknown"
+    rid = str(row.get("rule") or "")
+    where = str(row.get("where") or "document")
+    meta = meta_map.get(rid)
+    if not isinstance(meta, dict):
+        meta = row
+    label = row.get("where_label") or names.get(where, where)
+    check = row.get("audit") or row.get("reason")
+    context = " · ".join(escape(str(value)) for value in (check, row.get("scheme")) if value)
+    observed = str(row.get("observed") or "")
+    expected = str(row.get("expected") or "").strip()
+    det_parts = [observed] if observed else []
+    if expected and expected.lower() not in observed.lower():
+        det_parts.append(f"(limit: {expected})")
+    fg = row.get("foreground")
+    bg = row.get("background")
+    if fg and bg:
+        bg_text = ", ".join(str(c) for c in bg) if isinstance(bg, list) else str(bg)
+        det_parts.append(f"[{fg} on {bg_text}]")
+    return (
+        f'<span class="badge b-{status_cls}">{escape(status)}</span>',
+        f'<code>{escape(rid)}</code><br><small>{escape(str(meta.get("tier") or ""))} {escape(str(meta.get("axiom") or ""))}</small>'
+        + (f'<br><small>{context}</small>' if context else ""),
+        f'<code class="el-label">{escape(str(label))}</code>',
+        escape(" ".join(det_parts)),
+        escape(str(row.get("next") or meta.get("remedy") or "")),
+    )
+
+
+def render_html_report(
+    report: dict,
+    target: str,
+    *,
+    screenshot_b64: str | None = None,
+    screenshot_size: tuple[int, int] | None = None,
+    screenshot_mime: str = "image/png",
+    rules_meta: dict | None = None,
+    after_report: dict | None = None,
+    after_screenshot_b64: str | None = None,
+    after_screenshot_size: tuple[int, int] | None = None,
+    autofix_meta: dict | None = None,
+) -> str:
+    """Render a self-contained, offline, XSS-safe annotated HTML report with optional Before/After curtain."""
+    meta_map = rules_meta if isinstance(rules_meta, dict) else (report.get("rules") if isinstance(report.get("rules"), dict) else {})
+    findings = _normalize_findings(report)
+    preview = after_report is not None
+    after_findings = _normalize_findings(after_report)
+    pairs = _preview_pairs(findings, after_findings) if preview else None
     names = report.get("names") or {}
+    after_names = (after_report or {}).get("names") or {}
+    after_meta = (after_report or {}).get("rules")
+    if not isinstance(after_meta, dict) or isinstance(rules_meta, dict):
+        after_meta = meta_map
 
-    overlays = []
-    rows_html = []
-    color_map = {"FAIL": "#b91c1c", "REVIEW": "#b45309", "UNKNOWN": "#475569"}
-    slot_offsets: dict[tuple[int, int], float] = {}
+    shot_w, shot_h = screenshot_size if screenshot_size else _image_dimensions(screenshot_b64)
+    after_w, after_h = after_screenshot_size if after_screenshot_size else _image_dimensions(after_screenshot_b64, (shot_w, shot_h))
+    stage_w = max(shot_w, after_w) if after_screenshot_b64 else shot_w
+    stage_h = max(shot_h, after_h) if after_screenshot_b64 else shot_h
+    safe_mime = screenshot_mime if screenshot_mime in ("image/png", "image/webp") else "image/png"
 
-    for idx, row in enumerate(findings, 1):
-        status = str(row.get("status") or "UNKNOWN")
-        rid = str(row.get("rule") or "")
-        where = str(row.get("where") or "document")
-        meta = meta_map.get(rid) or row
-        if not isinstance(meta, dict):
-            meta = row
-        label = row.get("where_label") or names.get(where, where)
-        stroke = color_map.get(status, "#475569")
-
-        box = boxes.get(where) or boxes.get(_base_where(where))
-        if box and 0 <= box["x"] < 1280 and 0 <= box["y"] < 800 and box["w"] > 0 and box["h"] > 0:
-            x, y = max(0.0, float(box["x"])), max(0.0, float(box["y"]))
-            w, h = min(1280.0 - x, float(box["w"])), min(800.0 - y, float(box["h"]))
-            badge_y = max(0.0, y - 18.0)
-            pill_w = max(22.0, len(str(idx)) * 7.5 + 8.0)
-            slot = (round(x / 8.0), round(badge_y / 8.0))
-            offset = slot_offsets.get(slot, 0.0)
-            bx = min(1280.0 - pill_w, x + offset)
-            slot_offsets[slot] = offset + pill_w + 2.0
-            overlays.append(
-                f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" '
-                f'fill="none" stroke="{stroke}" stroke-width="2.5"/>'
-                f'<rect x="{bx:.1f}" y="{badge_y:.1f}" width="{pill_w:.1f}" height="18" fill="{stroke}"/>'
-                f'<text x="{bx + pill_w / 2.0:.1f}" y="{badge_y + 13.0:.1f}" fill="#fff" '
-                f'font-size="11" font-weight="700" text-anchor="middle">{idx}</text>'
-            )
-
-        observed = str(row.get("observed") or "")
-        expected = str(row.get("expected") or "").strip()
-        det_parts = [observed] if observed else []
-        if expected and expected.lower() not in observed.lower():
-            det_parts.append(f"(limit: {expected})")
-        fg = row.get("foreground")
-        bg = row.get("background")
-        if fg and bg:
-            bg_text = ", ".join(str(c) for c in bg) if isinstance(bg, list) else str(bg)
-            det_parts.append(f"[{fg} on {bg_text}]")
-        detection_text = " ".join(det_parts)
-
-        rows_html.append(
-            f'<tr>'
-            f'<td>{idx}</td>'
-            f'<td><span class="badge b-{escape(status.lower())}">{escape(status)}</span></td>'
-            f'<td><code>{escape(rid)}</code><br><small>{escape(str(meta.get("tier") or ""))} {escape(str(meta.get("axiom") or ""))}</small></td>'
-            f'<td>{escape(str(label))}</td>'
-            f'<td>{escape(detection_text)}</td>'
-            f'<td>{escape(str(row.get("next") or meta.get("remedy") or ""))}</td>'
-            f'</tr>'
-        )
+    has_curtain = bool(screenshot_b64 and after_screenshot_b64 and preview)
+    overlays = _build_overlays(findings, _box_index(report), shot_w, shot_h, side="before") if screenshot_b64 else {}
+    after_overlays = (
+        _build_overlays((a for _, a in pairs), _box_index(after_report), after_w, after_h, side="after")
+        if has_curtain else {}
+    )
 
     fail_rules = {str(r.get("rule") or "") for r in findings if r.get("status") == "FAIL" and r.get("rule")}
+    # A different audit or location can introduce a FAIL for a previously reviewed rule.
+    # Show the rule-level escalation without claiming the two observations are identical.
+    escalated_rules = set()
+    if preview:
+        reviewed = {r["rule"] for r in findings if r.get("rule") and r.get("status") == "REVIEW"}
+        failed_after = {r["rule"] for r in after_findings if r.get("rule") and r.get("status") == "FAIL"}
+        escalated_rules = (reviewed - fail_rules) & failed_after
+
+    rows_html = []
+    rows = pairs if preview else ((row, None) for row in findings)
+    for idx, (before, after) in enumerate(rows, 1):
+        idx_cell = str(idx)
+        statuses = []
+        before_cells = after_cells = None
+        for side, row, annotations in (("before", before, overlays), ("after", after, after_overlays)):
+            if row is None:
+                continue
+            status = str(row.get("status") or "UNKNOWN")
+            st_cls = status.lower() if status in _SARIF_LEVEL else "unknown"
+            if st_cls not in statuses:
+                statuses.append(st_cls)
+            if side == "before":
+                before_cells = _finding_cells(row, names, meta_map)
+            else:
+                after_cells = _finding_cells(row, after_names, after_meta)
+            if has_curtain and idx in annotations:
+                idx_cell += (
+                    f'<br><button type="button" class="idx-btn" data-jump-idx="{idx}" data-side="{side}" '
+                    f'data-status="{st_cls}" aria-label="Highlight finding {idx} {side}">{side.title()}</button>'
+                )
+            elif preview:
+                idx_cell += f'<br><small>{side.title()}</small>'
+
+        cells = before_cells or after_cells
+        if before_cells and after_cells:
+            cells = [
+                b if b == a else f'<strong>Before:</strong> {b or "—"}<br><strong>After:</strong> {a or "—"}'
+                for b, a in zip(before_cells, after_cells)
+            ]
+
+        preview_td = ""
+        if preview:
+            note = ""
+            if before is None:
+                badge, change = "open", "Introduced"
+                if after.get("rule") in escalated_rules and after.get("status") == "FAIL":
+                    note = "<br>Rule escalated: REVIEW → FAIL"
+            elif after is None:
+                if before.get("rule") in escalated_rules and before.get("status") == "REVIEW":
+                    badge, change = "fail", "Rule escalated"
+                    note = "<br>REVIEW → FAIL in a different finding"
+                else:
+                    badge, change = "resolved", "Resolved"
+            elif len(statuses) == 1:
+                badge, change = "open", "Still open"
+            elif after.get("status") == "FAIL":
+                badge, change = "fail", "Escalated"
+            else:
+                badge, change = "open", "Status changed"
+            preview_td = f'<td><span class="badge b-{badge}">{change}</span>{note}</td>'
+
+        rows_html.append(
+            f'<tr data-finding-row="{idx}" data-row-status="{" ".join(statuses)}">'
+            f'<td>{idx_cell}</td>'
+            + "".join(f"<td>{cell}</td>" for cell in cells)
+            + f'{preview_td}</tr>'
+        )
     corr_html = ""
     abd = (report.get("diagnosis") or {}).get("abduction") if isinstance(report.get("diagnosis"), dict) else None
     if isinstance(abd, dict):
@@ -352,15 +534,135 @@ def render_html_report(
                 '</section>'
             )
 
-    shot_html = ""
-    if screenshot_b64:
+    fail_n, rev_n, unk_n = _finding_counts(report, findings)
+    if preview:
+        af_fail, af_rev, af_unk = _finding_counts(after_report, after_findings)
+        fail_cls = "stat stat-improved" if af_fail < fail_n else "stat"
+        rev_cls = "stat stat-improved" if af_rev < rev_n else "stat"
+        unk_cls = "stat stat-improved" if af_unk < unk_n else "stat"
+        unk_text = f"UNKNOWN {unk_n}" if af_unk == unk_n else f"UNKNOWN {unk_n} → {af_unk}"
+        stats_html = (
+            '<div class="stats" aria-label="Before and after autofix preview counts">'
+            f'<span class="{fail_cls}">FAIL {escape(str(fail_n))} → {escape(str(af_fail))}</span>'
+            f'<span class="{rev_cls}">REVIEW {escape(str(rev_n))} → {escape(str(af_rev))}</span>'
+            f'<span class="{unk_cls}">{escape(unk_text)}</span>'
+            '</div>'
+        )
+        has_skipped_after = any(r.get("reason") == "skipped" for r in after_findings)
+        caveat_note = (
+            ' Remaining offline-static UNKNOWN items (such as <code>scripts</code>, <code>resources</code>, '
+            '<code>media</code>, <code>field</code>, or <code>generated</code>) and collapsed-menu '
+            '<code>skipped</code> items are intentional unmeasured boundaries under Axiom A1.1 that require '
+            '<code>--live --steps</code> or human inspection rather than stylesheet patches.'
+            if (af_unk > 0 or has_skipped_after)
+            else ""
+        )
+        advisory_note = (
+            '<p class="meta">Autofix preview applies minimal mechanical CSS/DOM patches inside '
+            'DesignVerify’s isolated browser world and re-measures the result. Advisory only — never '
+            'a redesign or certification. Resolved means the finding was not observed again, '
+            f'not that the rule passed.{caveat_note}</p>'
+        )
+    else:
+        stats_html = (
+            '<div class="stats">'
+            f'<span class="stat">FAIL: {escape(str(fail_n))}</span>'
+            f'<span class="stat">REVIEW: {escape(str(rev_n))}</span>'
+            f'<span class="stat">UNKNOWN: {escape(str(unk_n))}</span>'
+            '</div>'
+        )
+        advisory_note = ""
+
+    curtain_open = shot_html = curtain_close = ""
+    if has_curtain:
+        before_label = "Before original full-page screenshot"
+        after_label = "After autofix preview full-page screenshot"
+        before_svg = f'<svg class="ov ov-before" viewBox="0 0 {shot_w} {shot_h}" preserveAspectRatio="none" aria-hidden="true">{"".join(overlays.values())}</svg>'
+        after_svg = f'<svg class="ov ov-after" viewBox="0 0 {after_w} {after_h}" preserveAspectRatio="none" aria-hidden="true">{"".join(after_overlays.values())}</svg>'
+        if shot_w == after_w and shot_h == after_h and screenshot_b64 == after_screenshot_b64:
+            # The shared image sizes both layers; only their annotations need clipping.
+            shot_html = (
+                '<div class="curtain-layer"><div class="curtain-canvas">'
+                f'<img src="data:{safe_mime};base64,{escape(screenshot_b64)}" alt="" width="{shot_w}" height="{shot_h}">'
+                f'<div class="curtain-layer curtain-after" role="img" aria-label="{after_label}">{after_svg}</div>'
+                f'<div class="curtain-layer curtain-before" role="img" aria-label="{before_label}">{before_svg}</div>'
+                '</div></div>'
+            )
+        else:
+            shot_html = (
+                '<div class="curtain-layer curtain-after"><div class="curtain-canvas">'
+                f'<img src="data:{safe_mime};base64,{escape(after_screenshot_b64)}" alt="{after_label}" width="{after_w}" height="{after_h}">'
+                f'{after_svg}</div></div>'
+                '<div class="curtain-layer curtain-before"><div class="curtain-canvas">'
+                f'<img src="data:{safe_mime};base64,{escape(screenshot_b64)}" alt="{before_label}" width="{shot_w}" height="{shot_h}">'
+                f'{before_svg}</div></div>'
+            )
+        curtain_open = (
+            '<section class="card curtain-card" id="visual-comparison">'
+            '<div class="curtain-head">'
+            '<span class="curtain-legend">'
+            '<strong class="seam-before">Before</strong>'
+            '<span class="sep" aria-hidden="true">↔</span>'
+            '<strong class="seam-after">After</strong>'
+            '<span class="curtain-hint">Hover to compare</span>'
+            '</span>'
+            '<button type="button" class="toggle-btn" id="labels-toggle" aria-pressed="true">Labels</button>'
+            '</div>'
+            '<noscript><p class="meta">JavaScript is disabled: showing static 50/50 split between Before (left) and After autofix preview (right).</p></noscript>'
+            f'<div class="curtain-stage" id="curtain-stage" '
+            f'style="--split:50%;aspect-ratio:{stage_w}/{stage_h};max-width:{stage_w}px">'
+        )
+        curtain_close = (
+            '<div class="curtain-divider" id="curtain-divider">'
+            '<div class="curtain-knob" id="curtain-handle" tabindex="0" role="slider" '
+            'aria-label="Before and after comparison curtain" '
+            'aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50% before, 50% after">'
+            '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" '
+            'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+            '<path d="M5 4L1.5 8L5 12M11 4L14.5 8L11 12M2 8H14"/></svg>'
+            '</div></div>'
+            '</div>'
+            '</section>'
+        )
+    elif screenshot_b64:
         shot_html = (
-            '<section class="card"><h2>Viewport annotations (1280 × 800)</h2>'
+            f'<section class="card"><h2>Viewport annotations ({shot_w} × {shot_h})</h2>'
             '<div class="shot-wrap">'
-            f'<img src="data:image/png;base64,{escape(screenshot_b64)}" alt="Rendered viewport screenshot" width="1280" height="800">'
-            f'<svg viewBox="0 0 1280 800" preserveAspectRatio="none" aria-hidden="true">{"".join(overlays)}</svg>'
+            f'<img src="data:{safe_mime};base64,{escape(screenshot_b64)}" alt="Rendered viewport screenshot" width="{shot_w}" height="{shot_h}">'
+            f'<svg class="ov ov-before" viewBox="0 0 {shot_w} {shot_h}" preserveAspectRatio="none" aria-hidden="true">{"".join(overlays.values())}</svg>'
             '</div></section>'
         )
+
+    patch_html = ""
+    if preview and isinstance(autofix_meta, dict):
+        actions = autofix_meta.get("actions") or []
+        patch_css = str(autofix_meta.get("patch_css") or "").strip()
+        action_rows = []
+        for a in actions[:120]:
+            if not isinstance(a, dict):
+                continue
+            action_rows.append(
+                f'<tr><td><code>{escape(str(a.get("rule") or ""))}</code></td>'
+                f'<td>{escape(str(a.get("action") or "").upper())}</td>'
+                f'<td><code>{escape(str(a.get("selector") or ""))}</code></td>'
+                f'<td>{escape(str(a.get("detail") or ""))}</td></tr>'
+            )
+        css_block = f'<pre class="patch-code"><code>{escape(patch_css)}</code></pre>' if patch_css else ""
+        if action_rows or css_block:
+            patch_html = (
+                '<details class="card">'
+                f'<summary><strong>Proposed mechanical autofix patch ({len(actions)} operations)</strong></summary>'
+                '<p class="meta">Review and adapt these mechanical edits in your real source files, then re-run DesignVerify independently.</p>'
+                + (
+                    '<div style="overflow-x:auto"><table>'
+                    '<thead><tr><th>Rule</th><th>Kind</th><th>Target</th><th>Change</th></tr></thead>'
+                    f'<tbody>{"".join(action_rows)}</tbody></table></div>'
+                    if action_rows
+                    else ""
+                )
+                + css_block
+                + '</details>'
+            )
 
     ax_html = ""
     ax = (report.get("observations") or {}).get("ax_tree")
@@ -380,10 +682,121 @@ def render_html_report(
             f'(previous total: {int(binfo["previous_total"])}).</p>'
         )
 
-    fail_n = counts["FAIL"] if "FAIL" in counts else sum(1 for r in findings if r.get("status") == "FAIL")
-    rev_n = counts["REVIEW"] if "REVIEW" in counts else sum(1 for r in findings if r.get("status") == "REVIEW")
-    unk_n = counts["UNKNOWN"] if "UNKNOWN" in counts else sum(1 for r in findings if r.get("status") == "UNKNOWN")
-    tbody = "\n".join(rows_html) or '<tr><td colspan="6">No findings in this report.</td></tr>'
+    scope_text = str(report.get("scope") or "").strip()
+    scope_body = "".join(part for part in (advisory_note, ax_html, base_html, f'<p class="meta">{escape(scope_text)}</p>' if scope_text else "") if part)
+    scope_html = (
+        f'<details class="scope-details"><summary>Scope &amp; advisory limits</summary>{scope_body}</details>'
+        if scope_body
+        else ""
+    )
+
+    findings_filter_html = ""
+    if preview and rows_html:
+        findings_filter_html = (
+            '<div class="seg" role="group" aria-label="Filter findings by status">'
+            '<button type="button" data-row-filter="all" aria-pressed="true">All</button>'
+            '<button type="button" data-row-filter="fail" aria-pressed="false">FAIL</button>'
+            '<button type="button" data-row-filter="review" aria-pressed="false">REVIEW</button>'
+            '<button type="button" data-row-filter="unknown" aria-pressed="false">UNKNOWN</button>'
+            '</div>'
+        )
+
+    col_span = 7 if preview else 6
+    preview_th = "<th>Preview</th>" if preview else ""
+    tbody = "\n".join(rows_html) or f'<tr><td colspan="{col_span}">No findings in this report.</td></tr>'
+
+    curtain_script = ""
+    if has_curtain or findings_filter_html:
+        curtain_script = """<script>
+(() => {
+  const stage = document.getElementById('curtain-stage');
+  const handle = document.getElementById('curtain-handle');
+  const labelsBtn = document.getElementById('labels-toggle');
+  const rowFilterBtns = Array.from(document.querySelectorAll('[data-row-filter]'));
+  let currentSplit = 50;
+
+  const setSplit = val => {
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+    currentSplit = clamped;
+    if (stage) stage.style.setProperty('--split', clamped + '%');
+    if (handle) {
+      handle.setAttribute('aria-valuenow', String(clamped));
+      handle.setAttribute('aria-valuetext', `${clamped}% before, ${100 - clamped}% after`);
+    }
+  };
+
+  if (stage) {
+    let touching = false;
+    const moveAt = clientX => {
+      const r = stage.getBoundingClientRect();
+      if (r.width <= 0) return;
+      setSplit(((clientX - r.left) / r.width) * 100);
+    };
+    stage.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'touch' || touching) moveAt(e.clientX);
+    });
+    stage.addEventListener('pointerdown', e => {
+      moveAt(e.clientX);
+      if (e.pointerType === 'touch') touching = true;
+    });
+    stage.addEventListener('pointerup', () => { touching = false; });
+    stage.addEventListener('pointercancel', () => { touching = false; });
+  }
+
+  if (handle) {
+    handle.addEventListener('keydown', e => {
+      const step = e.shiftKey ? 20 : 5;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); setSplit(currentSplit - step); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); setSplit(currentSplit + step); }
+      else if (e.key === 'Home') { e.preventDefault(); setSplit(0); }
+      else if (e.key === 'End') { e.preventDefault(); setSplit(100); }
+    });
+  }
+
+  if (labelsBtn) {
+    labelsBtn.addEventListener('click', () => {
+      const off = document.body.classList.toggle('ov-off');
+      labelsBtn.setAttribute('aria-pressed', String(!off));
+    });
+  }
+
+  rowFilterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.rowFilter;
+      document.querySelectorAll('tr[data-row-status]').forEach(tr => {
+        tr.hidden = f !== 'all' && !tr.dataset.rowStatus.split(' ').includes(f);
+      });
+      document.querySelectorAll('.ann-group').forEach(g => {
+        g.style.display = f === 'all' || g.dataset.status === f ? '' : 'none';
+      });
+      document.querySelectorAll('[data-jump-idx]').forEach(jump => {
+        jump.disabled = f !== 'all' && jump.dataset.status !== f;
+      });
+      rowFilterBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    });
+  });
+
+  document.querySelectorAll('[data-jump-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = btn.dataset.jumpIdx;
+      if (document.body.classList.contains('ov-off')) {
+        document.body.classList.remove('ov-off');
+        if (labelsBtn) labelsBtn.setAttribute('aria-pressed', 'true');
+      }
+      const side = btn.dataset.side;
+      document.querySelectorAll('.ann-group.is-active').forEach(g => g.classList.remove('is-active'));
+      const g = document.querySelector(`.ann-group[data-side="${side}"][data-idx="${idx}"]`);
+      if (g) {
+        setSplit(side === 'before' ? 100 : 0);
+        g.classList.add('is-active');
+        handle.focus({preventScroll: true});
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        g.scrollIntoView({block: 'center', behavior: reduced ? 'auto' : 'smooth'});
+      }
+    });
+  });
+})();
+</script>"""
 
     return f"""<!doctype html>
 <html lang="en">
@@ -392,50 +805,262 @@ def render_html_report(
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DesignVerify Report — {escape(str(target))}</title>
 <style>
-  body {{ font: 14px/1.5 system-ui, -apple-system, sans-serif; margin: 24px; color: #111827; background: #f8fafc; }}
-  h1, h2 {{ margin: 0 0 12px; }}
-  .meta {{ color: #475569; margin: 4px 0 12px; }}
-  .card {{ background: #fff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 16px; margin-bottom: 20px; }}
-  .stats {{ display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 4px; }}
-  .stat {{ padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 4px; font-weight: 700; }}
-  .shot-wrap {{ position: relative; display: inline-block; max-width: 100%; line-height: 0; box-sizing: border-box; border: 1px solid #94a3b8; }}
+  *, *::before, *::after {{ box-sizing: border-box; }}
+  body {{ font: 14px/1.45 system-ui, -apple-system, sans-serif; margin: 0; padding: 16px; color: #0f172a; background: #f8fafc; }}
+  .wrap {{ max-width: 1160px; margin: 0 auto; }}
+  h1 {{ font-size: 20px; line-height: 1.2; margin: 0; letter-spacing: -0.015em; }}
+  h2 {{ font-size: 15px; line-height: 1.3; margin: 0; }}
+  .meta {{ color: #475569; margin: 6px 0 0; font-size: 13px; }}
+  .card {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-bottom: 14px; }}
+  .report-head {{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }}
+  .target-path {{ color: #475569; font-size: 12px; overflow-wrap: anywhere; }}
+  .stats {{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }}
+  .stat {{ padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 999px; font-weight: 700; font-size: 12px; background: #f8fafc; color: #0f172a; }}
+  .stat-improved {{ border-color: #86efac; color: #166534; background: #f0fdf4; }}
+  .scope-details {{ margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 8px; }}
+  .scope-details summary, details.card > summary {{ cursor: pointer; padding: 5px 0; line-height: 18px; min-height: 28px; }}
+  .scope-details summary {{ font-size: 12px; font-weight: 600; color: #475569; }}
+  .scope-details summary:hover {{ color: #0f172a; }}
+  .sec-head {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px; }}
+  .curtain-card {{ padding: 12px 14px 14px; }}
+  .curtain-head {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }}
+  .curtain-legend {{ display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }}
+  .curtain-legend .sep {{ color: #64748b; }}
+  .curtain-hint {{ color: #475569; font-size: 12px; margin-left: 4px; }}
+  .toggle-btn {{ font: inherit; font-weight: 600; font-size: 12px; padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 5px; background: #f8fafc; color: #334155; cursor: pointer; }}
+  .toggle-btn:hover {{ background: #e2e8f0; color: #0f172a; }}
+  .toggle-btn[aria-pressed="true"] {{ background: #0f172a; color: #e2e8f0; border-color: #0f172a; }}
+  .seg {{ display: inline-flex; border: 1px solid #cbd5e1; border-radius: 5px; overflow: hidden; background: #f8fafc; }}
+  .seg button {{ font: inherit; font-weight: 600; font-size: 12px; padding: 5px 10px; border: 0; border-right: 1px solid #cbd5e1; background: transparent; color: #334155; cursor: pointer; }}
+  .seg button:last-child {{ border-right: 0; }}
+  .seg button:hover {{ background: #e2e8f0; color: #0f172a; }}
+  .seg button[aria-pressed="true"] {{ background: #0f172a; color: #e2e8f0; }}
+  .idx-btn {{ font: inherit; font-weight: 600; font-size: 12px; min-width: 26px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; color: #0f172a; cursor: pointer; white-space: nowrap; }}
+  .idx-btn:hover {{ background: #e2e8f0; }}
+  .idx-btn:disabled {{ color: #64748b; cursor: default; }}
+  .seg button:focus-visible, .toggle-btn:focus-visible, .idx-btn:focus-visible, .scope-details summary:focus-visible, details.card > summary:focus-visible {{ outline: 2px solid #0f172a; outline-offset: 2px; }}
+  #curtain-handle:focus-visible {{ outline: 2px solid #0f172a; outline-offset: 3px; box-shadow: 0 0 0 2px #fff; }}
+  .seam-before {{ color: #0f172a; }}
+  .seam-after {{ color: #166534; }}
+  .shot-wrap {{ position: relative; display: inline-block; max-width: 100%; line-height: 0; border: 1px solid #94a3b8; }}
   .shot-wrap img {{ display: block; max-width: 100%; height: auto; }}
-  .shot-wrap svg {{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }}
-  table {{ width: 100%; border-collapse: collapse; }}
+  .shot-wrap svg, .curtain-canvas svg {{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }}
+  .curtain-stage {{ position: relative; width: 100%; border: 1px solid #94a3b8; border-radius: 6px; overflow: clip; touch-action: pan-y; user-select: none; background: #fff; line-height: 0; cursor: ew-resize; margin: 0 auto; }}
+  .curtain-layer {{ position: absolute; top: 0; left: 0; width: 100%; height: 100%; }}
+  .curtain-canvas {{ position: relative; width: 100%; }}
+  .curtain-canvas img {{ display: block; width: 100%; height: auto; }}
+  .curtain-before {{ clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0); z-index: 2; }}
+  .curtain-after {{ clip-path: inset(0 0 0 var(--split, 50%)); z-index: 1; }}
+  .curtain-divider {{ position: absolute; top: 0; bottom: 0; left: var(--split, 50%); width: 1.5px; background: #0f172a; box-shadow: 0 0 0 1px rgba(255,255,255,0.85); z-index: 5; pointer-events: none; transform: translateX(-0.75px); }}
+  .curtain-knob {{ position: sticky; top: 50vh; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: #0f172a; color: #e2e8f0; border: 1.5px solid #e2e8f0; pointer-events: auto; cursor: ew-resize; opacity: 0.92; box-shadow: 0 1px 4px rgba(15,23,42,0.3); }}
+  .ov-off .ov {{ display: none; }}
+  .ann-group.is-active rect:first-child {{ stroke-width: 5; fill: rgba(29,78,216,0.16); }}
+  .patch-code {{ background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 4px; overflow-x: auto; font-size: 12px; line-height: 1.4; max-height: 360px; margin-top: 10px; }}
+  table {{ width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }}
   th, td {{ text-align: left; vertical-align: top; border-bottom: 1px solid #e2e8f0; padding: 8px; }}
   td {{ overflow-wrap: anywhere; }}
-  th {{ background: #f1f5f9; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }}
-  .badge {{ display: inline-block; padding: 2px 6px; border-radius: 3px; color: #fff; font-size: 11px; font-weight: 700; }}
+  th {{ background: #f8fafc; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #475569; }}
+  .badge {{ display: inline-block; padding: 2px 6px; border-radius: 3px; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; }}
   .b-fail {{ background: #b91c1c; }}
   .b-review {{ background: #b45309; }}
   .b-unknown {{ background: #475569; }}
+  .b-resolved {{ background: #166534; }}
+  .b-open {{ background: #64748b; }}
   code {{ font-family: ui-monospace, monospace; font-size: 12px; }}
+  @media (max-width: 640px) {{
+    body {{ padding: 10px; }}
+    .card {{ padding: 12px; }}
+  }}
+  @media (prefers-reduced-motion: reduce) {{ * {{ scroll-behavior: auto !important; transition: none !important; }} }}
 </style>
 </head>
 <body>
+<main class="wrap">
 <header class="card">
-  <h1>DesignVerify Report</h1>
-  <p class="meta">Target: <code>{escape(str(target))}</code></p>
-  <div class="stats">
-    <span class="stat">FAIL: {escape(str(fail_n))}</span>
-    <span class="stat">REVIEW: {escape(str(rev_n))}</span>
-    <span class="stat">UNKNOWN: {escape(str(unk_n))}</span>
+  <div class="report-head">
+    <h1>DesignVerify Report</h1>
+    <code class="target-path">{escape(str(target))}</code>
   </div>
-  {ax_html}
-  {base_html}
-  <p class="meta">{escape(str(report.get("scope") or ""))}</p>
+  {stats_html}
+  {scope_html}
 </header>
-{shot_html}
+{curtain_open}{shot_html}{curtain_close}
+{patch_html}
 {corr_html}
 <section class="card">
-  <h2>Findings ({len(findings)})</h2>
+  <div class="sec-head">
+    <h2>Findings ({len(rows_html)})</h2>
+    {findings_filter_html}
+  </div>
   <div style="overflow-x:auto">
   <table>
-    <thead><tr><th>#</th><th>Status</th><th>Rule</th><th>Element</th><th>Detection</th><th>Proposed correction</th></tr></thead>
+    <thead><tr><th>#</th><th>Status</th><th>Rule</th><th>Element</th><th>Detection</th><th>Proposed correction</th>{preview_th}</tr></thead>
     <tbody>{tbody}</tbody>
   </table>
   </div>
 </section>
+</main>
+{curtain_script}
+</body>
+</html>
+"""
+
+
+def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = None) -> str:
+    """Render a self-contained, offline, XSS-safe HTML side-by-side variant comparison report."""
+    variants = list(report.get("variants") or ())
+    eligible = {v["label"] for v in variants if v.get("complete")}
+    pareto = [label for label in (report.get("pareto_frontier") or ()) if label in eligible]
+    matrix = list(report.get("rule_matrix") or ())
+    brief_path = report.get("brief")
+    boundary = str(report.get("epistemic_boundary") or "")
+    shots = screenshots if isinstance(screenshots, dict) else {}
+
+    summary_rows = []
+    for v in variants:
+        label = str(v.get("label") or "")
+        counts = v.get("counts") or {}
+        slop_n = int(v.get("ai_slop_findings", 0))
+        tx_done = int(v.get("text_runs", 0))
+        tx_tot = tx_done + int(v.get("text_unmeasured", 0))
+        tg_done = int(v.get("targets", 0))
+        tg_tot = tg_done + int(v.get("targets_unmeasured", 0))
+        if label not in eligible:
+            p_badge = '<span class="badge b-unknown">Ineligible</span><br>Incomplete measurements'
+        elif label in pareto:
+            p_badge = '<span class="badge b-pareto">Non-dominated</span>'
+        else:
+            p_badge = "Dominated"
+        summary_rows.append(
+            "<tr>"
+            f"<td><strong>{escape(label)}</strong><br><code class='path'>{escape(str(v.get('target') or ''))}</code></td>"
+            f"<td>{int(counts.get('FAIL', 0))}</td>"
+            f"<td>{int(counts.get('REVIEW', 0))}</td>"
+            f"<td>{int(counts.get('UNKNOWN', 0))}</td>"
+            f"<td>{slop_n}</td>"
+            f"<td>{tx_done}/{tx_tot}</td>"
+            f"<td>{tg_done}/{tg_tot}</td>"
+            f"<td>{p_badge}</td>"
+            "</tr>"
+        )
+
+    shots_html = ""
+    if any(shots.get(str(v.get("label") or "")) for v in variants):
+        cards = []
+        for v in variants:
+            label = str(v.get("label") or "")
+            b64 = shots.get(label)
+            if not b64:
+                continue
+            counts = v.get("counts") or {}
+            slop_n = int(v.get("ai_slop_findings", 0))
+            cards.append(
+                '<figure class="variant-card">'
+                f'<figcaption><strong>{escape(label)}</strong> '
+                f'<span class="pill">FAIL {int(counts.get("FAIL", 0))}</span> '
+                f'<span class="pill">REVIEW {int(counts.get("REVIEW", 0))}</span> '
+                f'<span class="pill">UNKNOWN {int(counts.get("UNKNOWN", 0))}</span> '
+                f'<span class="pill">AI-slop {slop_n}</span></figcaption>'
+                f'<img src="data:image/png;base64,{escape(b64)}" alt="Screenshot of {escape(label)}">'
+                '</figure>'
+            )
+        if cards:
+            shots_html = (
+                '<section class="card">'
+                '<h2>Side-by-side previews</h2>'
+                f'<div class="variant-grid">{"".join(cards)}</div>'
+                '</section>'
+            )
+
+    matrix_html = ""
+    if matrix:
+        head_cells = "".join(f"<th>{escape(str(v.get('label') or ''))}</th>" for v in variants)
+        mrows = []
+        for row in matrix:
+            rid = str(row.get("rule") or "")
+            differs = bool(row.get("differs"))
+            statuses = row.get("statuses") or {}
+            rcounts = row.get("counts") or {}
+            cells = []
+            for v in variants:
+                lbl = str(v.get("label") or "")
+                st = statuses.get(lbl)
+                if st == "no_fault_observed":
+                    cells.append('<td class="muted">No fault observed</td>')
+                else:
+                    if st not in _SARIF_LEVEL:
+                        st = "UNKNOWN"
+                    count = f" ({int(rcounts[lbl])})" if lbl in rcounts else ""
+                    cells.append(f'<td><span class="badge b-{st.lower()}">{st}{count}</span></td>')
+            tr_cls = ' class="diff-row"' if differs else ""
+            mrows.append(f'<tr{tr_cls}><td><code>{escape(rid)}</code></td>{"".join(cells)}</tr>')
+        matrix_html = (
+            '<section class="card">'
+            '<h2>Rule comparison matrix</h2>'
+            '<p class="meta">Highlighted rows differ between variants. No composite quality score is computed.</p>'
+            '<div style="overflow-x:auto"><table>'
+            f'<thead><tr><th>Rule</th>{head_cells}</tr></thead>'
+            f'<tbody>{"".join(mrows)}</tbody>'
+            '</table></div></section>'
+        )
+
+    brief_html = f'<p class="meta">Brief scope: <code>{escape(str(brief_path))}</code></p>' if brief_path else ""
+    pareto_text = ", ".join(escape(lbl) for lbl in pareto) or "none"
+
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DesignVerify Variant Comparison</title>
+<style>
+  *, *::before, *::after {{ box-sizing: border-box; }}
+  body {{ font: 14px/1.45 system-ui, -apple-system, sans-serif; margin: 0; padding: 16px; color: #0f172a; background: #f8fafc; }}
+  .wrap {{ max-width: 1200px; margin: 0 auto; }}
+  h1 {{ font-size: 20px; line-height: 1.25; margin: 0; }}
+  h2 {{ font-size: 15px; line-height: 1.3; margin: 0 0 8px; }}
+  .meta {{ color: #475569; margin: 6px 0 0; font-size: 13px; }}
+  .card {{ background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px 16px; margin-bottom: 14px; }}
+  table {{ width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }}
+  th, td {{ text-align: left; vertical-align: top; border-bottom: 1px solid #e2e8f0; padding: 8px; }}
+  th {{ background: #f8fafc; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #475569; }}
+  .diff-row td {{ background: #fefce8; }}
+  .muted {{ color: #475569; font-size: 12px; }}
+  .path {{ font-size: 11px; color: #475569; overflow-wrap: anywhere; }}
+  .badge {{ display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 11px; font-weight: 700; white-space: nowrap; color: #e2e8f0; }}
+  .b-fail {{ background: #991b1b; }}
+  .b-review {{ background: #92400e; }}
+  .b-unknown {{ background: #475569; }}
+  .b-pareto {{ background: #166534; }}
+  .pill {{ display: inline-block; padding: 1px 6px; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 11px; font-weight: 600; color: #0f172a; background: #f8fafc; white-space: nowrap; }}
+  .variant-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 10px; }}
+  .variant-card {{ margin: 0; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #fff; }}
+  .variant-card figcaption {{ padding: 8px 10px; border-bottom: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }}
+  .variant-card img {{ display: block; width: 100%; height: auto; }}
+  code {{ font-family: ui-monospace, monospace; font-size: 12px; }}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="card">
+    <h1>DesignVerify Variant Comparison</h1>
+    {brief_html}
+    <p class="meta">Automated Pareto frontier (FAIL, AI-slop, REVIEW): <strong>{pareto_text}</strong>.
+    Only variants with no UNKNOWN findings and no unmeasured text or targets are eligible.</p>
+    <p class="meta">{escape(boundary)}</p>
+  </header>
+  <section class="card">
+    <h2>Variant summary ({len(variants)})</h2>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Variant</th><th>FAIL</th><th>REVIEW</th><th>UNKNOWN</th><th>AI-slop</th><th>Text measured</th><th>Targets measured</th><th>Pareto (auto)</th></tr></thead>
+      <tbody>{"".join(summary_rows) or '<tr><td colspan="8">No variants compared.</td></tr>'}</tbody>
+    </table>
+    </div>
+  </section>
+  {shots_html}
+  {matrix_html}
+</main>
 </body>
 </html>
 """

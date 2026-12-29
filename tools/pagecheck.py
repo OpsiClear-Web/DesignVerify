@@ -26,6 +26,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 import axcheck
 import chrome
+import live_probes
 import lookcheck
 import measure
 import pixelcheck
@@ -115,6 +116,10 @@ RULE_SAMPLES = {
     "state-drag-alternative": "targets",
     "time-caption-fidelity": "text_runs",
     "state-redundant-entry": "targets",
+    "state-aria-reference-integrity": "targets",
+    "state-placeholder-content": "text_runs",
+    "shape-false-affordance": "text_runs",
+    "state-keyboard": "targets",
 }
 RULES = frozenset(RULE_SAMPLES)
 # Each file only defines functions. blueprint.js, pagecheck.js and lookcheck.js read the page; the page can't reach them.
@@ -463,7 +468,26 @@ def merge_pixel_runs(report, pixel_runs, bounds):
     )
 
 
-async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=False, ax=False, screenshot=False):
+async def _observe(
+    browser,
+    source,
+    bounds,
+    *,
+    touch,
+    decompose,
+    looks,
+    pixels=False,
+    ax=False,
+    screenshot=False,
+    full_page=False,
+    max_shot_height=4800,
+    shot_format="png",
+    inject_css=None,
+    inject_js_patch=None,
+    inject_steps=None,
+    keyboard=False,
+    inject_result=None,
+):
     """Return the samples from Chrome, what findings.js makes of them, any blueprint, the looks the page has and, for each
     colour scheme, the facts for lookcheck.js and what it makes of them. `looks` are the ones the design claims."""
     url, body, read = source
@@ -526,6 +550,13 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=F
                              "The fault is in DesignVerify, not in the page.")
         return result["result"].get("value")
 
+    async def evaluate_await(expression):
+        result = await send("Runtime.evaluate", dict(expression=expression, contextId=world, returnByValue=True, awaitPromise=True))
+        if "exceptionDetails" in result:
+            raise ValueError("DesignVerify could not read this page, so nothing was measured. "
+                             "The fault is in DesignVerify, not in the page.")
+        return result["result"].get("value")
+
     async def sample(**options):
         return await evaluate(f"samplePage(globalThis, {json.dumps(options)})")
 
@@ -547,6 +578,23 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=F
         options = json.dumps(options | dict(limits=policy.LIMITS))
         return await evaluate(f"judgeLook({json.dumps(facts)}, {options})")
 
+    async def apply_patches():
+        steps = list(inject_steps) if inject_steps else [(inject_js_patch, inject_css)]
+        for index, (js_step, css_step) in enumerate(steps):
+            if js_step:
+                result = await evaluate(js_step)
+                # The preview compares the last step to its immediately preceding DOM.
+                if inject_result is not None and index == len(steps) - 1 and not inject_result:
+                    inject_result.update(result)
+            if css_step:
+                css_literal = json.dumps(css_step)
+                await evaluate(
+                    "(() => { const s = document.createElement('style');"
+                    " s.setAttribute('data-dv-autofix', '1');"
+                    f" s.textContent = {css_literal};"
+                    " (document.head || document.documentElement).appendChild(s); })()"
+                )
+
     async def visit():
         nonlocal sent, world
         sent = False
@@ -555,6 +603,7 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=F
         frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
         world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
         await evaluate("\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in _SCRIPTS))
+        await apply_patches()
         await settle()
 
     async def screens(scheme="light", **options):
@@ -569,17 +618,40 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=F
                 pixel_runs.extend(await capture_pixel_runs(send, evaluate, shot, scheme, bounds, unstyled))
             found.append(shot)
             if not await sample(advance=True):
-                return found, pixel_runs
+                break
             if len(found) == _SCREENS:
                 found[-1]["missing"].append(["document", "length"])
-                return found, pixel_runs
+                break
             await settle()
+        all_pixel_ids = {row["id"] for row in pixel_runs}
+        if all_pixel_ids:
+            for scr in found:
+                scr["unread"] = [row for row in scr["unread"] if row[0] not in all_pixel_ids]
+        return found, pixel_runs
 
     await visit()
     day, night, asked = await look(), None, {}
     screenshot_b64 = None
+    screenshot_size = None
+    screenshot_mime = "image/webp" if shot_format == "webp" else "image/png"
     if screenshot:
-        shot = await send("Page.captureScreenshot", {"format": "png", "fromSurface": True})
+        fmt = "webp" if shot_format == "webp" else "png"
+        params = {"format": fmt, "fromSurface": True}
+        if fmt == "webp":
+            params["quality"] = 82
+        if full_page:
+            await evaluate("scrollTo({top: 0, behavior: 'instant'})")
+            doc_h = await evaluate(
+                "Math.max(document.documentElement ? document.documentElement.scrollHeight : 0, "
+                "document.body ? document.body.scrollHeight : 0, 800)"
+            )
+            cap_h = max(800, min(int(doc_h + 0.9999), int(max_shot_height)))
+            params["captureBeyondViewport"] = True
+            params["clip"] = {"x": 0, "y": 0, "width": 1280, "height": cap_h, "scale": 1}
+            screenshot_size = [1280, cap_h]
+        else:
+            screenshot_size = [1280, 800]
+        shot = await send("Page.captureScreenshot", params)
         screenshot_b64 = shot.get("data")
     ax_data = await axcheck.inspect_ax_tree(send) if ax else None
     blueprint = await evaluate("extractBlueprint(globalThis)") if decompose else None
@@ -600,6 +672,12 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=F
         ("styles", unstyled), ("resources", incomplete), ("shadow", shadow)) if lost]
     # Reload rather than switch in place: a colour transition would be sampled midway.
     await page.set_viewport_size({"width": 1280, "height": 800})
+    keyboard_findings = []
+    if keyboard:
+        await evaluate("scrollTo({top: 0, behavior: 'instant'})")
+        await settle()
+        keyboard_findings = await live_probes._probe_keyboard(page, send, evaluate_await)
+        await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur()")
     for name, feature, value in _REQUESTS if "glass" in looks and day["layers"] else ():
         solid = day
         if any(feature in text for text in sources):
@@ -622,9 +700,11 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=F
     samples = dict(light=light, dark=dark, reflow=reflow, orientation=orientation, spacing=spacing, zoom=zoom, whole=bool(_WHOLE.search(body)))
     report = await evaluate(f"judgePage({json.dumps(samples)}, {json.dumps(bounds)})")
     places = sorted({place for found in (report, *(judged for _, judged in faces)) for row in found["findings"]
-                     for place in row.get("places") or [row["where"]]} | {row["id"] for row in pixel_runs})
+                     for place in row.get("places") or [row["where"]]}
+                    | {place for row in keyboard_findings for place in row.get("places") or [row["where"]]}
+                    | {row["id"] for row in pixel_runs})
     report["names"] = dict(zip(places, await sample(names=places)))
-    return samples, report, blueprint, has, faces, pixel_runs, ax_data, screenshot_b64
+    return samples, report, blueprint, has, faces, pixel_runs, ax_data, screenshot_b64, screenshot_size, screenshot_mime, keyboard_findings
 
 
 def _recheck(samples, report, bounds):
@@ -705,13 +785,56 @@ def _hold_to_claims(report, faces, claimed):
     report["counts"]["looks"] = {rid: count for rid, count in tried.items() if count}
 
 
-async def _inspect(browser, source, bounds, *, touch=False, decompose=False, looks=(), pixels=False, ax=False, screenshot=False):
-    samples, report, blueprint, has, faces, pixel_runs, ax_data, screenshot_b64 = await _observe(
+async def _inspect(
+    browser,
+    source,
+    bounds,
+    *,
+    touch=False,
+    decompose=False,
+    looks=(),
+    pixels=False,
+    ax=False,
+    screenshot=False,
+    full_page=False,
+    max_shot_height=4800,
+    shot_format="png",
+    inject_css=None,
+    inject_js_patch=None,
+    inject_steps=None,
+    keyboard=False,
+    inject_result=None,
+):
+    samples, report, blueprint, has, faces, pixel_runs, ax_data, screenshot_b64, screenshot_size, screenshot_mime, keyboard_findings = await _observe(
         browser, source, bounds, touch=touch, decompose=decompose, looks=looks,
         pixels=pixels, ax=ax, screenshot=screenshot,
+        full_page=full_page, max_shot_height=max_shot_height, shot_format=shot_format,
+        inject_css=inject_css, inject_js_patch=inject_js_patch,
+        inject_steps=inject_steps, keyboard=keyboard, inject_result=inject_result,
     )
     _recheck(samples, report, bounds)
+    if inject_result is not None:
+        # The report groups overlaps by involved controls. Preserve the actual
+        # pairs privately for preview comparisons, even if the totals tie.
+        inject_result["overlap_pairs"] = {
+            tuple(sorted(pair)) for shot in samples["light"] for pair in shot.get("overlaps", ())
+        }
     merge_pixel_runs(report, pixel_runs, bounds)
+    if keyboard:
+        report["findings"] = [
+            f for f in report["findings"]
+            if not (f.get("rule") == "state-focus-visible" and f.get("observed") == "keyboard interaction not exercised")
+        ]
+        report["findings"].extend(keyboard_findings)
+        tally = Counter(f.get("status") for f in report["findings"])
+        report["counts"]["FAIL"] = tally["FAIL"]
+        report["counts"]["REVIEW"] = tally["REVIEW"]
+        report["counts"]["UNKNOWN"] = tally["UNKNOWN"]
+        report["counts"]["complete"] = (
+            report["counts"]["text_unmeasured"] == 0
+            and report["counts"]["targets_unmeasured"] == 0
+            and report["counts"]["UNKNOWN"] == 0
+        )
     if ax_data is not None:
         axcheck.merge_ax_findings(report, ax_data)
     if not all(lookcheck.agrees(*face) for face in faces):
@@ -719,6 +842,11 @@ async def _inspect(browser, source, bounds, *, touch=False, decompose=False, loo
     _hold_to_claims(report, faces, looks)
     pixel_note = " Composited pixel contrast was sampled over gradients, images and effects." if pixels else ""
     ax_note = " CDP accessibility tree was inspected." if ax else ""
+    action_note = (
+        "Keyboard Tab/Shift+Tab focus visibility and order were exercised."
+        if keyboard
+        else "Nothing was clicked or typed."
+    )
     scope = (f"The page without its scripts or pictures, in Chrome at 1280 × 800 ({'light and dark' if samples['dark'] else 'light'}, up to "
              f"{_SCREENS} screens), at increased text spacing, at 200% font size and at 320 × 800. Text on flat colours, "
              f"control boxes ({'touch' if touch else 'pointer'}, {bounds['target_px']} CSS px), button captions, ARIA names, "
@@ -727,14 +855,17 @@ async def _inspect(browser, source, bounds, *, touch=False, decompose=False, loo
              "keyboard scrollability, dead javascript: links, silent truncation, reading order, line height, measure, "
              "numeric table alignment, modal overscroll containment, "
              f"faults in the markup, language, title, phone viewport, overflow and looks.{pixel_note}{ax_note} "
-             "Nothing was clicked or typed. Not compliance or release approval.")
+             f"{action_note} Not compliance or release approval.")
     out = dict(scope=scope, looks=has, **report) | (dict(blueprint=blueprint) if decompose else {})
     if screenshot_b64:
         out["_screenshot"] = screenshot_b64
+        out["_screenshot_size"] = screenshot_size
+        out["_screenshot_mime"] = screenshot_mime
     return out
 
 
-async def _visit(target, root, bounds, touch, decompose, looks, pixels=False, ax=False, screenshot=False):
+async def _visit(target, root, bounds, touch, decompose, looks, pixels=False, ax=False, screenshot=False,
+                 full_page=False, max_shot_height=4800, shot_format="png"):
     from playwright.async_api import Error, async_playwright
 
     source = _source(target, root)
@@ -745,7 +876,8 @@ async def _visit(target, root, bounds, touch, decompose, looks, pixels=False, ax
         except Error:
             raise ValueError("Google Chrome didn't start, so nothing was measured. Check that it is installed and opens.") from None
         return await _inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks,
-                              pixels=pixels, ax=ax, screenshot=screenshot)
+                              pixels=pixels, ax=ax, screenshot=screenshot,
+                              full_page=full_page, max_shot_height=max_shot_height, shot_format=shot_format)
     finally:
         # This closes Chrome and waits until it has ended. On Windows that can take minutes, and `end` is quicker.
         if os.name != "nt":
@@ -795,9 +927,11 @@ def _work():
         os.close(1)
 
 
-def inspect_page(target, profile, *, touch=False, decompose=False, root=None, looks=(), pixels=False, ax=False, screenshot=False):
+def inspect_page(target, profile, *, touch=False, decompose=False, root=None, looks=(), pixels=False, ax=False,
+                 screenshot=False, full_page=False, max_shot_height=4800, shot_format="png"):
     request = dict(target=os.fspath(target), root=root and os.fspath(root), touch=touch, decompose=decompose,
                    looks=list(looks), pixels=bool(pixels), ax=bool(ax), screenshot=bool(screenshot),
+                   full_page=bool(full_page), max_shot_height=int(max_shot_height), shot_format=str(shot_format),
                    bounds=limits(profile["targets"], touch=touch))
     try:
         if version("playwright") != "1.56.0":

@@ -607,6 +607,7 @@ async def _extract_async(
     *,
     root: str | None = None,
     live: bool = False,
+    touch: bool = False,
     steps: list[dict] = (),
     explore: bool = False,
     max_states: int = 8,
@@ -617,6 +618,11 @@ async def _extract_async(
 
     if live:
         url, folder, base = livecheck._open_live(target, root=root)
+        if explore and folder is None:
+            raise ValueError(
+                "Autonomous exploration requires a sandboxed local HTML file. "
+                "For a live server, including localhost, use explicit steps without exploration."
+            )
     else:
         url, read = pagecheck._open(target, root=root)
         folder, base = None, None
@@ -634,6 +640,7 @@ async def _extract_async(
         context = await browser.new_context(
             viewport={"width": 1280, "height": 800},
             java_script_enabled=bool(live),
+            has_touch=touch,
             accept_downloads=False,
             service_workers="block",
         )
@@ -915,6 +922,7 @@ def extract_ui(
     *,
     root: str | None = None,
     live: bool = False,
+    touch: bool = False,
     steps_path: str | Path | None = None,
     explore: bool = False,
     max_states: int = 8,
@@ -935,6 +943,7 @@ def extract_ui(
                 os.fspath(target),
                 root=root and os.fspath(root),
                 live=live,
+                touch=touch,
                 steps=steps,
                 explore=explore,
                 max_states=max_states,

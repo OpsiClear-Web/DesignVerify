@@ -34,6 +34,7 @@ _INPUTS = (*POINTERS, "keyboard")
 # What to ask when a brief leaves a feature or the style undecided.
 QUESTIONS = {
     "agentic": "Can an automated agent execute external or state-changing tool calls on the user's behalf?",
+    "ai-generated": "Was the page, layout or component code generated or heavily drafted by an AI model or generative UI?",
     "alerts": "Does it raise alarms, urgent notices, or show live values that can turn dangerous while nobody is looking?",
     "amounts": "Do people enter or read an amount where a slip of ten times does serious harm, such as a dose, a speed "
                "or a bank transfer?",

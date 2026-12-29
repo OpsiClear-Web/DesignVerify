@@ -194,3 +194,81 @@
       <span class="ui-action">Order 12 towels</span>
     </div>
   risk: "A forecast reads like a verified shortage, with no sales history or assumptions to explain the 12 towels."
+
+- id: state-aria-reference-integrity
+  title: "Tie checkout controls to real panel IDs"
+  lead: "A buyer selects a shipping option on a generated checkout drawer."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-action">Express shipping</span>
+        <span class="ui-sub">aria-controls="ship-details" → panel mounted</span>
+        <div id="ship-details" class="ui-panel">Arrives Thursday · £6.00</div>
+      </div>
+    </div>
+  why: "The active control points to a live panel ID present in the DOM, keeping screen-reader relationships intact."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-action">Express shipping</span>
+        <span class="ui-sub">aria-controls="express-panel-99" → missing ID</span>
+        <div class="ui-panel">Arrives Thursday · £6.00</div>
+      </div>
+    </div>
+  risk: "Broken aria-controls IDs disconnect keyboard and assistive-tech navigation from the updated shipping summary."
+
+- id: state-placeholder-content
+  title: "Never show dummy reviews or sample pricing"
+  lead: "A newly generated product page publishes before real customer reviews arrive."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <b>Customer reviews</b>
+        <span>No verified reviews yet. Be the first buyer to leave feedback.</span>
+      </div>
+    </div>
+  why: "An explicit zero-review state prevents misleading shoppers with invented quotes or ratings."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <b>4.9 / 5 · 12,480 reviews</b>
+        <span>“Best product ever!” — [Customer Name]</span>
+      </div>
+    </div>
+  risk: "Fabricated ratings and template testimonials deceive shoppers and look indistinguishable from real reviews."
+
+- id: shape-false-affordance
+  title: "Separate promo labels from Add to basket"
+  lead: "A product card shows an organic-cotton eyebrow tag above the real purchase button."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-sub">Material: Organic cotton</span>
+        <span class="ui-action">Add to basket · £24</span>
+      </div>
+    </div>
+  why: "Descriptive material copy avoids pill/button styling, keeping attention and clicks on the real purchase button."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-action">● Organic cotton</span>
+        <span class="ui-action">Add to basket · £24</span>
+      </div>
+    </div>
+  risk: "Shoppers click the decorative glowing pill expecting fabric specs or certification proof to open."
+
+- id: state-generative-consistency
+  title: "Reuse checkout tokens across generated steps"
+  lead: "An AI builder generates the Returns step alongside an existing Orders view."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><u>Orders</u><u>Returns</u><span class="ui-action">Continue</span></div>
+      <span class="ui-sub">Same link placement, button role and status wording.</span>
+    </div>
+  why: "Matching layout tokens and action verbs lets returning shoppers move through both steps without relearning."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-secondary">Proceed now</span><span class="ui-tag">Back</span></div>
+      <span class="ui-sub">New verb, new button hierarchy and dropped nav links.</span>
+    </div>
+  risk: "Inconsistent generated controls increase checkout abandonment and mis-clicks between review and commit."

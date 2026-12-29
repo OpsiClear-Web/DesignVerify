@@ -836,10 +836,7 @@ def _example_lean(proof_lines):
                 skip_indent = True
             else:
                 out.append(escape(raw, quote=False))
-    return lines, ('<article class="reference lean"><h2>DesignVerify.lean</h2>\n'
-                   '<p class="site-note">Public definitions and theorem statements from DesignVerify.lean. '
-                   'Proof scripts and elaboration tests are omitted here; see DesignVerify.lean in the repository '
-                   'for the full machine-checked source.</p>\n<pre><code>'
+    return lines, ('<article class="reference lean"><pre><code>'
                    + "\n".join(out) + "</code></pre></article>")
 
 

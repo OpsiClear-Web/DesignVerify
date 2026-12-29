@@ -355,7 +355,7 @@ DOUBTFUL = {
 FAULTS = {
     "button-name": ["<button></button>", "<button><svg aria-hidden=true><title>Close</title></svg></button>",
         "<button><span aria-hidden=true>×</span></button>", "<button><img src=x.png alt=''></button>", "<button aria-label=' '></button>",
-        "<button aria-labelledby=gone></button>", "<button disabled></button>",
+        "<button aria-label='   '></button>", "<button disabled></button>",
         "<style>i::before {content:'\\f00d'}</style><button><i></i></button>", "<details open><summary></summary>Text</details>"],
     "input-button-name": ["<input type=button>", "<input type=submit value=''>"],
     "input-image-alt": ["<input type=image src=go.png>"],
@@ -368,10 +368,10 @@ FAULTS = {
         "<div aria-hidden=true><div tabindex=0>Go</div></div>"],
     "aria-roles": ["<div role=buton>Go</div>", "<div role=widget>Go</div>"],
     "aria-valid-attr": ["<p aria-lable=Go>Go</p>"],
-    "duplicate-id-aria": ["<label for=a>Name</label><input id=a><input id=a aria-label=Two>",
+    "ambiguous-aria-ref": ["<label for=a>Name</label><input id=a><input id=a aria-label=Two>",
         "<p id=b>One</p><p id=b>Two</p><input aria-label=x aria-describedby=b>"],
     "label": ["<input>", "<textarea></textarea>", "Name <input type=text>", "<label><input type=checkbox></label>",
-        "<label for=other>Name</label><input id=a>", "<input type=password>"],
+        "<label for=b>Name</label><input id=a><span id=b></span>", "<input type=password>"],
     "select-name": ["<select><option>One</select>"],
     "aria-input-field-name": ["<div role=textbox contenteditable tabindex=0></div>",
         "<div role=listbox tabindex=0><div role=option>One</div></div>", "<div role=slider aria-valuenow=1 tabindex=0></div>"],
@@ -436,7 +436,7 @@ ABSENT = {
 }
 # These need a person's judgement.
 DOUBTS = {
-    "duplicate-id-aria", "video-caption", "heading-order", "no-heading", "link-text", "broken-fragment", "tabindex",
+    "video-caption", "heading-order", "no-heading", "link-text", "broken-fragment", "tabindex",
     "clickable-non-control", "forced-colors-boundary", "media-aspect-distorted", "value-hierarchy-flat",
     "silent-truncation", "reading-order-diverged", "tight-line-height", "wide-prose-measure", "cramped-line-box",
     "non-tabular-table-numbers", "missing-overscroll-containment",
@@ -469,7 +469,7 @@ FINE = [
     "<ul><li>One<ul><li>Two</ul></ul>", "<ul><li>One</li><div><li>Two</li></div></ul>", "<ul><div><div><li>One</li></div></div></ul>",
     "<table><tr><th id=a>A<tr><td headers=a>1</table>", "<h1>A</h1><h2>B</h2><h3>C</h3><h1>D</h1>", "<h3>A</h3><h4>B</h4>",
     "<h1>A</h1><h4 hidden>B</h4><h2>C</h2>", "<p>Short page</p>", "<a href=/x>Prices</a>",
-    "<a href=/x aria-label='More about prices'>More</a>", "<a href=/x>Here come the prices</a>", "<a href=#>Top</a><a href=#top>Top</a>",
+    "<a href=/x aria-label='More about prices'>More</a>", "<a href=/x>Here come the prices</a>", "<a href=/top>Top</a><a href=#top>Top</a>",
     "<a href=#p>Part</a><h2 id=p>Part</h2>", "<a href=#old>Old</a><a name=old></a>", "<a href=#%C3%A9t%C3%A9>Summer</a><p id=été>x</p>",
     "<a href=#/route>Route</a><a href=#!/x>Route</a>", "<base href=https://example.org/><a href=#part>Part</a>",
     "<a href=#menu role=button>Menu</a>", "<a href=#main>Skip to content</a><a href=/x>Home</a><main id=main>Text</main>",
@@ -542,6 +542,12 @@ PAGES = {
     "text that may be exempt": page("", "".join(body.format("color:#bbb") for body, why in DOUBTFUL.values() if "stylesheet" not in why)),
     # A skip link has to come first.
     "every fault in the markup": page("", FAULTS["skip-link"][0] + "".join(body for bodies in FAULTS.values() for body in bodies)),
+    "ai-slop static faults": page("", "<main><h1>Demo</h1><div role='button'>Save</div>"
+                                      "<a href='#p'><span>Plan</span><button type='button'>Pick</button></a>"
+                                      "<button type='button' aria-expanded='false' aria-controls='ep'>More</button><div id='ep'>Open</div>"
+                                      "<button type='button' onclick=\"alert('Soon')\">Stub</button>"
+                                      "<p>[object Object]</p><img src='https://via.placeholder.com/80x60' width='80' height='60' alt='Team'>"
+                                      "<section id='p'><h2>P</h2></section></main>"),
     "colours in other spaces": page("", "".join(f"<p style='{css[3:-1]}'>Text</p>" for css, _ in SURE.values() if "(" in css and "::" not in css)),
     "a panel that scrolls": page(".panel {height:60px;overflow:auto} button {width:14px;height:14px;padding:0}",
                                  '<div class="panel"><p>Top</p><div style="height:2000px"></div><button aria-label="Delete">x</button></div>'),
@@ -649,6 +655,16 @@ PAGES = {
         "<div class='caption-overlay' role='caption'>[Host] Hello world.</div></div>"
         "<form><label for='em1'>Email</label><input id='em1' type='email' autocomplete='email'>"
         "<label for='em2'>Confirm email</label><input id='em2' type='email' autocomplete='email'></form>"
+        "</main>",
+    ),
+    "ai-slop rules": page(
+        ".pill {display:inline-block;padding:6px 14px;border-radius:999px;background:#1d4ed8;color:#fff} "
+        ".cta {background:#1d4ed8;color:#fff;border-radius:999px;border:1px solid #1d4ed8}",
+        "<main>"
+        "<p>Lorem ipsum dolor sit amet.</p>"
+        "<span class='pill'>AI Powered</span>"
+        "<button type='button' class='cta'>Start</button>"
+        "<input type='text' aria-label='Field' aria-describedby='missing-desc'>"
         "</main>",
     ),
 } | {name: page(*parts) for name, parts in (SHOWN | UNREAD).items() if name not in (
@@ -785,9 +801,9 @@ class PageObservationTests(LocalPage):
             <style>html {background:white} button, div, p {display:block; appearance:none; border:0; padding:0;
               font:16px/36px monospace; color:#888; background:white; width:180px} span {display:inline-block}</style>
             <button aria-label="private">X</button>
-            <div role="button"><span>&gt;</span> <span>Next</span></div>
+            <div role="button" tabindex="0"><span>&gt;</span> <span>Next</span></div>
             <div role="button" aria-disabled="true" style="color:#ccc"><span>private</span></div>
-            <div role="button"><span>G</span><span>o</span></div>
+            <div role="button" tabindex="0"><span>G</span><span>o</span></div>
             <button>Next &gt;</button>
             <p aria-disabled="true">Ordinary explanation</p>
             """)
@@ -1428,7 +1444,7 @@ class PageObservationTests(LocalPage):
         # The same for every code.
         screen = dict(runs=[], targets=[], unread=[], unseen=[], concealed=[], page=dict(language=True, lang_given=True, title=True),
                       markup=[dict(code=code, where="html") | (dict(foreground="#333333", background=["#000000"]) if "text-block" in code else {}) for code in FAULTS])
-        for missing, failed in (([], FAULTS.keys() - DOUBTS), (["scripts"], FAULTS.keys() - DOUBTS - ABSENT), (["shadow"], FAULTS.keys() - DOUBTS - ABSENT), (["styles"], {"meta-refresh"})):
+        for missing, failed in (([], FAULTS.keys() - DOUBTS), (["scripts"], FAULTS.keys() - DOUBTS - ABSENT), (["shadow"], FAULTS.keys() - DOUBTS - ABSENT), (["styles"], {"meta-refresh", "ambiguous-aria-ref"})):
             with self.subTest(missing):
                 samples = dict(light=[screen | dict(missing=[["document", code] for code in missing])], dark=None, reflow=dict(overflow=0, wide=[], cut=[], gone=[]))
                 report = self.wait(self.tab().evaluate("([samples, limits]) => judgePage(samples, limits)", [samples, pagecheck.limits(None)]))
@@ -1629,6 +1645,19 @@ class PageObservationTests(LocalPage):
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0]["status"], "REVIEW")
         self.assertEqual(hits[0]["count"], 1)
+
+    def test_flash_parity_does_not_depend_on_which_frame_was_sampled(self):
+        # Hold the transparent first frame through measurement. The preview strips the keyframes.
+        html = page("""
+            @keyframes blink {from {opacity:0} to {opacity:1}}
+            .alarm {animation:blink .2s 60s infinite backwards; width:64px; height:40px}
+        """, '<div class="alarm">Alert</div><div style="opacity:0"><div class="alarm">Hidden</div></div><p>Inbox</p>')
+        for report in (self.check(html), self.wait(self.tab().evaluate(AUDIT, html))):
+            flash, = self.found(report, "time-flashing", "REVIEW")
+            self.assertEqual(len(flash["places"]), 1)
+            self.assertIn("Alert", self.names[flash["where"]])
+            effect, = [row for row in self.found(report, "color-contrast", "UNKNOWN") if row.get("reason") == "effect"]
+            self.assertEqual(effect["count"], 1)
 
     def test_orientation_pause_figure_ground_and_hover_content_detectors(self):
         # space-device-orientation: hiding main in landscape + clean control
@@ -1838,3 +1867,128 @@ class PageObservationTests(LocalPage):
             "redundant-form-entry",
         ):
             self.assertNotIn(bad_audit, good_audits, f"unexpected {bad_audit} in {sorted(a for a in good_audits if a)}")
+
+    def test_idrefs_require_one_target_even_for_collapsed_controls(self):
+        refs = ("labelledby", "describedby", "errormessage", "controls", "owns", "activedescendant")
+        controls = "".join(f"<button aria-{name}='dup'>Check {name}</button>" for name in refs)
+        report = self.check(page("", controls + """
+            <label for="dup">Name</label>
+            <button aria-controls="ok dup" aria-expanded="false">Collapsed</button>
+            <button aria-controls="ok lazy" aria-expanded="false">Load on demand</button>
+            <button aria-controls="ok" aria-expanded="false">Valid</button>
+            <button aria-describedby="ok missing dup">Mixed</button>
+            <input id="dup" hidden><input id="dup" hidden><p id="ok" hidden>Help</p>
+            <script>loadPanels()</script>"""))
+        rows = {r["audit"]: r for r in self.found(report, "state-aria-reference-integrity")}
+        duplicate = rows["ambiguous-aria-ref"]
+        self.assertEqual(duplicate["status"], "FAIL")
+        self.assertEqual(len(duplicate["places"]), len(refs) + 3)
+        self.assertEqual(rows["unmounted-aria-panel"]["status"], "REVIEW")
+        self.assertIn("Load on demand", self.names[rows["unmounted-aria-panel"]["where"]])
+        self.assertEqual(rows["dangling-aria-ref"]["unless"], ["scripts"])
+        self.assertIn("Mixed", self.names[rows["dangling-aria-ref"]["where"]])
+        self.assertNotIn("aria-state-mismatch", rows)
+        missing = self.check(page("", '<button aria-expanded="true" aria-controls="missing">Show</button>'))
+        self.assertEqual([r["audit"] for r in self.found(missing, "state-aria-reference-integrity", "FAIL")], ["dangling-aria-ref"])
+
+    def test_stub_handlers_distinguish_native_actions_from_cancellation(self):
+        good = """
+            <a href="/orders" onclick="console.log('orders')">Orders</a>
+            <a href="#paid" onclick="console.log('return false')">Paid</a><p id="paid">Paid orders</p>
+            <form id="order"><button onclick="console.info('order')">Submit</button>
+            <input type="submit" onclick="void 0"><button type="reset" onclick="">Reset</button></form>
+            <button type="submit" form="order" onclick="alert('Ordering')">Confirm</button>
+            <button type="button" popovertarget="help" onclick="console.log('help')">Help</button><p id="help" popover>Details</p>
+            <button type="button" commandfor="dlg" command="show-modal" onclick="void 0">Open</button><dialog id="dlg">Note</dialog>
+            <button type="button" onclick="console.log(save())">Save</button>
+            <button disabled onclick="void 0">Unavailable</button>"""
+        self.assertFalse(self.found(self.check(page("", good)), "state-dead-controls"))
+        bad = """
+            <button type="button" onclick="console.log('orders')">Orders</button>
+            <button onclick="void(0)">Unowned</button>
+            <div onclick="void 0">Continue</div>
+            <a href="#" onclick="">Empty</a>
+            <a href="/orders" onclick="console.log('orders'); return false">Cancelled</a>
+            <form><button onclick="event.preventDefault(); console.warn('later')">Blocked</button>
+            <button type="button" onclick="/* later */">Later</button></form>"""
+        row, = self.found(self.check(page("", bad)), "state-dead-controls", "FAIL")
+        self.assertEqual(row["audit"], "stub-click-handler")
+        self.assertEqual(len(row["places"]), 7)
+
+    def test_template_tokens_wait_for_omitted_scripts_but_not_for_data_blocks(self):
+        body = """<p id="name">{{customer.name}}</p><p>{{customer.email}}</p>
+            <p>{{first}} <b>and</b> TODO: add surname</p><p>[object Object]</p>
+            <p hidden>{{private}}</p><p style="font-size:0">{{zero}}</p><pre>{{example}}</pre>"""
+        script = """<script type="module">document.querySelector('#name').textContent = 'Ada'</script>"""
+        html = page("", body + script)
+        static = self.check(html)
+        pending, = self.found(static, "state-placeholder-content", "REVIEW")
+        self.assertEqual((pending["unless"], len(pending["places"])), (["scripts"], 2))
+        explicit, = self.found(static, "state-placeholder-content", "FAIL")
+        self.assertEqual(len(explicit["places"]), 2)
+        data = self.check(page("", body + '<script type="application/json">{}</script>'))
+        failed, = self.found(data, "state-placeholder-content", "FAIL")
+        self.assertEqual(len(failed["places"]), 4)
+
+        # Let Chrome actually run the same module. One token resolves, the other stays visible.
+        tab = self.wait(self.wait(self.browser.new_context(offline=True)).new_page())
+        self.addCleanup(lambda: self.wait(tab.context.close()))
+        self.wait(tab.set_content(html))
+        source = "\n".join((ROOT / "tools" / name).read_text(encoding="utf-8") for name in ("colour.js", "pagecheck.js", "findings.js"))
+        live = self.wait(tab.evaluate("limits => {" + source + """
+            const light = [samplePage(window, {floor: 24, live: true})];
+            return judgePage({light, dark: null, reflow: {overflow: 0, wide: [], cut: [], gone: []}}, limits);
+        }""", pagecheck.limits(None)))
+        row, = self.found(live, "state-placeholder-content")
+        self.assertEqual((row["status"], len(row["places"])), ("FAIL", 3))
+        self.assertEqual(self.wait(tab.locator("#name").text_content()), "Ada")
+
+    def test_ai_slop_static_detectors_and_near_misses(self):
+        bad = page(
+            ".btn { display: inline-block; padding: 8px 12px; border: 1px solid #1a1f24; }",
+            "<main><h1>Dashboard</h1>"
+            "<div role='button' class='btn'>Save</div>"
+            "<a href='#pro'><span>Pro</span> <button type='button'>Select</button></a>"
+            "<button type='button' aria-expanded='false' aria-controls='exp-p'>Toggle</button>"
+            "<div id='exp-p'>Visible while collapsed</div>"
+            "<button type='button' onclick=\"alert('Coming soon')\">Stub action</button>"
+            "<p>[object Object]</p>"
+            "<div class='kpi'>NaN</div>"
+            "<img src='https://via.placeholder.com/120x90' width='120' height='90' alt='Team photo'>"
+            "<section id='pro'><h2>Pro</h2></section>"
+            "</main>",
+        )
+        audits = {f.get("audit") for f in self.check(bad)["findings"]}
+        for expected in (
+            "unfocusable-aria-control",
+            "nested-interactive",
+            "aria-state-mismatch",
+            "stub-click-handler",
+            "placeholder-stub-text",
+            "placeholder-asset-url",
+        ):
+            self.assertIn(expected, audits, f"missing {expected} in {sorted(a for a in audits if a)}")
+
+        good = page(
+            "",
+            "<main><h1>Specification</h1>"
+            "<div role='tablist' aria-label='Tabs'>"
+            "<button id='t1' role='tab' type='button' aria-controls='p1' aria-selected='true' tabindex='0'>One</button>"
+            "<button id='t2' role='tab' type='button' aria-controls='p2' aria-selected='false' tabindex='-1'>Two</button>"
+            "</div>"
+            "<div id='p1' role='tabpanel' aria-labelledby='t1'>Active panel.</div>"
+            "<div id='p2' role='tabpanel' aria-labelledby='t2' hidden>Hidden panel.</div>"
+            "<p>Behavior is undefined when callers pass null. See <a href='https://example.org/spec'>the spec</a>.</p>"
+            "<button type='button' onclick='window.handleSave()'>Save</button>"
+            "</main>",
+        )
+        good_audits = {f.get("audit") for f in self.check(good)["findings"]}
+        for unexpected in (
+            "unfocusable-aria-control",
+            "nested-interactive",
+            "aria-state-mismatch",
+            "stub-click-handler",
+            "placeholder-stub-text",
+            "placeholder-asset-url",
+        ):
+            self.assertNotIn(unexpected, good_audits, f"unexpected {unexpected} in {sorted(a for a in good_audits if a)}")

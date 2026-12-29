@@ -32,12 +32,17 @@ An interface is a closed control loop between a bounded human and a stateful mac
 
 ## CLI & MCP Server
 
-Run the full local audit using `uvx` (requires `uv`, Git, and Google Chrome):
+Use `uv`, Google Chrome and the current trusted DesignVerify checkout. Run from its root, or replace `uv run designverify` with `uv run --project /path/to/DesignVerify designverify` when working in another project. Use the same revision for the skill, CLI and MCP server.
 
 ```sh
-uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v0.1.0 designverify audit page.html
-uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v0.1.0 designverify check page.html
-uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v0.1.0 designverify mcp
+uv run designverify audit page.html
+uv run designverify check page.html --json --summary
+uv run designverify compare a.html b.html --json --summary
+uv run designverify mcp
 ```
 
-Use `designverify mcp` to expose DesignVerify checks and catalogue queries to MCP-capable agents. Follow `skills/designverify/SKILL.md` for auditing existing designs or constraining new ones.
+Follow `skills/designverify/SKILL.md` in that checkout for audit, comparison, repair and diagnosis workflows. `mcp` exposes local tools over stdio.
+
+- `--live` executes scripts. On public HTTPS and localhost, automatic active probes are disabled. Replay only explicitly authorized steps; use sandboxed local HTML files for exploratory clicks.
+- `compare` excludes variants with UNKNOWN findings or unmeasured text or targets from the Pareto frontier. Exit 0 requires a complete variant without FAIL; exit 1 means all have FAIL; exit 2 means only incomplete variants lack FAIL, or the run failed.
+- `benchmark --corpus DIR` checks regressions separately. A missed expected rule or false positive on a clean repro blocks success even when Gate #4 calibration passes.

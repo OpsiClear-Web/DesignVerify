@@ -1,7 +1,7 @@
 """Pure-stdlib JSON-RPC 2.0 stdio MCP server for DesignVerify.
 
 Keeps the validated catalogue (`catalog.load_bundle("default")`), decisions, and looks
-warm in memory across calls. Exposes 11 typed tools over standard MCP stdio
+warm in memory across calls. Exposes 12 typed tools over standard MCP stdio
 transport without external MCP dependencies.
 """
 from __future__ import annotations
@@ -14,6 +14,7 @@ import sys
 import yaml
 
 import catalog
+import cli_analysis
 import cli_ops
 from decisions import QUESTIONS, load_brief
 import design
@@ -22,6 +23,12 @@ from livecheck import automation_sets
 
 
 PROTOCOL_VERSION = "2024-11-05"
+
+_LIVE = {"type": "boolean", "default": False, "description": cli_analysis.LIVE_HELP}
+_EXPLORE = {
+    "type": "boolean", "default": False,
+    "description": "Explore a sandboxed local file automatically (requires live: true). Use steps for server URLs.",
+}
 
 TOOLS: list[dict] = [
     {
@@ -80,12 +87,13 @@ TOOLS: list[dict] = [
                 "root": {"type": "string"},
                 "touch": {"type": "boolean", "default": False},
                 "pixels": {"type": "boolean", "default": False},
-                "live": {"type": "boolean", "default": False},
+                "live": _LIVE,
                 "steps": {"type": "string"},
                 "ax": {"type": "boolean", "default": False},
                 "baseline_path": {"type": "string"},
                 "include_names": {"type": "boolean", "default": False},
                 "no_observations": {"type": "boolean", "default": False},
+                "summary": {"type": "boolean", "default": False, "description": "Omit raw observations and rule metadata; keep findings usable as a baseline."},
             },
             "additionalProperties": False,
         },
@@ -103,7 +111,7 @@ TOOLS: list[dict] = [
                 "evidence": {"type": "array", "items": {"type": "string"}},
                 "evidence_dir": {"type": "string"},
                 "pixels": {"type": "boolean", "default": False},
-                "live": {"type": "boolean", "default": False},
+                "live": _LIVE,
                 "steps": {"type": "string"},
                 "summary": {"type": "boolean", "default": False},
                 "only": {"type": "string", "description": "Comma-separated subset of: failed,unverified,open,outside,not_counted"},
@@ -127,7 +135,7 @@ TOOLS: list[dict] = [
                 "evidence": {"type": "array", "items": {"type": "string"}},
                 "evidence_dir": {"type": "string"},
                 "pixels": {"type": "boolean", "default": False},
-                "live": {"type": "boolean", "default": False},
+                "live": _LIVE,
                 "steps": {"type": "string"},
                 "recommended": {"type": "boolean", "default": False},
                 "compact": {"type": "boolean", "default": False},
@@ -169,9 +177,9 @@ TOOLS: list[dict] = [
                 "root": {"type": "string"},
                 "touch": {"type": "boolean", "default": False},
                 "pixels": {"type": "boolean", "default": False},
-                "live": {"type": "boolean", "default": False},
+                "live": _LIVE,
                 "steps": {"type": "string"},
-                "explore": {"type": "boolean", "default": False},
+                "explore": _EXPLORE,
                 "max_states": {"type": "integer", "minimum": 1, "maximum": 25, "default": 8},
                 "max_pages": {"type": "integer", "minimum": 1, "maximum": 100, "default": 25},
                 "include_ui": {"type": "boolean", "default": True},
@@ -179,6 +187,7 @@ TOOLS: list[dict] = [
                 "brief_path": {"type": "string"},
                 "evidence": {"type": "array", "items": {"type": "string"}},
                 "evidence_dir": {"type": "string"},
+                "summary": {"type": "boolean", "default": False, "description": "Emit a compact context-safe diagnosis summary."},
             },
             "additionalProperties": False,
         },
@@ -220,10 +229,10 @@ TOOLS: list[dict] = [
                 "root": {"type": "string"},
                 "live": {"type": "boolean", "default": False},
                 "steps": {"type": "string"},
-                "explore": {"type": "boolean", "default": False},
+                "explore": _EXPLORE,
                 "max_states": {"type": "integer", "minimum": 1, "maximum": 25, "default": 8},
                 "max_pages": {"type": "integer", "minimum": 1, "maximum": 100, "default": 25},
-                "allow_destructive": {"type": "boolean", "default": False},
+                "allow_destructive": {"type": "boolean", "default": False, "description": "Allow destructive-looking controls during local file exploration only."},
                 "adapter": {"type": "string", "enum": ["auto", "flutter", "android-xml", "swiftui", "figma"]},
                 "xml_text": {"type": "string"},
                 "snapshot_path": {"type": "string"},
@@ -254,13 +263,35 @@ TOOLS: list[dict] = [
                 "before_target": {"type": "string"},
                 "root": {"type": "string"},
                 "pixels": {"type": "boolean", "default": False},
-                "live": {"type": "boolean", "default": False},
+                "live": _LIVE,
                 "steps": {"type": "string"},
-                "explore": {"type": "boolean", "default": False},
+                "explore": _EXPLORE,
                 "max_states": {"type": "integer", "minimum": 1, "maximum": 25, "default": 8},
                 "max_pages": {"type": "integer", "minimum": 1, "maximum": 100, "default": 25},
                 "include_ui": {"type": "boolean", "default": True},
                 "intents_path": {"type": "string"},
+                "attempt": {"type": "integer", "minimum": 1, "default": 1, "description": "Fix iteration number (>= 1); attempt >= 2 with unchanged/regressed findings triggers a premise check."},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "compare_variants",
+        "description": "Compare 2-6 HTML variants under identical automated checks. Returns counts, completeness, AI-slop hits, differing rules and a Pareto frontier, not a score. " + cli_analysis.COMPARE_EXIT_HELP,
+        "inputSchema": {
+            "type": "object",
+            "required": ["targets"],
+            "properties": {
+                "targets": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 6},
+                "root": {"type": "string"},
+                "brief_path": {"type": "string"},
+                "touch": {"type": "boolean", "default": False},
+                "pixels": {"type": "boolean", "default": False},
+                "live": _LIVE,
+                "steps": {"type": "string"},
+                "include_ui": {"type": "boolean", "default": True},
+                "intents_path": {"type": "string"},
+                "summary": {"type": "boolean", "default": True},
             },
             "additionalProperties": False,
         },
@@ -395,6 +426,8 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
             report, code = cli_ops._report(ns)
             report.pop("_screenshot", None)
             payload = _strip_private(report, include_names=include_names, no_observations=ns.no_observations)
+            if args.get("summary"):
+                payload = cli_analysis.summarize_check_report(payload)
             payload["exit_code"] = code
             return payload, False
 
@@ -497,11 +530,11 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 evidence=list(args.get("evidence") or ()), evidence_dir=args.get("evidence_dir"),
                 json=True,
             )
-            import cli_analysis
-
             payload, code = cli_analysis._report_diagnose(
                 ns, state.catalog, state.authored, state.decisions, state.looks, state.profile, ont_data=state.ontology,
             )
+            if args.get("summary"):
+                payload = cli_analysis.summarize_diagnose_report(payload)
             payload["exit_code"] = code
             return payload, False
 
@@ -759,8 +792,6 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
 
                 report["umlxx"] = ui_bridge.to_umlxx(snapshots, behavior=behavior, intents=intents, code_links=code_links)
             if args.get("diagnose"):
-                import cli_analysis
-
                 report["diagnosis"] = cli_analysis.run_diagnosis(
                     state.catalog, state.authored, state.looks, report, ont_data=state.ontology,
                 )
@@ -794,8 +825,33 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 max_states=int(args.get("max_states", 8)),
                 include_ui=bool(args.get("include_ui", True)),
                 intents_path=args.get("intents_path"),
+                attempt=int(args.get("attempt", 1)),
             )
             report["exit_code"] = 0 if report["verdict"] in ("clean", "converged") else 1
+            return report, False
+
+        if name == "compare_variants":
+            import compare
+
+            targets = args.get("targets")
+            if not isinstance(targets, list) or not all(isinstance(t, str) for t in targets):
+                raise ValueError("`targets` must be a list of 2-6 path or URL strings.")
+            report = compare.run_compare(
+                targets,
+                root=args.get("root"),
+                brief_path=args.get("brief_path"),
+                touch=bool(args.get("touch", False)),
+                pixels=bool(args.get("pixels", False)),
+                live=bool(args.get("live", False)),
+                steps_path=args.get("steps"),
+                include_ui=bool(args.get("include_ui", True)),
+                intents_path=args.get("intents_path"),
+                capture_screenshots=False,
+            )
+            report.pop("_screenshots", None)
+            if args.get("summary", True):
+                report = compare.summarize_compare(report)
+            report["exit_code"] = cli_analysis._compare_exit(report["variants"])
             return report, False
 
         return {"error": f"Unknown tool {name!r}."}, True

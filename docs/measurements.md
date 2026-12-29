@@ -7,6 +7,7 @@ Measuring is one step of an audit. A measured failure can make a rule **failed**
 | You have | Use |
 | --- | --- |
 | A page | [Inspect one page](#inspect-one-page), or [adapt a reference](#adapt-a-reference) and check the result |
+| Competing designs | [Compare prototypes](#compare-prototypes) |
 | A running interface | [Test moving targets](#test-moving-targets) |
 | Coordinates, colours, timings or task results | [Measure layouts](#measure-layouts) or [test a composition](#test-a-composition) |
 | A plan and matching records | [Check typed observations](#check-typed-observations) |
@@ -15,7 +16,7 @@ Measuring is one step of an audit. A measured failure can make a rule **failed**
 
 ## Inspect one page
 
-You need [Google Chrome](https://www.google.com/chrome/) and [uv](https://docs.astral.sh/uv/), which supplies Playwright. These commands run from a checkout. [Without one](../README.md#use-the-command-line), replace `uv run` with the longer `uvx --from …` form.
+You need [Google Chrome](https://www.google.com/chrome/) and [uv](https://docs.astral.sh/uv/), which supplies Playwright. Run these commands from the [current DesignVerify checkout](../README.md#use-the-command-line). From your own project, replace `uv run designverify` with `uv run --project /path/to/DesignVerify designverify`.
 
 ```sh
 uv run designverify check https://example.com/
@@ -29,11 +30,18 @@ The input is **one static HTML document**, not a crawl or a tour of a running ap
 - **Local:** pass a path to a regular `.html` or `.htm` file, not a URL. Its stylesheets and fonts have to be in the same directory or its subdirectories. If they are in a folder above, or the links start with `/`, name the site's folder with `--root`, for `audit` as well as `check`. Symbolic links, junctions and network shares aren't supported.
 - **Both:** page scripts don't run. Images aren't loaded; stylesheets and fonts load only from the page's own site or folder. The checker doesn't sign in, activate controls or submit forms. For a script-rendered view, inspect a representative static export and test the running interface separately. A blocked dependency can change what renders.
 
-Three opt-in flags extend `check` beyond static flat-colour checks:
+Opt-in flags extend `check` beyond static flat-colour checks:
 
 - `--pixels` samples rendered screenshot pixels (`tools/pixelcheck.py`) behind text over gradients, images, or CSS effects (`color-contrast`, `audit: pixel-contrast`) instead of leaving them unmeasured.
-- `--live` runs page scripts, loads real local or same-origin images, emulates `forced-colors: active` via CDP, samples pixel contrast, and exercises keyboard focus (focus stealing, Tab sweep for traps, invisible focus rings, overlay occlusion, unreachable controls, and open modal trapping). It accepts local `.html`/`.htm` files, `http://localhost`, `http://127.0.0.1`, or public `https://` URLs. **Trust boundary:** because `--live` executes arbitrary page JavaScript in Chrome, run it only on trusted local pages or builds you control.
+- `--live` runs page scripts, loads local or same-origin images, emulates `forced-colors: active` and samples pixel contrast. It accepts local `.html`/`.htm` files, `http://localhost`, `http://127.0.0.1`, or public `https://` URLs.
 - `--steps STEPS.yaml` (requires `--live`) replays a YAML list of interactions (`click`, `fill` + `value`, `press`, `wait_ms`), checks `state-focus-recovery` when a focused element disappears, and re-audits each new state.
+
+**Live checks can change server data.** Use only trusted builds you're authorized to test. The page's own scripts still run even without interaction steps.
+
+- **Public HTTPS and localhost:** DesignVerify keeps passive checks but skips automatic keyboard, focus, pointer, form, tab and button probes. Unexercised keyboard interaction needs `REVIEW`. Use only explicitly authorized `--steps`.
+- **Sandboxed local HTML files:** use these for automatic interaction probes and exploratory clicks. `--explore` on `ui`, `diagnose` or `verify-fix` rejects HTTP(S) targets, including localhost. Even `ui --allow-destructive` doesn't override that restriction.
+
+**Steps can run more than once.** With UI extraction enabled, `compare`, `diagnose` and `verify-fix` replay `--live --steps` in separate browser passes. Use isolated, repeatable fixtures. Never replay actions such as charging a card or sending an order against real services.
 
 To isolate the text in the [chart review](../README.md#a-worked-example-which-chart), save this fictional record number on opaque white as `record.html`:
 
@@ -83,7 +91,7 @@ Each screen measures up to 4,096 text runs and targets together and counts the r
 
 **A control's size** is its box, or that of a picture inside it if that is larger. For a tick box or a radio button, its label counts too. A small link is exempt if other words share its line, because they set its height ([WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). No control is sized while a stylesheet is missing, nor one that takes its size from a picture. To have that one measured, give the picture a width and a height.
 
-The checker loads same-origin stylesheets and fonts, but no pictures or video. Text on a picture is UNKNOWN, as is text across a line or shape of an inline drawing, and so is text that could lie on one once the picture has its real size, such as a title placed over a photo. For a local page, stylesheets and fonts must sit in the page's own folder. If a built site links to them from its root, such as `/assets/site.css`, name that folder: `uv run designverify check dist/docs/index.html --root dist`. The text output of `check` also names files that a local page needs and that aren't there, such as a missing picture. The JSON doesn't.
+By default the checker loads same-origin stylesheets and fonts, but no pictures or video. Text on a picture is UNKNOWN, as is text across a line or shape of an inline drawing, and so is text that could lie on one once the picture has its real size, such as a title placed over a photo. For a local page, stylesheets and fonts must sit in the page's own folder. If a built site links to them from its root, such as `/assets/site.css`, name that folder: `uv run designverify check dist/docs/index.html --root dist`. The text output of `check` also names files that a local page needs and that aren't there, such as a missing picture. The JSON doesn't.
 
 | Status | What it tells you | Next step |
 | --- | --- | --- |
@@ -129,7 +137,26 @@ The [look engine](../tools/lookcheck.js) reads the page as it opens at 1280 × 8
 
 **How well does it tell monochrome?** On 340 rulebook samples drawn at random, it agreed with a pixel count on 94%. Most misses sat close to the limit of 0.1%, where smoothed text can tip a page either way. So `audit` asks about an unclaimed monochrome look only below half that limit.
 
-**It can't see everything.** It doesn't read inside pictures, canvases or embedded pages, and says so. It reads the colours of inline drawings and estimates their areas. If the page has scripts, which `check` doesn't run, the sentence starts with “Without its scripts”. Blending, unusual filters and emoji leave their area unknown. Menus and dialogs count only if they are open. It stops after 10,000 elements or 19,200 px. If it read less than half of the page's area, or a stylesheet didn't load, it says nothing about the look of the whole.
+**It can't see everything.** It doesn't read inside pictures, canvases or embedded pages, and says so. It reads the colours of inline drawings and estimates their areas. If the page has scripts, which `check` doesn't run by default, the sentence starts with “Without its scripts”. Blending, unusual filters and emoji leave their area unknown. Menus and dialogs count only if they are open. It stops after 10,000 elements or 19,200 px. If it read less than half of the page's area, or a stylesheet didn't load, it says nothing about the look of the whole.
+
+### Compare prototypes
+
+Use the same [brief](guide.md#get-a-design-brief), inputs and measurement settings for two to six HTML variants:
+
+```sh
+uv run designverify compare a.html b.html --for brief.yaml --report compare.html
+uv run designverify compare a.html b.html --for brief.yaml --json --summary
+```
+
+The report keeps incomplete variants visible. Only variants with **zero UNKNOWN findings, zero unmeasured text runs and zero unmeasured targets** are `complete` for the selected checks. Only those variants compete for the Pareto frontier: a variant drops out if another complete one has no more `FAIL`, AI-slop or `REVIEW` findings in any category and fewer in at least one. The frontier can be empty or include failures. This is not a quality score or an audit verdict.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | At least one complete variant has no automated `FAIL`. |
+| 1 | Every variant has at least one automated `FAIL`. |
+| 2 | The only variants without `FAIL` are incomplete, or the input or run failed. |
+
+Resolve missing observations and repeat the comparison before choosing a direction. Have an independent checker [audit the finished design](guide.md#verify-with-evidence).
 
 ### Adapt a reference
 

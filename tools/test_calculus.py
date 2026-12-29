@@ -65,6 +65,30 @@ class DeductiveCalculusTests(unittest.TestCase):
         self.assertIn("evidence_conflict", trace_kinds)
         self.assertIn("caveat_masking", trace_kinds)
 
+    def test_feature_tensions_follow_declared_and_implied_selectors(self):
+        context = {
+            "platform": "desktop", "product": "dashboard", "task": "find", "density": "regular",
+            "input": ["keyboard"], "audience": "general", "theme": "light", "look": [],
+            "features": ["ai-generated"],
+        }
+        # Both product:dashboard and task:find imply features absent from the explicit list.
+        tensions = {
+            "tensions": [
+                {"scope": "data", "rules": ["color-contrast"]},
+                {"scope": "forms", "rules": ["state-forms"]},
+            ],
+            "closure": {"derived": [
+                {"fact": ("tensions_with", scope, "state-focus-visible"), "rule": "implied-look-risk-tension"}
+                for scope in ("ai-generated", "search", "forms")
+            ]},
+        }
+        closure = calculus.deduce_scope_closure(context, self.decisions, self.looks, tensions)
+        self.assertCountEqual(
+            [(t["scope"], rule) for t in closure["tensions"] for rule in t["rules"]],
+            [("data", "color-contrast"), ("search", "state-focus-visible"),
+             ("ai-generated", "state-focus-visible")],
+        )
+
     def test_scope_closure_and_look_claim_contradiction(self):
         ctx = {
             "platform": "desktop", "product": "dashboard", "task": "compare", "density": "high",

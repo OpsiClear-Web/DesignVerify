@@ -176,89 +176,121 @@
 </section>
 <section class="case public-reports" id="public-reports" tabindex="-1" aria-labelledby="title-public-reports">
 <header class="public-reports-head">
-<p class="site-kicker">Real-world static checks</p>
+<p class="site-kicker">Real-world static checks &amp; AI-slop specimen</p>
 <h2 id="title-public-reports">Public site reports</h2>
-<p class="site-lead">Point-in-time static checks (JavaScript disabled, screenshots included). Zero failures never certifies a site; corrections are advisory hypotheses to verify independently.</p>
+<p class="site-lead">Full-page before/after curtain reports (JavaScript disabled, mechanical autofix previews re-measured by DesignVerify). Zero failures never certifies a site; previews and corrections are advisory hypotheses to verify independently.</p>
 </header>
 <ul class="report-list site-rows">
 <li>
 <div class="report-head">
 <div>
-<h3>W3C</h3>
-<p class="site-note">Static verdict: unverified · 0 FAIL · 12 REVIEW · 6 UNKNOWN · 94 text / 47 targets</p>
+<h3>NovaPulse AI (specimen)</h3>
+<p class="site-note">Static: 25 → 0 FAIL · 20 → 0 REVIEW · 4 → 3 UNKNOWN (44 text, 17 targets)</p>
 </div>
 <div class="report-links">
-<a href="../web-example/w3c/report.html">View report</a>
-<a href="../web-example/w3c/report.json">JSON</a>
+<a href="../web-example/ai-slop-demo/report.html">Open full-page curtain</a>
+<a href="../web-example/ai-slop-demo/report.json">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. Top REVIEW: state-target-size (4), type-user-scaling (2), color-polarity (1). 6 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls. Use distinct elevated surface lightness steps, subtle hairline borders on dark menus, and softened off-white body ink. Keep native focus order, render a high-contrast :focus-visible outline, trap focus in modals, and restore focus on close.</dd></div>
+<div><dt class="site-kicker">Detection</dt><dd>25 FAIL: color-contrast (17), state-dead-controls (2), state-forms (1) (for example 2.56:1). Top REVIEW: state-target-size (6), color-polarity (1), state-label-in-name (1). 4 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Replace stubs and fake metrics with real data or explicit demo labels, remove interactive styling from passive decoration, and bind generated views to shared tokens and primitives.</dd></div>
 </dl>
 </li>
 <li>
 <div class="report-head">
 <div>
-<h3>GOV.UK</h3>
-<p class="site-note">Static verdict: unverified · 0 FAIL · 45 REVIEW · 5 UNKNOWN · 120 text / 82 targets</p>
+<h3>PyPI</h3>
+<p class="site-note">Static: 13 FAIL · 25 REVIEW · 7 UNKNOWN (63 text, 53 targets)</p>
 </div>
 <div class="report-links">
-<a href="../web-example/gov-uk/report.html">View report</a>
-<a href="../web-example/gov-uk/report.json">JSON</a>
+<a href="../web-example/pypi/report.html">Open full-page curtain</a>
+<a href="../web-example/pypi/report.json">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. Top REVIEW: state-target-size (43), color-contrast (1), state-focus-visible (1). 5 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls. Increase scrim opacity to guarantee worst-case contrast and swap translucent layers to solid surfaces when transparency is reduced. Keep native focus order, render a high-contrast :focus-visible outline, trap focus in modals, and restore focus on close.</dd></div>
+<div><dt class="site-kicker">Detection</dt><dd>13 FAIL: color-contrast (13) (for example 3.17:1). Top REVIEW: state-target-size (23), space-no-overlap (1), color-contrast (1). 7 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Darken text ink or lighten backing tokens until all ordinary text meets &gt;= 4.5:1 and large/UI cues meet &gt;= 3:1.</dd></div>
 </dl>
 </li>
 <li>
 <div class="report-head">
 <div>
-<h3>MDN Web Docs</h3>
-<p class="site-note">Static verdict: unverified · 0 FAIL · 54 REVIEW · 7 UNKNOWN · 71 text / 75 targets</p>
+<h3>EFF</h3>
+<p class="site-note">Static: 16 FAIL · 51 REVIEW · 11 UNKNOWN (160 text, 123 targets)</p>
 </div>
 <div class="report-links">
-<a href="../web-example/mdn/report.html">View report</a>
-<a href="../web-example/mdn/report.json">JSON</a>
+<a href="../web-example/eff/report.html">Open full-page curtain</a>
+<a href="../web-example/eff/report.json">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. Top REVIEW: state-target-size (43), color-polarity (2), type-user-scaling (2). 7 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls. Use distinct elevated surface lightness steps, subtle hairline borders on dark menus, and softened off-white body ink. Align peers on shared scan axes, group with whitespace before boxes, and allocate space where content wraps or compares.</dd></div>
+<div><dt class="site-kicker">Detection</dt><dd>16 FAIL: color-contrast (15), color-not-alone (1) (for example 3.77:1). Top REVIEW: state-target-size (43), space-no-overlap (1), state-accessible-names (1). 11 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Pair every hue cue with a visible text label, underline, icon shape, or stroke pattern.</dd></div>
 </dl>
 </li>
 <li>
 <div class="report-head">
 <div>
-<h3>Python.org</h3>
-<p class="site-note">Static verdict: unverified · 0 FAIL · 79 REVIEW · 10 UNKNOWN · 273 text / 0 targets</p>
+<h3>Git</h3>
+<p class="site-note">Static: 23 FAIL · 4 REVIEW · 5 UNKNOWN (41 text, 20 targets)</p>
 </div>
 <div class="report-links">
-<a href="../web-example/python-org/report.html">View report</a>
-<a href="../web-example/python-org/report.json">JSON</a>
+<a href="../web-example/git-scm/report.html">Open full-page curtain</a>
+<a href="../web-example/git-scm/report.json">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. 0 of 141 control targets sized (stylesheet unavailable). Top REVIEW: color-contrast (72), state-focus-order (2), state-accessible-names (1). 10 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls. Increase scrim opacity to guarantee worst-case contrast and swap translucent layers to solid surfaces when transparency is reduced. Keep native focus order, render a high-contrast :focus-visible outline, trap focus in modals, and restore focus on close.</dd></div>
+<div><dt class="site-kicker">Detection</dt><dd>23 FAIL: color-contrast (22), color-not-alone (1) (for example 3.39:1). Top REVIEW: color-protan-contrast (1), space-no-overlap (1), state-target-size (1). 5 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Pair every hue cue with a visible text label, underline, icon shape, or stroke pattern.</dd></div>
+</dl>
+</li>
+<li>
+<div class="report-head">
+<div>
+<h3>SQLite</h3>
+<p class="site-note">Static: 1 FAIL · 32 REVIEW · 4 UNKNOWN (10 text, 47 targets)</p>
+</div>
+<div class="report-links">
+<a href="../web-example/sqlite/report.html">Open full-page curtain</a>
+<a href="../web-example/sqlite/report.json">JSON</a>
+</div>
+</div>
+<dl class="report-pair">
+<div><dt class="site-kicker">Detection</dt><dd>1 FAIL: state-dead-controls (1) (for example link uses a dead javascript: URL that performs no real navigation). Top REVIEW: state-target-size (27), state-accessible-names (1), type-measure (1). 4 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Show persistent visual signifiers without hover, make hover pop-ups dismissible/reachable, and add click/button alternatives.</dd></div>
 </dl>
 </li>
 <li>
 <div class="report-head">
 <div>
 <h3>Hacker News</h3>
-<p class="site-note">Static verdict: failed · 241 FAIL · 186 REVIEW · 4 UNKNOWN · 365 text / 201 targets</p>
+<p class="site-note">Static: 241 → 0 FAIL · 185 → 1 REVIEW · 4 UNKNOWN (365 text, 201 targets)</p>
 </div>
 <div class="report-links">
-<a href="../web-example/hacker-news/report.html">View report</a>
+<a href="../web-example/hacker-news/report.html">Open full-page curtain</a>
 <a href="../web-example/hacker-news/report.json">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
 <div><dt class="site-kicker">Detection</dt><dd>241 FAIL: color-contrast (241) (for example 3.54:1). Top REVIEW: state-target-size (111), color-contrast (67), color-protan-contrast (1). 4 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Darken text ink or lighten backing tokens until all ordinary text meets &gt;= 4.5:1 and large/UI cues meet &gt;= 3:1. Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls. Replace generic containers with semantic HTML (&lt;main&gt;, &lt;nav&gt;, &lt;h1&gt;-&lt;h6&gt;, &lt;button&gt;, &lt;ul&gt;, &lt;table&gt;, &lt;label&gt;).</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Darken text ink or lighten backing tokens until all ordinary text meets &gt;= 4.5:1 and large/UI cues meet &gt;= 3:1.</dd></div>
+</dl>
+</li>
+<li>
+<div class="report-head">
+<div>
+<h3>GOV.UK</h3>
+<p class="site-note">Static: 0 FAIL · 44 → 1 REVIEW · 5 UNKNOWN (120 text, 82 targets)</p>
+</div>
+<div class="report-links">
+<a href="../web-example/gov-uk/report.html">Open full-page curtain</a>
+<a href="../web-example/gov-uk/report.json">JSON</a>
+</div>
+</div>
+<dl class="report-pair">
+<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. Top REVIEW: state-target-size (43), color-contrast (1). 5 UNKNOWN caveats.</dd></div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Expand hit areas to at least 24x24 CSS px (pointer) or 44x44 CSS px (touch) and separate destructive controls.</dd></div>
 </dl>
 </li>
 </ul>

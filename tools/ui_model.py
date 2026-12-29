@@ -1,7 +1,7 @@
 """Framework-agnostic Target-UI & Journey ontology, IR validators, 12 deductive provers, and umlxx bridge."""
 from __future__ import annotations
 
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from functools import lru_cache
 from graphlib import CycleError, TopologicalSorter
 import math
@@ -50,6 +50,7 @@ UI_MODEL_RULES = frozenset({
     "state-error-message",
     "state-focus-recovery",
     "state-forms",
+    "state-generative-consistency",
     "state-label-in-name",
     "state-modal-focus",
     "state-navigation-shape",
@@ -1518,6 +1519,146 @@ def _check_behavior_and_intents(
     return summary
 
 
+def _check_cross_view_consistency(snapshots: list[dict], emit) -> None:
+    """Prover 12: Cross-view navigation label & shell consistency (state-generative-consistency)."""
+    skip_nav_re = re.compile(r"\b(breadcrumb|pagination|pager|contents|on this page|toc|footer)\b", re.I)
+    route_snaps: dict[str, dict] = {}
+    for snap in snapshots:
+        raw_key = str(snap.get("route") or snap.get("source") or snap.get("state_id") or "").strip()
+        if not raw_key:
+            continue
+        norm_key = raw_key.split("#", 1)[0].split("?", 1)[0]
+        route_snaps.setdefault(norm_key, snap)
+    if len(route_snaps) < 2:
+        return
+
+    def _norm_href(raw: str) -> str:
+        s = (raw or "").strip()
+        if not s or s.startswith("#"):
+            return ""
+        s = s.split("#", 1)[0].split("?", 1)[0].rstrip("/")
+        if not s:
+            return ""
+        if "://" in s:
+            return s.lower()
+        return s.rsplit("/", 1)[-1].lower() or s.lower()
+
+    nav_pages: list[dict[str, Any]] = []
+    for route_key, snap in route_snaps.items():
+        nodes = snap.get("nodes") or ()
+        _, descendants = _node_children_and_descendants(snap)
+        for node in nodes:
+            if node.get("kind") != "UIRegion":
+                continue
+            sem = node.get("semantics") or {}
+            vis = node.get("visual") or {}
+            if (sem.get("role") or "").lower() != "navigation" or vis.get("visible") is False:
+                continue
+            nav_name = str(sem.get("name") or "")
+            if nav_name and skip_nav_re.search(nav_name):
+                continue
+            desc_ids = descendants[node["id"]]
+            items = []
+            # Keep the actual link nodes in snapshot order, even when their IDs repeat on other pages.
+            for link in nodes:
+                if link["id"] not in desc_ids or link["kind"] != "UIControl":
+                    continue
+                lsem = link.get("semantics") or {}
+                if (lsem.get("role") or "").lower() != "link" or (link.get("visual") or {}).get("visible") is False:
+                    continue
+                lbl = " ".join(str(lsem.get("name") or "").lower().split())
+                if lbl:
+                    href = (link.get("affordance") or {}).get("target_href")
+                    items.append((lbl, _norm_href(str(href or "")), link))
+            if len(items) >= 2:
+                nav_pages.append({
+                    "route": route_key,
+                    "nav": node,
+                    "items": items,
+                    "labels": tuple(lbl for lbl, _, _ in items),
+                })
+                break
+
+    if len(nav_pages) < 2:
+        return
+
+    def emit_drift(route: str, node: dict, observed: str, expected: str, next_action: str) -> None:
+        snap = route_snaps[route]
+        scoped = f"{snap['state_id']}::{node['id']}"
+        emit(
+            rule="state-generative-consistency",
+            audit="cross-view-nav-drift",
+            where=scoped,
+            entity_id=scoped,
+            state=snap["state_id"],
+            provenance=node.get("provenance") or snap["provenance"],
+            status="REVIEW",
+            observed=observed,
+            expected=expected,
+            next_action=next_action,
+        )
+
+    # (a) A destination is not an ABox member. Attach the review to each participating link.
+    href_links: dict[str, list[tuple[str, str, dict]]] = defaultdict(list)
+    for pg in nav_pages:
+        for lbl, href, link in pg["items"]:
+            if href:
+                href_links[href].append((pg["route"], lbl, link))
+    for href, links in sorted(href_links.items()):
+        if all(route == links[0][0] for route, _, _ in links):
+            continue
+        lbl_map: dict[str, set[str]] = defaultdict(set)
+        for route, lbl, _ in links:
+            lbl_map[lbl].add(route)
+        if len(lbl_map) < 2:
+            continue
+        detail = "; ".join(f"{lbl!r} ({', '.join(sorted(routes)[:2])})" for lbl, routes in sorted(lbl_map.items()))
+        observed = f"primary navigation link target {href!r} uses inconsistent labels across views: {detail}"
+        for route, _, link in links:
+            emit_drift(
+                route, link, observed,
+                expected="repeated navigation destinations keep consistent labels across generated views",
+                next_action="Standardize the navigation label for this destination across all shared-shell pages.",
+            )
+
+    # (b) Review both sides of a shell discrepancy, citing the most common differing sibling.
+    shells = Counter(pg["labels"] for pg in nav_pages).most_common()
+    if len(shells) < 2:
+        return
+    shell_routes = {}
+    for pg in nav_pages:
+        shell_routes.setdefault(pg["labels"], pg["route"])
+    for pg in nav_pages:
+        labels = pg["labels"]
+        label_set = set(labels)
+        for other, _ in shells:
+            if other == labels or len(label_set.intersection(other)) < 2:
+                continue
+            missing = sorted(set(other) - label_set)
+            extra = sorted(label_set.difference(other))
+            parts = []
+            if missing:
+                parts.append(f"missing {missing}")
+            if extra:
+                parts.append(f"extra {extra}")
+            detail = ", ".join(parts) or f"reordered {list(labels)} vs {list(other)}"
+            emit_drift(
+                pg["route"], pg["nav"],
+                observed=f"primary navigation on {pg['route']} differs from {shell_routes[other]}: {detail}",
+                expected="primary navigation keeps consistent items and order across sibling views",
+                next_action="Reuse a single shared navigation component/template across all sibling views.",
+            )
+            break
+
+
+def require_valid_audit(report: dict) -> None:
+    """Reject invalid UI audits before consumers discard everything but the findings."""
+    validation = report.get("ontology_validation") or {}
+    if validation.get("ok") is not True or (report.get("epistemic") or {}).get("authority") == "invalid":
+        errors = validation.get("errors") or ["invalid UI audit"]
+        raise ValueError("UI model validation failed: " + "; ".join(errors))
+
+
 def audit_ui_model(
     snapshots: list[dict],
     behavior: dict | None = None,
@@ -1609,6 +1750,7 @@ def audit_ui_model(
         findings.append(row)
 
     _check_snapshots(snapshots, emit)
+    _check_cross_view_consistency(snapshots, emit)
     reach = _check_behavior_and_intents(snapshots, behavior, intents, abox, emit)
 
     # Rebuild ABox with violates_rule bridge triples attached to findings.

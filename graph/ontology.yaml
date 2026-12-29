@@ -336,6 +336,7 @@ caveats:
     - state-undo-over-confirm
     - state-duplicate-submission
     - state-dead-controls
+    - state-aria-reference-integrity
     unmask_action: Re-run with --live (and optional --steps) or save scripted states as HTML snapshots.
   fonts:
     description: Webfonts did not settle or were unavailable during sampling.
@@ -568,6 +569,11 @@ prerequisites:
   targets:
   - state-live-region-pacing
   reason: Live-region pacing governs how announced updates avoid flooding speech queues.
+- source: state-aria-reference-integrity
+  targets:
+  - state-accessible-names
+  - state-forms
+  reason: Dangling aria-labelledby, aria-describedby, aria-errormessage or label[for] references drop accessible names and form error associations.
 tensions:
 - scope: density:high
   rules:
@@ -604,6 +610,25 @@ tensions:
   - space-alignment-axes
   - state-primary-actions
   reason: Utility tools accumulate ad-hoc text roles, card levels, and accents unless governed by clear structural hierarchy.
+- scope: ai-generated
+  rules:
+  - state-aria-reference-integrity
+  - state-placeholder-content
+  - shape-false-affordance
+  - state-generative-consistency
+  - state-dead-controls
+  - state-semantic-structure
+  - state-accessible-names
+  - state-forms
+  - shape-text-alternatives
+  - color-contrast
+  - depth-effects
+  - state-empty
+  - state-operational-states
+  - state-focus-visible
+  - state-keyboard
+  - space-silent-truncation
+  reason: Empirical LLM UI audits find elevated rates of dangling ARIA references, placeholder stubs, false affordances, dead controls, semantic gaps, contrast failures and cross-view drift.
 mechanisms:
 - id: low-contrast-palette
   name: Low-contrast ink or surface palette
@@ -1374,3 +1399,42 @@ mechanisms:
   shared_element_signal: false
   discriminating_test: Preview A4/Letter @media print output for dropped rows/bar overlaps and compare wide-gamut CSS tokens under sRGB clamping.
   remedy: 'Clear print height/overflow/fixed locks with break rules and supply tested sRGB fallback tokens before @media (color-gamut: p3).'
+- id: dangling-aria-relations
+  name: Broken ARIA or label ID references
+  summary: Programmatic IDREF attributes (aria-labelledby, aria-describedby, aria-errormessage, aria-controls, aria-owns, aria-activedescendant, label[for]) point to missing or unmounted IDs.
+  elements:
+  - state
+  axioms:
+  - A2
+  primary:
+  - state-aria-reference-integrity
+  secondary:
+  - state-accessible-names
+  - state-forms
+  necessary:
+  - state-aria-reference-integrity
+  shared_element_signal: true
+  discriminating_test: Resolve every IDREF token against document element IDs in resting and expanded states, checking for missing or duplicated targets.
+  remedy: Point every ARIA/label IDREF to a unique live element ID in the same document, or replace redundant ARIA with native HTML elements.
+- id: ai-slop-stub-and-facade
+  name: Unfinished AI stub copy, false affordances or cross-view drift
+  summary: Placeholder strings, fabricated metrics, button-styled passive pills/pulsing dots or inconsistent generated navigation ship behind polished visuals.
+  elements:
+  - state
+  - shape
+  axioms:
+  - A2
+  - A6
+  - A7
+  primary:
+  - state-placeholder-content
+  - shape-false-affordance
+  - state-generative-consistency
+  secondary:
+  - state-dead-controls
+  - shape-signifiers
+  - shape-text-alternatives
+  necessary: []
+  shared_element_signal: true
+  discriminating_test: Scan visible text for stub tokens/unverified metrics, inspect non-interactive pills and pulsing dots against active controls, and compare repeated navigation across generated views.
+  remedy: Replace stubs and fake metrics with real data or explicit demo labels, remove interactive styling from passive decoration, and bind generated views to shared tokens and primitives.

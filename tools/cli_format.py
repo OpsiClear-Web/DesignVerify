@@ -4,11 +4,11 @@ from collections import Counter, defaultdict
 from decisions import look_groups, look_switch
 import ledger
 from rulebook import model_lines
+from tbox import TIER_ORDER
 
 _LISTED, _FEW = 20, 3
 _STATUS_RANK = {"FAIL": 0, "UNKNOWN": 1, "REVIEW": 2}
 _LEVEL_RANK = {"must": 0, "should": 1}
-from tbox import TIER_ORDER
 
 
 def _finding_sort_key(row, rules_map):
@@ -326,8 +326,10 @@ def _observations(report):
         for (expected, next_step), rows in ordered_criteria:
             alike = defaultdict(list)
             for row in rows:
-                alike[row["status"], row["observed"]] += row.get("places") or [row["where"]]
-            for (status, observed), places in sorted(alike.items(), key=lambda item: _STATUS_RANK.get(item[0][0], 99)):
+                alike[row["status"], row["observed"], row.get("state")] += row.get("places") or [row["where"]]
+            for (status, observed, state), places in sorted(alike.items(), key=lambda item: _STATUS_RANK.get(item[0][0], 99)):
+                if state:
+                    observed = f"{observed} (state: {state})"
                 places = ledger.elements(places)
                 shown, more = ledger.places(places, names, _LISTED)
                 if len(shown) == 1:
@@ -577,10 +579,29 @@ def _evidence_recorded(report):
     yield f"Updated {report['evidence']}: {detail} ({report['record_count']} records total)."
 
 
+def _benchmark_verdicts(report):
+    yield f"  Gate 4: {'PASS' if report['gate4']['passes_gate4'] else 'FAIL'}"
+    reg = report["regressions"]
+    if not reg["count"]:
+        yield "  Regressions: NOT RUN (0 cases)"
+        return
+    yield f"  Regressions: {'PASS' if reg['passed'] else 'FAIL'} ({reg['count']} cases)"
+    if reg["failed_ids"]:
+        yield "    Failed cases: " + ", ".join(reg["failed_ids"])
+
+
 def _benchmark_lines(report):
+    if report.get("schema_version") == "benchmark-repro/1":
+        exp = ", ".join(report["expected_rules"]) or "none (clean regression)"
+        yield f"Added benchmark repro '{report['id']}' ({report['kind']}) -> {report['file']}"
+        yield f"  Manifest: {report['manifest']}"
+        yield f"  Expected rules: {exp}"
+        yield f"  Next: {report['next_command']}"
+        return
     agg, g4 = report["aggregate"], report["gate4"]
-    yield f"Benchmark ({report['corpus_size']} pages, include_ui={report['include_ui']}): {'PASS' if report['passed'] else 'FAIL'} (Gate 4)"
-    yield f"  TP={agg['tp']} FN={agg['fn']} FP={agg['fp']} TN={agg['tn']} | sensitivity={g4['sensitivity']:.2f} specificity={g4['specificity']:.2f} youden_j={g4['youden_j']:.2f}"
+    yield f"Benchmark ({report['corpus_size']} pages, include_ui={report['include_ui']}): {'PASS' if report['passed'] else 'FAIL'}"
+    yield from _benchmark_verdicts(report)
+    yield f"  Calibration: TP={agg['tp']} FN={agg['fn']} FP={agg['fp']} TN={agg['tn']} | sensitivity={g4['sensitivity']:.2f} specificity={g4['specificity']:.2f} youden_j={g4['youden_j']:.2f}"
     by_slice = report.get("by_slice") or {}
     if len(by_slice) > 1:
         for name, row in by_slice.items():
@@ -629,12 +650,14 @@ def _self_verify_lines(report):
     if gb["enabled"]:
         agg, g4 = gb["aggregate"], gb["gate4"]
         yield (
-            f"  gate4_benchmark: {'PASS' if gb['passed'] else 'FAIL'} "
-            f"(TP={agg['tp']} FN={agg['fn']} FP={agg['fp']} TN={agg['tn']}, "
+            f"  Benchmark: {'PASS' if gb['passed'] else 'FAIL'} "
+            f"(calibration: TP={agg['tp']} FN={agg['fn']} FP={agg['fp']} TN={agg['tn']}, "
             f"youden_j={g4['youden_j']:.2f})"
         )
+        for line in _benchmark_verdicts(gb):
+            yield "  " + line
     else:
-        yield "  gate4_benchmark: SKIPPED"
+        yield "  Benchmark: SKIPPED"
     yield f"  Boundary: {report['epistemic_boundary']}"
 
 
@@ -659,5 +682,43 @@ def _verify_fix_lines(report):
             yield f"    - {f['rule']} at {f['where']}: {f['observed']}"
     if report["review_regressions"]:
         yield f"  New REVIEW items: {len(report['review_regressions'])}"
+    pc = report.get("premise_check") or {}
+    if pc.get("triggered"):
+        yield f"  PREMISE CHECK (attempt {pc['attempt']}): {pc['reason']}"
+        yield f"    Action: {pc['action']}"
+    yield f"  Boundary: {report['epistemic_boundary']}"
+
+
+def _compare_lines(report):
+    variants = report.get("variants") or []
+    pareto = set(report.get("pareto_frontier") or ())
+    yield f"Variant comparison ({len(variants)} variants)"
+    if report.get("brief"):
+        yield f"  Brief: {report['brief']}"
+    header = ("VARIANT", "FAIL", "REVIEW", "UNKNOWN", "AI-SLOP", "TEXT", "TARGETS", "COMPLETE", "PARETO")
+    rows = []
+    for v in variants:
+        c = v["counts"]
+        tx = f"{v['text_runs']}/{v['text_runs'] + v['text_unmeasured']}"
+        tg = f"{v['targets']}/{v['targets'] + v['targets_unmeasured']}"
+        rows.append((
+            str(v["label"]),
+            str(c["FAIL"]),
+            str(c["REVIEW"]),
+            str(c["UNKNOWN"]),
+            str(v["ai_slop_findings"]),
+            tx,
+            tg,
+            "yes" if v["complete"] else "no",
+            "yes" if v["label"] in pareto else "-",
+        ))
+    widths = [max(len(x) for x in col) for col in zip(header, *rows)] if rows else [len(x) for x in header]
+    yield "  " + "  ".join(cell.ljust(w) for cell, w in zip(header, widths))
+    for r in rows:
+        yield "  " + "  ".join(cell.ljust(w) for cell, w in zip(r, widths))
+    diff = report.get("differing_rules") or []
+    if diff:
+        yield f"  Differing rules ({len(diff)}): {', '.join(diff[:12])}" + (" ..." if len(diff) > 12 else "")
+    yield f"  Pareto frontier (auto): {', '.join(report.get('pareto_frontier') or ()) or 'none'}"
     yield f"  Boundary: {report['epistemic_boundary']}"
 

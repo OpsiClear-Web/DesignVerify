@@ -2,7 +2,7 @@
 
 # Rules
 
-244 adopted, 0 proposed. [Browse by goal](rules.html) or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.
+248 adopted, 0 proposed. [Browse by goal](rules.html) or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.
 
 **Goal and scope.** The rationale gives the intended outcome. A remedy is one option, not another rule. Universal means across platforms and styles. Active means consider the rule’s own conditions. A known mismatch is outside scope; an unconfirmed feature or style is conditional, not waived.
 
@@ -3868,6 +3868,39 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Fidelity](princi
 - [uniform_decimation_drops_spike](../DesignVerify.lean#L4715)
   - Supporting lemmas: none in the public index.
 - [minmax_envelope_preserves_extrema](../DesignVerify.lean#L4724)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-shape-false-affordance"></a>`shape-false-affordance` · Don’t style decorative elements to look interactive · must
+
+**Requirement:** Keep non-interactive eyebrow pills, category tags, decorative cards, chevrons and static dots visually distinct from interactive controls and live status indicators. Never give passive elements button-like fills or borders matching active controls, misleading action arrows, pointer cursors, hover elevation lifts, or continuously pulsing status dots unrelated to live telemetry.
+
+- **Rationale:** Prevent passive badges, dots and cards from mimicking working controls.
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Unintended clicks on non-interactive decorative elements per task session, and count of passive badges or cards mimicking active buttons or live telemetry dots.
+- **Evidence:** Study + Heuristic · [`norman-signifiers`](evidence.md#evidence-norman-signifiers), [`sawicki-2026-llm-gui`](evidence.md#evidence-sawicki-2026-llm-gui), [`ma-2026-pace`](evidence.md#evidence-ma-2026-pace), [`nng-generative-ui`](evidence.md#evidence-nng-generative-ui)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Remove button fills, hover lifts, pointer cursors and pulsing telemetry dots from passive decoration, or wire them as real interactive/live elements.
+
+Goal: `honest-affordances` · Priority: clarity · Principles: [Predictability](principles.md#principle-predictability), [Equivalence](principles.md#principle-equivalence)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Giving a passive decorative element the same visual signature as an interactive control violates role injectivity and forces activation errors for any visual decoder.
+- **Input:** Abstract inputs only
+- **Assumptions:** Visual signature equivalence between an interactive control and a passive non-interactive element.
+- **Still to observe:** Inspect resting, hover and animated states visually and confirm every pulsing status indicator reflects real live telemetry.
+
+**Proved in Lean:**
+
+- [false_affordance_misleads_decoder](../DesignVerify.lean#L4830)
+  - Supporting lemmas: none in the public index.
+- [looks_tell_role_exact](../DesignVerify.lean#L3520)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -7782,6 +7815,86 @@ Goal: `clear-voice-interaction` · Priority: access · Principles: [Feedback](pr
 Lean does not verify the product, the observations or the Python checks.
 
 </details>
+
+### <a id="rule-state-aria-reference-integrity"></a>`state-aria-reference-integrity` · Keep every ARIA ID reference valid · must
+
+**Requirement:** Ensure every programmatic ID reference (aria-labelledby, aria-describedby, aria-errormessage, aria-controls, aria-owns, aria-activedescendant, and label[for]) resolves to a unique existing element in the same document, and prefer native HTML elements over redundant or malformed ARIA attributes.
+
+- **Rationale:** Ensure programmatic ARIA and label references point to real targets.
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count reference tokens with zero or multiple matching elements / all ID reference tokens on visible controls and form labels in each tested state.
+- **Evidence:** Study + Standard · [`wai-aria`](evidence.md#evidence-wai-aria), [`webaim-million-aria`](evidence.md#evidence-webaim-million-aria), [`calo-2026-semantic-gap`](evidence.md#evidence-calo-2026-semantic-gap), [`ma-2026-pace`](evidence.md#evidence-ma-2026-pace)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Resolve every aria-labelledby, aria-describedby, aria-errormessage, aria-controls, aria-owns, aria-activedescendant and label[for] to a unique live ID, or switch to native HTML semantics.
+
+Goal: `aria-reference-integrity` · Priority: access · Principles: [Equivalence](principles.md#principle-equivalence), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** The model resolves a reference if and only if its target ID occurs exactly once in the live document. It rejects both missing and duplicate targets.
+- **Input:** Abstract inputs only
+- **Assumptions:** One nonempty reference token and a complete list of live element IDs from the same document state, preserving duplicates.
+- **Still to observe:** Check the actual DOM and assistive-technology associations, including lazily mounted panels after opening each disclosure.
+
+**Proved in Lean:**
+
+- [idref_resolution_exact](../DesignVerify.lean#L4804)
+  - Supporting lemmas: none in the public index.
+- [dangling_idref_drops_target](../DesignVerify.lean#L4808)
+  - Supporting lemmas: none in the public index.
+- [duplicate_idref_drops_target](../DesignVerify.lean#L4813)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-placeholder-content"></a>`state-placeholder-content` · Don’t ship placeholder copy or fabricated metrics · must
+
+**Requirement:** Replace every unrendered template token, placeholder string (Lorem ipsum, TODO, FIXME, TBD, bracketed insert prompts), dummy identity, and fabricated metric, testimonial or status number with real product data—or explicitly mark sample data as a demonstration and show an honest empty state when no live records exist.
+
+- **Rationale:** Keep shipped screens free of unrendered stubs, placeholders and fake metrics.
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count of user-visible placeholder tokens, stub strings, or ungrounded synthetic metrics and testimonials per rendered screen.
+- **Evidence:** Study + Heuristic · [`sawicki-2026-llm-gui`](evidence.md#evidence-sawicki-2026-llm-gui), [`leviathan-2026-genui`](evidence.md#evidence-leviathan-2026-genui), [`nng-generative-ui`](evidence.md#evidence-nng-generative-ui)
+- **Tier:** Tier 0-N · Normative agency and disclosure
+- **Axiom:** A7 · Human agency, disclosure and empirical comprehension
+- **Optional remedy:** Replace template tokens, Lorem ipsum and fabricated numbers with live verified data, an explicit demo label, or an honest empty state.
+
+Goal: `authentic-content` · Priority: safety · Principles: [Fidelity](principles.md#principle-fidelity), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** When an unlabelled placeholder or synthetic value shares the same display channel as live product data, no visual decoder can separate stub values from real state.
+- **Input:** Abstract inputs only
+- **Assumptions:** Display-channel mapping distinguishing live values from demo or placeholder values only via explicit markers.
+- **Still to observe:** Audit business metrics, customer counts and testimonials against live data sources or explicit demo labels.
+
+**Proved in Lean:**
+
+- [placeholder_channel_collides_with_live](../DesignVerify.lean#L4823)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-generative-consistency"></a>`state-generative-consistency` · Keep layout, tokens and controls stable across AI views · should
+
+**Requirement:** When an interface or screen is generated or updated by an AI model, bind it to declared design tokens and stable component primitives. Keep primary navigation, repeated control names, state indicators and action locations consistent across generated views instead of regenerating ad-hoc layouts or incompatible widgets per prompt.
+
+- **Rationale:** Keep navigation, tokens and controls stable across AI-generated screens.
+- **Applicability:** Feature: ai-generated
+- **[Verification](rules.md#check-review):** Review: Cross-view discrepancies in navigation placement, control semantics or repeated action labels per generated multi-screen flow.
+- **Evidence:** Study + Heuristic · [`nng-generative-ui`](evidence.md#evidence-nng-generative-ui), [`yoon-2025-a11yn`](evidence.md#evidence-yoon-2025-a11yn), [`calo-2026-semantic-gap`](evidence.md#evidence-calo-2026-semantic-gap), [`anthropic-distributional-convergence`](evidence.md#evidence-anthropic-distributional-convergence)
+- **Tier:** Tier 2 (H6) · Task, attention and mental-model heuristic
+- **Axiom:** A6 · Control theory, state integrity and error tolerance
+- **Optional remedy:** Bind generated views to shared design tokens and accessible component primitives so navigation, labels and widget roles stay uniform across screens.
+
+Goal: `generative-ui-consistency` · Priority: consistency · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
 
 ## Check methods
 

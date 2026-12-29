@@ -1,0 +1,629 @@
+"""Unit and headless Chrome tests for deterministic mechanical autofix previews."""
+from __future__ import annotations
+
+import asyncio
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from playwright.async_api import async_playwright
+
+import autofix
+import catalog
+import chrome
+import pagecheck
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class AutofixMathTests(unittest.TestCase):
+    def test_solve_contrast_color_darkens_on_light_ground(self):
+        fixed = autofix.solve_contrast_color("#999999", ["#ffffff"], 4.5)
+        self.assertIsNotNone(fixed)
+        ratio = autofix.contrast_ratio(
+            autofix._parse_hex(fixed)[:3],
+            autofix.composite_background(["#ffffff"]),
+        )
+        self.assertGreaterEqual(ratio, 4.5)
+
+    def test_solve_contrast_color_lightens_on_dark_ground(self):
+        fixed = autofix.solve_contrast_color("#555555", ["#111827"], 4.5)
+        self.assertIsNotNone(fixed)
+        ratio = autofix.contrast_ratio(
+            autofix._parse_hex(fixed)[:3],
+            autofix.composite_background(["#111827"]),
+        )
+        self.assertGreaterEqual(ratio, 4.5)
+
+    def test_solve_contrast_color_skips_passing_pair(self):
+        self.assertIsNone(autofix.solve_contrast_color("#111111", ["#ffffff"], 4.5))
+
+    def test_solve_protan_contrast_color_clears_both_metrics(self):
+        fixed = autofix.solve_protan_contrast_color("#b91c1c", ["#2a2a2a"], 4.5)
+        self.assertIsNotNone(fixed)
+        fg_rgb = autofix._parse_hex(fixed)[:3]
+        bg_rgb = autofix.composite_background(["#2a2a2a"])
+        self.assertGreaterEqual(autofix.contrast_ratio(fg_rgb, bg_rgb), 4.5)
+        self.assertGreaterEqual(autofix.protan_contrast_ratio(fg_rgb, bg_rgb), 4.5)
+
+    def test_solve_protan_pair_adjusts_hn_orange_background(self):
+        # Black on #ff6600 passes sRGB (>6:1) but fails protanopia (~4.44:1).
+        fixed_fg, fixed_bg = autofix.solve_protan_pair("#000000", ["#ff6600"], 4.5)
+        self.assertIsNotNone(fixed_fg)
+        self.assertIsNotNone(fixed_bg)
+        fg_rgb = autofix._parse_hex(fixed_fg)[:3]
+        bg_rgb = autofix._parse_hex(fixed_bg)[:3]
+        self.assertGreaterEqual(autofix.contrast_ratio(fg_rgb, bg_rgb), 4.5)
+        self.assertGreaterEqual(autofix.protan_contrast_ratio(fg_rgb, bg_rgb), 4.5)
+
+    def test_build_patch_scopes_light_and_dark_and_disables_transitions(self):
+        report = {
+            "findings": [
+                {
+                    "status": "FAIL",
+                    "rule": "color-contrast",
+                    "scheme": "light",
+                    "where": "html > body > p [childNodes[0]]",
+                    "foreground": "#999999",
+                    "background": ["#ffffff"],
+                    "limit": 4.5,
+                },
+                {
+                    "status": "FAIL",
+                    "rule": "color-contrast",
+                    "scheme": "dark",
+                    "where": "html > body > p [childNodes[0]]",
+                    "foreground": "#555555",
+                    "background": ["#111827"],
+                    "limit": 4.5,
+                },
+            ]
+        }
+        css, _js, _actions = autofix.build_patch(report)
+        self.assertIn("@media (prefers-color-scheme: light)", css)
+        self.assertIn("@media (prefers-color-scheme: dark)", css)
+        self.assertIn("transition: none !important;", css)
+
+    def test_build_patch_synthesizes_css_and_dom_ops(self):
+        report = {
+            "findings": [
+                {
+                    "status": "FAIL",
+                    "rule": "color-contrast",
+                    "where": "html > body > p [childNodes[0]]",
+                    "foreground": "#999999",
+                    "background": ["#ffffff"],
+                    "limit": 4.5,
+                },
+                {
+                    "status": "REVIEW",
+                    "rule": "state-aria-reference-integrity",
+                    "audit": "dangling-aria-ref",
+                    "where": "html > body > input",
+                },
+                {
+                    "status": "REVIEW",
+                    "rule": "state-placeholder-content",
+                    "audit": "placeholder-stub-text",
+                    "where": "html > body > p",
+                },
+            ]
+        }
+        css, js, actions = autofix.build_patch(report)
+        self.assertIn("color: #", css)
+        self.assertIn("dangling_aria", js)
+        self.assertIn("fix_stub", js)
+        self.assertGreaterEqual(len(actions), 3)
+
+    def test_build_patch_emits_new_ai_slop_dom_ops(self):
+        report = {
+            "findings": [
+                {
+                    "status": "FAIL",
+                    "rule": "state-keyboard",
+                    "audit": "unfocusable-aria-control",
+                    "where": "html > body > main > div",
+                },
+                {
+                    "status": "FAIL",
+                    "rule": "state-semantic-structure",
+                    "audit": "nested-interactive",
+                    "where": "html > body > main > a > button",
+                },
+                {
+                    "status": "FAIL",
+                    "rule": "state-aria-reference-integrity",
+                    "audit": "aria-state-mismatch",
+                    "where": "html > body > main > button",
+                },
+                {
+                    "status": "REVIEW",
+                    "rule": "state-dead-controls",
+                    "audit": "stub-click-handler",
+                    "where": "html > body > main > button",
+                },
+                {
+                    "status": "REVIEW",
+                    "rule": "state-placeholder-content",
+                    "audit": "placeholder-asset-url",
+                    "where": "html > body > main > img",
+                },
+            ]
+        }
+        css, js, actions = autofix.build_patch(report)
+        for op_name in (
+            "fix_unfocusable_aria",
+            "fix_nested_interactive",
+            "fix_aria_state_mismatch",
+            "fix_stub_handler",
+            "fix_placeholder_url",
+        ):
+            self.assertIn(op_name, js)
+        self.assertIn(":focus-visible", css)
+        self.assertEqual(len(actions), 7)
+
+    def test_regressions_include_escalations_group_growth_and_unknown_swaps(self):
+        first = "html > :nth-child(2) > :nth-child(1)"
+        second = "html > :nth-child(2) > :nth-child(2)"
+        third = "html > :nth-child(2) > :nth-child(3)"
+        review = dict(status="REVIEW", rule="state-forms", audit="label", where=first)
+        fail = dict(review, status="FAIL", where=second)
+        gap = dict(status="UNKNOWN", rule="color-contrast", reason="field", where=first)
+        overlap = dict(status="REVIEW", rule="space-no-overlap", places=[first, second, third], count=2)
+        baseline = autofix._risks({"findings": [review, fail, gap, overlap]}, {})
+        for changed in (
+            dict(review, status="FAIL"),
+            dict(fail, audit="select-name"),
+            dict(fail, places=[second, third]),
+            dict(gap, reason="covered"),
+            dict(gap, where=second),
+            dict(gap, scheme="dark"),
+            dict(overlap, count=3),
+        ):
+            with self.subTest(changed=changed):
+                self.assertTrue(autofix._risks({"findings": [changed]}, {}) - baseline)
+
+    def test_overlap_pairs_keep_identity_even_when_control_set_and_total_tie(self):
+        before = [("a", "b"), ("c", "d")]
+        baseline = autofix._risks({}, {"a": "moved"}, before)
+        shifted = autofix._risks({}, {}, [("b", "moved"), ("c", "d")])
+        swapped = autofix._risks({}, {}, [("c", "moved"), ("b", "d")])
+        self.assertEqual(shifted, baseline)
+        self.assertTrue(swapped - baseline)
+
+    def test_repaint_can_switch_measurement_methods_but_not_text_nodes(self):
+        parent = "html > :nth-child(2) > :nth-child(3)"
+        text = parent + " [childNodes[1]]"
+        flat = {"counts": {"text_runs": 1}, "observations": {"text_runs": [{"where": text}]}}
+        pixel = {"counts": {"text_runs": 1}, "observations": {"pixel_runs": [{"where": parent, "id": text}]}}
+        self.assertFalse(autofix._coverage_lost(flat, pixel, {}))
+        self.assertFalse(autofix._coverage_lost(pixel, flat, {}))
+        pixel["observations"]["pixel_runs"][0]["id"] = parent + " [childNodes[2]]"
+        self.assertTrue(autofix._coverage_lost(flat, pixel, {}))
+
+    def test_measured_content_cannot_be_replaced_to_keep_coverage_totals(self):
+        before = {"counts": {"text_coverage": 1, "target_coverage": 1},
+                  "observations": {"text_runs": [{"where": "paragraph"}], "targets": [{"where": "control"}]}}
+        for changed in (
+            {"observations": {"text_runs": [{"where": "label"}], "targets": [{"where": "control"}]}},
+            {"observations": {"text_runs": [{"where": "paragraph"}], "targets": [{"where": "other"}]}},
+            {"counts": {"text_coverage": 0.9, "target_coverage": 1}},
+            {"counts": {"text_coverage": 1, "target_coverage": 0.9}},
+        ):
+            with self.subTest(changed=changed):
+                self.assertTrue(autofix._coverage_lost(before, before | changed, {}))
+
+    def test_demotion_does_not_claim_a_rule_resolved(self):
+        for status in ("REVIEW", "UNKNOWN"):
+            with self.subTest(status=status):
+                before = {"counts": {"FAIL": 1}, "findings": [{"status": "FAIL", "rule": "color-contrast"}]}
+                after = {"counts": {status: 1}, "findings": [{"status": status, "rule": "color-contrast"}]}
+                self.assertEqual(autofix._delta_summary(before, after)["resolved_rules"], [])
+
+    def test_script_dependent_template_is_not_replaced_with_empty_state(self):
+        row = dict(status="REVIEW", rule="state-placeholder-content", audit="placeholder-stub-text",
+                   where="html > body > p", unless=["scripts"])
+        self.assertEqual(autofix.build_patch({"findings": [row]}), ("", "", []))
+
+
+class AutofixBrowserTests(unittest.TestCase):
+    def _preview(self, body, *, styles="", inspect_patch=None):
+        from test_browser import shared_chrome
+
+        html = f"""<!doctype html><html lang="en"><head><title>Preview</title>
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <style>body {{margin:0; color:#111; background:white; font:16px/1.5 Arial}}
+        input, button {{box-sizing:border-box; height:32px; background:white; color:#123456}}
+        {styles}</style></head><body><h1>Preview</h1>{body}</body></html>"""
+        wait, browser = shared_chrome()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "fixture.html"
+            path.write_text(html, encoding="utf-8")
+            source = pagecheck._source(str(path), None)
+            bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
+            contexts = set(browser.contexts)
+            try:
+                result = wait(autofix.run_before_after_async(
+                    browser, source, bounds, pixels=False, full_page=False, max_passes=1,
+                ))
+            finally:
+                for context in browser.contexts:
+                    if context not in contexts:
+                        wait(context.close())
+        if inspect_patch is None:
+            return result
+        # Exercise generated edits on the trusted fixture with native browser
+        # actions enabled, independently of the isolated measurement sandbox.
+        page = wait(browser.new_page(offline=True))
+        try:
+            wait(page.set_content(html))
+            css, js, _ = autofix.build_patch(result["before_report"])
+            if js:
+                wait(page.evaluate(js))
+            if css:
+                wait(page.add_style_tag(content=css))
+            return result, wait(page.evaluate(inspect_patch))
+        finally:
+            wait(page.close())
+
+    def test_label_insertion_keeps_css_on_the_original_paragraph(self):
+        result, rendered = self._preview(
+            '<input placeholder="Name"><p style="color:#aaa">Read me</p>',
+            inspect_patch="""() => ({
+                label: document.querySelector('input').labels[0]?.textContent,
+                input: getComputedStyle(document.querySelector('input')).color,
+                paragraph: getComputedStyle(document.querySelector('p')).color,
+            })""",
+        )
+        self.assertEqual(rendered["label"], "Name")
+        self.assertEqual(rendered["input"], "rgb(18, 52, 86)")
+        self.assertNotEqual(rendered["paragraph"], "rgb(170, 170, 170)")
+        self.assertGreater(result["delta"]["fail_before"], 0)
+        self.assertEqual(result["delta"]["fail_after"], 0, result["after_report"]["findings"])
+        # The same unmeasured field moved; it is neither a new gap nor resolved.
+        self.assertTrue(any(f.get("reason") == "field" for f in result["after_report"]["findings"]))
+        self.assertNotIn("color-contrast", result["delta"]["resolved_rules"])
+
+    def test_stub_submitters_cannot_submit_and_valid_actions_survive(self):
+        result, rendered = self._preview(
+            """<form id="save">
+              <button id="stub" onclick="return false">Not ready</button>
+              <input id="blocked" type="submit" onclick="return false;" value="Not yet">
+              <button id="working" onclick="void 0">Save</button>
+              <input id="send" type="submit" onclick="void 0" value="Send">
+            </form>
+            <a href="#save" onclick="void 0">Back to form</a>""",
+            inspect_patch="""() => {
+                const submitted = [];
+                document.forms[0].addEventListener('submit', e => {
+                    e.preventDefault();
+                    submitted.push(e.submitter.id);
+                });
+                for (const el of document.querySelectorAll('button,input')) el.click();
+                return {
+                    submitted,
+                    disabled: Array.from(document.querySelectorAll(':disabled'), el => el.id),
+                    href: document.querySelector('a').getAttribute('href'),
+                };
+            }""",
+        )
+        self.assertEqual(rendered["submitted"], ["working", "send"])
+        self.assertEqual(rendered["disabled"], ["stub", "blocked"])
+        self.assertEqual(rendered["href"], "#save")
+        self.assertIn("state-dead-controls", result["delta"]["resolved_rules"])
+
+    def test_final_fallback_rejects_label_pushing_input_into_button(self):
+        result, overlap = self._preview(
+            """<div class="stack"><div><input placeholder="Name"></div>
+            <div class="other"><button type="button">Next</button></div></div>""",
+            styles=".stack {position:relative} .other {position:absolute;left:0;top:35px} button {width:100px}",
+            inspect_patch="""() => {
+                const field = document.querySelector('input').getBoundingClientRect();
+                const button = document.querySelector('button').getBoundingClientRect();
+                return field.bottom - button.top;
+            }""",
+        )
+        self.assertGreater(overlap, 2)
+        self.assertGreater(result["delta"]["fail_before"], 0)
+        self.assertEqual(result["actions"], [])
+        self.assertEqual(result["after_report"], result["before_report"])
+
+    def test_fallback_keeps_safe_target_growth_after_label_shift(self):
+        result = self._preview(
+            """<input placeholder="Name">
+            <button class="tiny" aria-label="First"></button>
+            <button class="neighbor" aria-label="Second"></button>
+            <button class="tiny safe" aria-label="Third"></button>""",
+            styles="""button {position:absolute; top:200px; left:0; width:32px; padding:0; border:0}
+                      .tiny {width:16px; height:16px} .neighbor {left:16px} .safe {left:100px}""",
+        )
+        targets = result["after_report"]["observations"]["targets"]
+        widths = {box["x"]: box["w"] for box in targets if box["y"] == 200}
+        self.assertEqual(widths[0], 16)
+        self.assertGreaterEqual(widths[100], 24)
+        self.assertEqual(result["delta"]["fail_after"], 0)
+        self.assertFalse(any(f["rule"] == "space-no-overlap" for f in result["after_report"]["findings"]))
+
+    def test_fewer_failures_cannot_buy_a_new_failure_or_lost_text(self):
+        body = '<input placeholder="Name"><p style="color:#bbb">Faint text</p><p id="readable">Important</p>'
+        for declaration in ("color:#ccc", "visibility:hidden", "background:linear-gradient(white,#eee)",
+                            "height:1px;overflow:hidden"):
+            with self.subTest(declaration=declaration):
+                result = self._preview(body, styles="label ~ #readable {" + declaration + "}")
+                self.assertGreaterEqual(result["delta"]["fail_before"], 2)
+                self.assertEqual(result["actions"], [])
+                self.assertEqual(result["after_report"], result["before_report"])
+
+    def test_before_after_reduces_real_faults_in_chrome(self):
+        html = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autofix Specimen</title>
+<style>
+  body { margin: 0; font: 16px/1.5 Arial, sans-serif; color: #111827; background: #ffffff; }
+  main { max-width: 680px; margin: 0 auto; padding: 24px; }
+  .faint { color: #9a9a9a; }
+  a.dead { color: #0a4d8c; }
+</style></head>
+<body><main>
+  <h1>Sample</h1>
+  <p class="faint">Low contrast paragraph text for autofix verification.</p>
+  <p>Lorem ipsum dolor sit amet.</p>
+  <a class="dead" href="javascript:void(0)">No-op action</a>
+  <input type="text" placeholder="Email" aria-describedby="missing-desc">
+</main></body></html>"""
+
+        async def run():
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "index.html"
+                path.write_text(html, encoding="utf-8")
+                source = pagecheck._source(str(path), None)
+                bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
+                async with async_playwright() as p:
+                    browser = await chrome.launch(p, offline=True)
+                    try:
+                        return await autofix.run_before_after_async(
+                            browser, source, bounds, pixels=False, full_page=True, shot_format="webp"
+                        )
+                    finally:
+                        await chrome.close_async(browser)
+
+        result = asyncio.run(run())
+        self.assertGreater(result["delta"]["fail_before"], 0)
+        self.assertEqual(result["delta"]["fail_after"], 0)
+        self.assertEqual(result["screenshot_mime"], "image/webp")
+        self.assertTrue(result["before_screenshot"])
+        self.assertTrue(result["after_screenshot"])
+        self.assertIn("state-forms", result["delta"]["resolved_rules"])
+        self.assertNotIn("color-contrast", result["delta"]["resolved_rules"])
+
+    def test_ai_slop_demo_reaches_zero_fail_and_zero_review_with_keyboard(self):
+        specimen = ROOT / "web-example" / "ai-slop-demo" / "index.html"
+        if not specimen.is_file():
+            self.skipTest("ai-slop-demo specimen missing")
+
+        async def run():
+            source = pagecheck._source(str(specimen), None)
+            bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
+            async with async_playwright() as p:
+                browser = await chrome.launch(p, offline=True)
+                try:
+                    return await autofix.run_before_after_async(
+                        browser,
+                        source,
+                        bounds,
+                        pixels=True,
+                        full_page=False,
+                        keyboard=True,
+                    )
+                finally:
+                    await chrome.close_async(browser)
+
+        res = asyncio.run(run())
+        self.assertEqual(res["delta"]["fail_after"], 0)
+        self.assertEqual(res["delta"]["review_after"], 0)
+        outside = [
+            f for f in res["after_report"]["findings"]
+            if f.get("status") == "UNKNOWN" and f.get("reason") == "outside"
+        ]
+        self.assertEqual(outside, [])
+
+    def test_below_fold_pixel_run_is_not_double_counted_as_outside(self):
+        html = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Below Fold Gradient</title>
+<style>
+  html, body { margin: 0; background: #ffffff; color: #0f172a; font: 16px/1.5 Arial, sans-serif; }
+  .spacer { height: 1200px; }
+  .grad { padding: 24px; background: linear-gradient(90deg, #e0e7ff, #f5f3ff); color: #1e293b; }
+</style></head>
+<body>
+  <div class="spacer">Top content</div>
+  <p class="grad">Measured below the fold over gradient.</p>
+</body></html>"""
+
+        async def run():
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "index.html"
+                path.write_text(html, encoding="utf-8")
+                source = pagecheck._source(str(path), None)
+                bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
+                async with async_playwright() as p:
+                    browser = await chrome.launch(p, offline=True)
+                    try:
+                        return await pagecheck._inspect(browser, source, bounds, pixels=True)
+                    finally:
+                        await chrome.close_async(browser)
+
+        report = asyncio.run(run())
+        self.assertTrue(report["observations"].get("pixel_runs"))
+        outside = [
+            f for f in report["findings"]
+            if f.get("status") == "UNKNOWN" and f.get("reason") == "outside"
+        ]
+        self.assertEqual(outside, [])
+
+    def test_search_button_stays_inside_input_group_when_fixing_overlap(self):
+        html = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Search Input Group</title>
+<style>
+  html, body { margin: 0; background: #006dad; color: #0f172a; font: 16px/1.5 Arial, sans-serif; }
+  main { padding: 48px 16px; }
+  form.sf { position: relative; width: 320px; margin: 0 auto; text-align: center; }
+  form.sf input { width: 320px; height: 44px; box-sizing: border-box; background: #ffffff; border: 1px solid #cccccc; border-radius: 2px; padding: 6px 44px 6px 10px; }
+  form.sf button { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: transparent; color: #475569; }
+</style></head>
+<body><main>
+  <h1>Search</h1>
+  <form class="sf">
+    <label for="q" style="position:absolute;left:-9999px">Search</label>
+    <input id="q" type="search" placeholder="Search packages">
+    <button type="submit" aria-label="Search">Go</button>
+  </form>
+</main></body></html>"""
+
+        async def run():
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "index.html"
+                path.write_text(html, encoding="utf-8")
+                source = pagecheck._source(str(path), None)
+                bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
+                async with async_playwright() as p:
+                    browser = await chrome.launch(p, offline=True)
+                    try:
+                        res = await autofix.run_before_after_async(browser, source, bounds, pixels=False, full_page=False)
+                        ctx = await browser.new_context(offline=True, java_script_enabled=False, viewport={"width": 1280, "height": 800})
+                        page = await ctx.new_page()
+                        await page.set_content(html)
+                        pass_css, pass_js, _ = autofix.build_patch(res["before_report"])
+                        send = (await ctx.new_cdp_session(page)).send
+                        frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
+                        world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
+                        if pass_js:
+                            await send("Runtime.evaluate", dict(expression=pass_js, contextId=world, returnByValue=True))
+                        if pass_css:
+                            await send(
+                                "Runtime.evaluate",
+                                dict(
+                                    expression=(
+                                        "(() => { const s = document.createElement('style');"
+                                        f" s.textContent = {json.dumps(pass_css)};"
+                                        " (document.head || document.documentElement).appendChild(s); })()"
+                                    ),
+                                    contextId=world,
+                                    returnByValue=True,
+                                ),
+                            )
+                        geom = await page.evaluate("""() => {
+                            const grp = document.querySelector('[data-dv-input-group]');
+                            const inp = document.querySelector('#q');
+                            const btn = document.querySelector('form.sf button');
+                            if (!grp || !inp || !btn) return null;
+                            const gr = grp.getBoundingClientRect();
+                            const ir = inp.getBoundingClientRect();
+                            const br = btn.getBoundingClientRect();
+                            return {
+                                bg: getComputedStyle(grp).backgroundColor,
+                                gr: {left: gr.left, right: gr.right, top: gr.top, bottom: gr.bottom},
+                                ir: {left: ir.left, right: ir.right},
+                                br: {left: br.left, right: br.right, top: br.top, bottom: br.bottom},
+                            };
+                        }""")
+                        await ctx.close()
+                        return res, geom
+                    finally:
+                        await chrome.close_async(browser)
+
+        res, geom = asyncio.run(run())
+        overlaps = [
+            f for f in res["after_report"]["findings"]
+            if f.get("rule") == "space-no-overlap"
+        ]
+        self.assertEqual(overlaps, [])
+        self.assertIsNotNone(geom)
+        self.assertEqual(geom["bg"], "rgb(255, 255, 255)")
+        self.assertGreaterEqual(geom["br"]["left"], geom["ir"]["right"] - 0.5)
+        self.assertGreaterEqual(geom["br"]["left"], geom["gr"]["left"] - 0.5)
+        self.assertLessEqual(geom["br"]["right"], geom["gr"]["right"] + 0.5)
+
+    def test_autofix_resolves_new_ai_slop_static_detectors(self):
+        import self_verify
+
+        html = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New AI Slop Static Detectors</title>
+<style>
+  body { margin: 0; font: 16px/1.5 Arial, sans-serif; color: #0f172a; background: #ffffff; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+  .btn { min-height: 32px; padding: 6px 12px; border: 1px solid #334155; background: #ffffff; color: #0f172a; cursor: pointer; display: inline-flex; align-items: center; }
+  .panel { padding: 12px; border: 1px solid #cbd5e1; background: #f8fafc; margin-top: 8px; }
+  .link-wrap { display: inline-flex; align-items: center; gap: 8px; text-decoration: underline; color: #1d4ed8; padding: 4px 0; }
+  label { display: block; font-weight: 600; margin-top: 12px; }
+  input { min-height: 36px; padding: 6px 8px; border: 1px solid #334155; }
+</style></head>
+<body><main>
+  <h1>AI Slop Verification Fixture</h1>
+  <p>Metric leak: <strong>NaN%</strong> and <span>[object Object]</span></p>
+  <div class="row">
+    <div class="btn" role="button">Unfocusable action</div>
+    <button type="button" class="btn" onclick="alert('Coming soon')">Stub action</button>
+    <button type="button" class="btn" aria-expanded="false" aria-controls="panel-1">Details</button>
+  </div>
+  <div id="panel-1" class="panel">Visible controlled panel content.</div>
+  <div class="row">
+    <a href="#panel-1" class="link-wrap">View details <button type="button" class="btn">Copy</button></a>
+  </div>
+  <div class="row">
+    <img src="https://via.placeholder.com/120x90" width="120" height="90" alt="">
+    <a href="https://placehold.co/600x400" style="color:#1d4ed8;text-decoration:underline">Dummy link</a>
+  </div>
+  <form>
+    <label for="bad-email">Email</label>
+    <input id="bad-email" type="email" autocomplete="email" aria-invalid="true" aria-errormessage="bad-email-err">
+    <div id="bad-email-err" hidden></div>
+  </form>
+</main></body></html>"""
+
+        async def run():
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "index.html"
+                path.write_text(html, encoding="utf-8")
+                source = pagecheck._source(str(path), None)
+                bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
+                async with async_playwright() as p:
+                    browser = await chrome.launch(p, offline=True)
+                    try:
+                        return await autofix.run_before_after_async(
+                            browser, source, bounds, pixels=False, full_page=False, keyboard=True
+                        )
+                    finally:
+                        await chrome.close_async(browser)
+
+        res = asyncio.run(run())
+        before_audits = {f.get("audit") for f in res["before_report"]["findings"]}
+        for expected in (
+            "unfocusable-aria-control",
+            "nested-interactive",
+            "aria-state-mismatch",
+            "stub-click-handler",
+            "placeholder-stub-text",
+            "placeholder-asset-url",
+        ):
+            self.assertIn(expected, before_audits, f"Missing before audit: {expected} in {before_audits}")
+        self.assertEqual(res["delta"]["fail_after"], 0, res["after_report"]["findings"])
+        remaining_slop = [
+            f for f in res["after_report"]["findings"]
+            if self_verify._is_ai_slop_finding(f)
+        ]
+        self.assertEqual(remaining_slop, [], remaining_slop)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -101,10 +101,12 @@
         <p id="unmeasured"></p>
         <div class="results-actions">
           <a class="site-action quiet" href="#full-audit">Run the full audit</a>
-          <button id="copy-summary" class="audit-link" type="button" hidden>Copy summary</button>
-          <button id="download-json" class="audit-link" type="button" hidden>Download JSON</button>
-          <button id="download-sarif" class="audit-link" type="button" hidden>Download SARIF</button>
-          <span id="copy-summary-status" class="site-note" role="status"></span>
+          <div class="results-exports">
+            <button id="copy-summary" class="audit-link" type="button" hidden>Copy summary</button>
+            <button id="download-json" class="audit-link" type="button" hidden>Download JSON</button>
+            <button id="download-sarif" class="audit-link" type="button" hidden>Download SARIF</button>
+            <span id="copy-summary-status" class="site-note" role="status"></span>
+          </div>
         </div>
         <details id="abductive-summary" hidden>
           <summary>Likely root causes (advisory hypotheses)</summary>
@@ -118,22 +120,23 @@
     <section id="full-audit" class="split" aria-labelledby="full-audit-title" tabindex="-1">
       <div>
         <h2 id="full-audit-title">Run the full audit on your computer</h2>
-        <p class="site-lead">This quick check tests part of at most 63 of 244 rules. The full audit is free. It covers every rule that applies to your design (including 101 automated static, live, declared-look and ui-model checks). It records evidence and gives a verdict.</p>
+        <p class="site-lead">This quick check tests part of at most 67 of 248 rules. The full audit is free. It covers every rule that applies to your design (including 109 automated static, live, declared-look and ui-model checks). It records evidence and gives a verdict.</p>
       </div>
       <div>
         <div class="command">
           <h3 id="prompt-label">With your coding agent</h3>
-          <pre id="agent-prompt" tabindex="-1">Audit this project with DesignVerify. Follow https://github.com/OpsiClear-Web/DesignVerify/<wbr>blob/main/skills/designverify/SKILL.md</pre>
+          <pre id="agent-prompt" tabindex="-1">Audit this project with DesignVerify. Follow skills/designverify/SKILL.md in the DesignVerify checkout and run the CLI from that same checkout.</pre>
           <button class="site-action quiet" type="button" data-copy="agent-prompt" aria-describedby="prompt-label" hidden>Copy</button>
           <span role="status"></span>
         </div>
         <div class="command">
           <h3 id="command-label">By hand</h3>
-          <pre id="agent-command" tabindex="-1">uvx --from git+https://github.com/<wbr><span class="keep">OpsiClear-Web</span>/DesignVerify@v0.1.0 designverify audit page.html</pre>
+          <pre id="agent-command" tabindex="-1">uv run designverify audit page.html</pre>
           <button class="site-action quiet" type="button" data-copy="agent-command" aria-describedby="command-label" hidden>Copy</button>
-          <span role="status"></span>
+          <span id="command-status" role="status"></span>
         </div>
-        <p>You need Git, Google Chrome and <a href="https://docs.astral.sh/uv/">uv</a>, which runs Python programs. See the <a href="views/constitution.html">constitution</a> for how rules and verdicts are defined.</p>
+        <p>You need Git, Google Chrome and <a href="https://docs.astral.sh/uv/">uv</a>. Clone <a href="https://github.com/OpsiClear-Web/DesignVerify">the repository</a> and run the command from the root of your DesignVerify checkout.</p>
+        <p><span id="command-note"></span>Replace page.html with the path to your HTML file. See the <a href="views/constitution.html">constitution</a> for how rules and verdicts are defined.</p>
       </div>
     </section>
     <footer class="audit-footer">

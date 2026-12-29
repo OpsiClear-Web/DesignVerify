@@ -421,18 +421,16 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     present(source, {...lighthouse(source.report, pictured), pictured}, view);
   }
 
-  function setAgentCommand(source) {
-    const command = $('agent-command');
-    if (!command) return;
-    const keep = element('span', 'OpsiClear-Web', 'keep');
-    if (source?.report?.final) {
-      const cleanUrl = bare(source.report.final).replace(/\?…$/, '');
-      command.replaceChildren('uvx --from git+https://github.com/', document.createElement('wbr'), keep,
-        `/DesignVerify@v0.1.0 designverify check --live ${cleanUrl}`);
-    } else {
-      command.replaceChildren('uvx --from git+https://github.com/', document.createElement('wbr'), keep,
-        '/DesignVerify@v0.1.0 designverify audit page.html');
-    }
+  const fileCommand = $('agent-command').textContent;
+  function setAgentCommand({address}) {
+    // Use only the address the reader submitted, never a redirect supplied by the service.
+    // Omit queries and anything a shell could interpret rather than copying a different or unsafe command.
+    const useAddress = address && /^https:\/\/[a-zA-Z0-9.:/_-]+$/.test(address);
+    $('agent-command').textContent = useAddress ? `uv run designverify check ${address}` : fileCommand;
+    $('command-status').textContent = '';
+    $('command-note').textContent = useAddress
+      ? `This checks the address without running page scripts. To start the full audit, run ${fileCommand}. `
+      : address ? 'This address contains a query or special characters, so the command uses a file instead. ' : '';
   }
 
   function buildSummary() {

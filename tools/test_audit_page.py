@@ -187,6 +187,30 @@ class PastedPageTests(Page):
         for fault in ("reloads or moves on by itself", "blocks pasted text", "can’t say what the embedded page is"):
             self.expect("#findings").to_contain_text(fault)
 
+    def test_preview_keeps_native_actions_id_counts_and_script_uncertainty(self):
+        self.audit(page("""
+            <a href="/orders" onclick="console.log('orders')">Orders</a>
+            <form id="checkout"><button onclick="void 0">Pay</button><button type="button" onclick="void 0">Stub</button></form>
+            <button form="checkout" onclick="console.log('submit')">Confirm</button>
+            <button type="button" popovertarget="help" onclick="void 0">Help</button><p popover id="help">Help text</p>
+            <button type="button" commandfor="dialog" command="show-modal" onclick="void 0">Show</button><dialog id="dialog">Details</dialog>
+            <button aria-controls="panel" aria-expanded="false">Toggle</button>
+            <div id="panel" hidden></div><script id="panel" type="application/json">{}</script>
+            <p>{{customer.name}}</p><p>TODO: add email</p><script>render()</script>"""))
+        _, rows = self.page.evaluate(ROWS)
+        dead, = [row for row in rows if "click handler" in row["words"]]
+        self.assertEqual((dead["section"], dead["named"]), ("Failed", 1))
+        self.assertIn("Stub", dead["words"])
+        shared, = [row for row in rows if "ID shared" in row["words"]]
+        self.assertEqual(shared["section"], "Failed")
+        self.assertIn("Toggle", shared["words"])
+        template, = [row for row in rows if "{{customer.name}}" in row["words"] and "template tokens" in row["words"]]
+        self.assertIn("script may change this", template["words"])
+        self.assertEqual(template["section"], "To review")
+        self.assertTrue(any(row["section"] == "Failed" and "TODO: add email" in row["words"] for row in rows))
+        frame = self.page.frame_locator("#page-preview .whole iframe")
+        self.assertEqual(frame.locator("script,[onclick],[commandfor],[popovertarget],button[type=submit]").count(), 0)
+
     def test_a_long_page_shows_how_far_it_is_and_can_be_cancelled(self):
         self.assertGreater(len(LONG), 1024 * 1024)
         self.paste(LONG)
@@ -652,7 +676,7 @@ class PastedPageTests(Page):
         expect(caption).to_contain_text("Place 3 of 3.")
 
     def test_cancel_clears_stale_copy_summary_and_agent_command(self):
-        self.assertIn("@v0.1.0 designverify audit page.html", self.page.locator("#agent-command").inner_text())
+        self.expect("#agent-command").to_have_text("uv run designverify audit page.html")
         # Link to constitution in #full-audit.
         self.assertTrue(self.page.locator('#full-audit a[href="views/constitution.html"]').is_visible())
         self.choose("good.html", page(FAINT))
@@ -671,9 +695,8 @@ class PastedPageTests(Page):
         copied = self.page.evaluate("() => navigator.clipboard.readText()")
         self.assertTrue(copied.startswith("# 1 failed"))
         self.assertIn("## Failed", copied)
-        # Dynamic check --live hint on address check.
         self.audit_address()
-        self.assertIn("@v0.1.0 designverify check --live https://www.w3.org/", self.page.locator("#agent-command").inner_text())
+        self.expect("#agent-command").to_have_text("uv run designverify check https://www.w3.org/WAI/demos/bad/before/home.html")
 
     def test_abductive_exports_and_destyle_toggle(self):
         # Sample page triggers abductive hypotheses, JSON/SARIF exports, and De-style wireframe mode.

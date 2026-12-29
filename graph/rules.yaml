@@ -5535,3 +5535,91 @@
   check: review
   tier: tier1
   axiom: A2
+- id: state-aria-reference-integrity
+  title: Keep every ARIA ID reference valid
+  model:
+    via: model
+    claim: The model resolves a reference if and only if its target ID occurs exactly once in the live document. It rejects both missing and duplicate targets.
+    assumes: One nonempty reference token and a complete list of live element IDs from the same document state, preserving duplicates.
+    open: Check the actual DOM and assistive-technology associations, including lazily mounted panels after opening each disclosure.
+  metric: Count reference tokens with zero or multiple matching elements / all ID reference tokens on visible controls and form labels in each tested state.
+  rule: Ensure every programmatic ID reference (aria-labelledby, aria-describedby, aria-errormessage, aria-controls, aria-owns, aria-activedescendant, and label[for]) resolves to a unique existing element in the same document, and prefer native HTML elements over redundant or malformed ARIA attributes.
+  level: must
+  elements:
+  - state
+  principles:
+  - equivalence
+  - predictability
+  evidence:
+  - wai-aria
+  - webaim-million-aria
+  - calo-2026-semantic-gap
+  - ma-2026-pace
+  check: auto
+  tier: tier0
+  axiom: A2
+- id: state-placeholder-content
+  title: Don’t ship placeholder copy or fabricated metrics
+  model:
+    via: model
+    claim: When an unlabelled placeholder or synthetic value shares the same display channel as live product data, no visual decoder can separate stub values from real state.
+    assumes: Display-channel mapping distinguishing live values from demo or placeholder values only via explicit markers.
+    open: Audit business metrics, customer counts and testimonials against live data sources or explicit demo labels.
+  metric: Count of user-visible placeholder tokens, stub strings, or ungrounded synthetic metrics and testimonials per rendered screen.
+  rule: Replace every unrendered template token, placeholder string (Lorem ipsum, TODO, FIXME, TBD, bracketed insert prompts), dummy identity, and fabricated metric, testimonial or status number with real product data—or explicitly mark sample data as a demonstration and show an honest empty state when no live records exist.
+  level: must
+  elements:
+  - state
+  principles:
+  - fidelity
+  - predictability
+  evidence:
+  - sawicki-2026-llm-gui
+  - leviathan-2026-genui
+  - nng-generative-ui
+  check: review
+  tier: tier0-normative
+  axiom: A7
+- id: shape-false-affordance
+  title: Don’t style decorative elements to look interactive
+  model:
+    via: model
+    claim: Giving a passive decorative element the same visual signature as an interactive control violates role injectivity and forces activation errors for any visual decoder.
+    assumes: Visual signature equivalence between an interactive control and a passive non-interactive element.
+    open: Inspect resting, hover and animated states visually and confirm every pulsing status indicator reflects real live telemetry.
+  metric: Unintended clicks on non-interactive decorative elements per task session, and count of passive badges or cards mimicking active buttons or live telemetry dots.
+  rule: Keep non-interactive eyebrow pills, category tags, decorative cards, chevrons and static dots visually distinct from interactive controls and live status indicators. Never give passive elements button-like fills or borders matching active controls, misleading action arrows, pointer cursors, hover elevation lifts, or continuously pulsing status dots unrelated to live telemetry.
+  level: must
+  elements:
+  - shape
+  - state
+  principles:
+  - predictability
+  - equivalence
+  evidence:
+  - norman-signifiers
+  - sawicki-2026-llm-gui
+  - ma-2026-pace
+  - nng-generative-ui
+  check: visual
+  tier: tier0
+  axiom: A2
+- id: state-generative-consistency
+  title: Keep layout, tokens and controls stable across AI views
+  metric: Cross-view discrepancies in navigation placement, control semantics or repeated action labels per generated multi-screen flow.
+  rule: When an interface or screen is generated or updated by an AI model, bind it to declared design tokens and stable component primitives. Keep primary navigation, repeated control names, state indicators and action locations consistent across generated views instead of regenerating ad-hoc layouts or incompatible widgets per prompt.
+  level: should
+  elements:
+  - state
+  - space
+  principles:
+  - unity
+  - predictability
+  evidence:
+  - nng-generative-ui
+  - yoon-2025-a11yn
+  - calo-2026-semantic-gap
+  - anthropic-distributional-convergence
+  check: review
+  tier: H6
+  axiom: A6

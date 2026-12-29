@@ -20,6 +20,22 @@
     n: ['consistency', 'Consistency and efficiency'],
     e: ['expression', 'Visual consistency and declared-look fidelity'],
   };
+  const TIER_LABELS = {
+    tier0: ['T0', 'Tier 0 · Hard invariant (see Constitution)'],
+    'tier0-normative': ['T0', 'Tier 0 · Normative standard (see Constitution)'],
+    tier1: ['T1', 'Tier 1 · Empirical threshold (see Constitution)'],
+    H2: ['T2', 'Tier 2 · Heuristic guidance (see Constitution)'],
+    H6: ['T2', 'Tier 2 · House rule (see Constitution)'],
+  };
+  const AXIOM_TITLES = {
+    A1: 'Axiom A1 · Epistemic integrity',
+    A2: 'Axiom A2 · Perceptual & cognitive load',
+    A3: 'Axiom A3 · Contrast & legibility',
+    A4: 'Axiom A4 · Spatial & layout geometry',
+    A5: 'Axiom A5 · Temporal & motion fidelity',
+    A6: 'Axiom A6 · State & error tolerance',
+    A7: 'Axiom A7 · Agency & comprehension',
+  };
   // The rule or topic stays put while its tabs change the product below it. A journey is a case with a name of its own.
   function showSubject(section) {
     const [kicker, title, metaBar, tabs] = document.querySelector('.subject').children;
@@ -44,10 +60,13 @@
       metaBar.hidden = !rule;
       if (rule) {
         const [idEl, copyBtn, tierEl, axiomEl] = metaBar.children;
+        const tInfo = TIER_LABELS[tier];
         idEl.textContent = rule;
-        tierEl.textContent = tier || '';
+        tierEl.textContent = tInfo ? tInfo[0] : tier;
+        tierEl.title = tInfo ? tInfo[1] : '';
         tierEl.hidden = !tier;
         axiomEl.textContent = axiom || '';
+        axiomEl.title = AXIOM_TITLES[axiom] || '';
         axiomEl.hidden = !axiom;
         copyBtn.dataset.copyId = rule;
       }

@@ -1005,7 +1005,7 @@ class ExampleTests(unittest.TestCase):
         self.assertIn('id="public-reports"', cases)
         self.assertIn('Detection', cases)
         self.assertIn('Proposed correction (advisory)', cases)
-        for slug in ("w3c", "gov-uk", "mdn", "python-org", "hacker-news"):
+        for slug, _ in views_html.PUBLIC_SITE_REPORTS:
             self.assertIn(f'href="../web-example/{slug}/report.html"', cases)
         jump_nav = cases.split('<nav class="claims" aria-label="Cases">', 1)[1].split("</nav>", 1)[0]
         for domain, product in self.domains.items():

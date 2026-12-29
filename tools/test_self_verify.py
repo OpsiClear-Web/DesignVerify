@@ -52,7 +52,14 @@ class SelfVerifyTests(unittest.TestCase):
         self.assertTrue(res["converged"], res)
         self.assertEqual(res["missing_seeded_rules"], [])
         self.assertTrue(res["all_initial_have_next"])
-        self.assertGreaterEqual(res["initial_fail_count"], 5)
+        self.assertGreaterEqual(res["initial_fail_count"], 9)
+        for slop_rule in (
+            "state-aria-reference-integrity",
+            "state-placeholder-content",
+            "state-dead-controls",
+            "state-keyboard",
+        ):
+            self.assertIn(slop_rule, res["initial_failed_rules"])
         self.assertEqual(res["repaired_fail_count"], 0)
 
     def test_cli_self_verify_json_passes_all_loops(self):
@@ -74,9 +81,11 @@ class SelfVerifyTests(unittest.TestCase):
         self.assertTrue(loops["formal_ontology"]["passed"], loops["formal_ontology"])
         self.assertEqual(loops["surface_audit"]["pages_checked"], 7)
         self.assertEqual(loops["surface_audit"]["unwaived_fails"], 0, loops["surface_audit"])
+        self.assertEqual(loops["surface_audit"]["ai_slop_findings"], 0, loops["surface_audit"])
         self.assertEqual(loops["surface_audit"]["unresolved_touchpoints"], 0, loops["surface_audit"])
         self.assertTrue(loops["live_explore"]["passed"], loops["live_explore"])
         self.assertEqual(loops["live_explore"]["unwaived_fails"], 0, loops["live_explore"])
+        self.assertEqual(loops["live_explore"]["ai_slop_findings"], 0, loops["live_explore"])
         self.assertTrue(loops["repair_convergence"]["converged"], loops["repair_convergence"])
         self.assertIn("A1.1/A7.3", payload["epistemic_boundary"])
 
@@ -86,6 +95,29 @@ class SelfVerifyTests(unittest.TestCase):
         moved = self_verify.compare_fix_findings(before, after)
         self.assertEqual(moved["verdict"], "regressed")
         self.assertFalse(moved["no_regressions"])
+
+    def test_verify_fix_premise_check_and_attempt_validation(self):
+        f_a = {"status": "FAIL", "rule": "color-contrast", "audit": "contrast", "where": "#a", "observed": "2.1:1", "next": "Fix"}
+        f_c = {"status": "FAIL", "rule": "state-forms", "audit": "unlabelled-input", "where": "#c", "observed": "no label", "next": "Fix"}
+
+        first = self_verify.compare_fix_findings([f_a], [f_a], attempt=1)
+        self.assertFalse(first["premise_check"]["triggered"])
+        self.assertEqual(first["attempt"], 1)
+
+        stuck = self_verify.compare_fix_findings([f_a], [f_a], attempt=2)
+        self.assertTrue(stuck["premise_check"]["triggered"])
+        self.assertEqual(stuck["premise_check"]["stuck_rules"], ["color-contrast"])
+        self.assertIn("diagnose", stuck["premise_check"]["action"])
+
+        reg = self_verify.compare_fix_findings([f_a], [f_c], attempt=2)
+        self.assertTrue(reg["premise_check"]["triggered"])
+        self.assertIn("regressions", reg["premise_check"]["reason"])
+
+        conv = self_verify.compare_fix_findings([f_a], [], attempt=2)
+        self.assertFalse(conv["premise_check"]["triggered"])
+
+        with self.assertRaises(ValueError):
+            self_verify.compare_fix_findings([f_a], [], attempt=0)
 
     def test_verify_fix_diff_cli_and_mcp(self):
         from pathlib import Path
@@ -119,7 +151,23 @@ class SelfVerifyTests(unittest.TestCase):
             self.assertEqual(data["verdict"], "converged")
             self.assertTrue(data["converged"])
             self.assertEqual(data["after_fail_count"], 0)
+            self.assertFalse(data["premise_check"]["triggered"])
             self.assertIn("A1.1/A7.3", data["epistemic_boundary"])
+
+            invalid = tdir / "invalid.json"
+            invalid.write_text("{}", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "intent"):
+                self_verify.run_verify_fix(
+                    str(new_p), before_report={"findings": [f_a]}, intents_path=str(invalid),
+                )
+
+            out2 = StringIO()
+            with redirect_stdout(out2):
+                code2 = cli.main(["verify-fix", str(old_p), "--before-page", str(old_p), "--attempt", "2", "--json"])
+            self.assertEqual(code2, 1)
+            data2 = json.loads(out2.getvalue())
+            self.assertEqual(data2["verdict"], "unchanged")
+            self.assertTrue(data2["premise_check"]["triggered"])
 
             state = mcp_server.ServerState()
             resp = mcp_server.handle_request({
@@ -127,11 +175,13 @@ class SelfVerifyTests(unittest.TestCase):
                 "params": {"name": "verify_fix", "arguments": {
                     "target": str(old_p),
                     "before_report": {"findings": []},
+                    "attempt": 2,
                 }},
             }, state)
             self.assertFalse(resp["result"]["isError"], resp["result"]["content"][0]["text"])
             mdata = json.loads(resp["result"]["content"][0]["text"])
             self.assertEqual(mdata["verdict"], "regressed")
+            self.assertTrue(mdata["premise_check"]["triggered"])
             self.assertEqual(mdata["exit_code"], 1)
 
 

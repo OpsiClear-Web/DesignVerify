@@ -36,12 +36,12 @@
 <div class="intro-links"><button type="button" class="site-action quiet interactive" id="open-index" aria-haspopup="dialog" aria-controls="rule-index" disabled>Search all rules</button></div>
 <nav class="jump-links" aria-label="Rule topics"><p class="site-kicker">Jump to a topic</p>
 <ul>
-<li><a href="#priority-safety">Safety and correctness</a></li>
-<li><a href="#priority-access">Accessibility and legibility</a></li>
-<li><a href="#priority-task">Task effectiveness</a></li>
-<li><a href="#priority-clarity">Comprehension and hierarchy</a></li>
-<li><a href="#priority-consistency">Consistency and efficiency</a></li>
-<li><a href="#priority-expression">Visual consistency and declared-look fidelity</a></li>
+<li><a href="#priority-safety">Safety</a></li>
+<li><a href="#priority-access">Accessibility</a></li>
+<li><a href="#priority-task">Tasks</a></li>
+<li><a href="#priority-clarity">Clarity</a></li>
+<li><a href="#priority-consistency">Consistency</a></li>
+<li><a href="#priority-expression">Visual &amp; looks</a></li>
 </ul></nav>
 <div class="claims"><p class="site-kicker">Or test the look it claims</p>
 <ul>
@@ -234,6 +234,11 @@
 <li id="rule-depth-stereoscopic-comfort" tabindex="-1" data-symptom="3D UI causes double vision, eye strain or motion sickness."><a href="examples.html#studio-depth-stereoscopic-comfort">Align XR occlusion with stereo depth and comfort zone</a> <span class="row-meta site-note">Required · Feature: spatial</span></li>
 <li id="rule-time-spatial-locomotion" tabindex="-1" data-symptom="3D UI causes double vision, eye strain or motion sickness."><a href="examples.html#studio-time-spatial-locomotion">Keep XR camera ownership and offer comfort locomotion</a> <span class="row-meta site-note">Required · Feature: spatial</span></li>
 <li id="rule-space-biomechanical-comfort" tabindex="-1" data-symptom="3D UI causes double vision, eye strain or motion sickness."><a href="examples.html#studio-space-biomechanical-comfort">Keep XR arms rested and touch cues clear of fingers</a> <span class="row-meta site-note">Recommended · Feature: spatial</span></li>
+</ul>
+</details>
+<details class="goal"><summary>Shipped screens still show Lorem ipsum, stubs or fake metrics.</summary>
+<ul class="site-rows" id="goal-authentic-content" tabindex="-1" aria-label="Shipped screens still show Lorem ipsum, stubs or fake metrics.">
+<li id="rule-state-placeholder-content" tabindex="-1" data-symptom="Shipped screens still show Lorem ipsum, stubs or fake metrics."><a href="examples.html#ehr-state-placeholder-content">Don’t ship placeholder copy or fabricated metrics</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
 </div>
@@ -478,6 +483,11 @@
 <li id="rule-state-voice-grounding" tabindex="-1" data-symptom="Voice menus forget options, block barge-in or act unconfirmed."><a href="examples.html#studio-state-voice-grounding">Keep spoken menus short, interruptible and confirmed</a> <span class="row-meta site-note">Required · Feature: voice</span></li>
 </ul>
 </details>
+<details class="goal"><summary>ARIA ID references point to targets that do not exist.</summary>
+<ul class="site-rows" id="goal-aria-reference-integrity" tabindex="-1" aria-label="ARIA ID references point to targets that do not exist.">
+<li id="rule-state-aria-reference-integrity" tabindex="-1" data-symptom="ARIA ID references point to targets that do not exist."><a href="examples.html#ehr-state-aria-reference-integrity">Keep every ARIA ID reference valid</a> <span class="row-meta site-note">Required</span></li>
+</ul>
+</details>
 </div>
 </section>
 <section class="topic" id="priority-task" tabindex="-1" aria-labelledby="title-priority-task">
@@ -637,6 +647,11 @@
 <li id="rule-space-silent-truncation" tabindex="-1" data-symptom="Text ends in dots or cuts off with no way to read the rest."><a href="examples.html#ehr-space-silent-truncation">Don’t clip or truncate essential text without a reveal</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
+<details class="goal"><summary>Decorative badges, dots or cards look clickable or live.</summary>
+<ul class="site-rows" id="goal-honest-affordances" tabindex="-1" aria-label="Decorative badges, dots or cards look clickable or live.">
+<li id="rule-shape-false-affordance" tabindex="-1" data-symptom="Decorative badges, dots or cards look clickable or live."><a href="examples.html#ehr-shape-false-affordance">Don’t style decorative elements to look interactive</a> <span class="row-meta site-note">Required</span></li>
+</ul>
+</details>
 </div>
 </section>
 <section class="topic" id="priority-consistency" tabindex="-1" aria-labelledby="title-priority-consistency">
@@ -666,6 +681,11 @@
 <details class="goal"><summary>It’s meant to follow a grid, but the blocks drift off it.</summary>
 <ul class="site-rows" id="goal-grid-claim" tabindex="-1" aria-label="It’s meant to follow a grid, but the blocks drift off it.">
 <li id="rule-space-column-claim" tabindex="-1" data-symptom="It’s meant to follow a grid, but the blocks drift off it."><a href="examples.html#space-column-claim">Put block edges on the declared columns</a> <span class="row-meta site-note">Recommended · Look: grid</span></li>
+</ul>
+</details>
+<details class="goal"><summary>AI-generated views shift navigation, labels and control patterns.</summary>
+<ul class="site-rows" id="goal-generative-ui-consistency" tabindex="-1" aria-label="AI-generated views shift navigation, labels and control patterns.">
+<li id="rule-state-generative-consistency" tabindex="-1" data-symptom="AI-generated views shift navigation, labels and control patterns."><a href="examples.html#ehr-state-generative-consistency">Keep layout, tokens and controls stable across AI views</a> <span class="row-meta site-note">Recommended · Feature: ai-generated</span></li>
 </ul>
 </details>
 </div>

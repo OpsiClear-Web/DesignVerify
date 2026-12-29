@@ -54,6 +54,45 @@ EPISTEMIC_BOUNDARY = (
     "require independent human evidence."
 )
 
+AI_SLOP_RULES: frozenset[str] = frozenset({
+    "state-aria-reference-integrity",
+    "state-placeholder-content",
+    "shape-false-affordance",
+    "state-generative-consistency",
+})
+
+AI_SLOP_AUDITS: frozenset[str] = frozenset({
+    "dangling-aria-ref",
+    "placeholder-stub-text",
+    "decorative-control-mimic",
+    "tautological-alt",
+    "generic-aria-label",
+    "empty-hash-control",
+    "unfocusable-aria-control",
+    "nested-interactive",
+    "aria-state-mismatch",
+    "stub-click-handler",
+    "placeholder-asset-url",
+    "broken-image-live",
+    "stale-aria-state",
+    "dead-button-live",
+    "stub-alert-control",
+    "runtime-page-error",
+    "broken-local-resource",
+    "cross-view-nav-drift",
+})
+
+
+def _is_ai_slop_finding(finding: dict) -> bool:
+    return (
+        finding.get("status") in ("FAIL", "REVIEW")
+        and (
+            finding.get("rule") in AI_SLOP_RULES
+            or finding.get("audit") in AI_SLOP_AUDITS
+        )
+    )
+
+
 _FLAWED_CONVERGENCE_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -72,9 +111,12 @@ _FLAWED_CONVERGENCE_HTML = """<!doctype html>
     <p class="muted">Important security notice rendered too faintly.</p>
     <p>Ordinary paragraph copy for median typography measurement.</p>
     <p>Second paragraph copy for median typography measurement.</p>
+    <p>Lorem ipsum dolor sit amet for {{account.tier}} preview.</p>
+    <p><a href="javascript:void(0)">Reset preferences</a></p>
     <form>
-      <input type="text" placeholder="Display name">
+      <input type="text" placeholder="Display name" aria-describedby="missing-account-hint">
       <div class="fake" onclick="void 0">Save changes</div>
+      <div role="button">Manage tokens</div>
     </form>
   </main>
 </body></html>"""
@@ -98,10 +140,14 @@ _REPAIRED_CONVERGENCE_HTML = """<!doctype html>
     <p>Important security notice rendered at readable contrast.</p>
     <p>Ordinary paragraph copy for median typography measurement.</p>
     <p>Second paragraph copy for median typography measurement.</p>
+    <p>Account tier details load from the active workspace settings.</p>
     <form>
       <label for="display-name">Display name</label>
-      <input id="display-name" name="display-name" type="text" autocomplete="name">
+      <input id="display-name" name="display-name" type="text" autocomplete="name" aria-describedby="display-name-hint">
+      <span id="display-name-hint">Shown on team activity logs.</span>
       <button type="submit">Save changes</button>
+      <button type="button">Reset preferences</button>
+      <button type="button">Manage tokens</button>
     </form>
     <p>Important diagnostic identifier shown completely without truncation.</p>
   </main>
@@ -113,6 +159,10 @@ _CONVERGENCE_SEEDED_RULES: tuple[str, ...] = (
     "state-semantic-structure",
     "state-forms",
     "state-accessible-names",
+    "state-aria-reference-integrity",
+    "state-placeholder-content",
+    "state-dead-controls",
+    "state-keyboard",
 )
 
 
@@ -182,7 +232,7 @@ async def _inspect_page_shared(
     bounds: dict,
     *,
     pixels: bool = False,
-    timeout_s: float = 120.0,
+    timeout_s: float = 240.0,
 ) -> dict:
     kept = list(browser.contexts)
     try:
@@ -207,6 +257,7 @@ async def _audit_html_combined_async(
     pc = await _inspect_page_shared(browser, html_path, None, bounds, pixels=False, timeout_s=120.0)
     snaps, _ = await ui_extract._extract_async(str(html_path), browser=browser)
     ui_rep = ui_model.audit_ui_model(snaps, adopted_rules=adopted_ids)
+    ui_model.require_valid_audit(ui_rep)
     combined = list(pc.get("findings") or ()) + list(ui_rep.get("findings") or ())
     return [f for f in combined if f.get("status") == "FAIL"]
 
@@ -214,7 +265,7 @@ async def _audit_html_combined_async(
 async def _run_repair_convergence_async(
     bounds: dict, adopted_ids: frozenset[str], *, browser=None
 ) -> dict[str, Any]:
-    """Verify a deterministic 5-fault Flawed -> Diagnose -> Repair -> 0-FAIL convergence loop."""
+    """Verify a deterministic 9-fault Flawed -> Diagnose -> Repair -> 0-FAIL convergence loop."""
     from playwright.async_api import async_playwright
 
     owns_browser = browser is None
@@ -260,7 +311,7 @@ async def _run_repair_convergence_async(
 
 
 def run_repair_convergence_loop(profile: dict, adopted_ids: frozenset[str]) -> dict[str, Any]:
-    """Sync wrapper for the deterministic 5-fault Flawed -> Diagnose -> Repair -> 0-FAIL convergence loop."""
+    """Sync wrapper for the deterministic 9-fault Flawed -> Diagnose -> Repair -> 0-FAIL convergence loop."""
     bounds = pagecheck.limits(profile["targets"])
     chrome.wait_for_turn()
     return asyncio.run(_run_repair_convergence_async(bounds, adopted_ids))
@@ -311,6 +362,8 @@ async def _run_self_verification_async(
         snapshots: list[dict[str, Any]] = []
         total_unwaived = 0
         total_waived = 0
+        total_ai_slop = 0
+        ai_slop_details: list[dict[str, Any]] = []
         for state_id, rel in SELF_PAGES:
             target = repo_root / rel
             if not target.is_file():
@@ -321,6 +374,7 @@ async def _run_self_verification_async(
                     "error": f"Missing file: {rel}",
                     "unwaived_fails": 1,
                     "waived_specimens": 0,
+                    "ai_slop_findings": 0,
                     "pagecheck_reviews": 0,
                     "ui_reviews": 0,
                     "details": [],
@@ -328,20 +382,36 @@ async def _run_self_verification_async(
                 total_unwaived += 1
                 continue
 
-            timeout_s = 240.0 if rel == "views/examples.html" else 120.0
+            timeout_s = 360.0 if rel == "views/examples.html" else 240.0
             pc = await _inspect_page_shared(
                 browser, target, repo_root, bounds, pixels=pixels, timeout_s=timeout_s,
             )
-            pc_unwaived, pc_waived = partition_waived_fails(rel, pc.get("findings") or (), pc.get("names"))
-            pc_reviews = sum(1 for f in (pc.get("findings") or ()) if f.get("status") == "REVIEW")
+            pc_findings = pc.get("findings") or ()
+            pc_unwaived, pc_waived = partition_waived_fails(rel, pc_findings, pc.get("names"))
+            pc_reviews = sum(1 for f in pc_findings if f.get("status") == "REVIEW")
 
             snaps, _ = await ui_extract._extract_async(str(target), root=str(repo_root), browser=browser)
             snap = snaps[0]
             snap["state_id"] = state_id
             snapshots.append(snap)
             ui_rep = ui_model.audit_ui_model([snap], adopted_rules=adopted_ids)
-            ui_unwaived, ui_waived = partition_waived_fails(rel, ui_rep.get("findings") or ())
-            ui_reviews = sum(1 for f in (ui_rep.get("findings") or ()) if f.get("status") == "REVIEW")
+            ui_model.require_valid_audit(ui_rep)
+            ui_findings = ui_rep.get("findings") or ()
+            ui_unwaived, ui_waived = partition_waived_fails(rel, ui_findings)
+            ui_reviews = sum(1 for f in ui_findings if f.get("status") == "REVIEW")
+
+            page_slop = [f for f in (*pc_findings, *ui_findings) if _is_ai_slop_finding(f)]
+            total_ai_slop += len(page_slop)
+            for f in page_slop:
+                ai_slop_details.append({
+                    "page": rel,
+                    "status": f.get("status"),
+                    "rule": f.get("rule"),
+                    "audit": f.get("audit"),
+                    "where": f.get("where"),
+                    "observed": f.get("observed"),
+                    "next": f.get("next"),
+                })
 
             unwaived = pc_unwaived + ui_unwaived
             waived = pc_waived + ui_waived
@@ -350,9 +420,10 @@ async def _run_self_verification_async(
             surface_rows.append({
                 "state_id": state_id,
                 "page": rel,
-                "passed": len(unwaived) == 0,
+                "passed": len(unwaived) == 0 and len(page_slop) == 0,
                 "unwaived_fails": len(unwaived),
                 "waived_specimens": len(waived),
+                "ai_slop_findings": len(page_slop),
                 "pagecheck_reviews": pc_reviews,
                 "ui_reviews": ui_reviews,
                 "waived": [_compact_fail(f) | {"waiver_reason": f["waiver_reason"]} for f in waived],
@@ -360,14 +431,38 @@ async def _run_self_verification_async(
             })
 
         cross_rep = ui_model.audit_ui_model(snapshots, intents=intents_doc, adopted_rules=adopted_ids)
-        unresolved = [f for f in (cross_rep.get("findings") or ()) if f.get("audit") == "unresolved-touchpoint"]
-        surface_passed = total_unwaived == 0 and len(unresolved) == 0 and all(r["passed"] for r in surface_rows)
+        ui_model.require_valid_audit(cross_rep)
+        cross_findings = cross_rep.get("findings") or ()
+        unresolved = [f for f in cross_findings if f.get("audit") == "unresolved-touchpoint"]
+        cross_slop = [
+            f for f in cross_findings
+            if f.get("audit") == "cross-view-nav-drift" and _is_ai_slop_finding(f)
+        ]
+        total_ai_slop += len(cross_slop)
+        for f in cross_slop:
+            ai_slop_details.append({
+                "page": "cross-page",
+                "status": f.get("status"),
+                "rule": f.get("rule"),
+                "audit": f.get("audit"),
+                "where": f.get("where"),
+                "observed": f.get("observed"),
+                "next": f.get("next"),
+            })
+        surface_passed = (
+            total_unwaived == 0
+            and total_ai_slop == 0
+            and len(unresolved) == 0
+            and all(r["passed"] for r in surface_rows)
+        )
         surface_loop = {
             "passed": surface_passed,
             "pixels_enabled": pixels,
             "pages_checked": len(snapshots),
             "unwaived_fails": total_unwaived,
             "waived_specimens": total_waived,
+            "ai_slop_findings": total_ai_slop,
+            "ai_slop_details": ai_slop_details,
             "unresolved_touchpoints": len(unresolved),
             "unresolved_details": [_compact_fail(f) for f in unresolved],
             "pages": surface_rows,
@@ -378,6 +473,7 @@ async def _run_self_verification_async(
             live_rows: list[dict[str, Any]] = []
             live_unwaived_total = 0
             live_waived_total = 0
+            live_ai_slop_total = 0
             total_states = 0
             total_transitions = 0
             for rel in LIVE_EXPLORE_PAGES:
@@ -385,12 +481,17 @@ async def _run_self_verification_async(
                 lc = await livecheck._inspect_live_async(
                     str(target), bounds, root=str(repo_root), browser=browser,
                 )
-                lc_unwaived, lc_waived = partition_waived_fails(rel, lc.get("findings") or (), lc.get("names"))
+                lc_findings = lc.get("findings") or ()
+                lc_unwaived, lc_waived = partition_waived_fails(rel, lc_findings, lc.get("names"))
                 snaps, beh = await ui_extract._extract_async(
                     str(target), root=str(repo_root), live=True, explore=True, max_states=max_states, browser=browser,
                 )
                 ex_rep = ui_model.audit_ui_model(snaps, behavior=beh, adopted_rules=adopted_ids)
-                ex_unwaived, ex_waived = partition_waived_fails(rel, ex_rep.get("findings") or ())
+                ui_model.require_valid_audit(ex_rep)
+                ex_findings = ex_rep.get("findings") or ()
+                ex_unwaived, ex_waived = partition_waived_fails(rel, ex_findings)
+                page_slop = [f for f in (*lc_findings, *ex_findings) if _is_ai_slop_finding(f)]
+                live_ai_slop_total += len(page_slop)
                 unwaived = lc_unwaived + ex_unwaived
                 waived = lc_waived + ex_waived
                 tr_count = len((beh or {}).get("transitions") or ())
@@ -400,21 +501,23 @@ async def _run_self_verification_async(
                 total_transitions += tr_count
                 live_rows.append({
                     "page": rel,
-                    "passed": len(unwaived) == 0,
+                    "passed": len(unwaived) == 0 and len(page_slop) == 0,
                     "states_explored": len(snaps),
                     "transitions_explored": tr_count,
                     "unwaived_fails": len(unwaived),
                     "waived_specimens": len(waived),
+                    "ai_slop_findings": len(page_slop),
                     "details": [_compact_fail(f) for f in unwaived],
                 })
             live_loop = {
                 "enabled": True,
-                "passed": live_unwaived_total == 0,
+                "passed": live_unwaived_total == 0 and live_ai_slop_total == 0,
                 "max_states": max_states,
                 "states_explored": total_states,
                 "transitions_explored": total_transitions,
                 "unwaived_fails": live_unwaived_total,
                 "waived_specimens": live_waived_total,
+                "ai_slop_findings": live_ai_slop_total,
                 "pages": live_rows,
             }
         else:
@@ -426,6 +529,7 @@ async def _run_self_verification_async(
                 "transitions_explored": 0,
                 "unwaived_fails": 0,
                 "waived_specimens": 0,
+                "ai_slop_findings": 0,
                 "pages": [],
             }
 
@@ -441,6 +545,7 @@ async def _run_self_verification_async(
                 "corpus_size": bench_res["corpus_size"],
                 "aggregate": bench_res["aggregate"],
                 "gate4": bench_res["gate4"],
+                "regressions": bench_res["regressions"],
             }
         else:
             bench_loop = {"enabled": False, "passed": True}
@@ -544,8 +649,10 @@ def _extract_findings_from_report(report: dict) -> list[dict]:
     return findings
 
 
-def compare_fix_findings(before_findings, after_findings) -> dict[str, Any]:
+def compare_fix_findings(before_findings, after_findings, *, attempt: int = 1) -> dict[str, Any]:
     """Compare before/after findings to detect fixed faults, remaining faults, and regressions."""
+    if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 1:
+        raise ValueError("attempt must be an integer >= 1")
     def _index(seq, status: str) -> dict[tuple[str, str, str], dict]:
         idx: dict[tuple[str, str, str], dict] = {}
         for f in seq or ():
@@ -583,10 +690,31 @@ def compare_fix_findings(before_findings, after_findings) -> dict[str, Any]:
     else:
         verdict = "unchanged"
 
+    if attempt >= 2 and verdict in ("unchanged", "regressed"):
+        premise_check: dict[str, Any] = {
+            "triggered": True,
+            "attempt": attempt,
+            "stuck_rules": sorted({k[0] for k in a_fail}),
+            "reason": (
+                "Repeated fix attempt introduced regressions."
+                if verdict == "regressed"
+                else "Repeated fix attempt left automated FAILs unresolved."
+            ),
+            "action": (
+                "Stop retrying tactical edits. Write down the shared assumption behind attempts "
+                "1..N, run `designverify diagnose PAGE.html --json --summary` to inspect abductive "
+                "mechanisms and discriminating tests, and test the premise directly before editing again."
+            ),
+        }
+    else:
+        premise_check = {"triggered": False, "attempt": attempt}
+
     return {
         "verdict": verdict,
         "converged": converged,
         "no_regressions": no_regressions,
+        "attempt": attempt,
+        "premise_check": premise_check,
         "before_fail_count": before_cnt,
         "after_fail_count": after_cnt,
         "before_rules": sorted({k[0] for k in b_fail}),
@@ -640,6 +768,7 @@ async def _measure_target_findings_async(
         ui_rep = ui_model.audit_ui_model(
             snaps, behavior=beh, intents=intents_doc, adopted_rules=adopted_ids,
         )
+        ui_model.require_valid_audit(ui_rep)
         findings.extend(ui_rep.get("findings") or ())
     return findings
 
@@ -659,6 +788,7 @@ async def _run_verify_fix_async(
     max_states: int,
     include_ui: bool,
     intents_doc: dict | None,
+    attempt: int = 1,
 ) -> dict[str, Any]:
     from playwright.async_api import async_playwright
 
@@ -683,7 +813,7 @@ async def _run_verify_fix_async(
     finally:
         await chrome.close_async(browser, playwright)
 
-    diff = compare_fix_findings(before_findings, after_findings)
+    diff = compare_fix_findings(before_findings, after_findings, attempt=attempt)
     out = _sanitize_json({
         "schema_version": "verify-fix/1",
         "target": str(target),
@@ -711,8 +841,11 @@ def run_verify_fix(
     max_states: int = 8,
     include_ui: bool = True,
     intents_path: str | None = None,
+    attempt: int = 1,
 ) -> dict[str, Any]:
     """Verify that fixing a page resolved automated FAILs without introducing new regressions."""
+    if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 1:
+        raise ValueError("attempt must be an integer >= 1")
     if bool(before_report is not None) == bool(before_target is not None):
         raise ValueError("Provide exactly one of before_report or before_target.")
     if steps_path and not live:
@@ -743,4 +876,5 @@ def run_verify_fix(
         max_states=max_states,
         include_ui=include_ui,
         intents_doc=intents_doc,
+        attempt=attempt,
     ))

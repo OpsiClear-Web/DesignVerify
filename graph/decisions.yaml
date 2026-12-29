@@ -845,3 +845,32 @@
   remedy: Cap flat spoken menus at four chunked items, allow barge-in interruption and confirm critical slots before committing.
   rules:
   - state-voice-grounding
+- id: aria-reference-integrity
+  priority: access
+  intent: Ensure programmatic ARIA and label references point to real targets.
+  symptom: ARIA ID references point to targets that do not exist.
+  remedy: Resolve every aria-labelledby, aria-describedby, aria-errormessage, aria-controls, aria-owns, aria-activedescendant and label[for] to a unique live ID, or switch to native HTML semantics.
+  rules:
+  - state-aria-reference-integrity
+- id: authentic-content
+  priority: safety
+  intent: Keep shipped screens free of unrendered stubs, placeholders and fake metrics.
+  symptom: Shipped screens still show Lorem ipsum, stubs or fake metrics.
+  remedy: Replace template tokens, Lorem ipsum and fabricated numbers with live verified data, an explicit demo label, or an honest empty state.
+  rules:
+  - state-placeholder-content
+- id: honest-affordances
+  priority: clarity
+  intent: Prevent passive badges, dots and cards from mimicking working controls.
+  symptom: Decorative badges, dots or cards look clickable or live.
+  remedy: Remove button fills, hover lifts, pointer cursors and pulsing telemetry dots from passive decoration, or wire them as real interactive/live elements.
+  rules:
+  - shape-false-affordance
+- id: generative-ui-consistency
+  priority: consistency
+  when: ai-generated
+  intent: Keep navigation, tokens and controls stable across AI-generated screens.
+  symptom: AI-generated views shift navigation, labels and control patterns.
+  remedy: Bind generated views to shared design tokens and accessible component primitives so navigation, labels and widget roles stay uniform across screens.
+  rules:
+  - state-generative-consistency

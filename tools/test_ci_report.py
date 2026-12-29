@@ -14,6 +14,7 @@ import zlib
 import axcheck
 import ci_report
 import cli
+import generate_web_examples
 import pagecheck
 
 
@@ -333,16 +334,19 @@ class CIReportTests(unittest.TestCase):
 
         asyncio.run(_check_all())
 
-    def test_html_report_svg_overlay_aligns_and_separates_colocated_badges(self):
+    @staticmethod
+    def _white_png_b64(w, h, compression=1):
         def _png_chunk(tag: bytes, data: bytes) -> bytes:
             crc = zlib.crc32(tag + data) & 0xFFFFFFFF
             return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
 
-        w, h = 1280, 800
         ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
         raw = (b"\x00" + b"\xff\xff\xff" * w) * h
-        png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", zlib.compress(raw, 1)) + _png_chunk(b"IEND", b"")
-        shot_b64 = base64.b64encode(png).decode("ascii")
+        png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", zlib.compress(raw, compression)) + _png_chunk(b"IEND", b"")
+        return base64.b64encode(png).decode("ascii")
+
+    def test_html_report_svg_overlay_aligns_and_separates_colocated_badges(self):
+        shot_b64 = self._white_png_b64(1280, 800)
 
         report = {
             "scope": "Overlay alignment check",
@@ -419,6 +423,314 @@ class CIReportTests(unittest.TestCase):
                             page.close()
                 finally:
                     browser.close()
+
+    def test_full_page_dimensions_element_boxes_and_curtain_rendering(self):
+        # Craft minimal PNG header 1280x2400.
+        png_ihdr = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">IIBBBBB", 1280, 2400, 8, 2, 0, 0, 0) + struct.pack(">I", 0)
+        b64_png = base64.b64encode(png_ihdr).decode("ascii")
+        self.assertEqual(ci_report._image_dimensions(b64_png), (1280, 2400))
+
+        # Craft minimal WebP VP8X header 1280x1600.
+        vp8x = b"RIFF" + struct.pack("<I", 22) + b"WEBPVP8X" + struct.pack("<I", 10) + b"\x00\x00\x00\x00" + (1279).to_bytes(3, "little") + (1599).to_bytes(3, "little")
+        b64_webp = base64.b64encode(vp8x).decode("ascii")
+        self.assertEqual(ci_report._image_dimensions(b64_webp), (1280, 1600))
+
+        before = {
+            "counts": {"FAIL": 1, "REVIEW": 1, "UNKNOWN": 0},
+            "observations": {
+                "element_boxes": {
+                    "html > body > input": {"x": 20, "y": 1400, "w": 240, "h": 40},
+                },
+            },
+            "findings": [
+                {"status": "FAIL", "rule": "color-contrast", "where": "html > body > input", "observed": "2.1:1", "next": "Darken."},
+                {"status": "REVIEW", "rule": "state-forms", "where": "html > body > input", "observed": "No label", "next": "Add label."},
+            ],
+        }
+        after = {
+            "counts": {"FAIL": 0, "REVIEW": 1, "UNKNOWN": 0},
+            "observations": {"element_boxes": {"html > body > input": {"x": 20, "y": 1400, "w": 240, "h": 40}}},
+            "findings": [
+                {"status": "REVIEW", "rule": "state-forms", "where": "html > body > input", "observed": "No label", "next": "Add label."},
+            ],
+        }
+        html_out = ci_report.render_html_report(
+            before,
+            "specimen.html",
+            screenshot_b64=b64_webp,
+            screenshot_size=(1280, 1600),
+            screenshot_mime="image/webp",
+            after_report=after,
+            after_screenshot_b64=b64_webp,
+            after_screenshot_size=(1280, 1600),
+            autofix_meta={
+                "patch_css": "html > body > input { color: #111111 !important; } /* <script>x</script> */",
+                "actions": [{"rule": "color-contrast", "action": "css", "selector": "html > body > input", "detail": "Darken <b>ink</b>"}],
+            },
+        )
+        self.assertIn('id="labels-toggle"', html_out)
+        self.assertIn('id="curtain-handle"', html_out)
+        self.assertIn('class="el-label"', html_out)
+        self.assertIn('<div class="curtain-divider" id="curtain-divider">', html_out)
+        self.assertNotIn('id="curtain-divider" aria-hidden="true"', html_out)
+        self.assertIn('role="slider"', html_out)
+        self.assertIn('aria-valuenow="50"', html_out)
+        self.assertIn("Hover to compare", html_out)
+        self.assertIn("pointermove", html_out)
+        self.assertNotIn('id="curtain-range"', html_out)
+        self.assertNotIn('class="curtain-bar"', html_out)
+        self.assertNotIn("data-split=", html_out)
+        self.assertIn('class="curtain-canvas"', html_out)
+        self.assertIn("overflow: clip;", html_out)
+        self.assertIn("FAIL 1 → 0", html_out)
+        self.assertIn("Scope &amp; advisory limits", html_out)
+        self.assertIn('data-row-filter="fail"', html_out)
+        self.assertIn('y="1400.0"', html_out)
+        self.assertIn("Resolved", html_out)
+        self.assertIn("Still open", html_out)
+        self.assertIn("data:image/webp;base64,", html_out)
+        self.assertNotIn("<script>x</script>", html_out)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt;", html_out)
+        self.assertIn("Darken &lt;b&gt;ink&lt;/b&gt;", html_out)
+        self.assertIn("white-space: nowrap;", html_out)
+
+    def test_preview_escalation_and_new_findings_without_screenshots(self):
+        before = {"findings": [
+            {"status": "REVIEW", "rule": "state-focus-order", "audit": "focus-hidden", "where": "a.skip"},
+            {"status": "FAIL", "rule": "color-contrast", "where": "p.caption"},
+        ]}
+        after = {
+            "names": {"button.submit": 'Save <form>'},
+            "findings": [
+                {"status": "FAIL", "rule": "state-focus-order", "audit": "focus-obscured",
+                 "where": "button.submit", "observed": "Covered <script>bad()</script>",
+                 "expected": "Visible", "next": "Adjust <header>."},
+                {"status": "UNKNOWN", "reason": "styles", "observed": "Styles not loaded"},
+            ],
+        }
+        html = ci_report.render_html_report(before, "page.html", after_report=after)
+        self.assertIn("FAIL 1 → 1", html)
+        self.assertIn("Findings (4)", html)
+        self.assertEqual(html.count(">Resolved</span>"), 1)
+        self.assertIn("Rule escalated: REVIEW → FAIL", html)
+        self.assertIn("focus-obscured", html)
+        self.assertIn("Save &lt;form&gt;", html)
+        self.assertIn("Covered &lt;script&gt;bad()&lt;/script&gt; (limit: Visible)", html)
+        self.assertIn("Adjust &lt;header&gt;.", html)
+        self.assertIn("Styles not loaded", html)
+        self.assertNotIn("<script>bad()", html)
+        self.assertNotIn('data-jump-idx="', html)
+
+    def test_preview_reserves_exact_matches_and_counts_duplicate_occurrences(self):
+        review = {"status": "REVIEW", "rule": "state-focus-order", "audit": "focus-obscured", "where": "a"}
+        fail = {**review, "status": "FAIL"}
+        html = ci_report.render_html_report(
+            {"findings": [review, fail]}, "page.html",
+            after_report={"findings": [fail, fail, {**fail, "scheme": "dark"}]},
+        )
+        self.assertEqual(html.count(">Still open</span>"), 1)
+        self.assertEqual(html.count(">Escalated</span>"), 1)
+        self.assertEqual(html.count(">Introduced</span>"), 1)
+        self.assertNotIn(">Resolved</span>", html)
+
+        one_left = ci_report.render_html_report(
+            {"findings": [review, fail, fail]}, "page.html", after_report={"findings": [fail]},
+        )
+        self.assertEqual(one_left.count(">Still open</span>"), 1)
+        self.assertEqual(one_left.count(">Resolved</span>"), 2)
+        self.assertNotIn(">Escalated</span>", one_left)
+
+    def test_curtain_shares_only_identical_screenshots_and_renders_without_script(self):
+        from playwright.sync_api import sync_playwright
+
+        before, after = self._sample_report(), self._sample_report()
+        after["observations"]["text_runs"][0]["x"] = 100
+        shot = self._white_png_b64(200, 100)
+
+        def render(other, size=None):
+            return ci_report.render_html_report(
+                before, "preview.html", screenshot_b64=shot, after_report=after,
+                after_screenshot_b64=other, after_screenshot_size=size,
+            )
+
+        # Same pixels with different encodings exercise the two-image path as a visual reference.
+        other = self._white_png_b64(200, 100, compression=9)
+        shared, separate = render(shot), render(other)
+        self.assertEqual(shared.count(shot), 1)
+        self.assertEqual(separate.count(shot), 1)
+        self.assertEqual(separate.count(other), 1)
+        self.assertEqual(render(shot, (200, 120)).count(shot), 2)
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", chromium_sandbox=True)
+            try:
+                page = browser.new_page(java_script_enabled=False)
+                page.set_content(separate)
+                stage = page.locator("#curtain-stage")
+                bounds = stage.bounding_box()
+                # Chrome antialiases the rounded border differently for clipped layers.
+                # Compare the full split and both overlays inside the 6px corner radius.
+                interior = dict(x=bounds["x"] + 6, y=bounds["y"],
+                                width=bounds["width"] - 12, height=bounds["height"])
+                reference = page.screenshot(clip=interior)
+                page.set_content(shared)
+                self.assertEqual(stage.bounding_box(), bounds)
+                self.assertEqual(stage.locator("img").evaluate("img => img.naturalWidth"), 200)
+                for label in ("Before original full-page screenshot", "After autofix preview full-page screenshot"):
+                    self.assertTrue(page.get_by_role("img", name=label).is_visible())
+                self.assertEqual(page.screenshot(clip=interior), reference)
+            finally:
+                browser.close()
+
+    def test_preview_jumps_and_filters_follow_matching_annotations_on_both_sides(self):
+        from playwright.sync_api import sync_playwright
+
+        shot = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
+        boxes = {key: {"x": x, "y": 40, "w": 12, "h": 16} for key, x in (("a", 10), ("b", 50), ("c", 85))}
+        observations = {"element_boxes": boxes}
+        review = {"rule": "state-focus-order", "audit": "focus-obscured", "where": "b", "status": "REVIEW"}
+        remaining = {"rule": "color-contrast", "where": "a", "status": "FAIL", "observed": "2:1"}
+        html = ci_report.render_html_report(
+            {"observations": observations, "findings": [
+                {"rule": "state-forms", "where": "c", "status": "FAIL"}, review, remaining,
+            ]}, "preview.html",
+            screenshot_b64=shot, screenshot_size=(100, 100),
+            after_report={"observations": observations, "findings": [
+                {**remaining, "observed": "3:1"},
+                {"status": "UNKNOWN", "reason": "covered", "where": "c"},
+                {**review, "status": "FAIL", "observed": "Hidden stop"},
+            ]},
+            after_screenshot_b64=shot, after_screenshot_size=(100, 100),
+        )
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", chromium_sandbox=True)
+            try:
+                page = browser.new_page(reduced_motion="reduce")
+                page.set_content(html)
+                row = page.locator('[data-finding-row="2"]')
+                self.assertIn("Escalated", row.inner_text())
+                self.assertIn("Hidden stop", row.inner_text())
+                self.assertIn("3:1", page.locator('[data-finding-row="3"]').inner_text())
+                page.get_by_role("button", name="Labels").click()
+                page.get_by_role("button", name="Highlight finding 4 after").click()
+                active = page.locator(".ann-group.is-active")
+                slider = page.get_by_role("slider")
+                self.assertEqual(slider.get_attribute("aria-valuenow"), "0")
+                self.assertEqual(active.get_attribute("data-side"), "after")
+                self.assertEqual(active.locator("rect").first.get_attribute("x"), "85.0")
+                self.assertEqual(active.locator("text").text_content(), "4")
+                page.get_by_role("button", name="REVIEW", exact=True).click()
+                self.assertFalse(active.is_visible())
+                self.assertTrue(row.is_visible())
+                self.assertFalse(page.locator('[data-finding-row="4"]').is_visible())
+                self.assertTrue(page.get_by_role("button", name="Highlight finding 2 after").is_disabled())
+                page.get_by_role("button", name="Highlight finding 2 before").click()
+                self.assertEqual(slider.get_attribute("aria-valuenow"), "100")
+                self.assertEqual(active.get_attribute("data-side"), "before")
+                self.assertEqual(active.get_attribute("data-status"), "review")
+                page.get_by_role("button", name="FAIL", exact=True).click()
+                page.get_by_role("button", name="Highlight finding 2 after").click()
+                self.assertEqual(active.get_attribute("data-side"), "after")
+                self.assertEqual(active.get_attribute("data-status"), "fail")
+                self.assertEqual(active.locator("rect").first.get_attribute("x"), "50.0")
+            finally:
+                browser.close()
+
+    def test_web_example_json_keeps_after_evidence_without_capture_data(self):
+        finding = {"status": "FAIL", "rule": "state-focus-order", "observed": "Hidden stop", "next": "Move it."}
+        after = {"counts": {"FAIL": 1}, "findings": [finding], "observations": {"text_runs": []}, "_screenshot": "AAAA"}
+        result = {
+            "after_report": after, "delta": {"fail_after": 1}, "actions": [], "patch_css": "",
+            "before_size": (800, 600), "after_size": (800, 640), "screenshot_mime": "image/webp",
+        }
+        compact = generate_web_examples._compact_report(
+            {"findings": []}, {}, result, "specimen.html", site_name="Specimen",
+        )
+        saved = json.loads(json.dumps(compact))["autofix"]["after_report"]
+        self.assertEqual(saved["findings"], [finding])
+        self.assertEqual(saved["counts"]["FAIL"], 1)
+        self.assertNotIn("observations", saved)
+        self.assertNotIn("_screenshot", saved)
+
+    def test_web_example_generation_preserves_unrelated_files_on_startup_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            notes = root / "mdn" / "notes.txt"
+            notes.parent.mkdir()
+            notes.write_text("Keep me", encoding="utf-8")
+            with (
+                mock.patch.object(generate_web_examples, "WEB_EXAMPLE", root),
+                mock.patch.object(generate_web_examples, "async_playwright", side_effect=OSError("browser unavailable")),
+                self.assertRaisesRegex(OSError, "browser unavailable"),
+            ):
+                asyncio.run(generate_web_examples.main())
+            self.assertEqual(notes.read_text(encoding="utf-8"), "Keep me")
+
+    def test_render_compare_report_marks_unknown_and_incomplete_variants_ineligible(self):
+        variants = [
+            {"label": "missing", "complete": False, "counts": {"FAIL": 0, "UNKNOWN": 1}},
+            {"label": "text", "complete": False, "counts": {"FAIL": 0}, "text_unmeasured": 1},
+            {"label": "targets", "complete": False, "counts": {"FAIL": 0}, "targets_unmeasured": 1},
+        ]
+        report = {
+            "variants": variants,
+            "pareto_frontier": [],
+            "rule_matrix": [{
+                "rule": "color-contrast", "statuses": {"missing": "UNKNOWN", "text": "UNKNOWN", "targets": "no_fault_observed"},
+                "counts": {"missing": 1, "text": 1, "targets": 0}, "differs": True,
+            }],
+        }
+        html = ci_report.render_compare_report(report)
+        self.assertEqual(html.count(">Ineligible</span>"), 3)
+        self.assertEqual(html.count(">UNKNOWN (1)</span>"), 2)
+        self.assertEqual(html.count("No fault observed"), 1)
+        self.assertIn("<strong>none</strong>", html)
+        self.assertNotIn("Non-dominated", html)
+
+    def test_render_compare_report_escapes_and_highlights_diffs(self):
+        rep = {
+            "brief": "brief.yaml",
+            "pareto_frontier": ["a.html"],
+            "epistemic_boundary": "Advisory only.",
+            "variants": [
+                {
+                    "label": "a.html",
+                    "target": "a.html",
+                    "complete": True,
+                    "counts": {"FAIL": 0, "REVIEW": 0, "UNKNOWN": 0},
+                    "ai_slop_findings": 0,
+                    "text_runs": 4,
+                    "text_unmeasured": 0,
+                    "targets": 2,
+                    "targets_unmeasured": 0,
+                },
+                {
+                    "label": "<script>b</script>",
+                    "target": "b.html",
+                    "complete": True,
+                    "counts": {"FAIL": 1, "REVIEW": 1, "UNKNOWN": 0},
+                    "ai_slop_findings": 1,
+                    "text_runs": 4,
+                    "text_unmeasured": 0,
+                    "targets": 2,
+                    "targets_unmeasured": 0,
+                },
+            ],
+            "rule_matrix": [
+                {
+                    "rule": "state-placeholder-content",
+                    "statuses": {"a.html": "no_fault_observed", "<script>b</script>": "FAIL"},
+                    "counts": {"a.html": 0, "<script>b</script>": 1},
+                    "differs": True,
+                }
+            ],
+        }
+        html_out = ci_report.render_compare_report(rep, screenshots={"a.html": "AAAA"})
+        self.assertNotIn("<script>b</script>", html_out)
+        self.assertIn("&lt;script&gt;b&lt;/script&gt;", html_out)
+        self.assertIn("Non-dominated", html_out)
+        self.assertIn('class="diff-row"', html_out)
+        self.assertIn("data:image/png;base64,AAAA", html_out)
+        self.assertIn("white-space: nowrap;", html_out)
 
 
 if __name__ == "__main__":

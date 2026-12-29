@@ -1,10 +1,11 @@
-"""Held-out Gate #4 calibration benchmark across clean and subtly flawed web pages."""
+"""Held-out Gate #4 calibration and independent, zero-tolerance detector regressions."""
 from __future__ import annotations
 
 import asyncio
 from collections import Counter
 import math
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 import time
 from typing import Any
@@ -628,7 +629,7 @@ CORPUS: tuple[dict[str, Any], ...] = (
     ),
     _page(
         "rw-clean-pointer-cancellation", "clean", "Click Activation Control",
-        "<main><h1>Checkout</h1><button type='button' onclick='void 0'>Place order</button></main>",
+        "<main><h1>Checkout</h1><button type='button' onclick='window.__placed=true'>Place order</button></main>",
         slice_name="realworld",
     ),
     _page(
@@ -697,10 +698,185 @@ CORPUS: tuple[dict[str, Any], ...] = (
         extra_css="label { display: block; margin-top: 8px; } input { font: inherit; min-height: 44px; padding: 8px; border: 1px solid #1a1f24; display: block; margin-bottom: 8px; }",
         slice_name="realworld",
     ),
+    _page(
+        "rw-flawed-dangling-aria", "flawed", "Dangling ARIA Reference",
+        "<main><h1>Settings</h1><form>"
+        "<label for='api-key'>API key</label>"
+        "<input id='api-key' type='text' aria-describedby='missing-hint'>"
+        "<button type='submit'>Save</button></form></main>",
+        expected_rules=("state-aria-reference-integrity",),
+        extra_css="label { display: block; } input { font: inherit; min-height: 44px; padding: 8px; border: 1px solid #1a1f24; display: block; margin-bottom: 12px; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-placeholder-stub", "flawed", "Placeholder Stub Copy",
+        "<main><h1>Overview</h1><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p></main>",
+        expected_rules=("state-placeholder-content",),
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-tautological-alt", "flawed", "Tautological Image Alt",
+        "<main><h1>Report</h1><img src='data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"80\"/>' width='80' height='80' alt='image'></main>",
+        expected_rules=("shape-text-alternatives",),
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-false-affordance", "flawed", "Decorative Control Mimic",
+        "<main><h1>Product</h1><p><span class='pill'>AI Powered</span></p>"
+        "<button type='button' class='cta'>Get started</button></main>",
+        expected_rules=("shape-false-affordance",),
+        extra_css=".pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: #1d4ed8; color: #ffffff; } .cta { background: #1d4ed8; color: #ffffff; border-radius: 999px; border: 1px solid #1d4ed8; }",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-unfocusable-aria-button", "flawed", "Unfocusable ARIA Button",
+        "<main><h1>Preferences</h1><div role='button'>Save preferences</div></main>",
+        expected_rules=("state-keyboard",),
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-nested-interactive", "flawed", "Nested Interactive Controls",
+        "<main><h1>Plans</h1><a href='#pro'><span>Pro tier</span> <button type='button'>Select</button></a>"
+        "<section id='pro'><h2>Pro</h2><p>Plan details.</p></section></main>",
+        expected_rules=("state-semantic-structure",),
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-aria-state-mismatch", "flawed", "ARIA State Mismatch",
+        "<main><h1>Details</h1><button type='button' aria-expanded='false' aria-controls='panel-1'>Details</button>"
+        "<div id='panel-1'>Panel visible while aria-expanded is false.</div></main>",
+        expected_rules=("state-aria-reference-integrity",),
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-flawed-stub-button-and-leak", "flawed", "Stub Button and Serialization Leak",
+        "<main><h1>Export</h1><p>[object Object]</p>"
+        "<button type='button' onclick=\"alert('Coming soon')\">Export CSV</button></main>",
+        expected_rules=("state-dead-controls", "state-placeholder-content"),
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-clean-roving-tablist", "clean", "Roving Tabindex Tablist",
+        "<main><h1>Workspace</h1><div role='tablist' aria-label='Sections'>"
+        "<button id='rt1' role='tab' type='button' aria-controls='rp1' aria-selected='true' tabindex='0'>Overview</button>"
+        "<button id='rt2' role='tab' type='button' aria-controls='rp2' aria-selected='false' tabindex='-1'>Settings</button></div>"
+        "<div id='rp1' role='tabpanel' aria-labelledby='rt1' tabindex='0'><p>Active summary.</p></div>"
+        "<div id='rp2' role='tabpanel' aria-labelledby='rt2' hidden><p>Settings view.</p></div></main>",
+        slice_name="realworld",
+    ),
+    _page(
+        "rw-clean-prose-undefined", "clean", "Prose Mentioning Undefined",
+        "<main><h1>Specification</h1><p>Behavior is undefined when callers omit required parameters. "
+        "See the <a href='https://example.org/spec'>example specification</a> for details.</p></main>",
+        slice_name="realworld",
+    ),
+    _page(
+        "duplicate-controls-target", "flawed", "Ambiguous Controlled Panel",
+        "<main><h1>Orders</h1><button type='button' aria-controls='panel'>Show details</button>"
+        "<p id='panel'>Order date</p><p id='panel'>Shipping address</p></main>",
+        expected_rules=("state-aria-reference-integrity",),
+        slice_name="regression",
+    ),
+    _page(
+        "logging-link", "clean", "Link With Analytics",
+        "<main><h1>Account</h1><a href='/orders' onclick=\"console.log('orders')\">Orders</a></main>",
+        extra_css="a { display: inline-block; padding: 12px; }",
+        slice_name="regression",
+    ),
+    _page(
+        "logging-button", "flawed", "Button With No Action",
+        "<main><h1>Account</h1><button type='button' onclick=\"console.log('orders')\">Orders</button></main>",
+        expected_rules=("state-dead-controls",),
+        slice_name="regression",
+    ),
 )
 
 
-def load_corpus(corpus_dir: Path | None = None) -> list[dict[str, Any]]:
+_REPRO_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,63}$")
+
+
+def _expected_rules(rules, known_rules, source: str) -> tuple[str, ...]:
+    if not isinstance(rules, (tuple, list)) or any(not isinstance(r, str) or not r.strip() for r in rules):
+        raise ValueError(f"{source}: expected a list of non-empty rule IDs")
+    expected = tuple(dict.fromkeys(r.strip() for r in rules))
+    unknown = [r for r in expected if r not in known_rules]
+    if unknown:
+        raise ValueError(f"Unknown rule ID(s) in {source}: {', '.join(unknown)}")
+    return expected
+
+
+def _read_html(path: Path) -> str:
+    html = path.read_text(encoding="utf-8")
+    if not html.strip():
+        raise ValueError(f"{path}: empty benchmark page")
+    return html
+
+
+def scaffold_repro(
+    corpus_dir: Path,
+    repro_id: str,
+    html_path: Path,
+    *,
+    expected_rules: tuple[str, ...] = (),
+    title: str | None = None,
+) -> dict[str, Any]:
+    """Promote a minimized HTML repro into corpus_dir/manifest.yaml as a permanent regression case."""
+    if not isinstance(repro_id, str) or not _REPRO_ID_RE.fullmatch(repro_id):
+        raise ValueError(
+            f"Invalid repro id {repro_id!r}: use 2-64 lowercase letters, digits, or hyphens starting with a letter/digit."
+        )
+    src = Path(html_path)
+    if not src.is_file() or src.suffix.lower() not in (".html", ".htm"):
+        raise ValueError(f"Expected an existing .html/.htm repro file, got {html_path!r}.")
+
+    if any(page["id"] == repro_id for page in CORPUS):
+        raise ValueError(f"Repro id {repro_id!r} already exists in the built-in corpus")
+    expected = _expected_rules(expected_rules, catalog.load_bundle("default")["by_rule"], "--expect")
+
+    target_dir = Path(corpus_dir).resolve()
+    target_dir.mkdir(parents=True, exist_ok=True)
+    manifest = target_dir / "manifest.yaml"
+    if manifest.exists():
+        entries = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+        if entries is None:
+            entries = []
+        if not isinstance(entries, list):
+            raise ValueError(f"{manifest}: expected a list of page entries")
+    else:
+        entries = []
+
+    if any(isinstance(e, dict) and e.get("id") == repro_id for e in entries):
+        raise ValueError(f"Repro id {repro_id!r} already exists in {manifest}")
+
+    dest = target_dir / f"{repro_id}.html"
+    if dest.exists():
+        raise ValueError(f"Repro file already exists and will not be overwritten: {dest}")
+
+    dest.write_text(_read_html(src), encoding="utf-8")
+    kind = "flawed" if expected else "clean"
+    entry = {
+        "id": repro_id,
+        "file": dest.name,
+        "kind": kind,
+        "slice": "regression",
+        "title": title or repro_id,
+        "expected_rules": list(expected),
+    }
+    entries.append(entry)
+    manifest.write_text(yaml.safe_dump(entries, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return {
+        "schema_version": "benchmark-repro/1",
+        "id": repro_id,
+        "kind": kind,
+        "corpus_dir": str(target_dir),
+        "file": str(dest),
+        "manifest": str(manifest),
+        "expected_rules": list(expected),
+        "next_command": f"designverify benchmark --corpus {target_dir}",
+    }
+
+
+def load_corpus(corpus_dir: Path | None = None, *, adopted_rules: frozenset[str] | None = None) -> list[dict[str, Any]]:
     """Return built-in benchmark corpus plus any manifest.yaml pages under corpus_dir."""
     items = list(CORPUS)
     if corpus_dir is None:
@@ -709,22 +885,37 @@ def load_corpus(corpus_dir: Path | None = None) -> list[dict[str, Any]]:
     if not manifest.is_file():
         raise ValueError(f"Expected manifest.yaml in {corpus_dir}")
     doc = yaml.safe_load(manifest.read_text(encoding="utf-8"))
-    if not isinstance(doc, list):
-        raise ValueError(f"{manifest}: expected a list of page entries")
+    if not isinstance(doc, list) or not doc:
+        raise ValueError(f"{manifest}: expected a non-empty list of page entries")
+    root = corpus_dir.resolve()
+    ids = {item["id"] for item in items}
     for entry in doc:
-        if not isinstance(entry, dict) or not entry.get("id") or not entry.get("file"):
-            raise ValueError(f"{manifest}: each entry needs 'id' and 'file'")
-        html_path = (corpus_dir / entry["file"]).resolve()
-        if corpus_dir.resolve() not in html_path.parents or not html_path.is_file():
+        if not isinstance(entry, dict) or any(
+            not isinstance(entry.get(key), str) or not entry[key].strip() for key in ("id", "file")
+        ):
+            raise ValueError(f"{manifest}: each entry needs a non-empty 'id' and 'file'")
+        pid = entry["id"]
+        if pid in ids:
+            raise ValueError(f"{manifest}: duplicate page id {pid!r}")
+        ids.add(pid)
+        html_path = (root / entry["file"]).resolve()
+        if root not in html_path.parents or not html_path.is_file():
             raise ValueError(f"{manifest}: invalid file {entry['file']!r}")
-        expected = tuple(entry.get("expected_rules") or ())
-        kind = entry.get("kind") or ("flawed" if expected else "clean")
+        if adopted_rules is None:
+            adopted_rules = frozenset(catalog.load_bundle("default")["by_rule"])
+        expected = _expected_rules(entry.get("expected_rules", ()), adopted_rules, f"{manifest}: {pid}")
+        kind = "flawed" if expected else "clean"
+        if entry.get("kind", kind) != kind:
+            raise ValueError(f"{manifest}: {pid} must be {kind!r} given its expected_rules")
+        slice_name = entry.get("slice", "external")
+        if not isinstance(slice_name, str) or not slice_name.strip():
+            raise ValueError(f"{manifest}: {pid} needs a non-empty slice name")
         items.append({
-            "id": str(entry["id"]),
+            "id": pid,
             "kind": kind,
-            "slice": str(entry.get("slice") or "external"),
-            "title": str(entry.get("title") or entry["id"]),
-            "html": html_path.read_text(encoding="utf-8"),
+            "slice": slice_name.strip(),
+            "title": str(entry.get("title") or pid),
+            "html": _read_html(html_path),
             "expected_rules": expected,
         })
     return items
@@ -756,10 +947,12 @@ async def _run_benchmark_async(
     profile = bundle["catalog"][0]
     bounds = pagecheck.limits(profile["targets"])
     adopted_ids = frozenset(bundle["by_rule"])
-    corpus = load_corpus(corpus_dir)
+    corpus = load_corpus(corpus_dir, adopted_rules=adopted_ids)
 
     page_results = []
-    tp = fn = fp = tn = 0
+    regression_count = 0
+    failed_ids = []
+    aggregate = {"tp": 0, "fn": 0, "fp": 0, "tn": 0}
     by_slice: dict[str, dict[str, int]] = {}
     per_rule_tp: Counter[str] = Counter()
     per_rule_fn: Counter[str] = Counter()
@@ -773,9 +966,9 @@ async def _run_benchmark_async(
             browser = await chrome.launch(playwright, offline=True)
         with TemporaryDirectory(prefix="dv-bench-") as tmp:
             tmp_dir = Path(tmp)
-            for item in corpus:
+            for index, item in enumerate(corpus):
                 t0 = time.perf_counter()
-                page_path = tmp_dir / f"{item['id']}.html"
+                page_path = tmp_dir / f"{index}.html"
                 page_path.write_text(item["html"], encoding="utf-8")
                 kept = list(browser.contexts)
                 try:
@@ -790,48 +983,46 @@ async def _run_benchmark_async(
                                 await ctx.close()
                             except Exception:
                                 pass
-                findings = list(checked.get("findings") or ())
+                complete = checked["counts"]["complete"]
+                detected = _detected_rules(checked["findings"])
                 if include_ui:
                     snaps, _ = await ui_extract._extract_async(str(page_path), browser=browser)
+                    if not snaps:
+                        raise ValueError(f"{item['id']}: no UI snapshots extracted")
                     ui_report = ui_model.audit_ui_model(snaps, adopted_rules=adopted_ids)
-                    findings.extend(ui_report.get("findings") or ())
+                    ui_model.require_valid_audit(ui_report)
+                    complete = complete and ui_report["counts"]["complete"]
+                    detected.update(_detected_rules(ui_report["findings"]))
 
-                detected = _detected_rules(findings)
                 expected = set(item["expected_rules"])
-                slice_name = str(item.get("slice") or "synthetic")
-                bucket = by_slice.setdefault(slice_name, {"tp": 0, "fn": 0, "fp": 0, "tn": 0, "count": 0})
-                bucket["count"] += 1
-                if item["kind"] == "clean":
-                    # Unexpected FAIL or REVIEW on clean corpus counts as FP.
-                    bad_fp = sorted(detected)
-                    if bad_fp:
-                        fp += 1
-                        bucket["fp"] += 1
-                        for r in bad_fp:
-                            per_rule_fp[r] += 1
-                    else:
-                        tn += 1
-                        bucket["tn"] += 1
-                    missed = []
+                clean = item["kind"] == "clean"
+                missed = sorted(expected - detected)
+                bad_fp = sorted(detected) if clean else []
+                slice_name = item["slice"]
+                if slice_name == "regression":
+                    # Known repros are not independent held-out calibration samples.
+                    regression_count += 1
+                    if not complete or missed or bad_fp:
+                        failed_ids.append(item["id"])
                 else:
-                    missed = sorted(expected - detected)
-                    hit = sorted(expected & detected)
-                    if not missed:
-                        tp += 1
-                        bucket["tp"] += 1
+                    if clean:
+                        outcome = "fp" if bad_fp else "tn"
+                        per_rule_fp.update(bad_fp)
                     else:
-                        fn += 1
-                        bucket["fn"] += 1
-                    for r in hit:
-                        per_rule_tp[r] += 1
-                    for r in missed:
-                        per_rule_fn[r] += 1
-                    bad_fp = []
+                        outcome = "fn" if missed else "tp"
+                        per_rule_tp.update(expected & detected)
+                        per_rule_fn.update(missed)
+                    aggregate[outcome] += 1
+                    if slice_name not in by_slice:
+                        by_slice[slice_name] = {"tp": 0, "fn": 0, "fp": 0, "tn": 0, "count": 0}
+                    by_slice[slice_name][outcome] += 1
+                    by_slice[slice_name]["count"] += 1
 
                 page_results.append({
                     "id": item["id"],
                     "kind": item["kind"],
                     "slice": slice_name,
+                    "complete": complete,
                     "expected_rules": sorted(expected),
                     "detected_rules": sorted(detected),
                     "missed_rules": missed,
@@ -842,7 +1033,7 @@ async def _run_benchmark_async(
         if owns_browser:
             await chrome.close_async(browser, playwright)
 
-    gate4 = calculus.held_out_discrimination(tp, fn, fp, tn)
+    gate4 = calculus.held_out_discrimination(**aggregate)
     gate4_json = {
         k: (None if isinstance(v, float) and not math.isfinite(v) else v)
         for k, v in gate4.items()
@@ -856,10 +1047,15 @@ async def _run_benchmark_async(
         "schema_version": "benchmark/1",
         "include_ui": include_ui,
         "corpus_size": len(corpus),
-        "aggregate": {"tp": tp, "fn": fn, "fp": fp, "tn": tn},
+        "aggregate": aggregate,
         "by_slice": by_slice,
         "gate4": gate4_json,
-        "passed": bool(gate4["passes_gate4"]),
+        "regressions": {
+            "passed": not failed_ids if regression_count else None,
+            "count": regression_count,
+            "failed_ids": failed_ids,
+        },
+        "passed": gate4["passes_gate4"] and not failed_ids,
         "per_rule": per_rule,
         "pages": page_results,
     }

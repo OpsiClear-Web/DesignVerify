@@ -11,6 +11,28 @@ import pixelcheck
 _MAX_TAB_STOPS = 40
 _MODAL_TAB_STOPS = 15
 
+# Automatic probes must stay in the document that owns the isolated world.
+# Keep hash/history updates observable and distinguish a cancelled navigation
+# from a dead control. Remove the guard before authored steps or a real reload.
+_GUARD_NAVIGATION_JS = """(() => {
+    globalThis.__dvNavAttempts = 0;
+    globalThis.__dvGuardNavigation = event => {
+        if (!event.destination.sameDocument && !event.defaultPrevented) {
+            globalThis.__dvNavAttempts++;
+            event.preventDefault();
+        }
+    };
+    navigation.addEventListener('navigate', globalThis.__dvGuardNavigation, true);
+})()"""
+
+_UNGUARD_NAVIGATION_JS = """(() => {
+    navigation.removeEventListener('navigate', globalThis.__dvGuardNavigation, true);
+    delete globalThis.__dvGuardNavigation;
+    delete globalThis.__dvNavAttempts;
+})()"""
+
+_URL_STATE_JS = "[location.href, globalThis.__dvNavAttempts]"
+
 
 async def _settle(page, evaluate, wait_ms=150):
     try:
@@ -72,6 +94,24 @@ _ACTIVE_JS = _js_with_sel("""(() => {
         label: (el.innerText || el.getAttribute('aria-label') || el.value || '').trim().slice(0, 40)
     };
 })()""")
+
+_STEP_TARGET_JS = _js_with_sel("""selector => {
+    /*SEL_OF*/
+    const el = selector === null ? document.activeElement : document.querySelector(selector);
+    if (!el || el === document.body || el === document.documentElement) return null;
+    if (selector === null) {
+        globalThis.__dvPrevEl = el;
+    } else {
+        // Observe native click focus before the handler can remove the control.
+        // Calling focus() ourselves could run a second, unsolicited action.
+        globalThis.__dvPrevEl = null;
+        window.addEventListener('click', () => {
+            if (document.activeElement === el) globalThis.__dvPrevEl = el;
+        }, {capture: true, once: true});
+    }
+    return {sel: selOf(el), tab: el.getAttribute('role') === 'tab'};
+}""")
+
 
 _FOCUSABLE_LIST_JS = _js_with_sel("""(() => {
     /*SEL_OF*/
@@ -313,10 +353,8 @@ async def _probe_reduced_transparency(send, evaluate):
     }]
 
 
-async def _probe_input_preservation(page, evaluate, *, is_local: bool):
+async def _probe_input_preservation(page, evaluate):
     """Test whether submitting an incomplete local form wipes valid user input."""
-    if not is_local:
-        return []
     probe = await evaluate("""(() => {
         const forms = Array.from(document.querySelectorAll('form'));
         for (const form of forms) {
@@ -384,7 +422,7 @@ async def _probe_character_shortcuts(page, evaluate):
         return []
     await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur();")
     before = await evaluate("""(() => ({
-        url: location.href,
+        url: [location.href, globalThis.__dvNavAttempts],
         dom: (document.body ? document.body.innerHTML.length : 0) + ':' + document.querySelectorAll('*').length,
         modal: !!document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]'),
     }))()""")
@@ -403,7 +441,7 @@ async def _probe_character_shortcuts(page, evaluate):
         except Exception:
             continue
         after = await evaluate("""(() => ({
-            url: location.href,
+            url: [location.href, globalThis.__dvNavAttempts],
             dom: (document.body ? document.body.innerHTML.length : 0) + ':' + document.querySelectorAll('*').length,
             modal: !!document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]'),
         }))()""")
@@ -821,7 +859,6 @@ async def _probe_click_not_hover(page, evaluate):
     })()"""))
     if not controls:
         return []
-    start_url = await evaluate("location.href")
     await evaluate("""(() => {
         window.__dvHoverSubmits = 0;
         window.__dvHoverSubmitGuard = e => { window.__dvHoverSubmits++; e.preventDefault(); };
@@ -831,6 +868,7 @@ async def _probe_click_not_hover(page, evaluate):
     seen = set()
     try:
         for sel in controls:
+            start_url = await evaluate(_URL_STATE_JS)
             await evaluate("window.__dvHoverSubmits = 0;")
             try:
                 await evaluate(f"(() => {{ const el = document.querySelector({json.dumps(sel)}); if (el) el.focus({{preventScroll: true}}); }})()")
@@ -838,7 +876,7 @@ async def _probe_click_not_hover(page, evaluate):
             except Exception:
                 pass
             submits = await evaluate("window.__dvHoverSubmits || 0")
-            cur_url = await evaluate("location.href")
+            cur_url = await evaluate(_URL_STATE_JS)
             if (submits > 0 or cur_url != start_url) and sel not in seen:
                 seen.add(sel)
                 findings.append({
@@ -858,7 +896,7 @@ async def _probe_click_not_hover(page, evaluate):
             except Exception:
                 continue
             submits = await evaluate("window.__dvHoverSubmits || 0")
-            cur_url = await evaluate("location.href")
+            cur_url = await evaluate(_URL_STATE_JS)
             if (submits > 0 or cur_url != start_url) and sel not in seen:
                 seen.add(sel)
                 findings.append({
@@ -886,10 +924,8 @@ async def _probe_click_not_hover(page, evaluate):
     return findings
 
 
-async def _probe_ime_composition(page, evaluate, *, is_local: bool):
+async def _probe_ime_composition(page, evaluate):
     """Verify synthetic IME composition Enter (isComposing=true) does not submit forms or fire commands."""
-    if not is_local:
-        return []
     fields = await evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
         const q = 'input[type="text"],input[type="search"],input[type="email"],input:not([type]),textarea';
@@ -907,7 +943,6 @@ async def _probe_ime_composition(page, evaluate, *, is_local: bool):
     })()"""))
     if not fields:
         return []
-    start_url = await evaluate("location.href")
     start_modal = await evaluate(_OPEN_MODAL_JS)
     await evaluate("""(() => {
         window.__dvImeSubmits = 0;
@@ -917,6 +952,7 @@ async def _probe_ime_composition(page, evaluate, *, is_local: bool):
     findings = []
     try:
         for sel in fields:
+            start_url = await evaluate(_URL_STATE_JS)
             await evaluate(f"""(() => {{
                 window.__dvImeSubmits = 0;
                 const el = document.querySelector({json.dumps(sel)});
@@ -928,7 +964,7 @@ async def _probe_ime_composition(page, evaluate, *, is_local: bool):
             }})()""")
             await page.wait_for_timeout(50)
             submits = await evaluate("window.__dvImeSubmits || 0")
-            cur_url = await evaluate("location.href")
+            cur_url = await evaluate(_URL_STATE_JS)
             cur_modal = await evaluate(_OPEN_MODAL_JS)
             if submits > 0 or cur_url != start_url or cur_modal != start_modal:
                 findings.append({
@@ -955,10 +991,8 @@ async def _probe_ime_composition(page, evaluate, *, is_local: bool):
     return findings
 
 
-async def _probe_boundary_data(evaluate, *, is_local: bool):
+async def _probe_boundary_data(evaluate):
     """Inject a long unbroken identifier into the first text input and verify adjacent actions stay reachable."""
-    if not is_local:
-        return []
     info = await evaluate(_js_with_sel("""(() => {
         const q = 'input[type="text"],input[type="search"],input:not([type])';
         for (const el of document.querySelectorAll(q)) {
@@ -1040,10 +1074,8 @@ async def _probe_boundary_data(evaluate, *, is_local: bool):
     return findings
 
 
-async def _probe_input_normalization(evaluate, *, is_local: bool):
+async def _probe_input_normalization(evaluate):
     """Verify valid whitespace/hyphen variants are accepted on email/tel fields."""
-    if not is_local:
-        return []
     candidate = await evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
         for (const el of document.querySelectorAll('input[type="email"], input[type="tel"]')) {
@@ -1538,17 +1570,15 @@ async def _probe_ephemeral_dwell(page, *, wait_budget_ms: int = 600):
     return findings
 
 
-async def _probe_direct_links(page, evaluate, *, is_local: bool, has_steps: bool):
+async def _probe_direct_links(page, evaluate):
     """Flag tab switches that change active tabpanel content without updating URL state."""
-    if not is_local or has_steps:
-        return []
     info = await evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
         if (!document.querySelector('script')) return null;
         for (const list of document.querySelectorAll('[role="tablist"]')) {
             const tabs = Array.from(list.querySelectorAll('[role="tab"]')).filter(el => {
                 const s = getComputedStyle(el);
-                return s.display !== 'none' && s.visibility !== 'hidden' && !el.disabled && !el.closest('[inert]');
+                return s.display !== 'none' && s.visibility !== 'hidden' && !el.disabled && !el.closest('[inert],a[href]');
             });
             if (tabs.length < 2) continue;
             const active = tabs.find(t => t.getAttribute('aria-selected') === 'true');
@@ -1564,7 +1594,7 @@ async def _probe_direct_links(page, evaluate, *, is_local: bool, has_steps: bool
     })()"""))
     if not info:
         return []
-    url_before = page.url
+    url_before = await evaluate(_URL_STATE_JS)
     findings = []
     try:
         await page.locator(info["otherSel"]).first.click(timeout=3_000)
@@ -1573,14 +1603,13 @@ async def _probe_direct_links(page, evaluate, *, is_local: bool, has_steps: bool
             const s = getComputedStyle(p);
             return (p.hidden || s.display === 'none' || s.visibility === 'hidden' ? '0' : '1') + ':' + (p.innerText || '').slice(0, 80);
         }).join('|'))()""")
-        url_after = page.url
-        if after != info["before"] and url_after == url_before:
+        if after != info["before"] and await evaluate(_URL_STATE_JS) == url_before:
             findings.append({
                 "status": "REVIEW",
                 "rule": "state-direct-links",
                 "audit": "tab-view-without-url-state",
                 "where": info["otherSel"],
-                "observed": f"switching tab changed tabpanel content without updating URL ({url_after})",
+                "observed": f"switching tab changed tabpanel content without updating URL ({page.url})",
                 "expected": "primary view switches update the URL hash, query or path so links restore the view",
                 "next": "Sync active tab/view state with location.hash, query parameters or History API pushState/replaceState.",
             })
@@ -1648,10 +1677,8 @@ async def _probe_live_announcements(evaluate):
     }]
 
 
-async def _probe_persistence(page, *, is_local: bool, has_steps: bool):
+async def _probe_persistence(page, evaluate):
     """On local scripted pages with an empty search/filter input, verify reload preserves the entered query."""
-    if not is_local or has_steps:
-        return []
     info = await page.evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
         if (!document.querySelector('script')) return null;
@@ -1678,6 +1705,7 @@ async def _probe_persistence(page, *, is_local: bool, has_steps: bool):
             el.dispatchEvent(new Event('change', {{ bubbles: true }}));
         }})()""")
         await page.wait_for_timeout(100)
+        await evaluate(_UNGUARD_NAVIGATION_JS)
         await page.reload(wait_until="domcontentloaded", timeout=15_000)
         await page.wait_for_timeout(150)
         kept = await page.evaluate(f"""(() => {{
@@ -1703,6 +1731,238 @@ async def _probe_persistence(page, *, is_local: bool, has_steps: bool):
             await page.evaluate("""(() => {
                 try { sessionStorage.clear(); } catch (e) {}
                 try { localStorage.clear(); } catch (e) {}
+            })()""")
+        except Exception:
+            pass
+    return findings
+
+
+async def _probe_broken_images(evaluate, *, page_origin: str):
+    """Flag visible same-origin or data-URI <img> elements that failed to decode/load."""
+    hits = await evaluate(f"""(() => {{
+        /*SEL_OF*/
+        const pageOrigin = {json.dumps(page_origin)};
+        const out = [];
+        for (const img of document.querySelectorAll('img')) {{
+            if (img.hidden || img.getAttribute('aria-hidden') === 'true' || img.closest('[hidden],[inert],[aria-hidden="true"]')) continue;
+            const s = getComputedStyle(img);
+            if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
+            const r = img.getBoundingClientRect();
+            const aw = parseFloat(img.getAttribute('width') || '');
+            const ah = parseFloat(img.getAttribute('height') || '');
+            if ((r.width > 0 && r.width <= 1) || (r.height > 0 && r.height <= 1) || aw <= 1 || ah <= 1) continue;
+            const raw = (img.currentSrc || img.getAttribute('src') || '').trim();
+            if (!raw) continue;
+            const isData = /^data:/i.test(raw);
+            let sameOrigin = false;
+            if (!isData) {{
+                try {{
+                    const resolved = new URL(raw, location.href);
+                    sameOrigin = resolved.origin === pageOrigin;
+                }} catch (e) {{
+                    sameOrigin = true;
+                }}
+            }}
+            if (!isData && !sameOrigin) continue;
+            if (img.complete && img.naturalWidth === 0) {{
+                out.push({{ sel: selOf(img), src: raw.slice(0, 120) }});
+                if (out.length >= 20) break;
+            }}
+        }}
+        return out;
+    }})()""".replace("/*SEL_OF*/", _SEL_OF_JS))
+    if not hits:
+        return []
+    places = [h["sel"] for h in hits]
+    return [{
+        "status": "FAIL",
+        "rule": "shape-text-alternatives",
+        "audit": "broken-image-live",
+        "where": places[0],
+        "places": places,
+        "observed": f"{len(hits)} visible image(s) failed to load or decode (e.g. {hits[0]['src']})",
+        "expected": "every visible same-origin or inline image loads with naturalWidth > 0",
+        "next": "Fix the broken image path, asset URL, or inline SVG data URI so the image renders properly.",
+    }]
+
+
+async def _probe_aria_toggles_and_dead_buttons(page, evaluate):
+    """Click sandboxed ARIA toggles and standalone buttons to detect hardcoded states, stub alerts, or no-ops."""
+    findings = []
+    safe_destructive = (
+        r"\b(delete|remove|destroy|drop|reset|clear|purge|revoke|unsubscribe|"
+        r"close|cancel|back|prev|previous|copy|print|download|export|share|"
+        r"refresh|reload|dismiss|skip|pay|purchase|checkout|submit|send|"
+        r"transfer|logout|sign\s*out)\b"
+    )
+    sig_js = """sel => {
+        const el = document.activeElement;
+        const clicked = sel ? document.querySelector(sel) : null;
+        const active = el && el !== document.body && el !== document.documentElement && el !== clicked
+            ? el.tagName + '#' + (el.id || '') : '';
+        const aria = Array.from(document.querySelectorAll('[aria-expanded],[aria-pressed],[aria-selected],[aria-checked]'))
+            .slice(0, 40)
+            .map(n => [n.getAttribute('aria-expanded'), n.getAttribute('aria-pressed'), n.getAttribute('aria-selected'), n.getAttribute('aria-checked')].join(',')).join(';');
+        const modal = !!document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]');
+        return [
+            location.href,
+            globalThis.__dvNavAttempts,
+            document.body ? document.body.innerHTML.length : 0,
+            document.querySelectorAll('*').length,
+            modal ? '1' : '0',
+            active,
+            aria,
+        ].join('|');
+    }"""
+    await page.evaluate("""(() => {
+        globalThis.__dvOrigAlert = window.alert;
+        globalThis.__dvAlerts = [];
+        window.alert = msg => { globalThis.__dvAlerts.push(String(msg ?? '')); };
+        globalThis.__dvProbeSubmits = 0;
+        globalThis.__dvProbeSubmitGuard = e => { globalThis.__dvProbeSubmits++; e.preventDefault(); };
+        document.addEventListener('submit', globalThis.__dvProbeSubmitGuard, true);
+    })()""")
+    try:
+        # (a) Hardcoded ARIA toggles.
+        toggles = await evaluate(f"""(() => {{
+            /*SEL_OF*/
+            const skipRe = new RegExp({json.dumps(safe_destructive)}, 'i');
+            const q = '[aria-expanded],[aria-pressed],[role="switch"][aria-checked],[role="tab"][aria-selected="false"]';
+            const out = [];
+            for (const el of document.querySelectorAll(q)) {{
+                if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.closest('[inert],[aria-hidden="true"],a[href]')) continue;
+                const s = getComputedStyle(el);
+                if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
+                const r = el.getBoundingClientRect();
+                if (r.width <= 1 || r.height <= 1) continue;
+                const lbl = (el.innerText || el.getAttribute('aria-label') || el.title || '').trim();
+                if (skipRe.test(lbl)) continue;
+                let attr = '';
+                if (el.hasAttribute('aria-expanded')) attr = 'aria-expanded';
+                else if (el.hasAttribute('aria-pressed')) attr = 'aria-pressed';
+                else if (el.getAttribute('role') === 'switch' && el.hasAttribute('aria-checked')) attr = 'aria-checked';
+                else if (el.getAttribute('role') === 'tab' && el.getAttribute('aria-selected') === 'false') attr = 'aria-selected';
+                if (!attr) continue;
+                out.push({{ sel: selOf(el), attr, before: el.getAttribute(attr) }});
+                if (out.length >= 6) break;
+            }}
+            return out;
+        }})()""".replace("/*SEL_OF*/", _SEL_OF_JS))
+        tested_sels = set()
+        stale_hits = []
+        alert_hits = []
+        for item in toggles or ():
+            sel, attr, before_val = item["sel"], item["attr"], item["before"]
+            tested_sels.add(sel)
+            try:
+                url_before = await evaluate(_URL_STATE_JS)
+                await page.evaluate("globalThis.__dvAlerts = [];")
+                await page.locator(sel).first.click(timeout=2_000)
+                await page.wait_for_timeout(80)
+                alerts = await page.evaluate("globalThis.__dvAlerts.slice(0)")
+                if await evaluate(_URL_STATE_JS) != url_before:
+                    continue
+                after_val = await evaluate(f"(() => {{ const el = document.querySelector({json.dumps(sel)}); return el ? el.getAttribute({json.dumps(attr)}) : null; }})()")
+                if alerts:
+                    alert_hits.append(sel)
+                elif after_val is not None and after_val == before_val:
+                    stale_hits.append((sel, attr, before_val))
+                elif after_val is not None and after_val != before_val and attr in ("aria-expanded", "aria-pressed", "aria-checked"):
+                    try:
+                        await page.locator(sel).first.click(timeout=2_000)
+                        await page.wait_for_timeout(60)
+                    except Exception:
+                        pass
+            except Exception:
+                continue
+
+        # (b) Stub alert() or silent no-op standalone <button type="button"> outside forms.
+        buttons = await evaluate(f"""(() => {{
+            /*SEL_OF*/
+            const skipRe = new RegExp({json.dumps(safe_destructive)}, 'i');
+            const skipSels = new Set({json.dumps(sorted(tested_sels))});
+            const out = [];
+            for (const el of document.querySelectorAll('button[type="button"]')) {{
+                if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.closest('form,[inert],[aria-hidden="true"]')) continue;
+                if (el.hasAttribute('aria-expanded') || el.hasAttribute('aria-pressed') || el.hasAttribute('aria-controls') || el.hasAttribute('popovertarget')) continue;
+                const s = getComputedStyle(el);
+                if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
+                const r = el.getBoundingClientRect();
+                if (r.width <= 1 || r.height <= 1) continue;
+                const lbl = (el.innerText || el.getAttribute('aria-label') || el.title || '').trim();
+                if (skipRe.test(lbl)) continue;
+                const sel = selOf(el);
+                if (skipSels.has(sel)) continue;
+                out.push(sel);
+                if (out.length >= 4) break;
+            }}
+            return out;
+        }})()""".replace("/*SEL_OF*/", _SEL_OF_JS))
+        noop_hits = []
+        for sel in buttons or ():
+            try:
+                await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur();")
+                before_sig = await evaluate(f"({sig_js})({json.dumps(sel)})")
+                await page.evaluate("globalThis.__dvAlerts = []; globalThis.__dvProbeSubmits = 0;")
+                await page.locator(sel).first.click(timeout=2_000)
+                await page.wait_for_timeout(80)
+                res = await page.evaluate("({alerts: globalThis.__dvAlerts.slice(0), submits: globalThis.__dvProbeSubmits || 0})")
+                after_sig = await evaluate(f"({sig_js})({json.dumps(sel)})")
+                if res["alerts"]:
+                    if sel not in alert_hits:
+                        alert_hits.append(sel)
+                elif res["submits"] == 0 and after_sig == before_sig:
+                    noop_hits.append(sel)
+            except Exception:
+                continue
+
+        if stale_hits:
+            places = [s for s, _, _ in stale_hits]
+            findings.append({
+                "status": "REVIEW",
+                "rule": "state-component-states",
+                "audit": "stale-aria-state",
+                "where": places[0],
+                "places": places,
+                "observed": f"{len(stale_hits)} interactive ARIA toggle(s) did not update {stale_hits[0][1]} (stayed {stale_hits[0][2]!r}) after click",
+                "expected": "ARIA state attributes reflect the live control state after activation",
+                "next": "Update aria-expanded, aria-pressed, aria-checked or aria-selected inside the click handler so assistive tech sees the change.",
+            })
+        if alert_hits:
+            findings.append({
+                "status": "FAIL",
+                "rule": "state-dead-controls",
+                "audit": "stub-alert-control",
+                "where": alert_hits[0],
+                "places": alert_hits,
+                "observed": f"{len(alert_hits)} control(s) called window.alert() stub when clicked",
+                "expected": "enabled controls perform real actions instead of placeholder alert() dialogs",
+                "next": "Replace alert() stubs with the real state change, inline confirmation, or remove the placeholder control.",
+            })
+        if noop_hits:
+            findings.append({
+                "status": "REVIEW",
+                "rule": "state-dead-controls",
+                "audit": "dead-button-live",
+                "where": noop_hits[0],
+                "places": noop_hits,
+                "observed": f"{len(noop_hits)} standalone <button type=\"button\"> control(s) produced no DOM, ARIA, focus or URL change when clicked",
+                "expected": "enabled buttons perform a real action or explain why they are inactive",
+                "next": "Wire the button click handler to a real state change or remove/disable the control.",
+            })
+    finally:
+        try:
+            await page.evaluate("""(() => {
+                if (globalThis.__dvOrigAlert) {
+                    window.alert = globalThis.__dvOrigAlert;
+                    delete globalThis.__dvOrigAlert;
+                }
+                delete globalThis.__dvAlerts;
+                if (globalThis.__dvProbeSubmitGuard) {
+                    document.removeEventListener('submit', globalThis.__dvProbeSubmitGuard, true);
+                    delete globalThis.__dvProbeSubmitGuard;
+                }
+                delete globalThis.__dvProbeSubmits;
             })()""")
         except Exception:
             pass

@@ -46,6 +46,8 @@ LIVE_RULES = frozenset({
     "state-component-states",
     "time-ephemeral-dwell",
     "state-direct-links",
+    "state-operational-states",
+    "shape-text-alternatives",
 })
 
 
@@ -195,6 +197,10 @@ async def _observe_state(page, send, evaluate, bounds, *, touch=False, pixels=Tr
                 screens_out[-1]["missing"].append(["document", "length"])
                 break
             await live_probes._settle(page, evaluate, wait_ms=50)
+        all_pixel_ids = {row["id"] for row in px_out}
+        if all_pixel_ids:
+            for scr in screens_out:
+                scr["unread"] = [row for row in scr["unread"] if row[0] not in all_pixel_ids]
         return screens_out, px_out
 
     async def sample_look(unstyled):
@@ -277,6 +283,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
     from playwright.async_api import Error, async_playwright
 
     url, folder, base = _open_live(target, root)
+    sandboxed = folder is not None
     playwright = None
     owns_browser = browser is None
     context = None
@@ -284,17 +291,23 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         if owns_browser:
             playwright = await async_playwright().start()
             try:
-                browser = await chrome.launch(playwright, offline=folder is not None)
+                browser = await chrome.launch(playwright, offline=sandboxed)
             except Error:
                 raise ValueError("Google Chrome didn't start, so nothing was measured.") from None
         context = await browser.new_context(
+            offline=sandboxed,
+            service_workers="block",
             java_script_enabled=True,
             accept_downloads=False,
             has_touch=touch,
             color_scheme="light",
             viewport={"width": 1280, "height": 800},
         )
-        if folder is not None:
+        state_names = ["initial"]
+        page_errors: dict[str, list[str]] = {}
+        broken_resources: dict[str, dict[str, str]] = {}
+        page_origin = f"{urlsplit(url).scheme}://{urlsplit(url).netloc}"
+        if sandboxed:
             async def serve_local(route):
                 req_url = route.request.url
                 if not req_url.startswith(base):
@@ -313,7 +326,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                     await route.abort()
             await context.route("**/*", serve_local)
         else:
-            origin = f"{urlsplit(url).scheme}://{urlsplit(url).netloc}"
+            origin = page_origin
             async def serve_remote(route):
                 if _same_origin(route.request.url, origin):
                     await route.continue_()
@@ -322,13 +335,48 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             await context.route("**/*", serve_remote)
 
         page = await context.new_page()
+
+        def on_error(err):
+            errors = page_errors.setdefault(state_names[-1], [])
+            if len(errors) < 10:
+                errors.append(str(err)[:200])
+
+        # A response can arrive in a later state. Attribute it to the action
+        # that initiated the load, not whichever step happens to be running.
+        pending = {}
+
+        def on_request(request):
+            if not _same_origin(request.url, page_origin):
+                return
+            path = urlsplit(request.url).path
+            if request.resource_type in ("script", "stylesheet") or path.lower().endswith((".js", ".mjs", ".css")):
+                pending[request] = (state_names[-1], path)
+
+        def on_failure(request, status=None):
+            source = pending.pop(request, None)
+            if source is None or (status is None and request.failure == "net::ERR_ABORTED"):
+                return
+            state, path = source
+            resources = broken_resources.setdefault(state, {})
+            if len(resources) < 10:
+                resources.setdefault(path, f"{status} {path}" if status else path)
+
+        def on_response(response):
+            if response.status >= 400:
+                on_failure(response.request, response.status)
+
+        page.on("pageerror", on_error)
+        page.on("request", on_request)
+        page.on("requestfailed", on_failure)
+        page.on("response", on_response)
+        page.on("requestfinished", lambda request: pending.pop(request, None))
         # Auto-close unexpected popups spawned after the main page exists.
         context.on("page", lambda popup: asyncio.create_task(popup.close()) if popup is not page else None)
         await page.add_init_script(live_probes._EPHEMERAL_OBSERVER_JS)
         send = (await context.new_cdp_session(page)).send
         await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
-        frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
-        world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
+        frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]
+        world = (await send("Page.createIsolatedWorld", {"frameId": frame["id"]}))["executionContextId"]
 
         async def evaluate(expression):
             result = await send("Runtime.evaluate", dict(expression=expression, contextId=world, returnByValue=True, awaitPromise=True))
@@ -358,36 +406,45 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             page, send, evaluate, bounds, touch=touch, pixels=True,
             run_dark=True, run_looks=True, looks=looks,
         )
-        # Replace static "keyboard interaction not exercised" placeholder with real live probes.
-        report["findings"] = [
-            f for f in report["findings"]
-            if not (f["rule"] == "state-focus-visible" and f["observed"] == "keyboard interaction not exercised")
-        ]
-        is_local = folder is not None or url.lower().startswith(("http://localhost", "http://127.0.0.1"))
         for probe in (
             lambda: live_probes._probe_ephemeral_dwell(page),
             lambda: live_probes._probe_forced_colors(send, evaluate),
-            lambda: live_probes._probe_keyboard(page, send, evaluate),
             lambda: live_probes._probe_layout_shift(evaluate),
             lambda: live_probes._probe_reduced_motion(send, evaluate),
             lambda: live_probes._probe_reduced_transparency(send, evaluate),
             lambda: live_probes._probe_dead_controls(evaluate),
-            lambda: live_probes._probe_character_shortcuts(page, evaluate),
-            lambda: live_probes._probe_input_preservation(page, evaluate, is_local=is_local),
-            lambda: live_probes._probe_click_not_hover(page, evaluate),
-            lambda: live_probes._probe_ime_composition(page, evaluate, is_local=is_local),
-            lambda: live_probes._probe_boundary_data(evaluate, is_local=is_local),
-            lambda: live_probes._probe_input_normalization(evaluate, is_local=is_local),
-            lambda: live_probes._probe_state_contrast(page, evaluate),
             lambda: live_probes._probe_print_pagination(page, evaluate),
             lambda: live_probes._probe_audio_exclusivity(evaluate),
             lambda: live_probes._probe_font_loading_and_synthesis(evaluate),
             lambda: live_probes._probe_svg_interpolation(evaluate),
-            lambda: live_probes._probe_component_states(page, evaluate),
-            lambda: live_probes._probe_direct_links(page, evaluate, is_local=is_local, has_steps=bool(steps)),
+            lambda: live_probes._probe_broken_images(evaluate, page_origin=page_origin),
         ):
             report["findings"].extend(await probe())
         axcheck.merge_ax_findings(report, await axcheck.inspect_ax_tree(send))
+
+        # Even a focus, hover, key or input event can commit a server action.
+        # Only a file served from the offline sandbox permits unsolicited input.
+        if sandboxed:
+            await evaluate(live_probes._GUARD_NAVIGATION_JS)
+            report["findings"] = [
+                f for f in report["findings"]
+                if not (f["rule"] == "state-focus-visible" and f["observed"] == "keyboard interaction not exercised")
+            ]
+            report["findings"].extend(await live_probes._probe_keyboard(page, send, evaluate))
+            if not steps:
+                for probe in (
+                    lambda: live_probes._probe_character_shortcuts(page, evaluate),
+                    lambda: live_probes._probe_input_preservation(page, evaluate),
+                    lambda: live_probes._probe_click_not_hover(page, evaluate),
+                    lambda: live_probes._probe_ime_composition(page, evaluate),
+                    lambda: live_probes._probe_boundary_data(evaluate),
+                    lambda: live_probes._probe_input_normalization(evaluate),
+                    lambda: live_probes._probe_state_contrast(page, evaluate),
+                    lambda: live_probes._probe_component_states(page, evaluate),
+                    lambda: live_probes._probe_direct_links(page, evaluate),
+                    lambda: live_probes._probe_aria_toggles_and_dead_buttons(page, evaluate),
+                ):
+                    report["findings"].extend(await probe())
 
         await record_names(
             places_of(report["findings"])
@@ -395,48 +452,38 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             | {row["id"] for row in pixel_runs}
         )
         # Run reload-based persistence probe after isolated-world evaluations finish.
-        persist_findings = await live_probes._probe_persistence(page, is_local=is_local, has_steps=bool(steps))
-        if persist_findings:
-            report["findings"].extend(persist_findings)
-            for pf in persist_findings:
-                names_map.setdefault(pf["where"], pf["where"])
+        if sandboxed:
+            if steps:
+                await evaluate(live_probes._UNGUARD_NAVIGATION_JS)
+            else:
+                for finding in await live_probes._probe_persistence(page, evaluate):
+                    report["findings"].append(finding)
+                    names_map.setdefault(finding["where"], finding["where"])
 
         seen_keys = {(f["rule"], f.get("audit", ""), f["where"]) for f in report["findings"]}
-        state_names = ["initial"]
         for step in steps:
             state_names.append(step["name"])
-            if "click" in step:
-                try:
-                    await page.locator(step["click"]).first.focus(timeout=2_000)
-                except Exception:
-                    pass
-            had_focus = await evaluate("""(() => {
-                const el = document.activeElement;
-                const ok = !!(el && el !== document.body && el !== document.documentElement);
-                globalThis.__dvPrevEl = ok ? el : null;
-                return ok;
-            })()""")
-            prev_sel = (await evaluate(live_probes._ACTIVE_JS) or {}).get("sel") if had_focus else None
+            target_info = await evaluate(f"({live_probes._STEP_TARGET_JS})({json.dumps(step.get('click'))})")
+            prev_sel = target_info["sel"] if target_info else None
             if prev_sel:
                 await record_names([prev_sel])
+            tab_url_before = page.url if "click" in step and target_info and target_info["tab"] else None
             if "click" in step:
-                tab_url_before = page.url
-                clicked_is_tab = await evaluate(f"""(() => {{
-                    const el = document.querySelector({json.dumps(step['click'])});
-                    return !!(el && el.getAttribute('role') === 'tab');
-                }})()""")
                 await page.locator(step["click"]).first.click(timeout=10_000)
-            else:
-                clicked_is_tab = False
-                tab_url_before = ""
             if "fill" in step:
                 await page.locator(step["fill"]).first.fill(step["value"], timeout=10_000)
             if "press" in step:
                 await page.keyboard.press(step["press"])
-            await live_probes._settle(page, evaluate, wait_ms=int(step.get("wait_ms", 150)))
-            await inject()
+            # Explicit steps may replace the document. Do not evaluate in the
+            # previous isolated world until the current loader is known.
+            await live_probes._settle(page, page.evaluate, wait_ms=int(step.get("wait_ms", 150)))
+            current = (await send("Page.getFrameTree"))["frameTree"]["frame"]
+            if current["loaderId"] != frame["loaderId"]:
+                frame = current
+                world = (await send("Page.createIsolatedWorld", {"frameId": frame["id"]}))["executionContextId"]
+                await inject()
             step_new_findings = []
-            if clicked_is_tab and page.url == tab_url_before:
+            if tab_url_before is not None and page.url == tab_url_before:
                 f_tab = {
                     "status": "REVIEW",
                     "rule": "state-direct-links",
@@ -488,19 +535,17 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                     }
                     report["findings"].append(f)
                     step_new_findings.append(f)
-            modal_sel = await evaluate(live_probes._OPEN_MODAL_JS)
-            if modal_sel:
-                for mf in await live_probes._probe_modal_focus(page, evaluate, modal_sel):
-                    mf["state"] = step["name"]
-                    key = (mf["rule"], mf.get("audit", ""), mf["where"])
-                    if key not in seen_keys:
-                        seen_keys.add(key)
-                        report["findings"].append(mf)
-                        step_new_findings.append(mf)
             step_report, step_pixels, _, _, _ = await _observe_state(page, send, evaluate, bounds, touch=touch, pixels=True)
             pixel_runs.extend(step_pixels)
+            step_report["findings"].extend(await live_probes._probe_broken_images(evaluate, page_origin=page_origin))
+            # Escape would close a dialog needed by subsequent steps.
+            if sandboxed and len(state_names) == len(steps) + 1:
+                modal_sel = await evaluate(live_probes._OPEN_MODAL_JS)
+                if modal_sel:
+                    await evaluate(live_probes._GUARD_NAVIGATION_JS)
+                    step_report["findings"].extend(await live_probes._probe_modal_focus(page, evaluate, modal_sel))
             for sf in step_report["findings"]:
-                if sf["rule"] == "state-focus-visible" and sf["observed"] == "keyboard interaction not exercised":
+                if sandboxed and sf["rule"] == "state-focus-visible" and sf["observed"] == "keyboard interaction not exercised":
                     continue
                 key = (sf["rule"], sf.get("audit", ""), sf["where"])
                 if key not in seen_keys:
@@ -509,6 +554,34 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                     report["findings"].append(sf)
                     step_new_findings.append(sf)
             await record_names(places_of(step_new_findings) | {row["id"] for row in step_pixels})
+
+        # Include late observations (including the persistence reload) exactly
+        # once per affected state, outside the cross-state DOM deduplication.
+        if page_errors or broken_resources:
+            names_map.setdefault("document", "document")
+        for state, errors in page_errors.items():
+            report["findings"].append({
+                "status": "FAIL",
+                "rule": "state-operational-states",
+                "audit": "runtime-page-error",
+                "where": "document",
+                "state": state,
+                "observed": f"{len(errors)} uncaught runtime JS error(s): {errors[0]}",
+                "expected": "zero uncaught runtime JavaScript errors during load and interaction",
+                "next": "Fix the thrown JavaScript exception and verify the page runs cleanly in Chrome.",
+            })
+        for state, resources in broken_resources.items():
+            sample = ", ".join(list(resources.values())[:3])
+            report["findings"].append({
+                "status": "REVIEW",
+                "rule": "state-operational-states",
+                "audit": "broken-local-resource",
+                "where": "document",
+                "state": state,
+                "observed": f"{len(resources)} stylesheet/script resource(s) failed to load: {sample}",
+                "expected": "every referenced same-origin script and stylesheet resolves cleanly",
+                "next": "Fix the missing path or remove the dead script/stylesheet reference.",
+            })
 
         # Recompute finding status counts cleanly.
         counts = Counter(f["status"] for f in report["findings"])
@@ -526,11 +599,12 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         report["live"] = True
         report["states"] = state_names
         scheme_note = "light and dark" if had_dark else "light"
+        interaction_note = "keyboard-focus probing" if sandboxed else "no automatic control interactions"
         report["scope"] = (
             f"Live Chrome session with scripts and real images at 1280 × 800 ({scheme_note}), 200% font size, "
             f"increased text spacing, 320 × 800 reflow, CDP forced-colors: active, reduced-motion, "
             f"reduced-transparency, layout-shift (CLS), CDP accessibility tree, composited pixel contrast, "
-            f"looks, and keyboard-focus probing ({len(state_names)} state{'s' if len(state_names) != 1 else ''}: "
+            f"looks, and {interaction_note} ({len(state_names)} state{'s' if len(state_names) != 1 else ''}: "
             f"{', '.join(state_names)}). Not compliance or release approval."
         )
         return report

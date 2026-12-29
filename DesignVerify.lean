@@ -4797,6 +4797,42 @@ theorem up_event_abort_preserves_state {pressTarget releaseTarget : Nat} (before
   have hbeq : (releaseTarget == pressTarget) = false := beq_false_of_ne habort
   simp [hbeq]
 
+-- One entry per live element with an ID; only the referenced ID must be unique.
+def resolveIdRef (ids : List Nat) (target : Nat) : Option Nat :=
+  if ids.count target = 1 then some target else none
+
+theorem idref_resolution_exact (ids : List Nat) (target : Nat) :
+    resolveIdRef ids target = some target ↔ ids.count target = 1 := by
+  simp [resolveIdRef]
+
+theorem dangling_idref_drops_target (ids : List Nat) (target : Nat)
+    (hmiss : target ∉ ids) :
+    resolveIdRef ids target = none := by
+  simp [resolveIdRef, List.count_eq_zero_of_not_mem hmiss]
+
+theorem duplicate_idref_drops_target (ids : List Nat) (target : Nat)
+    (hdup : 1 < ids.count target) :
+    resolveIdRef ids target = none := by
+  simp [resolveIdRef, show ids.count target ≠ 1 by omega]
+
+example : resolveIdRef [2, 7, 2] 7 = some 7 ∧
+    resolveIdRef [2, 7, 2] 9 = none ∧
+    resolveIdRef [2, 7, 2] 2 = none := by decide +kernel
+
+-- Unlabelled placeholder/stub values sharing a display channel with live data cannot be separated by any decoder.
+theorem placeholder_channel_collides_with_live {State Channel Output : Type}
+    (channel : State → Channel) (dec : Channel → Output) (live stub : State)
+    (hcol : channel live = channel stub) :
+    dec (channel live) = dec (channel stub) :=
+  congrArg dec hcol
+
+-- Passive decoration sharing an interactive control's visual look misleads any visual decoder classifying that look as interactive.
+theorem false_affordance_misleads_decoder {Elem Look : Type}
+    (look : Elem → Look) (dec : Look → Bool) (ctrl passive : Elem)
+    (hsame : look passive = look ctrl) (hctrl : dec (look ctrl) = true) :
+    dec (look passive) = true := by
+  rw [hsame, hctrl]
+
 -- Audit this module's kernel declarations, including private helpers and unused
 -- axioms. The CLI adds GeneratedChecks.c0, c1, ... only to its stdin module.
 private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Command.CommandElabM Unit := do
@@ -4884,7 +4920,12 @@ private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Comma
       `DesignVerify.atomic_append_quadratic_speech,
       `DesignVerify.hairline_area_contrast_bound,
       `DesignVerify.uniform_decimation_drops_spike,
-      `DesignVerify.minmax_envelope_preserves_extrema] ++ kernelProofs do
+      `DesignVerify.minmax_envelope_preserves_extrema,
+      `DesignVerify.idref_resolution_exact,
+      `DesignVerify.dangling_idref_drops_target,
+      `DesignVerify.duplicate_idref_drops_target,
+      `DesignVerify.placeholder_channel_collides_with_live,
+      `DesignVerify.false_affordance_misleads_decoder] ++ kernelProofs do
     unless (env.find? name).any (·.isTheorem) do
       throwError "missing required theorem {name}"
   for name in kernelProofs do

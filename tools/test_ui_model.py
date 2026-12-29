@@ -451,6 +451,25 @@ class BridgeAndAdversarialTests(unittest.TestCase):
         report = ui_model.audit_ui_model(snaps, beh, intents)
         self.assertTrue(report["ontology_validation"]["ok"], report["ontology_validation"]["errors"])
 
+    def test_require_valid_audit_preserves_validation_errors(self):
+        snap = _clean_snapshot()
+        snap["root_id"] = "missing-root"
+        snap["active_modal_id"] = "missing-dialog"
+        report = ui_model.audit_ui_model([snap], adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertEqual(report["findings"], [])
+        with self.assertRaises(ValueError) as caught:
+            ui_model.require_valid_audit(report)
+        self.assertIn("missing-root", str(caught.exception))
+        self.assertIn("missing-dialog", str(caught.exception))
+
+        with self.assertRaisesRegex(ValueError, "invalid UI audit"):
+            ui_model.require_valid_audit({"ontology_validation": {"ok": True}, "epistemic": {"authority": "invalid"}})
+        with self.assertRaisesRegex(ValueError, "bad triple"):
+            ui_model.require_valid_audit({
+                "ontology_validation": {"ok": False, "errors": ["bad triple"]},
+                "epistemic": {"authority": "observed_partial"},
+            })
+
     def test_malformed_ir_rejected_cleanly(self):
         bad_snap = _clean_snapshot()
         bad_snap["nodes"][1]["visual"]["rect"] = [0, 0, float("nan"), 100]
@@ -1060,6 +1079,78 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
             bridge = json.loads(umlxx_out.read_text(encoding="utf-8"))
             self.assertTrue(any(e["kind"] == "callsApi" for e in bridge["edges"]))
             self.assertTrue(any(n["kind"] == "ApiEndpoint" for n in bridge["nodes"]))
+
+    def test_cross_view_nav_drift_detection_and_consistency(self):
+        def _page_snap(sid, route, nav_items):
+            nodes = [
+                {
+                    "id": "root", "kind": "UISurface", "parent_id": None, "order": 0,
+                    "semantics": {"role": "main", "name": "Main", "states": {}},
+                    "visual": {"rect": [0, 0, 1280, 800], "visible": True},
+                },
+                {
+                    "id": "nav", "kind": "UIRegion", "parent_id": "root", "order": 1,
+                    "semantics": {"role": "navigation", "name": "Primary", "states": {}},
+                    "visual": {"rect": [0, 0, 1280, 56], "visible": True},
+                },
+            ]
+            for idx, (label, href) in enumerate(nav_items, 2):
+                nodes.append({
+                    "id": f"l{idx}", "kind": "UIControl", "parent_id": "nav", "order": idx,
+                    "semantics": {"role": "link", "name": label, "visible_text": label, "states": {}},
+                    "visual": {"rect": [idx * 100, 10, 80, 32], "visible": True, "pointer_affordance": True},
+                    "affordance": {"focusable": True, "target_href": href},
+                })
+            return {
+                "schema_version": "ui-snapshot/1",
+                "framework": "html",
+                "root_id": "root",
+                "state_id": sid,
+                "route": route,
+                "provenance": "observed",
+                "nodes": nodes,
+            }
+
+        # Drift: billing.html renames /pricing -> "Plans" and drops "About".
+        p1 = _page_snap("s1", "/index.html", [("Home", "index.html"), ("Pricing", "pricing.html"), ("Docs", "docs.html"), ("About", "about.html")])
+        p2 = _page_snap("s2", "/pricing.html", [("Home", "index.html"), ("Pricing", "pricing.html"), ("Docs", "docs.html"), ("About", "about.html")])
+        p3 = _page_snap("s3", "/billing.html", [("Home", "index.html"), ("Plans", "pricing.html"), ("Docs", "docs.html")])
+        p3["provenance"] = "inferred"
+        pages = [p1, p2, p3]
+        rep = ui_model.audit_ui_model(pages)
+        ui_model.require_valid_audit(rep)
+        rule = "state-generative-consistency"
+        drifts = [f for f in rep["findings"] if f.get("audit") == "cross-view-nav-drift"]
+        expected = {"s1::l3", "s2::l3", "s3::l3", "s1::nav", "s2::nav", "s3::nav"}
+        self.assertCountEqual((f["entity_id"] for f in drifts), expected)
+        for f in drifts:
+            self.assertEqual((f["rule"], f["status"], f["where"]), (rule, "REVIEW", f["entity_id"]))
+            self.assertEqual(f["state"], f["entity_id"].split("::")[0])
+            self.assertEqual(f.get("inferred", False), f["state"] == "s3")
+        self.assertCountEqual((o["entity_id"] for o in rep["obligations"] if o["rule"] == rule), expected)
+        abox = ui_model.build_ui_abox(ui_model.load_ui_ontology(), pages, findings=rep["findings"])
+        self.assertEqual(
+            {s for s, p, o in abox["triples"] if p == "violates_rule" and o == rule},
+            expected,
+        )
+
+        # Order drift implicates the two regions, not any of their identically labelled links.
+        reordered = _page_snap("s4", "/docs.html", [("Pricing", "pricing.html"), ("Home", "index.html"), ("Docs", "docs.html"), ("About", "about.html")])
+        order_rep = ui_model.audit_ui_model([p1, reordered], adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertCountEqual(
+            (f["entity_id"] for f in order_rep["findings"] if f["rule"] == rule),
+            ["s1::nav", "s4::nav"],
+        )
+
+        # Consistent pages emit zero drift.
+        clean_rep = ui_model.audit_ui_model([p1, p2])
+        self.assertFalse(any(f.get("audit") == "cross-view-nav-drift" for f in clean_rep["findings"]), clean_rep["findings"])
+
+        # Same route (intra-page BFS states) emits zero drift even if nav differs transiently.
+        bfs_a = _page_snap("b1", "/app.html", [("Home", "index.html"), ("Pricing", "pricing.html")])
+        bfs_b = _page_snap("b2", "/app.html", [("Home", "index.html"), ("Plans", "pricing.html")])
+        bfs_rep = ui_model.audit_ui_model([bfs_a, bfs_b])
+        self.assertFalse(any(f.get("audit") == "cross-view-nav-drift" for f in bfs_rep["findings"]), bfs_rep["findings"])
 
 
 if __name__ == "__main__":

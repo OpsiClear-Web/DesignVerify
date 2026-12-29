@@ -2,7 +2,7 @@
 
 Websites made by humans or AI can look good and still hide small flaws. These flaws are hard to see by eye. Examples include low contrast, small buttons, missing names, broken zoom layout and unclear states.
 
-DesignVerify finds measurable flaws with 244 formal rules. Each rule has a basis and a test. DesignVerify does not choose a style or make a design look good. Use it to audit an existing page, or give the rules to a designer or coding agent first.
+DesignVerify finds measurable flaws with 248 formal rules. Each rule has a basis and a test. DesignVerify does not choose a style or make a design look good. Use it to audit an existing page, or give the rules to a designer or coding agent first.
 
 - **[The full audit](#run-the-full-audit) runs on your computer,** with your coding agent or by hand. It covers every rule that applies to your design, keeps your evidence and gives a verdict.
 - **[The website](#use-the-website) is a quick check.** It tests part of a few rules on a web address or a page.
@@ -14,15 +14,15 @@ DesignVerify finds measurable flaws with 244 formal rules. Each rule has a basis
 **With your coding agent.** Paste this into it:
 
 ```text
-Audit this project with DesignVerify. Follow https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md
+Audit this project with DesignVerify. Follow skills/designverify/SKILL.md in the DesignVerify checkout and run the CLI from that same checkout.
 ```
 
 Designing something new? Ask your agent to load the required rules as constraints first, then audit the result. [The skill](skills/designverify/SKILL.md) covers both, including how to work alongside another design skill.
 
-**By hand.** Expect to test about seventy rules for one page. You need [uv](https://docs.astral.sh/uv/), [Git](https://git-scm.com/), [Google Chrome](https://www.google.com/chrome/) and your page's HTML file:
+**By hand.** Expect to test about seventy rules for one page. You need [uv](https://docs.astral.sh/uv/), [Google Chrome](https://www.google.com/chrome/), a trusted checkout of [DesignVerify](https://github.com/OpsiClear-Web/DesignVerify) and your page's HTML file. In your project's folder, substitute the path to that checkout:
 
 ```sh
-uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v0.1.0 designverify audit page.html
+uv run --project /path/to/DesignVerify designverify audit page.html
 ```
 
 This shows what is wrong with the page and writes a blank brief that asks what the page is for. It ends with the next command to run. So does each command after it, [until you have a verdict](docs/guide.md#verify-with-evidence).
@@ -41,7 +41,7 @@ The idea comes from [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/fina
 
 ## Use the command line
 
-Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v0.1.0 designverify`. In a checkout, `uv run designverify` is enough. `check`, `audit`, `decompose` and `compose` need Chrome.
+These commands describe the current checkout, not an older release. Start each command with `uv run designverify` from its root. Elsewhere use `uv run --project /path/to/DesignVerify designverify` so relative paths still refer to your project. Use the same revision for the CLI, agent skill and MCP server. Browser measurements need Chrome.
 
 | Command | What it does |
 | --- | --- |
@@ -54,16 +54,17 @@ Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignV
 | `look` | Lists the looks a design can claim, such as minimal or monochrome. `look minimal` shows [how to test one](docs/guide.md#check-a-claimed-look) |
 | `explain RULE` | Gives one rule's requirement, test, sources and remedy (batch mode supports `--for BRIEF.yaml --compact`) |
 | `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) (`compose --preset` adds opt-in scale, composition and palette targets) |
+| `compare A.html B.html` | [Compares prototypes](docs/measurements.md#compare-prototypes) under the same checks (`--for BRIEF.yaml`, `--report OUT.html`, `--json --summary`); only fully measured variants can reach the Pareto frontier |
 | `diagnose PAGE` | Runs deductive, inductive, abductive and analogical diagnosis (`--intents`, `--explore`, `--no-ui`) |
 | `verify-fix PAGE` | Checks that a fix reduces automated FAILs without regressions (`--before PREV.json` or `--before-page OLD.html`) |
 | `ui [PAGE]` | Audits UI logic trees, multi-page folders (`--max-pages N`), state transitions, journeys, backend route links (`--link-code REPO`), or non-web exports (`--explore`, `--from FILE --adapter`, `--export-umlxx`) |
 | `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--completeness`, `--diff OLD_FILE`, `--format jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay\|ontopsy-ir\|ontopsy-dsl\|dot\|mermaid`) |
-| `benchmark` | Runs the held-out Gate #4 calibration benchmark across synthetic and realistic pages |
+| `benchmark` | Runs held-out Gate #4 calibration. With `--corpus DIR`, [regression failures](docs/authoring.md#encode-recurring-audit-lessons-in-structure) block separately even if calibration passes |
 | `self-verify` | Runs closed-loop self-verification across ontology, public surfaces, live exploration and repair convergence (`--with-benchmark`) |
 | `mcp` | Starts a local Model Context Protocol server exposing DesignVerify checks and lookups to agents |
 | `guide` | Opens the website locally; `guide audit` opens the audit page |
 
-`@v0.1.0` names a release, so you choose when to take changes to the code and the rules. Moving to a release with changed rules expires your evidence.
+Keep the checkout at a reviewed revision for repeatable runs. Changing the rules expires evidence.
 
 DesignVerify runs standalone with no external ontology or verification runtime required. It exports open interchange representations — `views/ontology.json`, `views/ontology-ir.json`, `views/ontology.ontopsy.json` and `views/ontology.ontopsy` — so separately installed external engines (such as Ontopsy, KernelVerify or umlxx) can consume them directly.
 
@@ -83,7 +84,11 @@ To use it offline, clone the repository and open `index.html`.
 
 `audit` calls these failed, to review and not measured.
 
-`check` and `audit` measure one static page, and only part of a few rules; `designverify rules` shows which. They don't run scripts, sign in or try the task. The other rules need an agent or a person. No result certifies a design or shows that it meets a standard. [Inputs, limits and exit codes](docs/measurements.md#inspect-one-page).
+By default, `check` and `audit` measure one static page without running scripts. `uv run designverify rules` shows which rules they partly measure. No result certifies a design or shows that it meets a standard. [Inputs, limits and exit codes](docs/measurements.md#inspect-one-page).
+
+**Live checks:** `--live` runs page scripts, which can change server data. Use only trusted builds you're authorized to test. On public HTTPS and localhost, automatic active probes are disabled; use only explicitly authorized `--steps`. Use sandboxed local HTML files for exploratory clicks. `--explore` rejects HTTP(S) targets, including localhost.
+
+With UI extraction enabled, `compare`, `diagnose` and `verify-fix` replay `--live --steps` in separate browser passes. Use isolated, repeatable fixtures, not actions that could commit twice against a real service.
 
 ## A worked example: which chart?
 
@@ -100,8 +105,9 @@ This is interface practice, not clinical advice.
 - [Review a design](docs/guide.md): briefs, trade-offs, studies and what the Lean proofs cover
 - [Measurements](docs/measurements.md): page checks, layouts and observations
 - [Real-world public site reports](web-example/README.md): point-in-time static automated checks and diagnosis reports across well-known websites
-- **Formal diagnosis & ontology:** run `designverify diagnose page.html` for deductive (verdict, conflicts, caveats, prerequisite chains), inductive (cluster-aware pessimistic coverage bounds), abductive (Kraft-valid MDL root-cause hypotheses & VoI tests), and analogical (advisory structure-mapping probes) reasoning, or `designverify ontology` to inspect the ontology schema, rule neighborhoods, analogies, mechanisms, and sample-size feasibility (`views/constitution.html` in the browser)
+- **Formal diagnosis & ontology:** run `uv run designverify diagnose page.html` for deductive (verdict, conflicts, caveats, prerequisite chains), inductive (cluster-aware pessimistic coverage bounds), abductive (Kraft-valid MDL root-cause hypotheses & VoI tests), and analogical (advisory structure-mapping probes) reasoning, or `uv run designverify ontology` to inspect the ontology schema, rule neighborhoods, analogies, mechanisms, and sample-size feasibility (`views/constitution.html` in the browser)
 - [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths
+- [AI-generated UI and anti-slop profile](docs/ai-slop.md): reputable 2024–2026 empirical sources, measurable user-harm checks and Tier 3 excluded aesthetic clichés
 - [Research strategy and art-history atlas](docs/research_strategy.md): bottom-up primitive × failure-operator coverage methodology (13 × 8 matrix, 25 historical lineages) and pure-Python completeness verification
 - [Live constitution summary](views/constitution.md) (`views/constitution.html` in the browser): generated tier, axiom, proof-depth and automation tables
 - [Release verification](docs/release.md): optional approval and evidence for a specific build

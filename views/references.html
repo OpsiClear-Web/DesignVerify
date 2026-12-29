@@ -33,17 +33,16 @@
 <nav class="sub-nav" aria-label="Reference sections"><a href="constitution.html">Constitution &amp; ontology</a><a href="references.html" aria-current="page">References</a><a href="lean.html">Lean theorems</a></nav>
 <header class="intro">
 <h1>References</h1>
-<div><p class="site-lead">Check methods, diagnostic principles and cited sources used across DesignVerify rules.</p>
-<nav class="claims" aria-label="Reference groups"><ul><li><a href="#check-auto">Check methods (4)</a></li><li><a href="#principle-alignment">Principles (17)</a></li><li><a href="#evidence-visual-angle">Cited sources (394)</a></li></ul></nav></div>
+<div><p class="site-lead">Check methods, diagnostic principles and cited sources used across DesignVerify rules.</p></div>
 </header>
 <section class="ref-filter interactive" aria-label="Filter references">
 <div class="ref-filter-row">
 <label>Search title, claim, citation or ID<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. WCAG, luminance, Fitts"></label>
 <label>Kind<select id="ref-kind" autocomplete="off"><option value="">All entries</option><option value="check">Check methods</option><option value="principle">Principles</option><option value="empirical">Study</option><option value="principle">Derivation</option><option value="standard">Standard</option><option value="heuristic">Heuristic</option></select></label>
 </div>
-<p class="ref-filter-status" id="ref-status" role="status">415 entries</p>
+<p class="ref-filter-status" id="ref-status" role="status">423 entries</p>
 </section>
-<div class="references-list">
+<details class="disclosure const-disclosure" id="ref-checks" open><summary>Check methods (4)</summary><div class="references-list">
 <article class="reference" data-filter-item data-kind="check">
 <span class="kicker site-kicker">Check method</span>
 <h2 id="check-auto" tabindex="-1">Automated</h2>
@@ -80,6 +79,8 @@
 </ul>
 <p>These sources inform the check, not the rule’s basis.</p>
 </article>
+</div></details>
+<details class="disclosure const-disclosure" id="ref-principles"><summary>Principles (29)</summary><div class="references-list">
 <article class="reference" data-filter-item data-kind="principle">
 <span class="kicker site-kicker">Principle</span>
 <h2 id="principle-alignment" tabindex="-1">Alignment</h2>
@@ -252,6 +253,85 @@
 <p><strong>Limits:</strong> A model, not a device measurement. CSS reference pixels do not establish physical pixel size, zoom, viewing distance or actual glyph height.</p>
 <p><strong>Source:</strong> <span class="citation">Geometry; <a href="https://www.w3.org/TR/css-values-4/#reference-pixel" rel="noreferrer">W3C CSS Values, reference pixel</a></span></p>
 </article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-stem-sampling" tabindex="-1">Rasterisation geometry</h2>
+<p class="site-lead">Under area sampling, a thin vertical stem may cover only part of each pixel column it touches, reducing its apparent contrast.</p>
+<p><strong>Limits:</strong> One device pixel is a local guardrail. Sampled outline widths cannot predict every glyph, hinting, rasteriser or fallback.</p>
+<p><strong>Source:</strong> <span class="citation">Rasterisation geometry</span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-dpi-lcm" tabindex="-1">Arithmetic; CSSOM View draft, device pixel ratio</h2>
+<p class="site-lead">For scales 1, 1.25, 1.5, 1.75 and 2 the denominators have least common multiple 4. Multiples of 4 CSS px therefore span whole device pixels at those scales.</p>
+<p><strong>Limits:</strong> Use the effective scale. Browser devicePixelRatio includes page zoom but excludes visual viewport magnification. Whole steps do not align a fractional origin or guarantee crisp paint.</p>
+<p><strong>Source:</strong> <span class="citation">Arithmetic; CSSOM View draft, <a href="https://www.w3.org/TR/cssom-view-1/#dom-window-devicepixelratio" rel="noreferrer">device pixel ratio</a> and <a href="https://www.w3.org/TR/cssom-view-1/#scale-factor" rel="noreferrer">visual viewport scale</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-frame-period" tabindex="-1">Arithmetic</h2>
+<p class="site-lead">At a fixed refresh rate the interval between refreshes is 1 / refresh rate: about 16.7 ms at 60 Hz or 8.3 ms at 120 Hz.</p>
+<p><strong>Limits:</strong> This does not measure delivered frames or input-to-display latency.</p>
+<p><strong>Source:</strong> <span class="citation">Arithmetic</span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-planarity-bound" tabindex="-1">Euler&#x27;s formula for planar graphs</h2>
+<p class="site-lead">A simple undirected planar graph with n &gt;= 3 vertices has at most 3n - 6 edges. Exceeding this bound proves nonplanarity.</p>
+<p><strong>Limits:</strong> Ignore direction, discard loops and count each unordered pair once. The bound does not predict a drawing&#x27;s crossing count or determine when to highlight a path.</p>
+<p><strong>Source:</strong> <span class="citation">Euler&#x27;s formula for planar graphs</span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-wilson-interval" tabindex="-1">Wilson (1927)</h2>
+<p class="site-lead">The Wilson score interval estimates uncertainty in a binomial proportion.</p>
+<p><strong>Limits:</strong> Approximate coverage assumes independent units with a common success probability. For timed events the interval concerns the chance of meeting a budget, not timestamps or durations. For people it concerns the chance of getting every task right: at 90% per independent attempt, 90% for one versus 81% for two.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1080/01621459.1927.10502953" rel="noreferrer">Wilson (1927)</a>; <a href="https://www.itl.nist.gov/div898/handbook/eda/section3/eda366i.htm" rel="noreferrer">NIST, binomial model</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-ottosson-2020" tabindex="-1">Ottosson (2020), A perceptual color space for image processing (Oklab)</h2>
+<p class="site-lead">Perceptually uniform lightness and chroma interpolation avoids the grey luminance trough and false lightness plateaus produced by linear sRGB or HSL interpolation.</p>
+<p><strong>Limits:</strong> Perceptual colour-space derivation; does not require a specific CSS colour syntax if rendered outputs preserve monotonic lightness.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://bottosson.github.io/posts/oklab/" rel="noreferrer">Ottosson (2020), A perceptual color space for image processing (Oklab)</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-equal-area-projections" tabindex="-1">Snyder (1987), Map Projections—A Working Manual (USGS PP 1395); Šavrič, Patterson &amp; Jenny (2019), IJGIS</h2>
+<p class="site-lead">Conformal cylindrical projections such as Web Mercator inflate areal scale by sec²(φ) (4× at 60° latitude), distorting relative area and dot density on wide-extent thematic maps.</p>
+<p><strong>Limits:</strong> Continental/global thematic areal and density maps; local/street-level navigation slippy maps benefit from conformality and are exempt.</p>
+<p><strong>Source:</strong> <span class="citation">Snyder (1987), Map Projections—A Working Manual (USGS PP 1395); <a href="https://doi.org/10.1080/13658816.2018.1504949" rel="noreferrer">Šavrič, Patterson &amp; Jenny (2019), IJGIS</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-wilkinson-grammar" tabindex="-1">Wilkinson (2005), The Grammar of Graphics (Springer); Mackinlay (1986), ACM TOG</h2>
+<p class="site-lead">Part-to-whole partitions and additive stacked marks require mutually exclusive categories, additive quantities and explicit accounting for any remainder.</p>
+<p><strong>Limits:</strong> Pies, donuts, waffles, treemaps, stacked bars/areas and 100%-stacked charts; unstacked comparisons are unaffected.</p>
+<p><strong>Source:</strong> <span class="citation">Wilkinson (2005), The Grammar of Graphics (Springer); <a href="https://doi.org/10.1145/22949.22950" rel="noreferrer">Mackinlay (1986), ACM TOG</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-freedman-density" tabindex="-1">Freedman, Pisani &amp; Purves (2007), Statistics, Ch. 3 (W. W. Norton)</h2>
+<p class="site-lead">When continuous variables are partitioned into unequal-width bins, plotting raw bin counts as bar height fabricates false peaks; area (height = count / width) conserves true frequency density.</p>
+<p><strong>Limits:</strong> Histograms and continuous binned bar charts; categorical bar charts are unaffected.</p>
+<p><strong>Source:</strong> <span class="citation">Freedman, Pisani &amp; Purves (2007), Statistics, Ch. 3 (W. W. Norton)</span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-fritsch-carlson-1980" tabindex="-1">Fritsch &amp; Carlson (1980), SIAM J. Numer. Anal.</h2>
+<p class="site-lead">Non-monotone cubic spline interpolation can overshoot local data extrema and produce physically impossible values; monotone piecewise interpolation stays within each segment&#x27;s endpoint bounds.</p>
+<p><strong>Limits:</strong> Discrete ordered point connectors; explicitly labelled statistical or physical model fits are exempt.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1137/0717021" rel="noreferrer">Fritsch &amp; Carlson (1980), SIAM J. Numer. Anal.</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="principle">
+<span class="kicker site-kicker">Derivation</span>
+<h2 id="evidence-jugel-2014-m4" tabindex="-1">Jugel et al. (2014), M4: A Visualization-Oriented Time Series Data Aggregation, VLDB</h2>
+<p class="site-lead">Uniform decimation of high-frequency time-series can drop isolated peaks and outages; pixel-bucket min-max envelopes (M4) preserve exact extrema per column.</p>
+<p><strong>Limits:</strong> Dense time-series line charts and telemetry traces where sample count exceeds horizontal pixel resolution.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.14778/2732951.2732953" rel="noreferrer">Jugel et al. (2014), M4: A Visualization-Oriented Time Series Data Aggregation, VLDB</a></span></p>
+</article>
+</div></details>
+<details class="disclosure const-disclosure" id="ref-sources"><summary>Cited sources (390)</summary><div class="references-list">
 <article class="reference" data-filter-item data-kind="standard">
 <span class="kicker site-kicker">Standard</span>
 <h2 id="evidence-office-viewing-distance" tabindex="-1">ISO 9241-306:2018, 5.1.1</h2>
@@ -406,13 +486,6 @@
 <p><strong>Limits:</strong> Response times for correct comparisons using the tested colour maps and legends, not a universal direction for lightness or an accuracy guarantee.</p>
 <p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1109/TVCG.2018.2865147" rel="noreferrer">Schloss et al. (2019), IEEE TVCG, experiment 2</a>, <a href="https://schlosslab.discovery.wisc.edu/wp-content/uploads/2018/09/SchlossGramazioSilvermanParkerWanginPress.pdf" rel="noreferrer">§4.2, Fig. 8</a>: “For color scales that appeared to vary in opacity on dark backgrounds […] RTs were faster for light-more encoding”.</span></p>
 </article>
-<article class="reference" data-filter-item data-kind="principle">
-<span class="kicker site-kicker">Derivation</span>
-<h2 id="evidence-stem-sampling" tabindex="-1">Rasterisation geometry</h2>
-<p class="site-lead">Under area sampling, a thin vertical stem may cover only part of each pixel column it touches, reducing its apparent contrast.</p>
-<p><strong>Limits:</strong> One device pixel is a local guardrail. Sampled outline widths cannot predict every glyph, hinting, rasteriser or fallback.</p>
-<p><strong>Source:</strong> <span class="citation">Rasterisation geometry</span></p>
-</article>
 <article class="reference" data-filter-item data-kind="standard">
 <span class="kicker site-kicker">Standard</span>
 <h2 id="evidence-font-metrics" tabindex="-1">OpenType 1.9.1, OS/2 table, sTypoAscender, sTypoDescender, sTypoLineGap, sxHeight and sCapHeight</h2>
@@ -461,27 +534,6 @@
 <p class="site-lead">The Z-pattern proposes placing cues across the top, diagonally down to the left, then across the bottom of a left-to-right layout.</p>
 <p><strong>Limits:</strong> A composition to test, not evidence of a gaze path or a prescribed reading or focus order.</p>
 <p><strong>Source:</strong> <span class="citation"><a href="https://www.figma.com/resource-library/website-layout-ideas/#idea-9-zig-zag-layout" rel="noreferrer">Figma, Website layout ideas, §9: Zig-zag layout</a></span></p>
-</article>
-<article class="reference" data-filter-item data-kind="principle">
-<span class="kicker site-kicker">Derivation</span>
-<h2 id="evidence-dpi-lcm" tabindex="-1">Arithmetic; CSSOM View draft, device pixel ratio</h2>
-<p class="site-lead">For scales 1, 1.25, 1.5, 1.75 and 2 the denominators have least common multiple 4. Multiples of 4 CSS px therefore span whole device pixels at those scales.</p>
-<p><strong>Limits:</strong> Use the effective scale. Browser devicePixelRatio includes page zoom but excludes visual viewport magnification. Whole steps do not align a fractional origin or guarantee crisp paint.</p>
-<p><strong>Source:</strong> <span class="citation">Arithmetic; CSSOM View draft, <a href="https://www.w3.org/TR/cssom-view-1/#dom-window-devicepixelratio" rel="noreferrer">device pixel ratio</a> and <a href="https://www.w3.org/TR/cssom-view-1/#scale-factor" rel="noreferrer">visual viewport scale</a></span></p>
-</article>
-<article class="reference" data-filter-item data-kind="principle">
-<span class="kicker site-kicker">Derivation</span>
-<h2 id="evidence-frame-period" tabindex="-1">Arithmetic</h2>
-<p class="site-lead">At a fixed refresh rate the interval between refreshes is 1 / refresh rate: about 16.7 ms at 60 Hz or 8.3 ms at 120 Hz.</p>
-<p><strong>Limits:</strong> This does not measure delivered frames or input-to-display latency.</p>
-<p><strong>Source:</strong> <span class="citation">Arithmetic</span></p>
-</article>
-<article class="reference" data-filter-item data-kind="principle">
-<span class="kicker site-kicker">Derivation</span>
-<h2 id="evidence-planarity-bound" tabindex="-1">Euler&#x27;s formula for planar graphs</h2>
-<p class="site-lead">A simple undirected planar graph with n &gt;= 3 vertices has at most 3n - 6 edges. Exceeding this bound proves nonplanarity.</p>
-<p><strong>Limits:</strong> Ignore direction, discard loops and count each unordered pair once. The bound does not predict a drawing&#x27;s crossing count or determine when to highlight a path.</p>
-<p><strong>Source:</strong> <span class="citation">Euler&#x27;s formula for planar graphs</span></p>
 </article>
 <article class="reference" data-filter-item data-kind="heuristic">
 <span class="kicker site-kicker">Heuristic</span>
@@ -1638,13 +1690,6 @@
 <p><strong>Limits:</strong> Benchmarking guidance, not universal quotas, a scoring formula or proof that cohorts or participant workloads are comparable.</p>
 <p><strong>Source:</strong> <span class="citation"><a href="https://www.gov.uk/service-manual/measuring-success/usability-benchmarking-a-website-or-whole-service" rel="noreferrer">GOV.UK Service Manual, Usability benchmarking a website or whole service</a></span></p>
 </article>
-<article class="reference" data-filter-item data-kind="principle">
-<span class="kicker site-kicker">Derivation</span>
-<h2 id="evidence-wilson-interval" tabindex="-1">Wilson (1927)</h2>
-<p class="site-lead">The Wilson score interval estimates uncertainty in a binomial proportion.</p>
-<p><strong>Limits:</strong> Approximate coverage assumes independent units with a common success probability. For timed events the interval concerns the chance of meeting a budget, not timestamps or durations. For people it concerns the chance of getting every task right: at 90% per independent attempt, 90% for one versus 81% for two.</p>
-<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1080/01621459.1927.10502953" rel="noreferrer">Wilson (1927)</a>; <a href="https://www.itl.nist.gov/div898/handbook/eda/section3/eda366i.htm" rel="noreferrer">NIST, binomial model</a></span></p>
-</article>
 <article class="reference" data-filter-item data-kind="heuristic">
 <span class="kicker site-kicker">Heuristic</span>
 <h2 id="evidence-npsa-screen-doses" tabindex="-1">NPSA and NHS Connecting for Health (2010), Guidelines for safe on-screen display of medication information, §§3.2, 3.4–3.6 and 4.3–4.4, Appendix 1 (archive copy)</h2>
@@ -2387,13 +2432,6 @@
 <p><strong>Limits:</strong> Scientific visualization comparisons; does not prohibit cyclical scales for periodic data.</p>
 <p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1109/MCG.2007.323435" rel="noreferrer">Borland &amp; Taylor (2007), IEEE Computer Graphics and Applications</a></span></p>
 </article>
-<article class="reference" data-filter-item data-kind="principle">
-<span class="kicker site-kicker">Derivation</span>
-<h2 id="evidence-ottosson-2020" tabindex="-1">Ottosson (2020), A perceptual color space for image processing (Oklab)</h2>
-<p class="site-lead">Perceptually uniform lightness and chroma interpolation avoids the grey luminance trough and false lightness plateaus produced by linear sRGB or HSL interpolation.</p>
-<p><strong>Limits:</strong> Perceptual colour-space derivation; does not require a specific CSS colour syntax if rendered outputs preserve monotonic lightness.</p>
-<p><strong>Source:</strong> <span class="citation"><a href="https://bottosson.github.io/posts/oklab/" rel="noreferrer">Ottosson (2020), A perceptual color space for image processing (Oklab)</a></span></p>
-</article>
 <article class="reference" data-filter-item data-kind="empirical">
 <span class="kicker site-kicker">Study</span>
 <h2 id="evidence-szafir-2018" tabindex="-1">Szafir (2018), IEEE TVCG</h2>
@@ -2821,40 +2859,12 @@
 <p><strong>Limits:</strong> Choropleth polygon fills over unequal regions; equal-area hex/grid tessellations and area-proportional centroid symbols are exempt.</p>
 <p><strong>Source:</strong> <span class="citation">Monmonier (1991/2018), How to Lie with Maps (University of Chicago Press); Brewer (2015), Designing Better Maps (Esri Press)</span></p>
 </article>
-<article class="reference" data-filter-item data-kind="principle">
-<span class="kicker site-kicker">Derivation</span>
-<h2 id="evidence-equal-area-projections" tabindex="-1">Snyder (1987), Map Projections—A Working Manual (USGS PP 1395); Šavrič, Patterson &amp; Jenny (2019), IJGIS</h2>
-<p class="site-lead">Conformal cylindrical projections such as Web Mercator inflate areal scale by sec²(φ) (4× at 60° latitude), distorting relative area and dot density on wide-extent thematic maps.</p>
-<p><strong>Limits:</strong> Continental/global thematic areal and density maps; local/street-level navigation slippy maps benefit from conformality and are exempt.</p>
-<p><strong>Source:</strong> <span class="citation">Snyder (1987), Map Projections—A Working Manual (USGS PP 1395); <a href="https://doi.org/10.1080/13658816.2018.1504949" rel="noreferrer">Šavrič, Patterson &amp; Jenny (2019), IJGIS</a></span></p>
-</article>
-<article class="reference" data-filter-item data-kind="principle">
-<span class="kicker site-kicker">Derivation</span>
-<h2 id="evidence-wilkinson-grammar" tabindex="-1">Wilkinson (2005), The Grammar of Graphics (Springer); Mackinlay (1986), ACM TOG</h2>
-<p class="site-lead">Part-to-whole partitions and additive stacked marks require mutually exclusive categories, additive quantities and explicit accounting for any remainder.</p>
-<p><strong>Limits:</strong> Pies, donuts, waffles, treemaps, stacked bars/areas and 100%-stacked charts; unstacked comparisons are unaffected.</p>
-<p><strong>Source:</strong> <span class="citation">Wilkinson (2005), The Grammar of Graphics (Springer); <a href="https://doi.org/10.1145/22949.22950" rel="noreferrer">Mackinlay (1986), ACM TOG</a></span></p>
-</article>
 <article class="reference" data-filter-item data-kind="empirical">
 <span class="kicker site-kicker">Study</span>
 <h2 id="evidence-gigerenzer-2007" tabindex="-1">Gigerenzer et al. (2007), Psychological Science in the Public Interest</h2>
 <p class="site-lead">Presenting percentages, rates or relative changes without denominators or absolute baselines systematically inflates perceived risk and hides small-sample instability.</p>
 <p><strong>Limits:</strong> Comparative, clinical, statistical and decision-summary metrics; incidental single-task progress indicators are exempt.</p>
 <p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1111/j.1539-6053.2008.00033.x" rel="noreferrer">Gigerenzer et al. (2007), Psychological Science in the Public Interest</a>; <a href="https://doi.org/10.1146/annurev-statistics-010814-020148" rel="noreferrer">Spiegelhalter (2017), Annu. Rev. Stat. Appl.</a></span></p>
-</article>
-<article class="reference" data-filter-item data-kind="principle">
-<span class="kicker site-kicker">Derivation</span>
-<h2 id="evidence-freedman-density" tabindex="-1">Freedman, Pisani &amp; Purves (2007), Statistics, Ch. 3 (W. W. Norton)</h2>
-<p class="site-lead">When continuous variables are partitioned into unequal-width bins, plotting raw bin counts as bar height fabricates false peaks; area (height = count / width) conserves true frequency density.</p>
-<p><strong>Limits:</strong> Histograms and continuous binned bar charts; categorical bar charts are unaffected.</p>
-<p><strong>Source:</strong> <span class="citation">Freedman, Pisani &amp; Purves (2007), Statistics, Ch. 3 (W. W. Norton)</span></p>
-</article>
-<article class="reference" data-filter-item data-kind="principle">
-<span class="kicker site-kicker">Derivation</span>
-<h2 id="evidence-fritsch-carlson-1980" tabindex="-1">Fritsch &amp; Carlson (1980), SIAM J. Numer. Anal.</h2>
-<p class="site-lead">Non-monotone cubic spline interpolation can overshoot local data extrema and produce physically impossible values; monotone piecewise interpolation stays within each segment&#x27;s endpoint bounds.</p>
-<p><strong>Limits:</strong> Discrete ordered point connectors; explicitly labelled statistical or physical model fits are exempt.</p>
-<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1137/0717021" rel="noreferrer">Fritsch &amp; Carlson (1980), SIAM J. Numer. Anal.</a></span></p>
 </article>
 <article class="reference" data-filter-item data-kind="empirical">
 <span class="kicker site-kicker">Study</span>
@@ -2933,13 +2943,6 @@
 <p><strong>Limits:</strong> Head-tracked spatial 3D/VR/AR interfaces; 2D motion is covered by time-motion.</p>
 <p><strong>Source:</strong> <span class="citation"><a href="https://www.iso.org/standard/75852.html" rel="noreferrer">ISO 9241-394:2020</a>; <a href="https://doi.org/10.3389/frvir.2020.00004" rel="noreferrer">Stanney et al. (2020), Frontiers in Virtual Reality</a>; <a href="https://www.w3.org/TR/xaur/" rel="noreferrer">W3C XAUR</a></span></p>
 </article>
-<article class="reference" data-filter-item data-kind="principle">
-<span class="kicker site-kicker">Derivation</span>
-<h2 id="evidence-jugel-2014-m4" tabindex="-1">Jugel et al. (2014), M4: A Visualization-Oriented Time Series Data Aggregation, VLDB</h2>
-<p class="site-lead">Uniform decimation of high-frequency time-series can drop isolated peaks and outages; pixel-bucket min-max envelopes (M4) preserve exact extrema per column.</p>
-<p><strong>Limits:</strong> Dense time-series line charts and telemetry traces where sample count exceeds horizontal pixel resolution.</p>
-<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.14778/2732951.2732953" rel="noreferrer">Jugel et al. (2014), M4: A Visualization-Oriented Time Series Data Aggregation, VLDB</a></span></p>
-</article>
 <article class="reference" data-filter-item data-kind="empirical">
 <span class="kicker site-kicker">Study</span>
 <h2 id="evidence-carver-1992" tabindex="-1">Carver (1992), Reading Rate: Theory, Research, and Practical Implications, Journal of Reading</h2>
@@ -3003,37 +3006,100 @@
 <p><strong>Limits:</strong> Auditory-only and voice-first menus without persistent visual lists.</p>
 <p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1017/S0140525X01003922" rel="noreferrer">Cowan (2001), Behavioral and Brain Sciences</a></span></p>
 </article>
-</div>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-calo-2026-semantic-gap" tabindex="-1">Calò, Guriță &amp; De Russis (2026), Measuring the Semantic Accessibility Gap in LLM-Generated Web UIs, ACM CHI EA &#x27;26</h2>
+<p class="site-lead">Across 300 LLM-generated web UIs from three commercial models, researchers found 541 semantic accessibility violations—including div-soup controls, broken ARIA semantics, and tautological alt text such as alt=&#x27;image&#x27;—that syntactic linters miss.</p>
+<p><strong>Limits:</strong> Commercial LLM-generated web interfaces audited in 2026; automated linters catch syntax only, not semantic meaningfulness.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1145/3772363.3799364" rel="noreferrer">Calò, Guriță &amp; De Russis (2026), Measuring the Semantic Accessibility Gap in LLM-Generated Web UIs, ACM CHI EA &#x27;26</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-ma-2026-pace" tabindex="-1">Ma, Wobbrock, Devon, Gustafson, Fairchild, Mankoff &amp; Potluri (2026), Prompt and Circumstance: Evaluating Accessibility in LLM-Generated HTML Form Components, ACM ASSETS &#x27;26</h2>
+<p class="site-lead">LLM-generated HTML form components exhibit prompt-sensitive accessibility fragility, frequently omitting explicit label associations, fieldset groupings, and valid ARIA relationships, creating false affordances for assistive-technology users.</p>
+<p><strong>Limits:</strong> Controlled PACE benchmark of LLM-generated HTML form components; prompt wording alone does not guarantee compliance.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1145/3797867.3828975" rel="noreferrer">Ma, Wobbrock, Devon, Gustafson, Fairchild, Mankoff &amp; Potluri (2026), Prompt and Circumstance: Evaluating Accessibility in LLM-Generated HTML Form Components, ACM ASSETS &#x27;26</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-yoon-2025-a11yn" tabindex="-1">Yoon, Cho, Kim, Chung, Jeon, Lim &amp; Yu (2025), A11yn: Aligning LLMs for Web Accessibility-Aware UI Generation, arXiv</h2>
+<p class="site-lead">Base LLMs routinely reproduce WCAG contrast, naming, landmark, and semantic barriers in single-pass web UI generation; post-training alignment against verifiable WCAG rewards lowers inaccessibility rates by 58.1%–87.5% on RealUIReq-300.</p>
+<p><strong>Limits:</strong> Single-pass HTML/CSS UI generation evaluated with automated WCAG auditors; does not substitute for human comprehension testing.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://arxiv.org/abs/2510.13914" rel="noreferrer">Yoon, Cho, Kim, Chung, Jeon, Lim &amp; Yu (2025), A11yn: Aligning LLMs for Web Accessibility-Aware UI Generation, arXiv</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-sawicki-2026-llm-gui" tabindex="-1">Sawicki, Leś, Parzych, Wycisk-Ficek, Trębacz &amp; Zawadzki (2026), Qualitative Evaluation of LLM-Designed GUI, arXiv</h2>
+<p class="site-lead">Expert evaluation of GUI mockups generated by state-of-the-art LLMs shows polished layouts paired with dead or mock controls, unimplemented handlers, placeholder content, and false affordances requiring manual engineering repair.</p>
+<p><strong>Limits:</strong> Mockup evaluation across chat, panel, and dashboard prompts; visual polish does not imply working interaction.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://arxiv.org/abs/2601.22759" rel="noreferrer">Sawicki, Leś, Parzych, Wycisk-Ficek, Trębacz &amp; Zawadzki (2026), Qualitative Evaluation of LLM-Designed GUI, arXiv</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-leviathan-2026-genui" tabindex="-1">Leviathan et al. (2026), Generative UI: LLMs are Effective UI Generators, Google Research, arXiv</h2>
+<p class="site-lead">Evaluating generative UI systems against expert-crafted pages (PAGEN) highlights placeholder controls, dummy text, and stubbed interactive functionality when models generate pages without strict grounding tools and verification.</p>
+<p><strong>Limits:</strong> Prompt-driven generative web UIs compared with expert-crafted references.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://arxiv.org/abs/2604.09577" rel="noreferrer">Leviathan et al. (2026), Generative UI: LLMs are Effective UI Generators, Google Research, arXiv</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="empirical">
+<span class="kicker site-kicker">Study</span>
+<h2 id="evidence-webaim-million-aria" tabindex="-1">WebAIM (2026), The WebAIM Million</h2>
+<p class="site-lead">In the 2026 WebAIM Million, home pages using ARIA averaged 59.1 detected WCAG errors versus 42.0 without ARIA; 22% of ARIA menus introduced structural or interaction barriers (down from 35% in 2025). W3C&#x27;s First Rule of ARIA recommends native HTML elements whenever built-in semantics suffice.</p>
+<p><strong>Limits:</strong> Observational survey of top home pages (complexity correlates with ARIA usage; does not prove ARIA alone causes every error).</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://webaim.org/projects/million/" rel="noreferrer">WebAIM (2026), The WebAIM Million</a>; <a href="https://www.w3.org/TR/using-aria/#firstrule" rel="noreferrer">W3C, Using ARIA — First Rule of ARIA Use</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="heuristic">
+<span class="kicker site-kicker">Heuristic</span>
+<h2 id="evidence-nng-generative-ui" tabindex="-1">Gibbons &amp; Moran (2024), Generative UI and Outcome-Oriented Design, NN/g</h2>
+<p class="site-lead">Unconstrained generative UI and rushed AI-drafted prototypes accumulate UX debt by shipping inconsistent layouts across sessions, superficial decorative elements lacking task intent, and unvetted flows that break learned mental models.</p>
+<p><strong>Limits:</strong> Practitioner UX guidance on AI-generated interfaces; gives no numeric cutoff or universal style prescription.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.nngroup.com/articles/generative-ui/" rel="noreferrer">Gibbons &amp; Moran (2024), Generative UI and Outcome-Oriented Design, NN/g</a>; <a href="https://www.nngroup.com/articles/genui-vs-vibe-coding/" rel="noreferrer">Moran (2026), GenUI vs. Vibe Coding: Who&#x27;s Designing?, NN/g</a>; <a href="https://www.nngroup.com/articles/custodial-era-ux/" rel="noreferrer">NN/g (2026), The Custodial Era of UX: Cleaning Up After AI</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="heuristic">
+<span class="kicker site-kicker">Heuristic</span>
+<h2 id="evidence-anthropic-distributional-convergence" tabindex="-1">Anthropic (2025), Improving frontend design through Skills</h2>
+<p class="site-lead">Distributional convergence pulls unguided LLM frontend output toward high-frequency web training templates—generic sans-serif fonts, purple-indigo gradients, and uniform rounded cards—producing stylistic homogeneity rather than context-specific brand direction.</p>
+<p><strong>Limits:</strong> Explains aesthetic clichés in AI-generated UIs; stylistic homogeneity is excluded from universal user-harm rules (Tier 3) unless it breaks contrast, hierarchy, or affordance.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://claude.com/blog/improving-frontend-design-through-skills" rel="noreferrer">Anthropic (2025), Improving frontend design through Skills</a></span></p>
+</article>
+</div></details>
 <footer><a href="constitution.html">Constitution &amp; ontology</a><a href="lean.html">Lean theorems</a><a href="../audit.html">Audit a design</a></footer>
 </main>
 <script>
 {
-  function ensureHashVisible() {
+  function revealHash() {
     if (!location.hash) return;
     let id;
     try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
     const el = document.getElementById(id);
     if (!el) return;
+    let opened = false;
+    for (let node = el; node; node = node.parentElement) {
+      if (node.tagName === 'DETAILS' && !node.open) {
+        node.open = true;
+        opened = true;
+      }
+    }
     const r = el.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({block: 'start'});
+    if (opened || r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({block: 'start'});
   }
   if (location.hash) {
     let userScrolled = false;
     const markScrolled = () => { userScrolled = true; };
     addEventListener('wheel', markScrolled, {once: true, passive: true});
     addEventListener('touchstart', markScrolled, {once: true, passive: true});
-    requestAnimationFrame(() => { if (!userScrolled) ensureHashVisible(); });
-    addEventListener('load', () => { if (!userScrolled) ensureHashVisible(); }, {once: true});
+    requestAnimationFrame(() => { if (!userScrolled) revealHash(); });
+    addEventListener('load', () => { if (!userScrolled) revealHash(); }, {once: true});
     document.fonts?.ready.then(() => {
-      requestAnimationFrame(() => { if (!userScrolled) ensureHashVisible(); });
+      requestAnimationFrame(() => { if (!userScrolled) revealHash(); });
     });
   }
-  addEventListener('hashchange', () => requestAnimationFrame(ensureHashVisible));
+  addEventListener('hashchange', () => requestAnimationFrame(revealHash));
   const qInput = document.getElementById('ref-query');
   const kindSel = document.getElementById('ref-kind');
   const status = document.getElementById('ref-status');
   const items = [...document.querySelectorAll('[data-filter-item]')];
-  const disclosures = [...document.querySelectorAll('details.const-disclosure')];
+  const disclosures = [...document.querySelectorAll('details.const-disclosure')].filter(d => d.querySelector('[data-filter-item]'));
   if (qInput && status && items.length) {
     const total = items.length;
     function apply() {

@@ -119,6 +119,7 @@ def deduce_scope_closure(context: dict, decisions, looks: dict, ontology=None) -
     active_rules = set()
     conditional_rules = set()
     outside_rules = set()
+    active_scopes = set()
     active_looks = list(context.get("look") or ())
     implied_map = {
         look_id: look["set_by"]
@@ -150,14 +151,10 @@ def deduce_scope_closure(context: dict, decisions, looks: dict, ontology=None) -
         elif when == "professional":
             premise = f"context.audience={context.get('audience')!r}"
         else:
-            if status == "active":
-                premise = f"context.features includes {when}"
-            elif status == "conditional":
-                premise = f"feature {when} undecided in brief"
-            else:
-                premise = f"feature {when} excluded in brief"
+            premise = dec["reason"]
 
         if status == "active":
+            active_scopes.add(when or "universal")
             active_rules.update(dec["rules"])
         elif status == "conditional":
             conditional_rules.update(dec["rules"])
@@ -173,9 +170,16 @@ def deduce_scope_closure(context: dict, decisions, looks: dict, ontology=None) -
             "rules": list(dec["rules"]),
         })
 
+    def matches_scope(scope):
+        # Bare selectors include features implied by the product or task, not just declared ones.
+        if ":" not in scope:
+            return scope in active_scopes
+        field, _, value = scope.partition(":")
+        return value in active_looks if field == "look" else context.get(field) == value
+
     matched_tensions = []
     seen = set()
-    tension_sources = list(ontology["tensions"]) if ontology else [
+    tension_sources = ontology["tensions"] if ontology else [
         {
             "scope": f"look:{look_id}",
             "rules": list(look.get("watch") or ()),
@@ -186,13 +190,7 @@ def deduce_scope_closure(context: dict, decisions, looks: dict, ontology=None) -
     ]
     for tension in tension_sources:
         scope = tension["scope"]
-        matched = False
-        if scope.startswith("look:"):
-            matched = scope[5:] in active_looks
-        elif ":" in scope:
-            field, _, val = scope.partition(":")
-            matched = context.get(field) == val
-        if matched and scope not in seen:
+        if scope not in seen and matches_scope(scope):
             seen.add(scope)
             matched_tensions.append(tension)
 
@@ -207,15 +205,7 @@ def deduce_scope_closure(context: dict, decisions, looks: dict, ontology=None) -
         derived_by_scope: dict[str, dict] = {}
         for item in ontology["closure"].get("derived") or ():
             pred, scope, rid = item["fact"]
-            if pred != "tensions_with":
-                continue
-            matched = False
-            if scope.startswith("look:"):
-                matched = scope[5:] in active_looks
-            elif ":" in scope:
-                field, _, val = scope.partition(":")
-                matched = context.get(field) == val
-            if not matched:
+            if pred != "tensions_with" or not matches_scope(scope):
                 continue
             if (scope, rid) in already_rules or rid in look_rules_seen:
                 continue

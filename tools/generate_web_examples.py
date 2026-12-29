@@ -1,0 +1,156 @@
+"""Regenerate web-example/ full-page Before/After curtain HTML reports and compact JSON summaries."""
+from __future__ import annotations
+
+import asyncio
+from collections import Counter
+import json
+from pathlib import Path
+import sys
+
+from playwright.async_api import async_playwright
+
+TOOLS_DIR = Path(__file__).resolve().parent
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+import autofix  # noqa: E402
+import calculus  # noqa: E402
+import catalog  # noqa: E402
+import chrome  # noqa: E402
+import ci_report  # noqa: E402
+import ontology  # noqa: E402
+import pagecheck  # noqa: E402
+
+
+ROOT = TOOLS_DIR.parent
+WEB_EXAMPLE = ROOT / "web-example"
+
+TARGETS: tuple[tuple[str, str, str], ...] = (
+    ("ai-slop-demo", "NovaPulse AI (specimen)", str(WEB_EXAMPLE / "ai-slop-demo" / "index.html")),
+    ("pypi", "PyPI", "https://pypi.org/"),
+    ("eff", "EFF", "https://www.eff.org/"),
+    ("git-scm", "Git", "https://git-scm.com/"),
+    ("sqlite", "SQLite", "https://sqlite.org/"),
+    ("hacker-news", "Hacker News", "https://news.ycombinator.com/"),
+    ("gov-uk", "GOV.UK", "https://www.gov.uk/"),
+)
+
+
+def _compact_report(report: dict, diag: dict, af_res: dict, target_url: str, *, site_name: str) -> dict:
+    strip = {"observations", "_screenshot", "_screenshot_size", "_screenshot_mime"}
+    out = {k: v for k, v in report.items() if k not in strip}
+    out["target"] = target_url
+    out["site_name"] = site_name
+    fail_n = int((report.get("counts") or {}).get("FAIL", 0))
+    deduction = diag.get("deduction", {})
+    verdict = deduction.get("overall_verdict") or deduction.get("verdict") or "unverified"
+    out["verdict"] = "failed" if fail_n > 0 else verdict
+    out["diagnosis"] = diag
+    after = af_res["after_report"]
+    out["autofix"] = {
+        "delta": af_res["delta"],
+        "after_report": {key: after[key] for key in ("scope", "counts", "findings", "names") if key in after},
+        "after_screenshot_size": af_res["after_size"],
+        "patch_css_rules": sum(1 for line in (af_res["patch_css"] or "").splitlines() if line.strip()),
+        "action_count": len(af_res["actions"]),
+        "screenshot_size": af_res["before_size"],
+        "screenshot_mime": af_res["screenshot_mime"],
+    }
+    return out
+
+
+async def _generate_one(
+    browser, slug: str, site_name: str, target: str, bounds: dict, ont_data: dict, rules_meta: dict,
+) -> None:
+    source = pagecheck._source(target, None)
+    target_url = target if target.startswith("http") else f"web-example/{slug}/index.html"
+    af_res = await autofix.run_before_after_async(
+        browser,
+        source,
+        bounds,
+        pixels=True,
+        ax=False,
+        full_page=True,
+        max_shot_height=4800,
+        shot_format="webp",
+        keyboard=True,
+    )
+    before = af_res["before_report"]
+    after = af_res["after_report"]
+
+    diag = calculus.diagnose(ont_data, findings=before.get("findings") or (), check_result=before)
+    before["diagnosis"] = diag
+
+    html_out = ci_report.render_html_report(
+        before,
+        target_url,
+        screenshot_b64=af_res["before_screenshot"],
+        screenshot_size=af_res["before_size"],
+        screenshot_mime=af_res["screenshot_mime"],
+        rules_meta=rules_meta,
+        after_report=after,
+        after_screenshot_b64=af_res["after_screenshot"],
+        after_screenshot_size=af_res["after_size"],
+        autofix_meta={"patch_css": af_res["patch_css"], "actions": af_res["actions"]},
+    )
+
+    out_dir = WEB_EXAMPLE / slug
+    out_dir.mkdir(parents=True, exist_ok=True)
+    html_path = out_dir / "report.html"
+    json_path = out_dir / "report.json"
+    html_path.write_text(html_out, encoding="utf-8", newline="\n")
+
+    compact = _compact_report(before, diag, af_res, target_url, site_name=site_name)
+    compact["rules"] = rules_meta
+    json_path.write_text(
+        json.dumps(compact, separators=(",", ":"), ensure_ascii=False, allow_nan=False) + "\n",
+        encoding="utf-8", newline="\n",
+    )
+
+    d = af_res["delta"]
+    counts = before.get("counts") or {}
+    width, height = af_res["before_size"]
+    remaining = Counter()
+    for finding in after.get("findings") or ():
+        label = f"{finding.get('status')}:{finding.get('rule')}"
+        reason = finding.get("audit") or finding.get("reason")
+        remaining[f"{label}({reason})" if reason else label] += 1
+    print(
+        f"  OK {slug} ({compact['verdict']}): {d['fail_before']}F/{d['review_before']}R/{d['unknown_before']}U "
+        f"-> {d['fail_after']}F/{d['review_after']}R/{d['unknown_after']}U | {width}x{height} "
+        f"| html={html_path.stat().st_size / 1024:.1f}KB json={json_path.stat().st_size / 1024:.1f}KB\n"
+        f"  text_runs={counts.get('text_runs', 0)} coverage={counts.get('text_coverage')} "
+        f"| targets={counts.get('targets', 0)} coverage={counts.get('target_coverage')}\n"
+        f"  resolved={json.dumps(d['resolved_rules'])} remaining={json.dumps(remaining)}",
+        flush=True,
+    )
+
+
+async def main() -> int:
+    ont_data = ontology.load_ontology()
+    rules_meta = {
+        rid: {key: rule.get(key) for key in ("title", "level", "tier", "axiom")}
+        for rid, rule in ont_data["entities"]["rules"].items()
+    }
+    bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"], touch=False)
+
+    generated = 0
+    async with async_playwright() as p:
+        browser = await chrome.launch(p, offline=True)
+        try:
+            for slug, site_name, target in TARGETS:
+                print(f"Generating {slug} ({site_name}) ...", flush=True)
+                try:
+                    await _generate_one(browser, slug, site_name, target, bounds, ont_data, rules_meta)
+                    generated += 1
+                except Exception as exc:
+                    print(f"  ERROR {slug}: {exc}", flush=True)
+        finally:
+            await chrome.close_async(browser)
+
+    print(f"Generated {generated}/{len(TARGETS)} reports.")
+    return 0 if generated == len(TARGETS) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(main()))

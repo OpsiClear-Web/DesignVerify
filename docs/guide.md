@@ -100,7 +100,7 @@ For example, [Kubovy et al.](https://pubmed.ncbi.nlm.nih.gov/9520318/) studied r
 
 `check` measures one page. `audit` goes further: it lists every rule that applies to your [brief](#describe-your-context) and gives each one a status. A rule stays **unverified** until someone other than the maker records what they saw.
 
-By hand, expect to test about seventy rules for one page. It takes three commands, and each one ends with the next. They run from a checkout; [without one](../README.md#use-the-command-line), use the longer `uvx --from …` form.
+By hand, expect to test about seventy rules for one page. It takes three commands, and each one ends with the next. Run these from the [current DesignVerify checkout](../README.md#use-the-command-line). From your own project, replace `uv run designverify` with `uv run --project /path/to/DesignVerify designverify`.
 
 ```sh
 uv run designverify audit refill.html
@@ -109,12 +109,12 @@ uv run designverify audit refill.html --for brief.yaml --evidence evidence.yaml
 ```
 
 1. **Measure the page.** This shows what is wrong and writes a blank `brief.yaml`, with the choices or the question beside each field. Fix what you can now, because evidence counts only for the exact page it was recorded on. Then fill in the brief. A later yes to a feature, `style` or `look` keeps your evidence and adds rules: start a second file and fill in only those.
-2. **Start the evidence.** This writes a blank record for each required rule, with what it takes to pass and how to test it. Someone who didn't make the design fills it in, or their coding agent. Records are ordered by kind of harm, so begin with what could do most harm on your page. Recommended rules don't change the verdict, so they are left out. Add `--recommended` for a record of each. Add `--blind` when starting an independent recheck so prior answers are hidden from the verifier, and `--compact` for a leaner template. Give it your earlier files with `--evidence`, and it shows each old answer above its record, failures first. An old pass doesn't count until someone checks it again. Use `--validate-evidence` to verify evidence file structure and validity without running a full page verdict, or `designverify evidence record` to append a structured record.
-3. **Get the verdict.** This measures the page and reads the evidence. Run it whenever you want to see what is still open. Repeat `--evidence` for every file you have, old ones included. Add `--pixels` to sample rendered pixels over gradients/images, `--live` to run page scripts and focus probes (trusted pages only), and `--steps STEPS.yaml` (with `--live`) to replay scripted interactions.
+2. **Start the evidence.** This writes a blank record for each required rule, with what it takes to pass and how to test it. Someone who didn't make the design fills it in, or their coding agent. Records are ordered by kind of harm, so begin with what could do most harm on your page. Recommended rules don't change the verdict, so they are left out. Add `--recommended` for a record of each. Add `--blind` when starting an independent recheck so prior answers are hidden from the verifier, and `--compact` for a leaner template. Give it your earlier files with `--evidence` to put failures first; without `--blind`, it shows each old answer above its record. An old pass doesn't count until someone checks it again. Use `--validate-evidence` to check evidence structure and validity without a full verdict, or `uv run designverify evidence record` to record an observation.
+3. **Get the verdict.** This measures the page and reads the evidence. Run it whenever you want to see what is still open. Repeat `--evidence` for every file you have, old ones included. Add `--pixels` to sample rendered pixels over gradients/images, `--live` to run scripts on a trusted local build, and `--steps STEPS.yaml` (with `--live`) to replay explicitly authorized interactions.
 
 **Does the page use files from above its own folder,** such as `../site.css`, or links that start with `/`? Add the site's folder: `audit views/cases.html --root .`. That covers what the page uses in there, and names files from there. The first command suggests the folder, and each command after it keeps it. Evidence recorded with `--root` can cover other files than evidence without it, so one never counts for the other.
 
-**Do scripts build or change the page?** Audit the HTML file that the browser gets, such as `dist/index.html`, not a saved copy. The evidence then covers that file, its styles and its scripts, and expires when one of them changes. `audit` and `check` don't run scripts, so they measure the page without them. Test the running page yourself. To measure it too, save it as HTML beside the original, in each state that matters, and run `check` on each copy. Record what you find in the evidence for the original.
+**Do scripts build or change the page?** Audit the HTML file that the browser gets, such as `dist/index.html`, not a saved copy. The evidence then covers that file, its styles and its scripts, and expires when one of them changes. By default `audit` and `check` don't run scripts. Test the running page separately. For [live checks](measurements.md#inspect-one-page) on public HTTPS or localhost, automatic active probes are disabled; authorize each scripted step explicitly. Use sandboxed local HTML files for exploratory clicks. Alternatively, save each rendered state beside the original and run `check` on each copy. Record what you find in the evidence for the original.
 
 Audit a saved copy only if there is no such file, for example because a server builds the page. That evidence doesn't expire when the app changes, so save the page again and start new evidence for each release.
 
@@ -215,13 +215,17 @@ It looks sparse, but three needs are missing and the photo is spare. Add the fac
 
 ### Run it in CI
 
+Pin the DesignVerify checkout used for the audit, for example as a Git submodule at `tools/DesignVerify` in your project. Then use that same revision in CI:
+
 ```yaml
 - uses: actions/checkout@v4
+  with:
+    submodules: true
 - uses: astral-sh/setup-uv@v6
-- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v0.1.0 designverify audit page.html --for brief.yaml --evidence evidence.yaml
+- run: uv run --project tools/DesignVerify designverify audit page.html --for brief.yaml --evidence evidence.yaml
 ```
 
-The runner needs Google Chrome. Keep the release in the address, so that new code and rules arrive only when you choose. A tag can be moved; use a full commit ID to rule that out. The version covers exact bytes, so check out the same line endings that you audited.
+The runner needs Google Chrome. The version covers exact bytes, so check out the same line endings that you audited.
 
 ### What you still have to trust
 
@@ -230,7 +234,7 @@ The runner needs Google Chrome. Keep the release in the address, so that new cod
 - **The brief:** that it describes the real product.
 - **The people and agents:** that they recorded what they really saw, for the version they name, and that you were given every evidence file. Names are declared, not authenticated.
 - **What isn't covered:** the audit reads only files in the page's own folder and below, or in the folder that `--root` names, up to 16 MiB each and 64 MiB together. It never opens or follows links, junctions, shares or paths outside that folder. It lists these, and remote and missing files, when the page loads them. With `--root`, it also lists other pages that are only named in a script or in text, because those are usually links. To suggest a `--root`, the first command looks for those names in the folders above the page, but opens nothing there. It can't see addresses that a script hides or builds as it runs, so changing such a file doesn't expire your evidence.
-- **What `check` saw:** it measures a static page, without its scripts, at the sizes and themes in its `Scope:` line, not those in your brief. It stops partway down a very long page, and stays on the first screen of a page that can't scroll as a whole. Media queries and closed shadow roots can show Chrome something visitors don't see. The audit names scripts, `noscript`, `<base>`, redirects and similar features that can do the same, but can't tell whether they matter.
+- **What `check` saw:** by default it measures a static page, without its scripts, at the sizes and themes in its `Scope:` line, not those in your brief. It stops partway down a very long page, and stays on the first screen of a page that can't scroll as a whole. Media queries and closed shadow roots can show Chrome something visitors don't see. The audit names scripts, `noscript`, `<base>`, redirects and similar features that can do the same, but can't tell whether they matter.
 - **The wording:** the audit catches blank and copied observations, not invented ones. Other rules may need people too, even where it doesn't ask for `people`.
 
 DesignVerify checks that evidence is complete, current and not from the maker. It can't check that it is true. For authenticated roles, pinned captures and an independent repeat, use the [release workflow](release.md#verify-a-release).
@@ -244,9 +248,9 @@ uv run designverify rules --for brief.yaml
 uv run designverify rules --for brief.yaml --level must --json
 ```
 
-The list gives each active rule's ID, level, scope and title, and says whether `check` measures any of it. It then asks about every feature the brief leaves undecided. Add each yes to `features`. Record each no under `absent` in the [evidence file](#verify-with-evidence), with how you know. JSON includes each requirement and test in full, ready to give a designer or [another design skill](../skills/designverify/SKILL.md#constrain-a-new-design) before work starts. A `must` beats a style preference; report any conflict.
+The list gives each active rule's ID, level, scope and title, and says whether `check` measures any of it. It then asks about every feature the brief leaves undecided. Add each yes to `features`. Record each no under `absent` in the [evidence file](#verify-with-evidence), with how you know. JSON includes each requirement and test in full, ready to give a designer or [another design skill](../skills/designverify/workflows/constrain-and-compare.md#constrain-a-new-design) before work starts. A `must` beats a style preference; report any conflict. Use the same brief to [compare prototypes](measurements.md#compare-prototypes).
 
-**For starting values and trade-offs**, use `designverify brief` or the [brief script](../tools/design.py) with the same file. Unlike `designverify explain`, its `--explain` option shows whether the rule is active **for this context**. Unlike `designverify check`, it doesn't open a page. Run these source scripts from the repository root with [uv](https://docs.astral.sh/uv/); ordinary briefs don't require a build, Chrome or Lean.
+**For starting values and trade-offs**, use `uv run designverify brief brief.yaml` or the [brief script](../tools/design.py) with the same file. The script's `--explain` option shows whether the rule is active **for this context**. Unlike `check`, it doesn't open a page. Run these source scripts from the repository root with [uv](https://docs.astral.sh/uv/); ordinary briefs don't require a build, Chrome or Lean.
 
 ```sh
 uv run tools/design.py examples/editor.yaml

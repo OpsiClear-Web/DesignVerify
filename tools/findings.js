@@ -45,7 +45,7 @@ function contrastFloor({text_px, weight}, limits) {
 //   reflow       what a narrow viewport cuts off
 //   whole        false for a section on its own, which can't show what only a whole page has
 function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, spacing = {cut: []}, zoom = {cut: [], overflow: 0}, whole = true}, limits) {
-    const findings = [], observations = {text_runs: [], targets: []}, halation = {light: [], dark: []}, chromo = {light: [], dark: []}, protan = {light: [], dark: []};
+    const findings = [], observations = {text_runs: [], targets: [], element_boxes: {}}, halation = {light: [], dark: []}, chromo = {light: [], dark: []}, protan = {light: [], dark: []};
     // `numbers` are the measurements behind a finding, for a page to put in its own words.
     const add = (status, rule, where, observed, expected, next, numbers) =>
         findings.push({status, rule, where, observed, expected, next, ...numbers});
@@ -228,7 +228,7 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
     // Faults in the markup, by Lighthouse's name for each: the rule, what is there, what is needed and what to do.
     // A script could still add what is `absent`, and a stylesheet could hide it or what is `wrong`. Nothing undoes what is
     // `fixed`, and a person has to settle a `doubt`.
-    const undoes = {absent: ['scripts', 'styles', 'shadow'], wrong: ['styles'], fixed: [], doubt: []};
+    const undoes = {absent: ['scripts', 'styles', 'shadow'], template: ['scripts', 'styles'], wrong: ['styles'], fixed: [], doubt: []};
     const missing = codes => codes.filter(code => day.missing.has(code));
     const [names, forms, pictures, structure] = ['state-accessible-names', 'state-forms', 'shape-text-alternatives', 'state-semantic-structure'];
     const does = 'a name that says what it does', label = 'a visible label, linked to the field', text = 'a text alternative, or a mark that it is decoration';
@@ -242,7 +242,6 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         'aria-hidden-focus': [names, 'absent', 'keyboard focus inside aria-hidden', 'nothing hidden from screen readers takes focus', 'Make it inert, or stop hiding it.'],
         'aria-roles': [names, 'wrong', 'role that does not exist', 'a role from the ARIA standard', 'Correct the role or use a native element.'],
         'aria-valid-attr': [names, 'wrong', 'aria attribute that does not exist', 'attributes from the ARIA standard', 'Correct its spelling or remove it.'],
-        'duplicate-id-aria': [names, 'doubt', 'label or description that points to an id used twice', 'an id for one element only', 'Give each element its own id.'],
         label: [forms, 'absent', 'field without a label', label, 'Add a label element for it.'],
         'select-name': [forms, 'absent', 'field without a label', label, 'Add a label element for it.'],
         'aria-input-field-name': [forms, 'absent', 'field without a label', label, 'Name it with aria-labelledby.'],
@@ -313,20 +312,37 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         'down-event-activation': ['state-pointer-cancellation', 'doubt', 'control binds a pointer-down handler (onmousedown/onpointerdown/ontouchstart) without an up/click handler', 'activation on pointerup/click so users can slide off to cancel, or an explicit abort/undo/essential reason', 'Move activation from mousedown/pointerdown/touchstart to click or pointerup, or provide abort/undo.'],
         'drag-without-alternative': ['state-drag-alternative', 'doubt', 'draggable element has no visible single-pointer alternative control in its row or list', 'a single-pointer alternative (button, menu, select or input) achieving the same result without dragging', 'Add a visible move/reorder/connect control (such as Move up/down buttons or a selector) operable with single clicks.'],
         'unreadable-caption-overlay': ['time-caption-fidelity', 'doubt', 'caption styling or overlay fails >=4.5:1 contrast over #000/#FFF or overlaps player controls', 'timed captions with >=4.5:1 contrast over both black and white frames (or an opaque scrim) and clear of controls', 'Add a dark opaque caption backdrop (>=70% opacity, >=4.5:1 contrast) and position captions clear of player controls.'],
-        'redundant-form-entry': ['state-redundant-entry', 'doubt', 'form requests the same non-secret information twice without prefill or reuse option', 'prefilled values, selectable reuse or single-entry non-secret fields (exempting essential/security re-entry)', 'Remove duplicate confirm fields or prefill/offer a "same as" option for repeated non-secret data.']
+        'redundant-form-entry': ['state-redundant-entry', 'doubt', 'form requests the same non-secret information twice without prefill or reuse option', 'prefilled values, selectable reuse or single-entry non-secret fields (exempting essential/security re-entry)', 'Remove duplicate confirm fields or prefill/offer a "same as" option for repeated non-secret data.'],
+        'dangling-aria-ref': ['state-aria-reference-integrity', 'absent', 'ARIA or label attribute points to an ID that does not exist in the document', 'every IDREF token resolves to a unique live element ID in the document', 'Fix the ID spelling, mount the referenced element, or switch to native HTML semantics.'],
+        'ambiguous-aria-ref': ['state-aria-reference-integrity', 'fixed', 'ARIA or label attribute points to an ID shared by multiple elements', 'exactly one element per referenced ID', 'Give each target a unique ID and point the reference to the intended one.'],
+        'unmounted-aria-panel': ['state-aria-reference-integrity', 'doubt', 'collapsed control refers to a panel not in the document', 'exactly one matching panel when expanded', 'Open the disclosure and check that the panel mounts with the referenced ID.'],
+        'placeholder-stub-text': ['state-placeholder-content', 'wrong', 'visible text contains unrendered template tokens, Lorem ipsum or explicit placeholder markers', 'verified product copy, an explicit demo label, or an honest empty state', 'Replace placeholder/stub copy with real data or an explicit empty/demo notice.'],
+        'decorative-control-mimic': ['shape-false-affordance', 'doubt', 'non-interactive badge or dot mimics button styling, hover lift or live pulsing telemetry', 'passive decoration visually distinct from active controls and live status indicators', 'Remove button fill/hover styling or pulsing animation from passive elements, or make them real controls/live indicators.'],
+        'tautological-alt': ['shape-text-alternatives', 'doubt', 'image alternative text is purely generic or a raw filename', 'a meaningful description of what the image conveys, or alt="" for decoration', 'Describe the image content/purpose concisely, or mark pure decoration with alt="".'],
+        'generic-aria-label': ['state-accessible-names', 'doubt', 'control aria-label uses a generic role word instead of describing its action', 'an accessible name describing what the control does or opens', 'Replace generic labels like "button" or "link" with the specific action or destination.'],
+        'empty-hash-control': ['state-dead-controls', 'doubt', 'link uses a bare # placeholder href without a handler or destination', 'a real route, fragment target, working button or disabled state', 'Replace bare href="#" with a real destination, fragment ID, or a <button> wired to an action.'],
+        'unfocusable-aria-control': ['state-keyboard', 'absent', 'custom ARIA widget role cannot receive keyboard focus', 'a native <button>/<a href> or tabindex="0" with keyboard activation', 'Use a native HTML control, or add tabindex="0" and Enter/Space keyboard handlers.'],
+        'nested-interactive': [structure, 'wrong', 'interactive control nested inside another interactive control', 'flat, non-nested interactive controls', 'Separate the nested button or link from its interactive ancestor so each control has one clear activation target.'],
+        'aria-state-mismatch': ['state-aria-reference-integrity', 'doubt', 'ARIA expanded or error state contradicts the controlled element visibility', 'aria-expanded and aria-errormessage state matching the rendered DOM', 'Sync aria-expanded with panel visibility and keep referenced error text visible when aria-invalid="true".'],
+        'stub-click-handler': ['state-dead-controls', 'wrong', 'click handler only logs, alerts or does nothing, with no uncancelled native action', 'a real working action handler, navigation destination, or disabled state', 'Restore the native action, implement the handler or remove the placeholder control.'],
+        'placeholder-asset-url': ['state-placeholder-content', 'doubt', 'image or link points to a dummy placeholder-asset host', 'real hosted product media or an explicit empty/demo state', 'Replace placeholder image or link URLs with real product assets before publishing.']
     };
     function judgeMarkup() {
         const alike = new Map(), outside = whole ? [] : ['broken-fragment', 'skip-link', 'no-heading'];
-        for (const {code, where, unsure, foreground, background} of day.markup) {
+        for (const {code, where, box, unsure, templateOnly, foreground, background} of day.markup) {
+            if (box && where && where !== 'document' && !(where in observations.element_boxes)) {
+                observations.element_boxes[where] = box;
+            }
             if (outside.includes(code)) continue;
             const ratio = foreground && contrastOf(foreground, background);
             if (ratio >= limits.ui_ratio) continue;
-            const key = [code, unsure, foreground, background].join();
-            if (!alike.has(key)) alike.set(key, {code, unsure, places: [], ...ratio && {ratio, limit: limits.ui_ratio, foreground, background}});
+            const pending = templateOnly && day.missing.has('scripts');
+            const key = [code, unsure, pending || '', foreground, background].join();
+            if (!alike.has(key)) alike.set(key, {code, unsure, pending, places: [], ...ratio && {ratio, limit: limits.ui_ratio, foreground, background}});
             alike.get(key).places.push(where);
         }
-        for (const {code, unsure, places, ...numbers} of alike.values()) {
-            const [rule, kind, seen, needed, next] = faults[code], unless = missing(undoes[kind]);
+        for (const {code, unsure, pending, places, ...numbers} of alike.values()) {
+            const [rule, kind, seen, needed, next] = faults[code], unless = missing(undoes[pending ? 'template' : kind]);
             add(unsure || unless.length || kind === 'doubt' ? 'REVIEW' : 'FAIL', rule, places[0],
                 numbers.ratio ? `${seen}, ${shown(numbers.ratio)} against the words around it` : seen,
                 needed, next, {audit: code, ...unless.length && {unless}, ...places[0] !== 'document' && {places}, ...numbers});

@@ -88,7 +88,7 @@ window.AuditFrame = (() => {
   const embeds = words('audio embed frame frameset iframe math object');
   const silent = words('base link meta param source template title');
   const attributes = words(`accesskey align autocomplete bgcolor border cellpadding cellspacing checked class color cols colspan
-    contenteditable dir disabled draggable face for headers height hidden id inert kind lang link multiple muted nowrap open placeholder
+    contenteditable dir disabled draggable face for form headers height hidden id inert kind lang link multiple muted nowrap open placeholder
     popover preserveAspectRatio readonly required role rows rowspan scope selected size span start tabindex text title type valign viewBox width`);
   const buttons = 'input:is([type=button i],[type=submit i],[type=reset i])';
   const properties = words(`all anchor-name anchor-scope animation-duration animation-iteration-count animation-name appearance aspect-ratio backdrop-filter bottom
@@ -147,7 +147,7 @@ window.AuditFrame = (() => {
     return true;
   }
 
-  async function populate(doc, source, work) {
+  async function populate(doc, source, work, idCounts) {
     const win = doc.defaultView;
     const template = doc.createElement('template');
     const body = doc.createDocumentFragment(), sheets = [new win.CSSStyleSheet()], roots = new Set(), switches = [];
@@ -260,6 +260,7 @@ window.AuditFrame = (() => {
       await prune(sheet, 0);
       sheets.push(sheet);
     }
+    const placeholderHost = /^https?:\/\/(?:via\.placeholder\.com|placehold\.co|placehold\.it|dummyimage\.com|(?:www\.)?placeholder\.com|loremflickr\.com|picsum\.photos)\b/i;
     function copyAttributes(node, output) {
       for (const {name, value} of node.attributes) {
         if (attributes.has(name) || /^(?:aria|data)-[\w-]+$/.test(name)) output.setAttribute(name, value);
@@ -270,7 +271,8 @@ window.AuditFrame = (() => {
           output.setAttribute(name, radios.get(value));
         } else if (name === 'dv-id') output.id = value;
         else if (name === 'onpaste') output.setAttribute('dv-onpaste', value);
-        else if (name === 'onclick') output.setAttribute('dv-onclick', '1');
+        else if (name === 'onclick') output.setAttribute('dv-onclick', value);
+        else if (name === 'popovertarget' || name === 'commandfor' || name === 'command') output.setAttribute('dv-' + name, value);
         else if (name === 'onmousedown' || name === 'onpointerdown' || name === 'ontouchstart') output.setAttribute('dv-' + name, value);
         else if (name === 'onmouseup' || name === 'onpointerup' || name === 'ontouchend' || name === 'ondragstart') output.setAttribute('dv-' + name, '1');
         else if (name === 'alt') alternatives.push([output, value]);
@@ -279,11 +281,18 @@ window.AuditFrame = (() => {
           output.style.cssText = node.style.cssText;
         } else if (name === 'href' && node.localName === 'a') {
           if (/^\s*javascript\s*:/i.test(value)) output.setAttribute('dv-dead-href', 'javascript');
+          else if (value.trim() === '#') output.setAttribute('dv-dead-href', 'hash');
+          if (placeholderHost.test(value.trim())) output.setAttribute('dv-placeholder-url', '1');
           // Only a link within the page keeps its destination. A bare '#' would lead to *this* page.
           output.setAttribute('href', `about:srcdoc${local && /^\s*#/.test(value) ? value.trim() : '#'}`);
+        } else if (name === 'src' && node.localName === 'img') {
+          if (placeholderHost.test(value.trim())) output.setAttribute('dv-placeholder-url', '1');
         }
       }
-      if (output.localName === 'button') output.type = 'button';
+      if (output.localName === 'button') {
+        if (node.type !== 'button') output.setAttribute('dv-button-type', node.type);
+        output.type = 'button';
+      }
       // Browsers write the state of form controls to disk: the names of radio buttons and the value of the chosen
       // option. So groups only get numbers, and no option has its own value.
       if (output.localName === 'option') output.value = '-';
@@ -307,7 +316,7 @@ window.AuditFrame = (() => {
         if (tag === 'noscript' && !inBody && Array.from(node.children).every(child => child.matches('link,meta,style'))) {
           await copy(node, target, depth + 1);
         } else if (tag === 'script') {
-          if (/^(?:|module|.*script)$/i.test(node.type)) left.scripts++;
+          if (samplePage.scriptType.test((node.getAttribute('type') || '').trim())) left.scripts++;
           place(target);
         } else if (tag === 'style') {
           await stylesheet(node);
@@ -374,6 +383,8 @@ window.AuditFrame = (() => {
     template.innerHTML = source.replace(/<(\/?)(html|body)(?=[\t\n\f\r />])/gi, '<$1dv-$2');
     // With a base address, even #part leads to another page.
     const local = !template.content.querySelector('base[href]');
+    // Count even the IDs of omitted elements, before renaming fields. Never expose them in the report.
+    if (idCounts) samplePage.countIds(template.content.querySelectorAll('[id]'), idCounts);
     // A field called "children" would replace its form's own property of that name, so hide the name until it is copied.
     for (const field of template.content.querySelectorAll('button,fieldset,img,input,object,output,select,textarea')) {
       if (field.localName === 'object' && field.id in doc) field.removeAttribute('id');
@@ -422,12 +433,12 @@ window.AuditFrame = (() => {
   }
 
   // The command line's passes: every screen in each colour scheme, then the page at 320 px.
-  async function screens(win, work, theme = '') {
+  async function screens(win, work, theme = '', idCounts) {
     const found = [], total = Math.ceil((win.document.scrollingElement.scrollHeight - 100) / (HEIGHT - 100));
     for (let more = true; more;) {
       const now = found.length + 1;
       await work.start(`measuring ${theme}screen ${now} of ${Math.max(now, Math.min(total, limits.screens))}`);
-      found.push(samplePage(win, {floor: limits.target_px, captions: !theme}));
+      found.push(samplePage(win, {floor: limits.target_px, captions: !theme, idCounts}));
       more = samplePage(win, {advance: true});
       if (!more || found.length < limits.screens) continue;
       found.at(-1).missing.push(['document', 'length']);
@@ -436,11 +447,11 @@ window.AuditFrame = (() => {
     win.scrollTo({top: 0, behavior: 'instant'});
     return found;
   }
-  async function measure(frame, doc, left, dark, work) {
+  async function measure(frame, doc, left, dark, work, idCounts) {
     const win = doc.defaultView, change = themes.get(doc), unstyled = left.stylesheets > 0 || left.unsure;
     await work.start('laying out the page');
     await viewport(frame, doc, 1280);
-    const light = await screens(win, work);
+    const light = await screens(win, work, '', idCounts);
     await work.start('checking increased text spacing');
     const spacing = samplePage(win, {spacing: true});
     await work.start('checking 200% text size');
@@ -515,8 +526,9 @@ window.AuditFrame = (() => {
       await work.start('opening the preview');
       const doc = await mount(frame), win = doc.defaultView;
       await work.start('reading the page');
-      const left = await populate(doc, source, work);
-      const report = await measure(frame, doc, left, /color-scheme|light-dark\(/.test(source), work);
+      const idCounts = new Map();
+      const left = await populate(doc, source, work, idCounts);
+      const report = await measure(frame, doc, left, /color-scheme|light-dark\(/.test(source), work, idCounts);
       await label(report, win, work);
       if (!report.counts.text_runs && !report.counts.targets && !left.shadow &&
           !report.findings.some(({status, at}) => status === 'UNKNOWN' && at.length))

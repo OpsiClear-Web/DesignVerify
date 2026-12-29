@@ -197,3 +197,59 @@
       <span class="ui-action">Fix level</span>
     </div>
   risk: "An unexplained target makes a deliberate quiet take look faulty and hides how the boost was chosen."
+
+- id: state-aria-reference-integrity
+  title: "Bind mixer error hints to real channel IDs"
+  lead: "An engineer adjusts gain on a generated compressor panel with keyboard navigation."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span><b>Output gain</b></span>
+        <div class="ui-field">+14 dB</div>
+        <span id="st-clip" class="ui-bad">Exceeds 0 dBFS ceiling.</span>
+        <span class="ui-sub">aria-errormessage="st-clip" → live node</span>
+      </div>
+    </div>
+  why: "The error message ID exists on the page, so assistive tech announces the clipping warning when focus enters the control."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span><b>Output gain</b></span>
+        <div class="ui-field">+14 dB</div>
+        <span class="ui-bad">Exceeds 0 dBFS ceiling.</span>
+        <span class="ui-sub">aria-errormessage="gain-err-missing" → unresolved</span>
+      </div>
+    </div>
+  risk: "A missing error target leaves blind engineers unaware that output gain is clipping."
+
+- id: state-placeholder-content
+  title: "Show unmeasured loudness as pending, not stubbed"
+  lead: "A mix report opens before the LUFS loudness pass finishes."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Integrated loudness</b><b>Pending scan</b></div>
+      <span class="ui-sub">Run loudness analysis to measure LUFS.</span>
+    </div>
+  why: "Pending status tells the engineer measurement has not run yet, without printing placeholder numbers."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Integrated loudness</b><b>-14.0 LUFS</b></div>
+      <span class="ui-sub">Sample placeholder value (not measured)</span>
+    </div>
+  risk: "Engineers ship an unmastered track believing the placeholder target value was measured on the real bounce."
+
+- id: shape-false-affordance
+  title: "Reserve pulsing dots for real recording signals"
+  lead: "An audio plugin header displays a static AI preset badge beside the live Record LED."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-sub">Preset: Vocal warm</span><span class="ui-bad">● REC · Live</span></div>
+      <span class="ui-sub">Only the live input monitor uses an active indicator.</span>
+    </div>
+  why: "Passive preset metadata avoids pulsing indicator styling so engineers never confuse branding with live recording."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-tag">● AI Master</span><span class="ui-bad">● REC · Live</span></div>
+      <span class="ui-sub">Decorative pulsing dot mimics live capture status.</span>
+    </div>
+  risk: "A glowing decorative dot pulls attention away from the real live recording state and triggers false stops."

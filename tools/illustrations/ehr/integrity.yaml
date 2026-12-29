@@ -352,3 +352,81 @@
   avoid: |-
     <div class="sample ui"><div class="ui-box"><span>“Held warfarin due to INR 3.8”</span><br><span>Citation: AI Summary (no link)</span></div></div>
   risk: "Unlinked citations force clinicians to trust generated statements or hunt through the whole chart."
+
+- id: state-aria-reference-integrity
+  title: "Connect allergy warnings to live field IDs"
+  lead: "A nurse checks a generated discharge form with a screen reader before signing."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span><b>Penicillin dose</b></span>
+        <div class="ui-field">250 mg</div>
+        <span class="ui-sub">aria-describedby="dose-note" → matches #dose-note</span>
+        <span id="dose-note" class="ui-bad">Check allergy flag before confirming.</span>
+      </div>
+    </div>
+  why: "The description ID resolves to the visible warning node, so screen readers announce the allergy alert with the field."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span><b>Penicillin dose</b></span>
+        <div class="ui-field">250 mg</div>
+        <span class="ui-sub">aria-describedby="allergy-hint" → ID missing</span>
+        <span class="ui-bad">Check allergy flag before confirming.</span>
+      </div>
+    </div>
+  risk: "A dangling aria-describedby target silently drops the allergy warning from the spoken field announcement."
+
+- id: state-placeholder-content
+  title: "Replace draft metrics before publishing a ward card"
+  lead: "A generated ward overview displays wait times and bed counts at handover."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Ward 3 · Handover</b><span class="ui-tag">Demo data</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Open beds</span><b>No live feed yet</b></div>
+        <span class="ui-sub">Connect ADT feed to replace empty state.</span>
+      </div>
+    </div>
+  why: "Missing live data shows an honest empty state and explicitly marks demonstration views instead of inventing numbers."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Ward 3 · Handover</b><span class="ui-tag">Live</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Open beds</span><b>{{ward.beds_open}}</b></div>
+        <span class="ui-sub">99.9% triage accuracy · Lorem ipsum</span>
+      </div>
+    </div>
+  risk: "Unrendered template tokens and fabricated figures share the live display channel and mislead clinical planning."
+
+- id: shape-false-affordance
+  title: "Keep status pills distinct from nurse actions"
+  lead: "A triage summary puts a static specialty label beside the real Admit button."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-sub">Category: Cardiology</span><span class="ui-action">Admit to bed</span></div>
+      <span class="ui-sub">Static text label; one solid action control.</span>
+    </div>
+  why: "The passive category stays plain text while the real command keeps button fill and border, so intent is unambiguous."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-action">Cardiology</span><span class="ui-action">Admit to bed</span></div>
+      <span class="ui-sub">Passive pill uses identical solid button styling.</span>
+    </div>
+  risk: "Staff click the non-interactive badge expecting a filter or handoff panel to open."
+
+- id: state-generative-consistency
+  title: "Keep AI-drafted chart tabs in the same shell"
+  lead: "An assistant adds a new Imaging summary screen to an existing clinical workspace."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Overview</b><b>Meds</b><u>Imaging</u><span class="ui-action">Save note</span></div>
+      <span class="ui-sub">Shared tab bar, label verbs and primary button slot.</span>
+    </div>
+  why: "The new screen reuses the workspace’s navigation order and action label, preserving learned clinical habits."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-secondary">Commit</span><span>Scans</span><span>Rx</span><span>Home</span></div>
+      <span class="ui-sub">Reversed navigation order and renamed Save action.</span>
+    </div>
+  risk: "Every regenerated screen forces clinicians to re-hunt for navigation and primary commit controls."

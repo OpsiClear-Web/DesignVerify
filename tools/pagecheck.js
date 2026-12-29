@@ -9,8 +9,9 @@
 //   zoom      only return text clipped or overflowing at 200% font size
 //   pixels    also return candidate text boxes whose paint couldn't be resolved statically
 //   live      page scripts actually ran, so do not record a 'scripts' gap
+//   idCounts  original document IDs when the inert preview omits elements
 //   names     only say what the author would look for in the source to find each of these places
-function samplePage(win, {floor, captions = true, advance = false, reflow = false, spacing = false, zoom = false, pixels = false, live = false, names} = {}) {
+function samplePage(win, {floor, captions = true, advance = false, reflow = false, spacing = false, zoom = false, pixels = false, live = false, idCounts, names} = {}) {
     const {Document, Element, HTMLElement, HTMLInputElement, Node, NodeFilter} = win;
     const {innerWidth, innerHeight, scrollX, scrollY} = win;
     const getComputedStyle = win.getComputedStyle.bind(win);
@@ -103,7 +104,15 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     // Opacity doesn't reach through `display: contents`, but checkVisibility() says it does.
     const faded = once(el => {
         const s = getComputedStyle(el);
-        return s.opacity === '0' && s.display !== 'contents' || faded(parentOf(el));
+        // Sampling the transparent frame of a repeating fade must not hide a flashing warning.
+        // Its paint is still unmeasured, just as in the preview without keyframes.
+        if (s.opacity === '0' && s.display !== 'contents') {
+            const cycles = s.animationName !== 'none' && Element.prototype.getAnimations.call(el).some(animation =>
+                animation.playState === 'running' && animation.effect.getTiming().iterations === Infinity &&
+                animation.effect.getKeyframes().some(frame => parseFloat(frame.opacity) > 0));
+            if (!cycles) return true;
+        }
+        return faded(parentOf(el));
     });
     function visible(el) {
         const options = {checkVisibilityCSS: true, contentVisibilityAuto: true};
@@ -414,8 +423,20 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const needs = {checkbox: 'aria-checked', combobox: 'aria-expanded', heading: 'aria-level', menuitemcheckbox: 'aria-checked',
             menuitemradio: 'aria-checked', meter: 'aria-valuenow', radio: 'aria-checked', scrollbar: 'aria-valuenow', slider: 'aria-valuenow',
             switch: 'aria-checked'};
-        const found = [], all = page('querySelectorAll'), blank = text => !/\S/.test(text || '');
-        const note = (code, el, more) => found.push({code, where: el ? where(el) : 'document', ...more});
+        const found = [], boxed = new Set(), all = page('querySelectorAll'), blank = text => !/\S/.test(text || '');
+        const note = (code, el, more) => {
+            const loc = el ? where(el) : 'document';
+            let box;
+            if (el && el.nodeType === Node.ELEMENT_NODE && !boxed.has(loc)) {
+                boxed.add(loc);
+                const r = boxOf(el);
+                if (r.width > 0 && r.height > 0) {
+                    const p = placed(r);
+                    box = {x: Number(p.x.toFixed(1)), y: Number(p.y.toFixed(1)), w: Number(p.w.toFixed(1)), h: Number(p.h.toFixed(1))};
+                }
+            }
+            found.push({code, where: loc, ...(box && {box}), ...more});
+        };
         const says = (el, ...names) => names.some(name => !blank(attribute(el, name)));
         const tokens = (el, name) => (attribute(el, name) || '').split(/\s+/).filter(Boolean);
         const pointed = el => tokens(el, 'aria-labelledby').some(id => elementById(id));
@@ -469,10 +490,6 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             if (attributeNames(el).some(name => name.startsWith('aria-') && !states.has(name.slice(5))) && met(el)) note('aria-valid-attr', el);
         for (const el of all('a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]'))
             if (closest(el, '[aria-hidden=true i]') && stops(el) && !matches(el, ':disabled') && !closest(el, '[inert],noscript') && visible(el)) note('aria-hidden-focus', el);
-        const used = new Map();
-        for (const el of all('[id]')) used.set(attribute(el, 'id'), (used.get(attribute(el, 'id')) || 0) + 1);
-        for (const el of all('label[for],[aria-labelledby],[aria-describedby]'))
-            if ([attribute(el, 'for'), ...tokens(el, 'aria-labelledby'), ...tokens(el, 'aria-describedby')].some(id => used.get(id) > 1) && met(el)) note('duplicate-id-aria', el);
 
         for (const el of all('img,object,video,svg[role],[role=img i],[role=image i]')) {
             const tag = tagOf(el), thin = ['width', 'height'].some(side => parseFloat(attribute(el, side)) <= 1);
@@ -711,6 +728,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         }
         const orientationHideSelectors = [];
         const hoverNoPointerSelectors = [];
+        const hoverInteractiveSelectors = [];
         const walkExtraRules = (list, mediaText = '', inSupports = false) => {
             for (const rule of list) {
                 if (rule.disabled) continue;
@@ -736,6 +754,14 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                     }
                     if (/:hover\b/i.test(rule.selectorText) && rule.style.pointerEvents === 'none') {
                         hoverNoPointerSelectors.push(rule.selectorText.replace(/:hover\b/gi, ''));
+                    }
+                    if (/:hover\b/i.test(rule.selectorText) &&
+                        (rule.style.transform && rule.style.transform !== 'none' ||
+                         rule.style.boxShadow && rule.style.boxShadow !== 'none' ||
+                         rule.style.backgroundColor && !clear(rule.style.backgroundColor))) {
+                        for (const part of rule.selectorText.split(/,(?![^(]*\))/)) {
+                            if (/:hover\b/i.test(part)) hoverInteractiveSelectors.push(part.replace(/:hover\b/gi, '').trim());
+                        }
                     }
                     if (!nowSupports && /color\s*\(\s*display-p3/i.test(rawText)) {
                         const decls = rawText.replace(/^[^{]*\{|\}[^}]*$/g, '').split(';').map(x => x.trim()).filter(Boolean);
@@ -1435,6 +1461,204 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 }
             }
         }
+        // --- AI-slop / LLM-generated UI high-precision markup detectors ---
+        const isHiddenSubtree = el => !el || !!closest(el, '[hidden]');
+        // A hidden target still counts. getElementById alone cannot distinguish one match from many.
+        const used = idCounts || samplePage.countIds(all('[id]'));
+        const idRefs = ['aria-labelledby', 'aria-describedby', 'aria-errormessage', 'aria-controls', 'aria-owns', 'aria-activedescendant'];
+        for (const el of all('label[for],' + idRefs.map(name => `[${name}]`).join(','))) {
+            if (isHiddenSubtree(el) || !met(el)) continue;
+            // Unlike an ARIA token list, label[for] is one exact ID.
+            const labelId = tagOf(el) === 'label' && attribute(el, 'for');
+            let dangling = labelId && !used.has(labelId), ambiguous = labelId && used.get(labelId) > 1, unmounted = false;
+            for (const name of idRefs) {
+                if (!attribute(el, name)) continue;
+                for (const id of tokens(el, name)) {
+                    const count = used.get(id);
+                    if (count > 1) ambiguous = true;
+                    else if (!count) {
+                        if (name === 'aria-controls' && matches(el, '[aria-expanded=false i]')) unmounted = true;
+                        else dangling = true;
+                    }
+                }
+            }
+            if (ambiguous) note('ambiguous-aria-ref', el);
+            if (dangling) note('dangling-aria-ref', el);
+            if (unmounted) note('unmounted-aria-panel', el);
+        }
+        // A script may fill template tokens. A separate hard-coded stub in the same element still counts.
+        const templateRe = /\{\{\s*[a-zA-Z_][\w.-]*\s*\}\}/;
+        const stubRe = /\blorem\s+ipsum\s+dolor\b|\[(?:insert|your\s+(?:company|product|name|text|title|metric)|placeholder|todo|tbd)\b[^\]]*\]|\[object\s+Object\]|\b(?:TODO|FIXME)\s*:/i;
+        const leakLeafRe = /^(?:undefined|NaN|null|\$NaN|NaN%|NaN\s*(?:ms|s|px|%))$/;
+        const stubs = new Map();
+        const stubWalk = treeWalker(body || root, NodeFilter.SHOW_TEXT);
+        for (let tnode = stubWalk.nextNode(); tnode; tnode = stubWalk.nextNode()) {
+            const val = tnode.nodeValue;
+            if (!val) continue;
+            const el = parentOf(tnode);
+            if (!el || stubs.get(el) === false || isHiddenSubtree(el) || closest(el, 'html > head,script,style,template,code,pre,kbd,samp,input,textarea,svg,math,.sample')) continue;
+            const explicit = stubRe.test(val) || (childrenOf(el).length === 0 && leakLeafRe.test(val.trim()) && leakLeafRe.test(textOf(el).trim()));
+            if ((!explicit && !templateRe.test(val)) || !met(el)) continue;
+            range.selectNodeContents(tnode);
+            const rect = range.getBoundingClientRect();
+            if (rect.width && rect.height && !hidden(el, rect)) stubs.set(el, !explicit);
+        }
+        for (const [el, templateOnly] of stubs) note('placeholder-stub-text', el, templateOnly ? {templateOnly} : undefined);
+        // 2b. state-placeholder-content: dummy placeholder image/link hosts.
+        const placeholderHostRe = /^https?:\/\/(?:via\.placeholder\.com|placehold\.co|placehold\.it|dummyimage\.com|(?:www\.)?placeholder\.com|loremflickr\.com|picsum\.photos)\b/i;
+        for (const el of all('img,a[href]')) {
+            if (isHiddenSubtree(el) || !met(el) || closest(el, 'code,pre,.sample')) continue;
+            const urlVal = (attribute(el, tagOf(el) === 'img' ? 'src' : 'href') || '').trim();
+            if (attribute(el, 'dv-placeholder-url') === '1' || placeholderHostRe.test(urlVal)) {
+                note('placeholder-asset-url', el);
+            }
+        }
+        // 3. shape-false-affordance: pulsing decorative dots or passive pills styled like active buttons.
+        const buttonLookSet = new Set();
+        for (const btn of all('button,[role=button i],input[type=submit i],input[type=button i]')) {
+            if (isHiddenSubtree(btn) || !met(btn)) continue;
+            const bs = getComputedStyle(btn), br = colour(bs.backgroundColor);
+            if (!br || br[3] < 0.85) continue;
+            const rad = parseFloat(bs.borderTopLeftRadius) || 0;
+            buttonLookSet.add(`${hex(bs.backgroundColor)}|${Math.round(rad)}`);
+        }
+        const hoverPillSet = new Set();
+        for (const sel of new Set(hoverInteractiveSelectors)) {
+            if (!sel || /^a\b|^button\b|\[role=|\*/i.test(sel)) continue;
+            try {
+                for (const el of all(sel)) hoverPillSet.add(el);
+            } catch { /* ignore unsupported selector */ }
+        }
+        const pruneSel = `script,style,template,code,pre,kbd,samp,.sample,svg,math,[hidden],[aria-hidden=true i],[inert],noscript,${controls}`;
+        const pillTagRe = /^(?:span|div|small|em|strong|i|b)$/;
+        const walkAffordance = el => {
+            if (!el || el.nodeType !== Node.ELEMENT_NODE) return;
+            if (el.hidden || matches(el, pruneSel) || role(el) || stops(el)) return;
+            const kids = childrenOf(el);
+            if (kids.length <= 2 && pillTagRe.test(tagOf(el)) && met(el)) {
+                const s = getComputedStyle(el);
+                // (a) Continuous infinite pulse/ping/blink animation on a tiny non-live decorative dot.
+                if (s.animationName !== 'none' && s.animationIterationCount === 'infinite' &&
+                    !closest(el, '[role=status i],[role=alert i],[aria-live],progress,meter')) {
+                    const r = boxOf(el);
+                    if (r.width > 0 && r.height > 0 && r.width <= 18 && r.height <= 18 && Math.abs(r.width - r.height) <= 4) {
+                        note('decorative-control-mimic', el);
+                        return;
+                    }
+                }
+                // (b) Passive pill/badge mimicking a button fill+radius or hover-interactive styling.
+                const rad = parseFloat(s.borderTopLeftRadius) || 0;
+                const pad = (parseFloat(s.paddingLeft) || 0) + (parseFloat(s.paddingRight) || 0);
+                if (rad >= 8 && pad >= 12 && !clear(s.backgroundColor)) {
+                    const bg = colour(s.backgroundColor);
+                    if (bg && bg[3] >= 0.85) {
+                        const r = boxOf(el);
+                        if (r.height >= 20 && r.height <= 48 && r.width > 0 && r.width <= 260 && speaks(el)) {
+                            const parentBg = opaqueBg(el);
+                            const diffFromParent = hex(s.backgroundColor) !== hex(`rgb(${parentBg[0]},${parentBg[1]},${parentBg[2]})`);
+                            const matchesBtn = buttonLookSet.has(`${hex(s.backgroundColor)}|${Math.round(rad)}`);
+                            if (diffFromParent && (matchesBtn || hoverPillSet.has(el))) {
+                                note('decorative-control-mimic', el);
+                            }
+                        }
+                    }
+                }
+            }
+            for (const kid of kids) walkAffordance(kid);
+        };
+        if (body) walkAffordance(body);
+        // 4. shape-text-alternatives: tautological alt/aria-label or raw filename on visible images.
+        const tautAltRe = /^(?:image|img|photo|picture|icon|graphic|logo|banner|placeholder|thumbnail|avatar|untitled|hero\s+image)$|\.(?:png|jpe?g|gif|svg|webp|avif)$/i;
+        for (const el of all('img,[role=img i]')) {
+            if (isHiddenSubtree(el) || !met(el) || plainly(el)) continue;
+            const raw = (tagOf(el) === 'img' ? attribute(el, 'alt') : attribute(el, 'aria-label')) || '';
+            const trimmed = raw.trim().toLowerCase();
+            if (trimmed && tautAltRe.test(trimmed)) note('tautological-alt', el);
+        }
+        // 5. state-accessible-names: purely generic aria-label on visible interactive controls.
+        const genericAriaRe = /^(?:button|link|icon|click|click\s+here|clickable|tab|menu\s+item|input|action)$/;
+        for (const el of all('a[href],button,[role=button i],[role=link i],[role=tab i],[role=menuitem i]')) {
+            if (isHiddenSubtree(el) || !met(el)) continue;
+            const lbl = (attribute(el, 'aria-label') || '').trim().toLowerCase();
+            if (lbl && genericAriaRe.test(lbl)) note('generic-aria-label', el);
+        }
+        // 6. state-dead-controls: bare href="#" placeholder links without role/onclick handler.
+        for (const el of all('a[href]')) {
+            if (isHiddenSubtree(el) || !met(el) || matches(el, ':disabled') || closest(el, '[inert]') || (role(el) && role(el) !== 'link')) continue;
+            const deadAttr = attribute(el, 'dv-dead-href');
+            const href = (attribute(el, 'href') || '').trim();
+            if ((deadAttr === 'hash' || href === '#') && attribute(el, 'onclick') === null && attribute(el, 'dv-onclick') === null) {
+                note('empty-hash-control', el);
+            }
+        }
+        // 7. state-keyboard: standalone ARIA interactive roles lacking keyboard focus (tabindex >= 0).
+        for (const el of all('[role=button i],[role=link i],[role=checkbox i],[role=switch i],[role=slider i],[role=spinbutton i]')) {
+            if (isHiddenSubtree(el) || !met(el) || matches(el, 'a[href],button,input,select,textarea,summary') ||
+                matches(el, ':disabled') || (attribute(el, 'aria-disabled') || '').toLowerCase() === 'true' ||
+                closest(el, '[inert],[aria-activedescendant]')) continue;
+            if (!stops(el)) note('unfocusable-aria-control', el);
+        }
+        // 8. state-semantic-structure: interactive controls nested inside other interactive controls.
+        const nestedChildSel = 'a[href],button,input:not([type=hidden i]),select,textarea,[role=button i],[role=link i],[role=checkbox i],[role=switch i]';
+        const nestedHostSel = 'a[href],button,[role=button i],[role=link i]';
+        for (const el of all(nestedChildSel)) {
+            if (isHiddenSubtree(el) || !met(el) || closest(el, '[inert],.sample')) continue;
+            const anc = parentOf(el) && closest(parentOf(el), nestedHostSel);
+            if (anc && !isHiddenSubtree(anc) && met(anc)) note('nested-interactive', el);
+        }
+        // 9. state-aria-reference-integrity: ARIA expanded/error state contradicting controlled DOM visibility.
+        const uniqueTarget = id => used.get(id) === 1 ? elementById(id) : null;
+        for (const el of all('[aria-expanded][aria-controls]')) {
+            if (isHiddenSubtree(el) || !met(el) || closest(el, '.sample')) continue;
+            const exp = (attribute(el, 'aria-expanded') || '').trim().toLowerCase();
+            if (exp !== 'true' && exp !== 'false') continue;
+            const panels = tokens(el, 'aria-controls').map(uniqueTarget);
+            if (!panels.length || panels.includes(null)) continue;
+            if (exp === 'false' && panels.some(p => !isHiddenSubtree(p) && met(p))) note('aria-state-mismatch', el);
+            else if (exp === 'true' && panels.every(p => isHiddenSubtree(p) || !met(p))) note('aria-state-mismatch', el);
+        }
+        for (const el of all('[aria-invalid=true i][aria-errormessage]')) {
+            if (isHiddenSubtree(el) || !met(el) || closest(el, '.sample')) continue;
+            const errs = tokens(el, 'aria-errormessage').map(uniqueTarget);
+            if (errs.length && !errs.includes(null) && errs.every(p => isHiddenSubtree(p) || !met(p) ||
+                blank(p instanceof HTMLElement ? shownText(p) : textOf(p)))) note('aria-state-mismatch', el);
+        }
+        // An inline logger does not cancel navigation, submission or a declarative action.
+        function nativeAction(el) {
+            if (matches(el, 'a[href]')) {
+                const href = attribute(el, 'href').trim();
+                return !attribute(el, 'dv-dead-href') && href !== '#' && !/^javascript\s*:/i.test(href);
+            }
+            if (!matches(el, 'button,input')) return matches(el, 'summary,label,select,textarea');
+            const type = attribute(el, 'dv-button-type') || el.type;
+            if (el.form && /^(?:submit|reset|image)$/.test(type)) return true;
+            if (tagOf(el) === 'input' && !/^(?:button|submit|reset|image)$/.test(type)) return true;
+            const popover = attribute(el, 'popovertarget') ?? attribute(el, 'dv-popovertarget');
+            const target = popover && elementById(popover);
+            if (target && attribute(target, 'popover') !== null) return true;
+            const commandFor = attribute(el, 'commandfor') ?? attribute(el, 'dv-commandfor');
+            return commandFor && elementById(commandFor) && says(el, 'command', 'dv-command');
+        }
+        // Consume only known inert statements. Don't treat a quoted "return false" as cancellation
+        // or assume that an expression passed to a logger has no side effects.
+        const inertStatement = /\s+|;|javascript\s*:|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|void\s*(?:\(\s*0\s*\)|0\b)|return[ \t]+true\b|(?:window\.)?(?:alert|console\.(?:log|warn|info|debug|error))\s*\((?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[\w$.,\s])*\)|(return[ \t]+false\b|event\.preventDefault\s*\(\s*\))/y;
+        function stubClick(el, handler) {
+            let cancelled = false;
+            inertStatement.lastIndex = 0;
+            while (inertStatement.lastIndex < handler.length) {
+                const part = inertStatement.exec(handler);
+                if (!part) return false;
+                if (part[1]) cancelled = true;
+            }
+            return cancelled || !nativeAction(el);
+        }
+        for (const el of all('[onclick],[dv-onclick]')) {
+            if (isHiddenSubtree(el) || !met(el) || matches(el, ':disabled,[aria-disabled=true i]') || closest(el, '.sample')) continue;
+            if (!matches(el, 'button,[role=button i],[role=link i],a[href],input:is([type=button i],[type=submit i],[type=reset i],[type=image i])')) {
+                if (!matches(el, 'div,span') || closest(el, `${controls},label`) || el.querySelector(controls)) continue;
+            }
+            if (stubClick(el, attribute(el, 'onclick') ?? attribute(el, 'dv-onclick'))) note('stub-click-handler', el);
+        }
         return found;
     }
     function clippedTextIds() {
@@ -1909,7 +2133,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             samples.push({node, el, rect, control, lexical, single, caption});
             continue;
         }
-        if (!live && first && matches(node, 'script:not([type]),script[type=""],script[type=module i],script[type*="script" i]')) gap('scripts');
+        if (!live && first && tagOf(node) === 'script' && samplePage.scriptType.test((attribute(node, 'type') || '').trim())) gap('scripts');
         if (first && matches(node, 'link[rel~=stylesheet i]:not([disabled])') && !node.sheet) gap('styles');
         const r = rectOf(node);
         if (!first && !near(r)) continue;
@@ -2062,3 +2286,12 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     return out;
 }
 samplePage.panels = new WeakMap();
+// Data blocks (e.g. JSON) don't run, so their presence cannot excuse an unresolved template.
+samplePage.scriptType = /^(?:module|(?:application|text)\/(?:x-)?(?:java|ecma)script|text\/(?:javascript1\.[0-5]|jscript|livescript))?$/i;
+samplePage.countIds = (elements, counts = new Map()) => {
+    for (const el of elements) {
+        const id = Element.prototype.getAttribute.call(el, 'id');
+        counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    return counts;
+};

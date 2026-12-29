@@ -365,3 +365,63 @@
       <div class="ui-row"><span>Automatic update</span><span class="ui-tag">Read only</span></div>
     </div>
   risk: "The estimate and proposed hold look like confirmed events, with no source to check or way to correct them."
+
+- id: state-aria-reference-integrity
+  title: "Link platform selector labels to live IDs"
+  lead: "A commuter opens a generated departure filter with keyboard and screen reader."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span id="rail-plat-lbl"><b>Departure platform</b></span>
+        <div class="ui-field">Platform 4</div>
+        <span class="ui-sub">aria-labelledby="rail-plat-lbl" → valid target</span>
+      </div>
+    </div>
+  why: "The listbox references an existing visible heading ID, so assistive technology reads its name accurately."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span><b>Departure platform</b></span>
+        <div class="ui-field">Platform 4</div>
+        <span class="ui-sub">aria-labelledby="plat-heading-v2" → missing ID</span>
+      </div>
+    </div>
+  risk: "Renaming an element ID without updating aria-labelledby leaves the selector unnamed for screen readers."
+
+- id: state-placeholder-content
+  title: "Show an empty timetable instead of stub trains"
+  lead: "A route page loads overnight before the regional operator publishes the Sunday timetable."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <b>Sunday service · Line B</b>
+        <span>Timetable not yet published by operator.</span>
+        <span class="ui-sub">Check again after 05:00 or view Saturday times.</span>
+      </div>
+    </div>
+  why: "An honest empty message tells passengers no schedule is loaded yet instead of displaying invented departures."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <b>Sunday service · Line B</b>
+        <span>08:15 Express · [Insert destination]</span>
+        <span class="ui-sub">TODO: wire live GTFS feed</span>
+      </div>
+    </div>
+  risk: "Travellers plan around stub departure times or assume a broken placeholder is a real service."
+
+- id: shape-false-affordance
+  title: "Keep static route badges visually passive"
+  lead: "A departure board labels a train as Express beside the real Seat map button."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-sub">Service type: Express</span><span class="ui-action">Open seat map</span></div>
+      <span class="ui-sub">No button border or pulse on static service metadata.</span>
+    </div>
+  why: "Only the interactive seat-map control looks clickable; static service metadata stays quiet text."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-action">Express ›</span><span class="ui-action">Open seat map</span></div>
+      <span class="ui-sub">Trailing chevron and button fill mimic a link.</span>
+    </div>
+  risk: "Passengers repeatedly tap the non-interactive Express pill trying to inspect stops or fares."

@@ -42,6 +42,16 @@ GITHUB_LEAN_URL = "https://github.com/OpsiClear-Web/DesignVerify/blob/main/Desig
 EXAMPLE_DOMAINS = {"ehr": "Medical EHR", "rail": "Rail", "shop": "Online shop", "studio": "Audio studio"}
 
 
+TOPIC_SHORT_LABELS = {
+    "safety": "Safety",
+    "access": "Accessibility",
+    "task": "Tasks",
+    "clarity": "Clarity",
+    "consistency": "Consistency",
+    "expression": "Visual & looks",
+}
+
+
 RULE_TOPICS = {
     "safety": "Mistakes here can cost someone money, data or privacy.",
     "access": "Some people can’t see, hear or operate the screen as designed.",
@@ -366,7 +376,7 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, automati
             sections.append("</ul>\n</details>")
         sections.append("</div>\n</section>")
     topic_links = "\n".join(
-        f'<li><a href="#priority-{escape(key)}">{escape(title)}</a></li>'
+        f'<li><a href="#priority-{escape(key)}">{escape(TOPIC_SHORT_LABELS.get(key, title))}</a></li>'
         for key, title in PRIORITIES.items() if key in grouped
     )
     topic_jumps = (
@@ -399,32 +409,39 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, automati
 _REF_BACK_AND_FILTER_SCRIPT = """
 <script>
 {
-  function ensureHashVisible() {
+  function revealHash() {
     if (!location.hash) return;
     let id;
     try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
     const el = document.getElementById(id);
     if (!el) return;
+    let opened = false;
+    for (let node = el; node; node = node.parentElement) {
+      if (node.tagName === 'DETAILS' && !node.open) {
+        node.open = true;
+        opened = true;
+      }
+    }
     const r = el.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({block: 'start'});
+    if (opened || r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({block: 'start'});
   }
   if (location.hash) {
     let userScrolled = false;
     const markScrolled = () => { userScrolled = true; };
     addEventListener('wheel', markScrolled, {once: true, passive: true});
     addEventListener('touchstart', markScrolled, {once: true, passive: true});
-    requestAnimationFrame(() => { if (!userScrolled) ensureHashVisible(); });
-    addEventListener('load', () => { if (!userScrolled) ensureHashVisible(); }, {once: true});
+    requestAnimationFrame(() => { if (!userScrolled) revealHash(); });
+    addEventListener('load', () => { if (!userScrolled) revealHash(); }, {once: true});
     document.fonts?.ready.then(() => {
-      requestAnimationFrame(() => { if (!userScrolled) ensureHashVisible(); });
+      requestAnimationFrame(() => { if (!userScrolled) revealHash(); });
     });
   }
-  addEventListener('hashchange', () => requestAnimationFrame(ensureHashVisible));
+  addEventListener('hashchange', () => requestAnimationFrame(revealHash));
   const qInput = document.getElementById('ref-query');
   const kindSel = document.getElementById('ref-kind');
   const status = document.getElementById('ref-status');
   const items = [...document.querySelectorAll('[data-filter-item]')];
-  const disclosures = [...document.querySelectorAll('details.const-disclosure')];
+  const disclosures = [...document.querySelectorAll('details.const-disclosure')].filter(d => d.querySelector('[data-filter-item]'));
   if (qInput && status && items.length) {
     const total = items.length;
     function apply() {
@@ -537,31 +554,34 @@ def _references_page(checks, principles, evidence):
     articles = list(_example_references(checks, principles, evidence, local=True))
     tagged = [art.replace('<article class="reference"', '<article class="reference" data-filter-item', 1)
               for art in articles]
+    check_arts = [art for art in tagged if 'data-kind="check"' in art]
+    principle_arts = [art for art in tagged if 'data-kind="principle"' in art]
+    evidence_arts = [art for art in tagged if 'data-kind="check"' not in art and 'data-kind="principle"' not in art]
     kind_opts = (
         '<option value="">All entries</option>'
         '<option value="check">Check methods</option>'
         '<option value="principle">Principles</option>'
         + "".join(f'<option value="{escape(k)}">{escape(v)}</option>' for k, v in EVIDENCE_KINDS.items())
     )
-    jumps = []
-    for label, pattern in (
-        (f"Check methods ({len(checks)})", r'id="(check-[^"]+)"'),
-        (f"Principles ({len(principles)})", r'id="(principle-[^"]+)"'),
-        (f"Cited sources ({len(evidence)})", r'id="(evidence-[^"]+)"'),
+    sections = []
+    for sec_id, label, group, is_open in (
+        ("ref-checks", f"Check methods ({len(check_arts)})", check_arts, True),
+        ("ref-principles", f"Principles ({len(principle_arts)})", principle_arts, False),
+        ("ref-sources", f"Cited sources ({len(evidence_arts)})", evidence_arts, False),
     ):
-        for art in tagged:
-            m = re.search(pattern, art)
-            if m:
-                jumps.append(f'<li><a href="#{escape(m.group(1))}">{escape(label)}</a></li>')
-                break
-    jump_nav = (
-        f'\n<nav class="claims" aria-label="Reference groups"><ul>{"".join(jumps)}</ul></nav>'
-        if jumps else ""
-    )
+        if not group:
+            continue
+        open_attr = " open" if is_open else ""
+        sections.append(
+            f'<details class="disclosure const-disclosure" id="{sec_id}"{open_attr}>'
+            f'<summary>{escape(label)}</summary>'
+            f'<div class="references-list">\n{chr(10).join(group)}\n</div>'
+            f'</details>'
+        )
     content = f"""{_reference_subnav("references")}
 <header class="intro">
 <h1>References</h1>
-<div><p class="site-lead">Check methods, diagnostic principles and cited sources used across DesignVerify rules.</p>{jump_nav}</div>
+<div><p class="site-lead">Check methods, diagnostic principles and cited sources used across DesignVerify rules.</p></div>
 </header>
 <section class="ref-filter interactive" aria-label="Filter references">
 <div class="ref-filter-row">
@@ -570,9 +590,7 @@ def _references_page(checks, principles, evidence):
 </div>
 <p class="ref-filter-status" id="ref-status" role="status">{len(tagged)} entries</p>
 </section>
-<div class="references-list">
-{chr(10).join(tagged)}
-</div>
+{chr(10).join(sections)}
 <footer><a href="constitution.html">Constitution &amp; ontology</a><a href="lean.html">Lean theorems</a><a href="../audit.html">Audit a design</a></footer>"""
     return _directory_page("Reference", content, page_title="References", include_demos=False,
                            extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location", mono=True)
@@ -609,7 +627,7 @@ def _lean_page(proof_lines, lean_markup, rules, primaries):
 <header class="intro">
 <h1>Lean theorems</h1>
 <div><p class="site-lead">Public definitions and machine-checked theorem statements from DesignVerify.lean. Proof scripts and elaboration tests stay in the repository source.</p>
-<div class="intro-links"><a href="{GITHUB_LEAN_URL}" rel="noreferrer">Open DesignVerify.lean on GitHub</a><a href="#lean-source-title">Public statements</a></div></div>
+<div class="intro-links"><a href="{GITHUB_LEAN_URL}" rel="noreferrer">Open DesignVerify.lean on GitHub</a></div></div>
 </header>
 <section class="ref-filter interactive" aria-label="Filter theorems">
 <div class="ref-filter-row">
@@ -623,10 +641,10 @@ def _lean_page(proof_lines, lean_markup, rules, primaries):
 {chr(10).join(cards)}
 </div>
 </details>
-<section class="const-section" aria-labelledby="lean-source-title">
-<h2 id="lean-source-title">Public statements</h2>
+<details class="disclosure const-disclosure" id="lean-source-disclosure">
+<summary>Public statements (DesignVerify.lean)</summary>
 {lean_markup}
-</section>
+</details>
 <footer><a href="constitution.html">Constitution &amp; ontology</a><a href="references.html">References</a><a href="../audit.html">Audit a design</a></footer>"""
     return _directory_page("Reference", content, page_title="Lean theorems", include_demos=False,
                            extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location", mono=True)
@@ -723,20 +741,23 @@ def _completeness_atlas_html(art_ref, completeness):
         f'{escape(o["id"].split("-", 1)[0])}: {escape(o["name"])}' for o in ops
     )
     legend_html = f'<p class="site-note atlas-legend">{op_legend}</p>' if op_legend else ""
-    return f"""
-<section class="const-section" aria-labelledby="c-atlas">
-<h2 id="c-atlas">Art-history completeness atlas (13 × 8)</h2>
+    covered_txt = (
+        f'{completeness["cells_total"] - len(completeness["uncovered_cells"])}/{completeness["cells_total"]} cells'
+        if completeness else "13 × 8"
+    )
+    return f"""<details class="disclosure const-disclosure" id="c-atlas">
+<summary>Art-history completeness atlas (13 × 8 · {escape(covered_txt)})</summary>
 {summary_txt}
+{legend_html}
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Primitive</th>{head_cells}</tr></thead>
 <tbody>{"".join(body_rows)}</tbody></table></div>
-{legend_html}
 <details class="disclosure"><summary>Historical lineages ({len(lineages)})</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>ID</th><th>Lineage</th><th class="num">Concepts</th><th>Dispositions</th></tr></thead>
 <tbody>{"".join(lin_rows)}</tbody></table></div>
 </details>
-</section>"""
+</details>"""
 
 
 def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_data=None, art_ref=None, completeness=None):
@@ -782,9 +803,8 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
     content = f"""{_reference_subnav("constitution")}
 <header class="intro">
 <h1>Constitution</h1>
-<div><p class="site-lead">Live snapshot of epistemic tiers, axiom families, proof ceilings A–D, automation coverage, formal ontology and reasoning calculi.</p>
+<div><p class="site-lead">How DesignVerify grades evidence, what automated checks can and cannot prove, and the formal ontology behind the catalogue.</p>
 <nav class="claims" aria-label="Sections"><ul>
-<li><a href="#c-snap">Snapshot</a></li>
 <li><a href="#c-tiers">Tiers &amp; axioms</a></li>
 <li><a href="#c-atlas">Completeness atlas</a></li>
 <li><a href="#o-map">Ontology map</a></li>
@@ -1191,12 +1211,12 @@ def _ontology_sections(ont_data):
         for cav, spec in sorted(ont_data["caveats"].items())
     )
     total_entries = s["classes"] + s["relations"] + len(chains) + len(closure_derived) + s["mechanisms"] + s["caveats"]
-    return f"""<section class="const-section" aria-labelledby="o-calc">
-<h2 id="o-calc">Four inference calculi</h2>
+    return f"""<details class="disclosure const-disclosure" id="o-calc">
+<summary>Four inference calculi (deduction, induction, abduction, analogy)</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Calculus</th><th>Role in DesignVerify</th></tr></thead>
 <tbody>{calc_rows}</tbody></table></div>
-</section>
+</details>
 <section class="const-section" aria-labelledby="o-map">
 <h2 id="o-map">Formal ontology map</h2>
 <p>Deterministic build-time view of all {s["classes"]} classes and {s["relations"]} typed relations generated from <code>graph/ontology.yaml</code>. No external libraries or layout jitter; full text tables follow below.</p>
@@ -1341,11 +1361,13 @@ def _case_band(label, key, headline, picture, summary, action):
 
 
 PUBLIC_SITE_REPORTS = (
-    ("w3c", "W3C"),
-    ("gov-uk", "GOV.UK"),
-    ("mdn", "MDN Web Docs"),
-    ("python-org", "Python.org"),
+    ("ai-slop-demo", "NovaPulse AI (specimen)"),
+    ("pypi", "PyPI"),
+    ("eff", "EFF"),
+    ("git-scm", "Git"),
+    ("sqlite", "SQLite"),
     ("hacker-news", "Hacker News"),
+    ("gov-uk", "GOV.UK"),
 )
 
 
@@ -1415,10 +1437,21 @@ def _public_site_reports_section():
         for _, _, text in remedy_rows:
             if text not in unique_remedies:
                 unique_remedies.append(text)
-            if len(unique_remedies) == 3:
+            if len(unique_remedies) == 1:
                 break
         correction = " ".join(unique_remedies) or "Re-run with --live or inspect unmeasured caveats manually."
-        meta = f"Static verdict: {verdict} · {fail_n} FAIL · {rev_n} REVIEW · {unk_n} UNKNOWN · {text_runs} text / {targets} targets"
+        def _delta_txt(before_v: int, after_v: int) -> str:
+            return f"{before_v} → {after_v}" if before_v != after_v else f"{after_v}"
+        delta = ((data.get("autofix") or {}).get("delta")) if isinstance(data.get("autofix"), dict) else None
+        if isinstance(delta, dict):
+            meta = (
+                f"Static: {_delta_txt(fail_n, int(delta.get('fail_after', 0)))} FAIL · "
+                f"{_delta_txt(rev_n, int(delta.get('review_after', 0)))} REVIEW · "
+                f"{_delta_txt(unk_n, int(delta.get('unknown_after', 0)))} UNKNOWN "
+                f"({text_runs} text, {targets} targets)"
+            )
+        else:
+            meta = f"Static verdict: {verdict} · {fail_n} FAIL · {rev_n} REVIEW · {unk_n} UNKNOWN · {text_runs} text / {targets} targets"
 
         items.append(f"""<li>
 <div class="report-head">
@@ -1427,7 +1460,7 @@ def _public_site_reports_section():
 <p class="site-note">{escape(meta)}</p>
 </div>
 <div class="report-links">
-<a href="../web-example/{escape(slug)}/report.html">View report</a>
+<a href="../web-example/{escape(slug)}/report.html">Open full-page curtain</a>
 <a href="../web-example/{escape(slug)}/report.json">JSON</a>
 </div>
 </div>
@@ -1441,9 +1474,9 @@ def _public_site_reports_section():
         return ""
     return f"""<section class="case public-reports" id="public-reports" tabindex="-1" aria-labelledby="title-public-reports">
 <header class="public-reports-head">
-<p class="site-kicker">Real-world static checks</p>
+<p class="site-kicker">Real-world static checks &amp; AI-slop specimen</p>
 <h2 id="title-public-reports">Public site reports</h2>
-<p class="site-lead">Point-in-time static checks (JavaScript disabled, screenshots included). Zero failures never certifies a site; corrections are advisory hypotheses to verify independently.</p>
+<p class="site-lead">Full-page before/after curtain reports (JavaScript disabled, mechanical autofix previews re-measured by DesignVerify). Zero failures never certifies a site; previews and corrections are advisory hypotheses to verify independently.</p>
 </header>
 <ul class="report-list site-rows">
 {chr(10).join(items)}

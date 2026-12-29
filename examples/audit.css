@@ -70,6 +70,7 @@ input[type="file"]::file-selector-button { margin-inline-end: var(--site-space-3
 /* Findings are rows. The reading selects, the title leads to the rule. */
 #results h2 ~ p:not(:empty) { margin-top: var(--site-space-3); }
 .results-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-2) var(--site-space-4); margin-top: var(--site-space-5); }
+.results-exports { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--site-space-5); }
 .audit-link, .preview-btn {
   display: inline-flex;
   align-items: center;

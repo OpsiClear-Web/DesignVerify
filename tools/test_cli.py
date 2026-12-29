@@ -37,10 +37,10 @@ class ReleaseTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         release = re.search(r'^version = "(.+)"$', (root / "pyproject.toml").read_text(encoding="utf-8"), re.M)[1]
         pages = (*root.glob("*.md"), *root.glob("*.html"), *root.glob("docs/*.md"), *root.glob("skills/**/*.md"))
-        named = {page.name: re.findall(r"git\+https://github\.com/OpsiClear-Web/DesignVerify(\S*)", page.read_text(encoding="utf-8"))
-                 for page in pages}
-        self.assertTrue(named["SKILL.md"])
-        self.assertEqual({}, {name: found for name, found in named.items() if set(found) - {f"@v{release}"}})
+        for page in pages:
+            pins = re.findall(r"git\+https://github\.com/OpsiClear-Web/DesignVerify(\S*)", page.read_text(encoding="utf-8"))
+            for pin in pins:
+                self.assertEqual(pin, f"@v{release}", page.relative_to(root))
 
 
 class CommandTests(unittest.TestCase):
@@ -439,6 +439,35 @@ class FirstAuditTests(unittest.TestCase):
         self.assertEqual(program, "designverify")
         return self.run_command(*args, expected=expected)
 
+    def test_compact_check_baselines_round_trip_between_cli_and_mcp(self):
+        import mcp_server
+
+        self.findings[0].update(scheme="dark", state="receipt")
+        self.findings[-1]["state"] = "entry"
+        args = ("check", str(self.page), "--summary", "--json")
+        raw = self.run_command(*args, expected=1)
+        baseline = self.folder / "baseline.json"
+        baseline.write_text(raw, encoding="utf-8")
+        self.assertEqual(json.loads(raw)["findings"][0]["state"], "receipt")
+
+        state = mcp_server.ServerState()
+        request = {"target": str(self.page), "summary": True}
+        result, error = mcp_server.call_tool("check_page", dict(request, baseline_path=str(baseline)), state)
+        self.assertFalse(error, result)
+        self.assertEqual(result["findings"], [])
+        self.assertEqual(result["exit_code"], 0)
+
+        compact, error = mcp_server.call_tool("check_page", request, state)
+        self.assertFalse(error, compact)
+        self.assertEqual(compact["findings"][-1]["state"], "entry")
+        self.assertEqual(compact["findings"][-1]["reason"], "field")
+        self.assertEqual(compact["findings"][0]["scheme"], "dark")
+        baseline.write_text(json.dumps(compact), encoding="utf-8")
+        self.findings[0]["scheme"] = "light"
+        self.findings[-1]["reason"] = "resources"
+        changed = json.loads(self.run_command(*args, "--baseline", str(baseline), expected=1))
+        self.assertEqual([f["status"] for f in changed["findings"]], ["FAIL", "UNKNOWN"])
+
     def test_it_leads_with_the_faults_and_ends_with_one_command(self):
         text = self.first()
         lines = text.splitlines()
@@ -787,8 +816,11 @@ class AgentCliTests(unittest.TestCase):
 
         live_out, _ = self._run("rules", "--automated", "live", "--json")
         live_rows = json.loads(live_out)["rules"]
-        self.assertTrue(any(r["id"] == "state-keyboard" and r["check"] == "live" for r in live_rows))
+        keyboard = next(r for r in live_rows if r["id"] == "state-keyboard")
+        self.assertCountEqual(keyboard["automated_by"], ["static", "live"])
+        self.assertEqual(keyboard["check"], "in part")
         self.assertTrue(any(r["id"] == "state-focus-visible" and r["automated_by"] == ["live"] for r in live_rows))
+        self.assertTrue(any(r["id"] == "state-focus-recovery" and r["check"] == "live" for r in live_rows))
 
         text, _ = self._run("rules", "--automated", "live")
         self.assertIn("TIER", text.splitlines()[2])
@@ -907,6 +939,7 @@ class AgentCliTests(unittest.TestCase):
             "rules_for_brief", "explain_rules", "brief_tokens",
             "check_page", "audit_status", "start_evidence", "record_evidence",
             "diagnose_page", "query_ontology", "audit_ui_model", "verify_fix",
+            "compare_variants",
         })
 
         brief = self._brief()
@@ -925,3 +958,86 @@ class AgentCliTests(unittest.TestCase):
                 self.assertIn(check_key, payload)
                 if name == "explain_rules":
                     self.assertNotIn("evidence", payload)
+
+    def test_benchmark_reports_incomplete_regression_separately_from_gate4(self):
+        report = dict(
+            corpus_size=3, include_ui=True, passed=False,
+            aggregate=dict(tp=1, tn=1, fp=0, fn=0),
+            gate4=dict(passes_gate4=True, sensitivity=1, specificity=1, youden_j=1),
+            regressions=dict(passed=False, count=1, failed_ids=["unmeasured-label"]),
+            pages=[dict(id="unmeasured-label", complete=False, missed_rules=[], false_positive_rules=[])],
+        )
+        text = "\n".join(cli._benchmark_lines(report))
+        self.assertIn("Gate 4: PASS", text)
+        self.assertIn("Regressions: FAIL", text)
+        self.assertIn("unmeasured-label", text)
+
+    def test_diagnosis_rejects_invalid_intents_even_without_ui_findings(self):
+        page = self.folder / "page.html"
+        page.write_text("<!doctype html><html lang='en'><title>Order</title><main>Receipt</main></html>", encoding="utf-8")
+        intents = self.folder / "intents.json"
+        intents.write_text('{"schema_version":"ui-intents/1","provenance":"declared","intentions":[]}', encoding="utf-8")
+        raw, _ = self._run("diagnose", str(page), "--intents", str(intents), "--json", "--summary", expected=2)
+        self.assertIn("intentions", json.loads(raw)["error"])
+
+    def test_compare_exit_requires_a_complete_variant_without_failures(self):
+        import cli_analysis
+
+        incomplete = dict(counts=dict(FAIL=0, UNKNOWN=0), complete=False, text_unmeasured=1)
+        unknown = dict(counts=dict(FAIL=0, UNKNOWN=1), complete=False)
+        failed = dict(counts=dict(FAIL=1, UNKNOWN=0), complete=True)
+        clean = dict(counts=dict(FAIL=0, UNKNOWN=0), complete=True)
+        self.assertEqual(cli_analysis._compare_exit([failed, incomplete]), 2)
+        self.assertEqual(cli_analysis._compare_exit([incomplete, unknown]), 2)
+        self.assertEqual(cli_analysis._compare_exit([failed, dict(failed, complete=False)]), 1)
+        self.assertEqual(cli_analysis._compare_exit([unknown, clean]), 0)
+
+    def test_summary_flags_and_mcp_compare_variants(self):
+        import mcp_server
+
+        page_a = self.folder / "cmp-a.html"
+        page_b = self.folder / "cmp-b.html"
+        page_a.write_text(
+            "<!doctype html><html lang='en'><head><meta charset='utf-8'><title>A</title>"
+            "<style>body{font:16px/1.5 Arial;color:#111;background:#fff}p{background:linear-gradient(white,silver)}</style></head>"
+            "<body><main><h1>A</h1><p>Gradient background.</p></main></body></html>",
+            encoding="utf-8",
+        )
+        page_b.write_text(
+            "<!doctype html><html lang='en'><head><meta charset='utf-8'><title>B</title>"
+            "<style>body{font:16px/1.5 Arial;color:#999;background:#fff}</style></head>"
+            "<body><main><h1>B</h1><p>Faint copy.</p></main></body></html>",
+            encoding="utf-8",
+        )
+
+        raw_chk, _ = self._run("check", str(page_b), "--json", "--summary", expected=1)
+        chk = json.loads(raw_chk)
+        self.assertNotIn("observations", chk)
+        self.assertNotIn("rules", chk)
+        self.assertIn("findings", chk)
+        self.assertIn("counts", chk)
+
+        raw_diag, _ = self._run("diagnose", str(page_b), "--json", "--summary", expected=1)
+        diag = json.loads(raw_diag)
+        self.assertIn("deduction", diag)
+        self.assertNotIn("findings", diag["deduction"])
+        self.assertNotIn("rule_states", diag["deduction"])
+        self.assertIn("abduction", diag)
+        self.assertNotIn("candidate_mechanisms", diag["abduction"])
+
+        state = mcp_server.ServerState()
+        for call_id, name, arguments, check_fn in (
+            (10, "check_page", {"target": str(page_b), "summary": True}, lambda p: "observations" not in p and "rules" not in p and "findings" in p),
+            (11, "diagnose_page", {"target": str(page_b), "summary": True}, lambda p: "deduction" in p and "rule_states" not in p["deduction"]),
+            (12, "compare_variants", {"targets": [str(page_a), str(page_b)], "summary": True},
+             lambda p: p["schema_version"] == "compare/1" and "findings" not in p["variants"][0]
+             and not p["variants"][0]["complete"] and p["exit_code"] == 2),
+        ):
+            with self.subTest(tool=name):
+                resp = mcp_server.handle_request({
+                    "jsonrpc": "2.0", "id": call_id, "method": "tools/call",
+                    "params": {"name": name, "arguments": arguments},
+                }, state)
+                self.assertFalse(resp["result"]["isError"], resp["result"]["content"][0]["text"])
+                payload = json.loads(resp["result"]["content"][0]["text"])
+                self.assertTrue(check_fn(payload), payload)

@@ -48,11 +48,13 @@ HELPER_MODULES: tuple[str, ...] = (
 BROWSER_MODULES: tuple[str, ...] = (
     "test_audit_address",
     "test_audit_page",
+    "test_autofix",
     "test_benchmark",
     "test_blueprint",
     "test_calculus",
     "test_ci_report",
     "test_cli",
+    "test_compare",
     "test_continuity",
     "test_first_visit",
     "test_ledger",
