@@ -967,6 +967,7 @@ def render_html_report(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>DesignVerify Report — {escape(str(target))}</title>
 <noscript><style>.idx-btn, .seg, .toggle-btn, .curtain-hint, .curtain-knob {{ display: none !important; }}</style></noscript>
 <style>
@@ -1182,6 +1183,7 @@ def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>DesignVerify Variant Comparison</title>
 <style>
   *, *::before, *::after {{ box-sizing: border-box; }}
