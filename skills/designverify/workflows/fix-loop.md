@@ -12,7 +12,7 @@ Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every 
 
 ## Sequence work into verifiable units
 
-Fix one root cause at a time. Remeasure under the same conditions. If the result is `incomplete`, restore coverage before counting a fix. Compare affected states and neighbouring controls:
+Fix one root cause at a time. Remeasure under the same conditions. Check `unverified_fails` as well as regressions: the same position and count don't establish that the original element was remeasured. If a saved report lacks [matching evidence](../../../docs/measurements.md#recheck-a-fix), use `--before-page` with the original version. If the match is still ambiguous, leave the fix unverified. Compare affected states and neighbouring controls:
 
 ```sh
 # Fast static regression check after a single edit slice:

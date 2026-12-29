@@ -19,6 +19,7 @@ import calculus  # noqa: E402
 import catalog  # noqa: E402
 import chrome  # noqa: E402
 import ci_report  # noqa: E402
+import measurement  # noqa: E402
 import ontology  # noqa: E402
 import pagecheck  # noqa: E402
 
@@ -47,19 +48,28 @@ def _compact_report(report: dict, diag: dict, af_res: dict, target_url: str, *, 
     verdict = deduction.get("overall_verdict") or deduction.get("verdict") or "unverified"
     out["verdict"] = "failed" if fail_n > 0 else verdict
     out["diagnosis"] = diag
+    out["measurement"] = report.get("measurement") or measurement.summarize(report)
     after = af_res["after_report"]
-    out["autofix"] = {
+    saved_after = {k: after[k] for k in ("scope", "counts", "findings", "names", "settings") if k in after}
+    saved_after["measurement"] = after.get("measurement") or measurement.summarize(after)
+    preview = {
         "delta": af_res["delta"],
-        "after_report": {key: after[key] for key in ("scope", "counts", "findings", "names") if key in after},
-        "after_screenshot_size": af_res["after_size"],
-        "patch_css_rules": sum(1 for line in (af_res["patch_css"] or "").splitlines() if line.strip()),
+        "after_report": saved_after,
+        "remeasured": af_res.get("remeasured", []),
         "action_count": len(af_res["actions"]),
         "authored_changes": [a for a in af_res["actions"] if a.get("source") == "llm"],
+        "mechanical_changes": [a for a in af_res["actions"] if a.get("source") != "llm"],
         "rejected_changes": af_res.get("rejected", []),
-        "visual_change": bool(af_res["actions"]) and af_res.get("before_screenshot") != af_res.get("after_screenshot"),
         "screenshot_size": af_res["before_size"],
+        "after_screenshot_size": af_res["after_size"],
         "screenshot_mime": af_res["screenshot_mime"],
     }
+    # Two different files justify showing the curtain, not claiming an edit is visible.
+    if af_res.get("before_screenshot") and af_res.get("after_screenshot"):
+        preview["screenshots_differ"] = not ci_report._same_capture(
+            af_res["before_screenshot"], af_res["after_screenshot"]
+        )
+    out["autofix"] = preview
     return out
 
 
@@ -80,7 +90,7 @@ def _compact_snapshot(report: dict) -> dict:
     preview = report["autofix"]
     groups = (
         findings, deduction.get("findings", ()), preview["after_report"].get("findings", ()),
-        preview["authored_changes"], preview["rejected_changes"],
+        preview["authored_changes"], preview.get("mechanical_changes", ()), preview["rejected_changes"],
     )
     used = {row.get("rule") for group in groups for row in group}
     used.update(deduction.get("rule_truths", ()))
@@ -99,12 +109,13 @@ async def _generate_one(
         raise ValueError(f"Expected a list of reviewed changes in {slug}/fixes.yaml")
     source = pagecheck._source(target, None)
     target_url = target if target.startswith("http") else f"web-example/{slug}/index.html"
+    settings = measurement.settings(pixels=True)
     af_res = await autofix.run_before_after_async(
         browser,
         source,
         bounds,
-        pixels=True,
-        ax=False,
+        pixels=settings["pixels"],
+        ax=settings["ax"],
         full_page=True,
         max_shot_height=4800,
         shot_format="webp",
@@ -113,6 +124,10 @@ async def _generate_one(
     )
     before = af_res["before_report"]
     after = af_res["after_report"]
+    before["settings"] = after["settings"] = settings
+    before["measurement"] = measurement.summarize(before)
+    if after is not before:
+        after["measurement"] = measurement.summarize(after)
 
     diag = calculus.diagnose(ont_data, findings=before.get("findings") or (), check_result=before)
     before = before | {"diagnosis": diag}
@@ -130,9 +145,9 @@ async def _generate_one(
         after_report=after,
         after_screenshot_b64=af_res["after_screenshot"],
         after_screenshot_size=af_res["after_size"],
-        autofix_meta={"patch_css": af_res["patch_css"], "actions": af_res["actions"],
+        autofix_meta={"archive": True, "patch_css": af_res["patch_css"], "actions": af_res["actions"],
                       "author": "llm" if preview["authored_changes"] else "mechanical",
-                      "rejected": preview["rejected_changes"]},
+                      "rejected": preview["rejected_changes"], "remeasured": preview["remeasured"]},
     )
 
     html_path = out_dir / "report.html"
@@ -148,19 +163,20 @@ async def _generate_one(
         print(f"  Not applied: {rejected['rule']}: {rejected['reason']}", flush=True)
     d = af_res["delta"]
     counts = before.get("counts") or {}
-    width, height = af_res["before_size"]
+    size = af_res["before_size"]
+    dimensions = f"{size[0]}x{size[1]}" if size else "original screenshot unavailable"
     remaining = Counter()
     for finding in after.get("findings") or ():
         label = f"{finding.get('status')}:{finding.get('rule')}"
         reason = finding.get("audit") or finding.get("reason")
         remaining[f"{label}({reason})" if reason else label] += 1
     print(
-        f"  OK {slug} ({compact['verdict']}): {d['fail_before']}F/{d['review_before']}R/{d['unknown_before']}U "
-        f"-> {d['fail_after']}F/{d['review_after']}R/{d['unknown_after']}U | {width}x{height} "
+        f"  Saved {slug} ({compact['measurement']['status']}): {d['fail_before']}F/{d['review_before']}R/{d['unknown_before']}U "
+        f"-> {d['fail_after']}F/{d['review_after']}R/{d['unknown_after']}U | {dimensions} "
         f"| html={html_path.stat().st_size / 1024:.1f}KB json={json_path.stat().st_size / 1024:.1f}KB\n"
-        f"  text_runs={counts.get('text_runs', 0)} coverage={counts.get('text_coverage')} "
-        f"| targets={counts.get('targets', 0)} coverage={counts.get('target_coverage')}\n"
-        f"  resolved={json.dumps(d['resolved_rules'])} remaining={json.dumps(remaining)}",
+        f"  text_runs={counts.get('text_runs')} coverage={counts.get('text_coverage')} "
+        f"| targets={counts.get('targets')} coverage={counts.get('target_coverage')}\n"
+        f"  rules_no_longer_observed={json.dumps(d['resolved_rules'])} remaining={json.dumps(remaining)}",
         flush=True,
     )
 

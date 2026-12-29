@@ -20,6 +20,7 @@ import cli
 import cli_ops
 import decisions
 import ledger
+import measurement
 import pagecheck
 from test_browser import one_chrome, printed, share_catalogue, started_without_uv
 from test_ledger import linked_path
@@ -377,6 +378,63 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(cli_ops._check_exit(dict(FAIL=0, UNKNOWN=0, REVIEW=3)), 0)
 
 
+class MeasurementTests(unittest.TestCase):
+    def test_unavailable_coverage_is_not_zero_or_complete(self):
+        saved = measurement.summarize({"counts": {"FAIL": 2, "UNKNOWN": 1}})
+        self.assertEqual(saved["counts"]["FAIL"], 2)
+        self.assertEqual(saved["status"], "failed")
+        self.assertFalse(saved["complete"])
+        self.assertIsNone(saved["text_runs"])
+        self.assertIsNone(saved["targets_unmeasured"])
+        self.assertEqual(saved["settings"], {})
+        self.assertEqual(measurement.summarize(None)["status"], "incomplete")
+        coverage = dict(complete=True, targets=1, targets_unmeasured=0, text_runs=1, text_unmeasured=0)
+        self.assertEqual(measurement.summarize({"counts": coverage})["status"], "incomplete")
+
+    def test_skipped_reviews_and_detector_gaps_are_independent(self):
+        counts = dict(complete=True, text_runs=3, text_unmeasured=0, text_skipped=2, targets=2, targets_unmeasured=0)
+        review = dict(status="REVIEW", rule="color-contrast", reason="skipped")
+        page = dict(counts=counts, findings=[
+            dict(review, disposition="exempt", disposition_reason="Natively disabled."),
+            dict(review, disposition="exempt"),  # No supporting evidence.
+            dict(review, disposition="intentional", disposition_reason="Reserved padding.", rule="space-no-overlap"),
+        ])
+        sample = measurement.summarize(page)
+        self.assertEqual(sample["reviews"], dict(exempt=1, intentional=1, unresolved=1))
+        self.assertEqual(sample["status"], "review")
+        self.assertTrue(sample["complete"])
+        self.assertEqual(sample["text_skipped"], 2)
+        self.assertEqual(sample["gaps"], [])
+
+        page["findings"] = []
+        self.assertEqual(measurement.summarize(page)["status"], "no_fault_observed")
+        self.assertFalse(measurement.summarize(dict(page, counts=dict(counts, targets_unmeasured=1)))["complete"])
+        ui = dict(counts=dict(complete=False, text_runs=40, targets=7), findings=[])
+        self.assertEqual(measurement.summarize(page, ui)["status"], "incomplete")
+        ui["findings"] = [dict(status="UNKNOWN", reason="media", state=state, rule="shape-text-alternatives")
+                          for state in ("state:cart", "state:order")]
+        page["findings"].append(dict(status="FAIL", rule="color-contrast", places=["a", "b"]))
+        sample = measurement.summarize(page, ui)
+        self.assertEqual(sample["status"], "failed")
+        self.assertFalse(sample["complete"])
+        self.assertEqual(sample["counts"], dict(FAIL=1, REVIEW=0, UNKNOWN=2))
+        self.assertEqual(sample["gaps"], [dict(reason="media", count=2, states=["state:cart", "state:order"])])
+        self.assertEqual((sample["text_runs"], sample["targets"]), (3, 2))
+
+    def test_step_identity_binds_values_and_order_not_yaml_spelling(self):
+        import livecheck
+
+        data = b'- name: draft\n  fill: "#email"\n  value: private-input\n- name: done\n  click: "#confirm"\n'
+        steps = livecheck.parse_steps(data)
+        alternative = livecheck.parse_steps(b'[{value: private-input, fill: "#email", name: draft}, {click: "#confirm", name: done}]')
+        mode = measurement.settings(live=True, steps=steps)
+        self.assertEqual(mode, measurement.settings(live=True, steps=alternative))
+        self.assertNotEqual(mode, measurement.settings(live=True, steps=steps[::-1]))
+        self.assertNotEqual(mode, measurement.settings(live=True, steps=livecheck.parse_steps(data.replace(b"private", b"other"))))
+        self.assertNotIn("private-input", json.dumps(mode))
+        self.assertNotIn("#email", json.dumps(mode))
+
+
 class FirstAuditTests(unittest.TestCase):
     """Someone has one HTML file and has never heard of a brief."""
 
@@ -439,7 +497,8 @@ class FirstAuditTests(unittest.TestCase):
         raw = self.run_command(*args, expected=1)
         baseline = self.folder / "baseline.json"
         baseline.write_text(raw, encoding="utf-8")
-        rows = json.loads(raw)["findings"]
+        full = json.loads(raw)
+        rows = full["findings"]
         self.assertEqual(rows[0]["state"], "receipt")
         self.assertEqual(rows[0]["entity_id"], "invoice")
         self.assertEqual(rows[0]["places"], ["p:nth-child(0)", "p.total"])
@@ -452,6 +511,29 @@ class FirstAuditTests(unittest.TestCase):
         self.assertFalse(error, result)
         self.assertEqual(result["findings"], [])
         self.assertEqual(result["exit_code"], 0)
+        self.assertEqual(result["counts"]["FAIL"], 0)
+        self.assertEqual(result["counts"]["UNKNOWN"], 0)
+        self.assertIn("exit_code", result["baseline"]["filtered"])
+        self.assertEqual(result["verdict"], "failed")
+        self.assertEqual(result["rules_not_tested"], full["rules_not_tested"])
+        sample = result["measurement"]
+        self.assertEqual(sample, full["measurement"])
+        self.assertEqual(sample["counts"], dict(FAIL=5, REVIEW=2, UNKNOWN=1))
+        self.assertEqual(sample["status"], "failed")
+        self.assertFalse(sample["complete"])
+        self.assertEqual(sample["reviews"]["exempt"], 1)
+        self.assertEqual(sample["gaps"], [dict(reason="field", count=1, states=["entry"])])
+
+        options = ("--baseline", str(baseline))
+        text = self.run_command("check", str(self.page), *options, expected=0)
+        self.assertNotIn("Nothing failed", text)
+        self.assertIn("5 FAIL, 2 REVIEW, 1 UNKNOWN", text)
+        self.assertIn("New findings only: 0 FAIL, 0 REVIEW, 0 UNKNOWN", text)
+        self.assertIn("9 already present and hidden", text)
+        self.assertIn("field × 1 (entry)", text)
+        diagnosed = json.loads(self.run_command(*args, *options, "--diagnose", expected=0))
+        self.assertEqual(diagnosed["diagnosis"]["counts"]["FAIL"], 5)
+        self.assertEqual(diagnosed["diagnosis"]["measurement"], sample)
 
         compact, error = mcp_server.call_tool("check_page", request, state)
         self.assertFalse(error, compact)
@@ -593,7 +675,7 @@ class FirstAuditTests(unittest.TestCase):
         brief.write_text("context: {platform: mobile, product: form, density: regular, audience: general, theme: light, input: [touch]}\n",
                          encoding="utf-8")
         path = Path("order steps.yaml")
-        data = b'- name: receipt\r\n  click: "#pay"\r\n'
+        data = b'- name: receipt\r\n  click: "#pay"\r\n  fill: "#email"\r\n  value: private-input\r\n'
         path.write_bytes(data)
         static = json.loads(self.run_command("check", str(self.page), "--json", expected=1))
 
@@ -612,8 +694,12 @@ class FirstAuditTests(unittest.TestCase):
         with patch("livecheck.inspect_live", live):
             glance = self.first("--brief", str(brief), "--live", "--steps", str(path))
             check = next(line for line in glance.splitlines() if " check " in line)
-            measured = json.loads(self.follow(check + " --json", 1))
+            measured = json.loads(self.follow(check + " --json --summary", 1))
             self.assertTrue(self.touch)
+            mode = measured["measurement"]["settings"]
+            self.assertTrue(mode["live"] and mode["pixels"] and mode["ax"] and mode["touch"])
+            self.assertNotIn("private-input", json.dumps(measured))
+            self.assertNotIn("#email", json.dumps(measured))
             self.assertEqual(measured["rules_not_tested"], static["rules_not_tested"] - 1)
             started = self.follow(glance.rstrip() + " --with-check", 2)
             evidence = brief.with_name("evidence.yaml").read_bytes()
@@ -623,6 +709,9 @@ class FirstAuditTests(unittest.TestCase):
             with patch("ledger.copy", swap):
                 report = json.loads(self.follow(started.rstrip() + " --only failed --json", 1))
         self.assertEqual(report["version"], version)
+        self.assertEqual(report["measurement"]["settings"], mode)
+        self.assertIn("steps", mode)
+        self.assertNotIn("private-input", json.dumps(report))
         self.assertEqual(report["failed"][0]["findings"][0]["state"], "receipt")
 
     def test_the_printed_commands_alone_lead_to_a_verdict(self):
@@ -797,12 +886,33 @@ class FirstAuditTests(unittest.TestCase):
 
         Path("previous.json").write_text(self.first("--for", "brief.yaml", "--json"), encoding="utf-8")
         self.findings[-3]["where"] = "button"  # New review outside the requested section.
-        diff = json.loads(self.first("--for", "brief.yaml", "--baseline", "previous.json", "--only", "failed", "--summary", "--json"))
+        diff = json.loads(self.first("--for", "brief.yaml", "--baseline", "previous.json", "--only", "failed",
+                                     "--summary", "--diagnose", "--json"))
+        self.assertNotIn("findings", diff["diagnosis"]["deduction"])
+        self.assertEqual(diff["diagnosis"]["measurement"], summary["measurement"])
         self.assertEqual(diff["failed"], [])
         self.assertEqual(diff["dispositions"], {})
         self.assertEqual(diff["baseline"]["new_count"], 1)
         self.assertEqual(diff["verdict"], "failed")
         self.assertEqual(diff["counts"], summary["counts"])
+        self.assertEqual(diff["measurement"], summary["measurement"])
+        self.assertEqual(diff["measurement"]["counts"]["FAIL"], 5)
+        self.assertNotIn("exit_code", diff["baseline"]["filtered"])
+        text = self.first("--for", "brief.yaml", "--baseline", "previous.json", "--summary")
+        self.assertIn("5 FAIL, 2 REVIEW, 1 UNKNOWN", text)
+        self.assertIn("audit verdict and exit code still use all evidence", text)
+
+        import mcp_server
+
+        result, error = mcp_server.call_tool("audit_status", {
+            "target": str(self.page), "brief_path": str(brief), "baseline_path": "previous.json",
+            "only": "failed", "summary": True,
+        }, mcp_server.ServerState())
+        self.assertFalse(error, result)
+        self.assertEqual(result["exit_code"], 1)
+        self.assertEqual(result["failed"], [])
+        self.assertEqual(result["measurement"], diff["measurement"])
+        self.assertEqual(result["counts"], diff["counts"])
 
     def test_audit_start_blind_compact_and_user_test_warning(self):
         brief = Path("brief.yaml")
@@ -976,7 +1086,7 @@ class AgentCliTests(unittest.TestCase):
             findings=[dict(rule="color-contrast", status="FAIL", where="p#lead", observed="2:1", expected="4.5:1", next="Darken.")],
             looks=[], names={"p#lead": "p#lead “Secret”"}, scope="Static",
             counts=dict(text_runs=1, targets=0, FAIL=1, UNKNOWN=0, REVIEW=0),
-            observations=[dict(rule="color-contrast", text="raw")],
+            observations=dict(text_runs=[dict(where="p#lead", ratio=2, minimum_ratio=4.5)], targets=[]),
         )
         with patch("pagecheck.inspect_page", return_value=fake):
             page = self.folder / "p.html"
@@ -987,6 +1097,7 @@ class AgentCliTests(unittest.TestCase):
             self.assertNotIn("names", default_data)
             self.assertNotIn("next_action", default_data)
             self.assertNotIn("Secret", default_out)
+            self.assertEqual(default_data["measurement"]["settings"], dict(live=False, pixels=False, ax=False, touch=False))
 
             named_out, _ = self._run("check", str(page), "--json", "--include-names", "--pixels", "--touch", "--ax", expected=1)
             named_data = json.loads(named_out)
@@ -994,6 +1105,7 @@ class AgentCliTests(unittest.TestCase):
             command = shlex.split(named_data["next_action"]["command"])
             follow = cli._arguments(command[command.index("check"):])
             self.assertTrue(follow.pixels and follow.touch and follow.ax)
+            self.assertEqual(named_data["measurement"]["settings"], dict(live=False, pixels=True, ax=True, touch=True))
             self.assertEqual(named_data["findings"][0]["where_label"], "p#lead “Secret”")
 
     def test_brief_subcommand_compact_by_default(self):
@@ -1053,6 +1165,58 @@ class AgentCliTests(unittest.TestCase):
         self.assertIn("Gate 4: PASS", text)
         self.assertIn("Regressions: FAIL", text)
         self.assertIn("unmeasured-label", text)
+
+    @one_chrome
+    def test_ui_only_failure_survives_cli_and_mcp_diagnosis_summaries(self):
+        import mcp_server
+
+        page = self.folder / "order.html"
+        page.write_text("""<!doctype html><html lang="en">
+            <meta name="viewport" content="width=device-width, initial-scale=1"><title>Review order</title>
+            <style>body, button {color:#111; background:white; font:16px/1.5 Arial}
+            button {min-height:48px; padding:8px 16px; border:1px solid #111}</style>
+            <body><main><h1>Review order</h1><div style="font:bold 28px Arial">Delivery address</div>
+            <p>42 Test Street</p><p>Boston</p><button type="button">Continue</button></main></body></html>""", encoding="utf-8")
+        raw, _ = self._run("diagnose", str(page), "--json", "--summary", expected=1)
+        brief = self._brief(input=["touch"])
+        via_brief, error = mcp_server.call_tool("diagnose_page", {
+            "target": str(page), "summary": True, "brief_path": str(brief),
+        }, mcp_server.ServerState())
+        self.assertFalse(error, via_brief)
+        self.assertEqual(via_brief["exit_code"], 1)
+        for result, touch in ((json.loads(raw), False), (via_brief, True)):
+            sample = result["measurement"]
+            self.assertEqual(result["verdict"], "failed")
+            self.assertIn("state-semantic-structure", result["deduction"]["failed_rules"])
+            self.assertEqual(result["page_counts"]["FAIL"], 0)
+            self.assertGreater(sample["counts"]["FAIL"], 0)
+            self.assertEqual(result["counts"]["FAIL"], result["ui_audit"]["counts"]["FAIL"])
+            self.assertEqual(sample["counts"]["FAIL"], result["counts"]["FAIL"])
+            self.assertEqual(sample["targets"], 1)
+            self.assertEqual(sample["samples"]["initial"]["targets"], 1)
+            self.assertEqual(sample["status"], "failed")
+            self.assertEqual(sample["settings"]["touch"], touch)
+            self.assertGreater(result["rules_not_tested"], 0)
+
+    def test_ui_step_settings_describe_extraction_not_imported_snapshots(self):
+        import mcp_server
+
+        page, steps, snapshots = (self.folder / name for name in ("form.html", "steps.yaml", "snapshots.json"))
+        page.write_text('<!doctype html><title>Draft</title><main><label for="draft">Draft</label><input id="draft"></main>',
+                        encoding="utf-8")
+        steps.write_text('- name: edited\n  fill: "#draft"\n  value: private-field\n', encoding="utf-8")
+        raw, _ = self._run("ui", str(page), "--live", "--steps", str(steps), "--dump-snapshot", str(snapshots), "--json")
+        self.assertNotIn("private-field", raw)
+        sample = json.loads(raw)["measurement"]
+        self.assertTrue(sample["settings"]["live"])
+        self.assertFalse(sample["settings"]["pixels"])
+        self.assertIn("steps", sample["settings"])
+        self.assertIsNone(sample["text_runs"])
+        self.assertEqual(sample["ui_states"], ["state:initial", "state:edited"])
+        imported, error = mcp_server.call_tool("audit_ui_model", {"snapshot_path": str(snapshots)}, mcp_server.ServerState())
+        self.assertFalse(error, imported)
+        self.assertEqual(imported["measurement"]["settings"], {})
+        self.assertEqual(imported["measurement"]["counts"], sample["counts"])
 
     def test_diagnosis_rejects_invalid_intents_even_without_ui_findings(self):
         page = self.folder / "page.html"

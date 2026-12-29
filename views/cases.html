@@ -176,121 +176,165 @@
 </section>
 <section class="case public-reports" id="public-reports" tabindex="-1" aria-labelledby="title-public-reports">
 <header class="public-reports-head">
-<p class="site-kicker">Real-world static checks &amp; AI-slop specimen</p>
+<p class="site-kicker">Historical snapshots · Public sites and a fictional landing page</p>
 <h2 id="title-public-reports">Public site reports</h2>
-<p class="site-lead">An LLM reviewed each site’s findings and proposed changes. DesignVerify remeasured them and checked mechanical fixes on an isolated copy with page scripts disabled. Compare screenshots where the rendering changed. Zero observed failures is not certification.</p>
+<p class="site-lead">DesignVerify tested AI proposals and mechanical changes on isolated copies with page scripts off. Nothing was deployed. Fewer findings don’t prove a repair.</p>
+<p>FAIL means a measured fault, REVIEW calls for judgement and UNKNOWN marks missing evidence. One finding can cover several elements. Fractions show text runs measured and controls sized out of those found, excluding skipped text.</p>
+<p>On Git, look for darker headings and underlined links. The light screenshot can’t show dark mode or how image descriptions are read. The original Git archive didn’t retain final contrast ratios.</p>
 </header>
 <ul class="report-list site-rows">
 <li>
 <div class="report-head">
-<div>
 <h3>NovaPulse AI (specimen)</h3>
-<p class="site-note">Static: 25 → 0 FAIL · 21 → 1 REVIEW · 4 → 3 UNKNOWN (45 text, 17 targets)</p>
-</div>
 <div class="report-links">
-<a href="../web-example/ai-slop-demo/report.html">Compare screenshots</a>
-<a href="../web-example/ai-slop-demo/report.json">JSON</a>
+<a href="../web-example/ai-slop-demo/report.html" aria-label="Compare screenshots for NovaPulse AI (specimen)">Compare screenshots</a>
+<a href="../web-example/ai-slop-demo/report.json" aria-label="JSON for NovaPulse AI (specimen)">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>25 FAIL: color-contrast (17), state-dead-controls (2), state-forms (1) (for example 2.56:1). Top REVIEW: state-target-size (6), color-contrast (2), color-polarity (1). 4 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Replace stubs and fake metrics with real data or explicit demo labels, remove interactive styling from passive decoration, and bind generated views to shared tokens and primitives.</dd></div>
+<div><dt class="site-kicker">Detection</dt>
+<dd>Original: 25 FAIL · 21 REVIEW · 4 UNKNOWN</dd>
+<dd class="site-note">45/46 text runs (partial) · 17/17 controls · Skipped text: 2 · Incomplete</dd>
+<dd>FAIL example (light): a.btn-secondary “See metrics” — 2.56:1; expected at least 4.5:1.</dd>
+</div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt>
+<dd>Preview: 0 FAIL · 1 REVIEW · 3 UNKNOWN</dd>
+<dd class="site-note">47/47 text runs · 18/18 controls · Skipped text: 1 · Incomplete</dd>
+<dd>One proposal: Darken the active See metrics link but preserve the gray disabled Export metrics button. Adjust supporting text for each panel and underline the inline link.</dd>
+<dd class="site-note">One gap: resource blocked or unavailable.</dd>
+</div>
 </dl>
 </li>
 <li>
 <div class="report-head">
-<div>
 <h3>PyPI</h3>
-<p class="site-note">Static: 13 → 0 FAIL · 25 → 3 REVIEW · 7 UNKNOWN (63 text, 53 targets)</p>
-</div>
 <div class="report-links">
-<a href="../web-example/pypi/report.html">Compare screenshots</a>
-<a href="../web-example/pypi/report.json">JSON</a>
+<a href="../web-example/pypi/report.html" aria-label="Compare screenshots for PyPI">Compare screenshots</a>
+<a href="../web-example/pypi/report.json" aria-label="JSON for PyPI">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>13 FAIL: color-contrast (13) (for example 3.17:1). Top REVIEW: state-target-size (23), space-no-overlap (1), color-contrast (1). 7 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Adjust failing pairs only. Keep ordinary text at 4.5:1 or higher and large text and essential UI cues at 3:1 or higher. Preserve genuinely inactive controls.</dd></div>
+<div><dt class="site-kicker">Detection</dt>
+<dd>Original: 13 FAIL · 25 REVIEW · 7 UNKNOWN</dd>
+<dd class="site-note">63/88 text runs (partial) · 53/54 controls (partial) · Skipped text: 24 · Incomplete</dd>
+<dd>FAIL example (light): span.sponsors__description “Visionary sponsor” — 3.17:1; expected at least 4.5:1.</dd>
+</div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt>
+<dd>Preview: 0 FAIL · 3 REVIEW · 7 UNKNOWN</dd>
+<dd class="site-note">63/88 text runs (partial) · 53/54 controls (partial) · Skipped text: 24 · Incomplete</dd>
+<dd>One proposal: Sponsor roles are informative text on active links, not disabled labels. Replace the translucent grey measuring 3.17:1 with a readable grey still lighter than the bold sponsor names.</dd>
+<dd class="site-note">One gap: 1 control around a picture that was not loaded.</dd>
+</div>
 </dl>
 </li>
 <li>
 <div class="report-head">
-<div>
 <h3>EFF</h3>
-<p class="site-note">Static: 16 → 0 FAIL · 50 → 6 REVIEW · 11 UNKNOWN (160 text, 123 targets)</p>
-</div>
 <div class="report-links">
-<a href="../web-example/eff/report.html">Compare screenshots</a>
-<a href="../web-example/eff/report.json">JSON</a>
+<a href="../web-example/eff/report.html" aria-label="Compare screenshots for EFF">Compare screenshots</a>
+<a href="../web-example/eff/report.json" aria-label="JSON for EFF">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>16 FAIL: color-contrast (15), color-not-alone (1) (for example 3.77:1). Top REVIEW: state-target-size (43), state-accessible-names (1), shape-text-alternatives (1). 11 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Pair every hue cue with a visible text label, underline, icon shape, or stroke pattern.</dd></div>
+<div><dt class="site-kicker">Detection</dt>
+<dd>Original: 16 FAIL · 50 REVIEW · 11 UNKNOWN</dd>
+<dd class="site-note">160/160 text runs · 123/124 controls (partial) · Skipped text: 111 · Incomplete</dd>
+<dd>FAIL example (light): a “Charity Navigator” — 3.77:1; expected at least 4.5:1.</dd>
+</div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt>
+<dd>Preview: 0 FAIL · 6 REVIEW · 11 UNKNOWN</dd>
+<dd class="site-note">160/160 text runs · 123/124 controls (partial) · Skipped text: 111 · Incomplete</dd>
+<dd>One proposal: The dates in The Latest measure 3.54:1 on white. Darken just the dates, keeping them a quieter grey than the blue author links and leaving the bylines in place.</dd>
+<dd class="site-note">One gap: clipped or covered target.</dd>
+</div>
 </dl>
 </li>
 <li>
 <div class="report-head">
-<div>
 <h3>Git</h3>
-<p class="site-note">Static: 23 → 0 FAIL · 2 → 0 REVIEW · 5 UNKNOWN (41 text, 20 targets)</p>
-</div>
 <div class="report-links">
-<a href="../web-example/git-scm/report.html">Compare screenshots</a>
-<a href="../web-example/git-scm/report.json">JSON</a>
+<a href="../web-example/git-scm/report.html" aria-label="Compare screenshots for Git">Compare screenshots</a>
+<a href="../web-example/git-scm/report.json" aria-label="JSON for Git">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>23 FAIL: color-contrast (22), color-not-alone (1) (for example 3.39:1). Top REVIEW: state-target-size (1), shape-text-alternatives (1). 5 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Pair every hue cue with a visible text label, underline, icon shape, or stroke pattern.</dd></div>
+<div><dt class="site-kicker">Detection</dt>
+<dd>Original: 23 FAIL · 2 REVIEW · 5 UNKNOWN</dd>
+<dd class="site-note">41/41 text runs · 20/20 controls · Incomplete</dd>
+<dd>FAIL example (light): a “Release Notes” — 3.39:1; expected at least 4.5:1.</dd>
+</div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt>
+<dd>Preview: 0 FAIL · 0 REVIEW · 5 UNKNOWN</dd>
+<dd class="site-note">41/41 text runs · 20/20 controls · Incomplete</dd>
+<dd>One proposal: Deepen the teal used for prose, Release Notes and the search results caption on cream. Preserve the dark theme and leave the search script in charge of when the caption becomes a link.</dd>
+<dd class="site-note">One gap: page scripts were not run.</dd>
+</div>
 </dl>
 </li>
 <li>
 <div class="report-head">
-<div>
 <h3>SQLite</h3>
-<p class="site-note">Static: 0 FAIL · 33 → 4 REVIEW · 4 UNKNOWN (10 text, 47 targets)</p>
-</div>
 <div class="report-links">
-<a href="../web-example/sqlite/report.html">Compare screenshots</a>
-<a href="../web-example/sqlite/report.json">JSON</a>
+<a href="../web-example/sqlite/report.html" aria-label="Compare screenshots for SQLite">Compare screenshots</a>
+<a href="../web-example/sqlite/report.json" aria-label="JSON for SQLite">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. Top REVIEW: state-target-size (27), state-accessible-names (1), type-measure (1). 4 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Enlarge deficient targets to the applicable minimum (24 CSS px for pointer or 44 for touch on both axes). Recheck neighbouring controls and separate destructive actions.</dd></div>
+<div><dt class="site-kicker">Detection</dt>
+<dd>Original: 0 FAIL · 33 REVIEW · 4 UNKNOWN</dd>
+<dd class="site-note">10/66 text runs (partial) · 47/47 controls · Skipped text: 34 · Incomplete</dd>
+<dd>REVIEW example: a “Features” — box 69.078125 × 19 CSS px; expected hit area at least 24 × 24 CSS px.</dd>
+</div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt>
+<dd>Preview: 0 FAIL · 4 REVIEW · 4 UNKNOWN</dd>
+<dd class="site-note">10/66 text runs (partial) · 48/48 controls · Skipped text: 34 · Incomplete</dd>
+<dd>One proposal: Give Common Links entries and the Download and Prior Releases buttons a 24 px minimum target. Keep the version link inline with its date and preserve the nested lists and button styling.</dd>
+<dd class="site-note">One gap: picture, video or embedded content in 1 element.</dd>
+</div>
 </dl>
 </li>
 <li>
 <div class="report-head">
-<div>
 <h3>Hacker News</h3>
-<p class="site-note">Static: 241 → 0 FAIL · 184 → 0 REVIEW · 4 UNKNOWN (365 text, 201 targets)</p>
-</div>
 <div class="report-links">
-<a href="../web-example/hacker-news/report.html">Compare screenshots</a>
-<a href="../web-example/hacker-news/report.json">JSON</a>
+<a href="../web-example/hacker-news/report.html" aria-label="Compare screenshots for Hacker News">Compare screenshots</a>
+<a href="../web-example/hacker-news/report.json" aria-label="JSON for Hacker News">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>241 FAIL: color-contrast (241) (for example 3.54:1). Top REVIEW: state-target-size (111), color-contrast (67), state-accessible-names (1). 4 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Adjust failing pairs only. Keep ordinary text at 4.5:1 or higher and large text and essential UI cues at 3:1 or higher. Preserve genuinely inactive controls.</dd></div>
+<div><dt class="site-kicker">Detection</dt>
+<dd>Original: 241 FAIL · 184 REVIEW · 4 UNKNOWN</dd>
+<dd class="site-note">365/365 text runs · 201/201 controls · Incomplete</dd>
+<dd>FAIL example (light): span.rank “1.” — 3.54:1; expected at least 4.5:1.</dd>
+</div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt>
+<dd>Preview: 0 FAIL · 0 REVIEW · 4 UNKNOWN</dd>
+<dd class="site-note">365/365 text runs · 201/201 controls · Incomplete</dd>
+<dd>One proposal: The grey ranks, domains, bylines and search caption measure 3.54:1 on ivory. Darken that secondary text and its punctuation, keeping visited titles grey, unread titles black and the orange masthead unchanged.</dd>
+<dd class="site-note">One gap: picture, video or embedded content in 1 element.</dd>
+</div>
 </dl>
 </li>
 <li>
 <div class="report-head">
-<div>
 <h3>GOV.UK</h3>
-<p class="site-note">Static: 0 FAIL · 44 → 1 REVIEW · 5 UNKNOWN (120 text, 82 targets)</p>
-</div>
 <div class="report-links">
-<a href="../web-example/gov-uk/report.html">Open annotated report</a>
-<a href="../web-example/gov-uk/report.json">JSON</a>
+<a href="../web-example/gov-uk/report.html" aria-label="Open annotated report for GOV.UK">Open annotated report</a>
+<a href="../web-example/gov-uk/report.json" aria-label="JSON for GOV.UK">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>0 FAIL in static capture. Top REVIEW: state-target-size (43), color-contrast (1). 5 UNKNOWN caveats.</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>Enlarge deficient targets to the applicable minimum (24 CSS px for pointer or 44 for touch on both axes). Recheck neighbouring controls and separate destructive actions.</dd></div>
+<div><dt class="site-kicker">Detection</dt>
+<dd>Original: 0 FAIL · 44 REVIEW · 5 UNKNOWN</dd>
+<dd class="site-note">120/121 text runs (partial) · 82/82 controls · Skipped text: 73 · Incomplete</dd>
+<dd>REVIEW example: a.govuk-link “Childcare account: sign in” — box 220.109375 × 23 CSS px; expected hit area at least 24 × 24 CSS px.</dd>
+</div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt>
+<dd>Preview: 0 FAIL · 1 REVIEW · 5 UNKNOWN</dd>
+<dd class="site-note">120/121 text runs (partial) · 82/82 controls · Skipped text: 73 · Incomplete</dd>
+<dd>One proposal: The directory and support links are separate list items, even where they sit side by side. Raise their 23 px hit height to 24 px and leave the link in the licence sentence inline.</dd>
+<dd class="site-note">One gap: picture, video or embedded content in 15 elements.</dd>
+</div>
 </dl>
 </li>
 </ul>

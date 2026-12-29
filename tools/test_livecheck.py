@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Thread
+from threading import Event, Thread
 from time import monotonic
 import unittest
 
@@ -77,6 +77,233 @@ class LiveCheckTests(unittest.TestCase):
         else:
             path.write_text(content, encoding="utf-8")
         return path
+
+    def localhost(self, handler):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return f"http://127.0.0.1:{server.server_address[1]}"
+
+    def serve(self, pages):
+        paths = []
+
+        class Handler(BaseHTTPRequestHandler):
+            # Send these small responses together. Chrome can close a rejected
+            # document as soon as its status or content type becomes available.
+            wbufsize = -1
+
+            def do_GET(self):
+                path = self.path.partition("?")[0]
+                paths.append(path)
+                page = pages.get(path, (404, "text/html", "<title>Missing</title>"))
+                status, kind, content = page() if callable(page) else page
+                body = content.encode("utf-8")
+                self.send_response(status)
+                self.send_header("Location" if status == 302 else "Content-Type", kind)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        return self.localhost(Handler), paths
+
+    def test_only_usable_main_documents_are_sampled_or_given_the_next_action(self):
+        origin, paths = self.serve({
+            "/missing": (404, "text/html", "<title>Missing</title><p>This is not the app.</p>"),
+            "/down": (503, "text/html", """<title>Unavailable</title>
+                <input id="draft" oninput="fetch('/typed')">"""),
+            "/empty": (204, "text/html", ""),
+            "/api": (200, "application/json", '{"status":"not a page"}'),
+            "/automatic": (200, "text/html", """<title>Moving</title>
+                <script>setTimeout(() => location.replace('/down?private'), 30)</script>"""),
+            "/app": (200, "text/html", """<!doctype html><html lang=en><title>Open draft</title>
+                <a href="/down?private" id="open">Open</a>
+                <a href="/empty?private" id="empty">Empty</a>
+                <input id="draft" oninput="fetch('/typed')"></html>"""),
+        })
+        bounds = pagecheck.limits(PROFILE["targets"])
+        for ui in (False, True):
+            for path, click, expected in (("/missing", None, "404"), ("/empty", None, "main document"),
+                                          ("/api", None, "HTML"), ("/automatic", None, "503"),
+                                          ("/app", "#open", "503"), ("/app", "#empty", "main document")):
+                with self.subTest(path=path, click=click, ui=ui):
+                    url = origin + path + "?private"
+                    steps = [{"name": "edit", "click": click, "fill": "#draft", "value": "sensitive input"}] if click else []
+                    check = (ui_extract._extract_async(url, live=True, steps=steps, browser=self.browser) if ui else
+                             livecheck._inspect_live_async(url, bounds, steps=steps, browser=self.browser))
+                    with self.assertRaisesRegex(ValueError, expected) as caught:
+                        self.loop.run_until_complete(check)
+                    self.assertNotIn("private", str(caught.exception))
+        self.assertNotIn("/typed", paths)
+
+    def test_redirect_subframe_hash_and_ready_spa_state(self):
+        origin, paths = self.serve({
+            "/start": (302, "/app", ""),
+            "/app": (200, "text/html; charset=utf-8", """<!doctype html><html lang=en><title>Account</title>
+                <meta name="color-scheme" content="light dark">
+                <style>html,button {color:black; background:white} #result {color:#ccc}</style>
+                <iframe hidden src="/missing"></iframe><button id="open">Open</button>
+                <a id="jump" href="#result">Jump</a>
+                <i class="ready" hidden></i><p class="ready" id="result" hidden>Ready</p>
+                <script>
+                  fetch('/poll.js');
+                  document.querySelector('#open').onclick = () => {
+                    history.pushState(null, '', '/account');
+                    setTimeout(() => document.querySelector('#result').hidden = false, 250);
+                  };
+                </script></html>"""),
+        })
+        steps = livecheck.parse_steps(b"""
+- name: account
+  click: '#open'
+  wait_ms: 0
+  wait_for: '.ready'
+- name: jump
+  click: '#jump'
+""")
+        evidence = {}
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            origin + "/start", pagecheck.limits(PROFILE["targets"]), browser=self.browser, steps=steps, evidence=evidence,
+        ))
+        self.assertEqual(report["states"], ["initial", "account", "jump"])
+        self.assertIn("/missing", paths)
+        self.assertIn("/poll.js", paths)
+        self.assertNotIn("/account", paths)
+        self.assertFalse(any(f.get("reason") == "scripts" or f.get("audit") == "broken-local-resource"
+                             for f in report["findings"]))
+        self.assertTrue(any(f.get("state") == "account" and f["rule"] == "color-contrast" and f["status"] == "FAIL"
+                            for f in report["findings"]))
+        self.assertEqual(set(report["samples"]["initial"]["text"]), {"light", "dark"})
+        self.assertEqual(set(report["samples"]["account"]["text"]), {"light"})
+        self.assertGreater(report["samples"]["account"]["text"]["light"], report["samples"]["initial"]["text"]["light"])
+        self.assertEqual(set(evidence), set(report["states"]))
+        self.assertNotIn("anchors", report)
+        self.assertIn("Initial state only", report["scope"])
+        self.assertIn("No automatic control interactions", report["scope"])
+        snaps, _ = self.loop.run_until_complete(ui_extract._extract_async(
+            origin + "/start", live=True, steps=steps, browser=self.browser,
+        ))
+        self.assertEqual([s["state_id"] for s in snaps], ["state:initial", "state:account", "state:jump"])
+        self.assertFalse(any("scripts" in s.get("caveats", ()) for s in snaps))
+
+    def test_wait_for_alone_rejects_hidden_match_without_exposing_selector(self):
+        target = self.write("loading.html", "<title>Loading</title><p id=private hidden>Unavailable</p>")
+        step, = livecheck.parse_steps(b"- name: loaded\n  wait_for: '#private'\n")
+
+        async def wait():
+            context = await self.browser.new_context(offline=True)
+            try:
+                url, folder, base = livecheck._open_live(str(target))
+                origin = await livecheck._route_live(context, url, folder, base)
+                page = await context.new_page()
+                capture = livecheck._LiveCapture(page, origin)
+                await livecheck._visit_live(page, url, capture=capture)
+                await livecheck._run_step(page, step, capture=capture, timeout=80)
+            finally:
+                await context.close()
+
+        with self.assertRaisesRegex(ValueError, "wait_for") as caught:
+            self.loop.run_until_complete(wait())
+        self.assertNotIn("private", str(caught.exception))
+
+    def test_pending_script_marks_its_state_before_failure_arrives_in_next_state(self):
+        release = Event()
+
+        def delayed():
+            release.wait(10)
+            return 503, "text/javascript", ""
+
+        def finish():
+            release.set()
+            return 204, "text/plain", ""
+
+        origin, _ = self.serve({
+            "/": (200, "text/html", """<!doctype html><html lang=en><title>Queue</title>
+                <style>html {background:white}</style>
+                <button id="load">Load</button><button id="finish" onclick="fetch('/finish')">Finish</button>
+                <p id="done" hidden>Stopped</p>
+                <script>
+                  document.querySelector('#load').onclick = () => {
+                    const s = document.createElement('script');
+                    s.src = '/late.js?private';
+                    s.onerror = () => document.querySelector('#done').hidden = false;
+                    document.head.append(s);
+                  };
+                </script></html>"""),
+            "/late.js": delayed,
+            "/finish": finish,
+        })
+        self.addCleanup(release.set)
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            origin + "/", pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+            steps=[{"name": "load", "click": "#load"}, {"name": "finish", "click": "#finish", "wait_for": "#done"}],
+        ))
+        self.assertFalse(report["counts"]["complete"])
+        gaps = [f["state"] for f in report["findings"] if f.get("reason") == "scripts" and f["status"] == "UNKNOWN"]
+        self.assertEqual(gaps, ["load", "finish"])
+        broken, = [f for f in report["findings"] if f.get("audit") == "broken-local-resource"]
+        self.assertEqual(broken["state"], "load")
+        self.assertIn("503 /late.js", broken["observed"])
+        self.assertNotIn("private", str(report))
+
+    def test_failed_import_and_blocked_script_leave_paint_layout_and_looks_unsettled(self):
+        target = self.write("fallback.html", """<!doctype html><html lang=123><title>Fallback</title>
+            <style>@import url('theme.css?private');
+              html {background:white; color:#bbb}
+              .gradient {background:linear-gradient(#fff,#eee)}
+            </style><script src="https://cdn.invalid/client.js?private"></script>
+            <p>Flat fallback</p><p class="gradient">Gradient fallback</p>
+            <a id="next" href="ready.html">Next</a></html>""")
+        self.write("ready.html", """<!doctype html><html lang=en><title>Next</title>
+            <p style="background:white;color:#ccc">New document</p></html>""")
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(target), pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+            looks=("dark",), steps=[{"name": "next", "click": "#next"}],
+        ))
+        rows = report["findings"]
+        self.assertFalse(report["counts"]["complete"])
+        self.assertTrue(any(f["status"] == "FAIL" and f.get("audit") == "html-lang-valid" for f in rows))
+        self.assertEqual({f["rule"] for f in rows if f.get("reason") == "styles" and f["status"] == "UNKNOWN"},
+                         {"color-contrast", "state-target-size", "type-user-scaling"})
+        self.assertTrue(any(f.get("reason") == "scripts" and f["status"] == "UNKNOWN" for f in rows))
+        self.assertTrue(any(f.get("look") == "dark" and f["status"] == "UNKNOWN" for f in rows))
+        self.assertTrue(any(f["status"] == "REVIEW" and f.get("review") == "styles" and "ratio" in f for f in rows))
+        self.assertEqual([f["status"] for f in rows if f.get("audit") == "pixel-contrast"], ["REVIEW"])
+        self.assertEqual([f.get("state") for f in rows if f["rule"] == "color-contrast" and f["status"] == "FAIL"], ["next"])
+        self.assertEqual(report["samples"]["initial"]["targets"], 0)
+        self.assertNotIn("private", str(report))
+
+    def test_missing_picture_pixels_stay_unread_and_hidden_broken_images_do_not_fail(self):
+        self.write("black.png", make_png(1, 1, [(0, 0, 0)]))
+        target = self.write("pictures.html", """<!doctype html><html lang=en><title>Pictures</title>
+            <style>
+              html {background:white} p {color:white}
+              .blocked {background:white url("https://cdn.invalid/back.png?private")}
+              .missing {background:white url("missing.png?private")}
+              .loaded {background:white url("black.png")}
+              .gradient {background:linear-gradient(white,white)}
+            </style>
+            <div class="blocked"><p>Blocked background</p></div><p class="missing">Missing background</p>
+            <p class="loaded">Loaded background</p><p class="gradient">Faint gradient</p>
+            <div style="display:none"><img id="hidden" src="missing.png"></div>
+            <div style="opacity:0"><img id="transparent" width=40 height=40 src="missing.png"></div>
+            <img id="visible" src="missing.png?private" width=40 height=40 alt="Chart">
+            <img id="collapsed" src="missing.png" style="display:block;width:0;height:0" alt="Map">
+            </html>""")
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(target), pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+        ))
+        self.assertEqual([r["min_ratio"] for r in report["observations"]["pixel_runs"]], [21, 1])
+        self.assertEqual(report["counts"]["text_unmeasured"], 2)
+        self.assertEqual([f["status"] for f in report["findings"] if f.get("audit") == "pixel-contrast"], ["FAIL"])
+        broken, = [f for f in report["findings"] if f.get("audit") == "broken-image-live"]
+        self.assertEqual(broken["status"], "FAIL")
+        self.assertEqual([report["names"][p].split()[0] for p in broken["places"]], ["img#visible", "img#collapsed"])
+        self.assertNotIn("private", str(report))
 
     def test_live_runs_scripts_loads_real_images_and_samples_gradient_pixels(self):
         # 20x10 red PNG stretched to 120x20 (ratio 2:1 -> 6:1, distortion 3.0x).
@@ -229,14 +456,7 @@ class LiveCheckTests(unittest.TestCase):
             def log_message(self, format, *args):
                 pass
 
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        port = server.server_address[1]
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        self.addCleanup(server.server_close)
-        self.addCleanup(server.shutdown)
-
-        url = f"http://127.0.0.1:{port}/index.html"
+        url = self.localhost(Handler) + "/index.html"
         started = monotonic()
         report = livecheck.inspect_live(url, PROFILE)
         elapsed = monotonic() - started
@@ -381,6 +601,35 @@ class LiveCheckTests(unittest.TestCase):
         ])
         self.assertEqual(rows[1]["review"], "aria-disabled")
         self.assertGreater(rows[3]["ratio"], rows[2]["ratio"])
+
+    def test_live_reused_text_slot_keeps_distinct_failures_but_not_repeats_or_form_values(self):
+        origin, _ = self.serve({"/": (200, "text/html", """<!doctype html><html lang=en><title>Statement</title>
+            <style>html {background:white} p {color:#bbb} button {background:white;color:black;padding:10px}</style>
+            <p>Private amount</p><button>Review</button>
+            <input aria-label="Account" name="private-account" value="private first">
+            <textarea>private draft</textarea>
+            <script>
+              document.querySelector('button').onclick = () => {
+                document.querySelector('p').textContent = 'Private balance';
+                document.querySelector('input').value = 'private second';
+              };
+            </script></html>""")})
+        evidence = {}
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            origin + "/", pagecheck.limits(PROFILE["targets"]), browser=self.browser, evidence=evidence,
+            steps=[{"name": "review", "click": "button"}, {"name": "repeat", "wait_ms": 0}],
+        ))
+        rows = [f for f in report["findings"] if f["rule"] == "color-contrast" and f["status"] == "FAIL"]
+        self.assertEqual([r.get("state") for r in rows], [None, "review"])
+        base = rows[0]["where"].partition(" [childNodes[")[0]
+        samples = report["samples"]
+        self.assertNotEqual(samples["initial"]["anchors"][base], samples["review"]["anchors"][base])
+        self.assertNotIn("anchors", samples["repeat"])
+        _, account, draft = (row["where"] for row in report["observations"]["targets"])
+        self.assertEqual(evidence["initial"]["anchors"][account], evidence["review"]["anchors"][account])
+        self.assertNotIn(account, samples["initial"]["anchors"])
+        self.assertNotIn(draft, evidence["initial"]["anchors"])
+        self.assertNotIn("private", str((samples, evidence)).lower())
 
     def test_live_step_runtime_failures_follow_each_state_and_explicit_navigation(self):
         page = self.write("steps.html", """<!doctype html><html lang="en">
@@ -864,6 +1113,9 @@ class LiveCheckTests(unittest.TestCase):
             "- name: neg-wait\n  wait_ms: -1", "- name: huge-wait\n  wait_ms: 10001",
             "- name: nan-wait\n  wait_ms: .nan", "- name: bool-wait\n  wait_ms: true",
             "- name: invalid\n  click: '#go'\n  press: []", "- name: empty\n  fill: ''\n  value: test",
+            "- name: ready\n  wait_for: '   '", "- name: ready\n  wait_for: 1",
+            "- name: initial\n  wait_ms: 0", "- name: next\n  wait_ms: 0\n- name: next\n  wait_ms: 1",
+            "- name: date\n  wait_ms: 0\n  value: 2024-01-01",
         )):
             p = self.write(f"bad-steps-{idx}.yaml", body)
             with self.assertRaises(ValueError, msg=f"case {idx} accepted: {body!r}"):

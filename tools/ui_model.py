@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict, deque
 from functools import lru_cache
 from graphlib import CycleError, TopologicalSorter
+from hashlib import sha256
 import math
 from pathlib import Path
 import re
@@ -12,6 +13,7 @@ from typing import Any
 
 import yaml
 
+import axcheck
 import catalog
 from intent import annotate
 from primitives import nonblank, parse_json
@@ -40,6 +42,16 @@ _LOADING_SIGNAL_ROLES = frozenset({"status", "progressbar"})
 _LIVE_VALUES = frozenset({"polite", "assertive"})
 _WS_RE = re.compile(r"\s+")
 _MAX_FILE_BYTES = 8 * 1024 * 1024
+_CAPTURE_GAPS = {
+    "limit": "the UI node limit was reached and additional nodes were omitted",
+    "media": "content inside a visible frame or other media was not captured",
+    "scripts": "page scripts were not run or did not finish loading",
+    "styles": "a stylesheet was unavailable",
+    "fonts": "fonts were unavailable or had not settled",
+    "resources": "a page resource was blocked or unavailable",
+    "shadow": "part of the shadow tree was not captured",
+}
+_TREE_GAPS = frozenset({"limit", "media", "scripts", "shadow", "styles"})
 
 UI_MODEL_RULES = frozenset({
     "shape-signifiers",
@@ -282,6 +294,9 @@ def validate_snapshot(snapshot: dict) -> list[str]:
     prov = snapshot.get("provenance")
     if prov not in ("observed", "inferred"):
         errors.append(f"snapshot.provenance: expected 'observed' or 'inferred', got {prov!r}")
+    caveats = snapshot.get("caveats", [])
+    if not isinstance(caveats, list) or not all(nonblank(code) for code in caveats):
+        errors.append("snapshot.caveats: expected a list of nonblank reason codes")
     vp = snapshot.get("viewport")
     if vp is not None:
         if not isinstance(vp, dict) or not _finite_num(vp.get("w")) or not _finite_num(vp.get("h")) or vp["w"] <= 0 or vp["h"] <= 0:
@@ -745,6 +760,9 @@ def _ui_graph(ui_ont, snapshots, behavior, intents) -> dict:
 def _finish_graph(graph: dict, findings, closure=None) -> tuple[list[str], dict]:
     tbox, members, triples = graph["tbox"], graph["members"], graph["triples"]
     for f in findings:
+        # A gap in the observation is not a violation by the UI entity.
+        if f.get("status") == "UNKNOWN" or f.get("unless"):
+            continue
         rid = f.get("rule")
         if not nonblank(rid):
             continue
@@ -777,6 +795,28 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
     for snap in snapshots:
         sid = snap["state_id"]
         prov = snap["provenance"]
+        gaps = frozenset(snap.get("caveats") or ())
+        if snap.get("ax_summary") is not None and not axcheck.tree_available(snap["ax_summary"]):
+            gaps = gaps.union((axcheck.AX_GAP["audit"],))
+        for code in sorted(gaps):
+            if code == axcheck.AX_GAP["audit"]:
+                emit(**axcheck.AX_GAP, where=sid, entity_id=sid, state=sid, provenance=prov,
+                     next_action="Recapture this state in Chrome with the accessibility tree enabled.")
+                continue
+            emit(
+                rule="state-semantic-structure", audit="ui-capture-gap", where=sid, entity_id=sid,
+                state=sid, provenance=prov, status="UNKNOWN", reason=code,
+                observed=_CAPTURE_GAPS.get(code, f"UI capture gap: {code}"),
+                expected="the UI tree and its rendering inputs are available for this state",
+                next_action="Inspect the omitted content separately or capture this state again with the missing inputs.",
+            )
+        # Only weaken claims that depend on an omitted input. A contradiction
+        # between two recorded labels, for instance, survives a truncated tree.
+        tree_gaps = gaps & _TREE_GAPS
+        rendering_gaps = gaps & {"styles", "scripts"}
+        heading_gaps = gaps & {"limit", "styles", "scripts", "fonts"}
+        label_gaps = gaps & {"limit", "scripts", "shadow"}
+        script_gaps = gaps & {"scripts"}
         vp = snap.get("viewport") or {}
         vp_area = (vp["w"] * vp["h"]) if (_finite_num(vp.get("w")) and _finite_num(vp.get("h")) and vp["w"] > 0 and vp["h"] > 0) else None
         nodes = snap.get("nodes") or ()
@@ -855,6 +895,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                     emit(
                         rule="shape-signifiers",
                         audit="fake-control",
+                        unless=rendering_gaps,
                         where=entity_id,
                         entity_id=entity_id,
                         state=sid,
@@ -867,6 +908,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                     emit(
                         rule="shape-signifiers",
                         audit="missing-signifier",
+                        unless=rendering_gaps,
                         where=entity_id,
                         entity_id=entity_id,
                         state=sid,
@@ -894,6 +936,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                     emit(
                         rule="state-semantic-structure",
                         audit="visual-heading-mismatch",
+                        unless=heading_gaps,
                         where=entity_id,
                         entity_id=entity_id,
                         state=sid,
@@ -911,6 +954,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                         emit(
                             rule="state-accessible-names",
                             audit="missing-accessible-name",
+                            unless=script_gaps,
                             where=entity_id,
                             entity_id=entity_id,
                             state=sid,
@@ -935,6 +979,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                         emit(
                             rule="state-forms",
                             audit="unlabelled-input",
+                            unless=label_gaps,
                             where=entity_id,
                             entity_id=entity_id,
                             state=sid,
@@ -955,6 +1000,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                     emit(
                         rule="state-modal-focus",
                         audit="overlay-dialog-mismatch",
+                        unless=rendering_gaps,
                         where=entity_id,
                         entity_id=entity_id,
                         state=sid,
@@ -1006,6 +1052,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                         emit(
                             rule="state-nonvisual-graph",
                             audit="unexposed-canvas",
+                            unless=tree_gaps,
                             where=entity_id,
                             entity_id=entity_id,
                             state=sid,
@@ -1020,6 +1067,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
             emit(
                 rule="state-semantic-structure",
                 audit="landmark-orphan",
+                unless=tree_gaps,
                 where=sid,
                 entity_id=sid,
                 state=sid,
@@ -1049,6 +1097,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                     emit(
                         rule="state-modal-focus",
                         audit="modal-focus-escape",
+                        unless=tree_gaps,
                         where=f"{sid}::{src}",
                         entity_id=f"{sid}::{mid}",
                         state=sid,
@@ -1097,6 +1146,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                 emit(
                     rule="state-record-identity",
                     audit="ambiguous-sibling-controls",
+                    unless=label_gaps,
                     where=f"{sid}::{parent or snap['root_id']}",
                     entity_id=f"{sid}::{group[0]['id']}",
                     state=sid,
@@ -1123,6 +1173,12 @@ def _check_behavior_and_intents(
         "unreachable_intents": [],
     }
 
+    if not behavior and closure is None:
+        return summary
+    gaps = {
+        sid: _TREE_GAPS.intersection(snap["caveats"])
+        for sid, snap in snap_by_state.items() if snap.get("caveats")
+    }
     if behavior:
         states = behavior.get("states") or {}
         transitions = behavior.get("transitions") or ()
@@ -1187,6 +1243,7 @@ def _check_behavior_and_intents(
                         emit(
                             rule="state-announcements",
                             audit="state-desync-error",
+                            unless=gaps.get(dst_s),
                             where=tid,
                             entity_id=tid,
                             state=dst_s,
@@ -1231,6 +1288,7 @@ def _check_behavior_and_intents(
                         emit(
                             rule="state-component-states",
                             audit="state-desync-loading",
+                            unless=gaps.get(dst_s),
                             where=tid,
                             entity_id=tid,
                             state=dst_s,
@@ -1296,6 +1354,7 @@ def _check_behavior_and_intents(
                     emit(
                         rule="state-focus-recovery",
                         audit="focus-drop-on-transition",
+                        unless=gaps.get(dst_s),
                         where=tid,
                         entity_id=tid,
                         state=dst_s,
@@ -1317,6 +1376,7 @@ def _check_behavior_and_intents(
                     emit(
                         rule="state-error-message",
                         audit="error-dead-end",
+                        unless=gaps.get(sid),
                         where=sid,
                         entity_id=sid,
                         state=sid,
@@ -1329,6 +1389,7 @@ def _check_behavior_and_intents(
                     emit(
                         rule="state-operational-states",
                         audit="journey-dead-end",
+                        unless=gaps.get(sid),
                         where=sid,
                         entity_id=sid,
                         state=sid,
@@ -1373,6 +1434,7 @@ def _check_behavior_and_intents(
                         emit(
                             rule="state-dead-controls",
                             audit="dead-control",
+                            unless=gaps.get(sid),
                             where=scoped,
                             entity_id=scoped,
                             state=sid,
@@ -1385,6 +1447,7 @@ def _check_behavior_and_intents(
                     emit(
                         rule="state-dead-controls",
                         audit="dead-control",
+                        unless=gaps.get(sid),
                         where=scoped,
                         entity_id=scoped,
                         state=sid,
@@ -1407,20 +1470,23 @@ def _check_behavior_and_intents(
                     if j.get("entry_state") in states
                 ] or [init_state]
                 max_steps = item.get("max_steps")
+                paths = [reach_dist if entry == init_state else _bfs(entry)[0] for entry in entries]
+                path_gaps = {code for path in paths for sid in path for code in gaps.get(sid, ())}
                 for oid in item.get("target_outcomes") or ():
                     best_dist: int | None = None
-                    for entry in entries:
-                        dmap, _ = _bfs(entry)
+                    for dmap in paths:
                         for tr in transitions:
                             if tr["from_state"] in dmap and oid in (tr.get("outcomes") or ()):
                                 cand = dmap[tr["from_state"]] + 1
                                 if best_dist is None or cand < best_dist:
                                     best_dist = cand
                     if best_dist is None:
-                        summary["unreachable_intents"].append({"intent": iid, "outcome": oid})
+                        if not path_gaps:
+                            summary["unreachable_intents"].append({"intent": iid, "outcome": oid})
                         emit(
                             rule="state-navigation-shape",
                             audit="intent-unreachable",
+                            unless=path_gaps,
                             where=iid,
                             entity_id=iid,
                             state=entries[0],
@@ -1433,6 +1499,7 @@ def _check_behavior_and_intents(
                         emit(
                             rule="state-navigation-shape",
                             audit="intent-exceeds-max-steps",
+                            unless=path_gaps,
                             where=iid,
                             entity_id=iid,
                             state=entries[0],
@@ -1444,6 +1511,8 @@ def _check_behavior_and_intents(
 
     # Prover 7b & 8b: Structural checks on declared UserJourneys & IntentJourneySpec.
     if closure is not None:
+        # The touchpoint resolver searches all supplied snapshots, not just the entry.
+        binding_gaps = frozenset().union(*gaps.values())
         intent_map = {it["id"]: it for it in intents["intentions"]}
         i_prov = intents["provenance"]
         bound_steps = {s for s, p, _ in triples if p == "uses_touchpoint"}
@@ -1488,6 +1557,7 @@ def _check_behavior_and_intents(
                         emit(
                             rule="state-navigation-shape",
                             audit="unresolved-touchpoint",
+                            unless=binding_gaps,
                             where=full_st,
                             entity_id=full_st,
                             state=j.get("entry_state") or "unresolved",
@@ -1505,6 +1575,7 @@ def _check_behavior_and_intents(
                     emit(
                         rule="state-navigation-shape",
                         audit="journey-missing-target-outcome",
+                        unless=binding_gaps,
                         where=jid,
                         entity_id=jid,
                         state=j.get("entry_state") or "declared",
@@ -1659,6 +1730,39 @@ def require_valid_audit(report: dict) -> None:
         raise ValueError("UI model validation failed: " + "; ".join(errors))
 
 
+def _node_anchors(snapshots, failed=None):
+    """Match unique observed identities within a state, never by a generated node ID."""
+    anchors = {}
+    state_counts = Counter(snap["state_id"] for snap in snapshots)
+    for snap in snapshots:
+        if snap["framework"] != "web-dom" or snap["provenance"] != "observed" or state_counts[snap["state_id"]] != 1:
+            continue
+        candidates = {}
+        for node in snap["nodes"]:
+            selector = node.get("selector")
+            if isinstance(selector, str) and selector.startswith("#"):
+                key = selector
+                eligible = len(selector) > 1 and not node.get("ambiguous_id")
+            else:
+                # Legacy excerpts and accessible names do not establish the text's source.
+                key = node.get("dom_identity")
+                if not isinstance(key, str) or not re.fullmatch("[0-9a-f]{64}", key):
+                    continue
+                eligible = node["kind"] in ("UIControl", "UIContent") and "limit" not in snap.get("caveats", ())
+            visible = (node.get("visual") or {}).get("visible") is True
+            hidden = ((node.get("semantics") or {}).get("states") or {}).get("hidden") is True
+            observed = node.get("provenance", "observed") == "observed"
+            unique = eligible and visible and not hidden and observed and key not in candidates
+            candidates[key] = node["id"] if unique else None
+        # Include successful peers in the ambiguity check even when saving failures only.
+        for key, nid in candidates.items():
+            if nid:
+                entity = f"{snap['state_id']}::{nid}"
+                if failed is None or entity in failed:
+                    anchors[entity] = sha256(key.encode("utf-8")).hexdigest() if key.startswith("#") else key
+    return anchors
+
+
 def audit_ui_model(
     snapshots: list[dict],
     behavior: dict | None = None,
@@ -1720,13 +1824,21 @@ def audit_ui_model(
         expected: str,
         next_action: str,
         status: str | None = None,
+        reason: str | None = None,
+        unless=(),
     ) -> None:
         if rule not in adopted_rules:
             raise ValueError(f"Prover emitted unknown/unadopted rule ID: {rule!r}")
-        # Axiom A1.1: inferred snapshots cannot emit corroborated FAIL or certify PASS.
+        # Axiom A1.1: inferred evidence cannot prove a fault, and missing
+        # evidence stays UNKNOWN even when the supplied snapshot was inferred.
         is_inferred = provenance == "inferred"
-        out_status = "REVIEW" if is_inferred else (status or "FAIL")
-        key = (rule, audit, where, entity_id, state, out_status, observed)
+        out_status = status or "FAIL"
+        if out_status == "FAIL" and (is_inferred or unless):
+            out_status = "REVIEW"
+        if unless:
+            observed = f"In the partial capture only: {observed}"
+            next_action = "Check this observation with the missing inputs before treating it as a fault."
+        key = (rule, audit, where, entity_id, state, out_status, reason or "", observed)
         if key in seen_keys:
             return
         seen_keys.add(key)
@@ -1744,6 +1856,10 @@ def audit_ui_model(
         }
         if is_inferred:
             row["inferred"] = True
+        if reason:
+            row["reason"] = reason
+        if unless:
+            row["unless"] = sorted(unless)
         findings.append(row)
 
     _check_snapshots(snapshots, emit)
@@ -1761,6 +1877,14 @@ def audit_ui_model(
     review_count = sum(1 for f in findings if f["status"] == "REVIEW")
     unknown_count = sum(1 for f in findings if f["status"] == "UNKNOWN")
     any_observed = any(s["provenance"] == "observed" for s in snapshots)
+    if any_observed and fail_count:
+        failed = defaultdict(list)
+        for row in findings:
+            if row["status"] == "FAIL" and row["provenance"] == "observed":
+                failed[row["entity_id"]].append(row)
+        for entity, anchor in _node_anchors(snapshots, failed).items():
+            for row in failed[entity]:
+                row["anchor"] = anchor
     authority = "observed_partial" if any_observed else "advisory"
     if all_ont_errors:
         unknown_count += 1

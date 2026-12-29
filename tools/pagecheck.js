@@ -8,10 +8,11 @@
 //   spacing   only return text clipped under WCAG 1.4.12 text-spacing overrides
 //   zoom      only return text clipped or overflowing at 200% font size
 //   pixels    also return candidate text boxes whose paint couldn't be resolved statically
-//   live      page scripts actually ran, so do not record a 'scripts' gap
+//   live      scripts enabled; the live capture records unavailable dependencies
+//   missingImages  failed or pending live picture requests, never returned in the sample
 //   idCounts  original document IDs when the inert preview omits elements
 //   names     only say what the author would look for in the source to find each of these places
-function samplePage(win, {floor, captions = true, advance = false, reflow = false, spacing = false, zoom = false, pixels = false, live = false, idCounts, names} = {}) {
+function samplePage(win, {floor, captions = true, advance = false, reflow = false, spacing = false, zoom = false, pixels = false, live = false, missingImages, idCounts, names} = {}) {
     const {Document, Element, HTMLElement, HTMLInputElement, Node, NodeFilter} = win;
     const {innerWidth, innerHeight, scrollX, scrollY} = win;
     const getComputedStyle = win.getComputedStyle.bind(win);
@@ -1996,18 +1997,32 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     }
     const opaqueLayer = layer => layer.length === 7 || layer.endsWith('ff');
     const photos = 'img,video,input[type=image i]';
-    // Static capture substitutes empty pictures. A shadow, effect or translucent gradient can obscure
-    // the reason for missing paint, so look through to the first opaque backing before sampling pixels.
+    // Static capture substitutes empty pictures. In live mode match only the
+    // unavailable requests. Computed CSS quotes URLs, including image-set entries.
+    const unavailable = missingImages?.length ? new Set(missingImages) : null;
+    function missingFile(style) {
+        if (!fileImage(style)) return false;
+        if (!live) return true;
+        if (!unavailable) return false;
+        for (const [, value] of style.backgroundImage.matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
+            const url = value.replace(/\\(["\\])/g, '$1').split('#', 1)[0];
+            if (unavailable.has(url)) return true;
+        }
+        return false;
+    }
+    // A shadow, effect or translucent gradient can obscure the reason for
+    // missing paint, so look through to the first opaque backing.
     function omittedPicture(leaf, rect) {
         for (let el = leaf; el; el = parentOf(el)) {
             const {reason, visibility, layer, picture, box} = surface(el);
             if (visibility === 'hidden' && el !== body && el !== root) continue;
-            if (reason === 'generated' || (reason || picture && intersects(picture, rect)) && fileImage(getComputedStyle(el))) return true;
+            if (reason === 'generated' || (reason || picture && intersects(picture, rect)) && missingFile(getComputedStyle(el))) return true;
             if (layer && opaqueLayer(layer) && (!box || covers(box, rect))) break;
         }
         return boxes.some(b => !b.ink && intersects(b.rect, rect) && (b.extra
-            ? fileImage(getComputedStyle(b.el, '::before')) || fileImage(getComputedStyle(b.el, '::after'))
-            : !contains(b.el, leaf) && (matches(b.el, photos) || fileImage(getComputedStyle(b.el)))));
+            ? missingFile(getComputedStyle(b.el, '::before')) || missingFile(getComputedStyle(b.el, '::after'))
+            : !contains(b.el, leaf) && (matches(b.el, photos) && (!live || !(b.el.naturalWidth || b.el.videoWidth)) ||
+                missingFile(getComputedStyle(b.el)))));
     }
     function paint(leaf, rect) {
         const background = [];
@@ -2290,8 +2305,8 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const {reason, background, backing} = plainInk ? paint(el, rect) : {reason: 'style'};
         if (reason) {
             unread.push([id, reason]);
-            if (!pixels || !readable || !(styled || reason === 'background' || reason === 'effect' || live && reason === 'media') ||
-                !live && omittedPicture(el, rect)) continue;
+            if (!pixels || !readable || !(styled || reason === 'background' || reason === 'effect') ||
+                (!live || unavailable || pictured.size) && omittedPicture(el, rect)) continue;
         } else {
             const blocked = boxes.find(b => (b.extra || !contains(b.el, el)) && meets(b, rect) && (b.extra || !beneath(b, rect, backing)));
             if (blocked) {

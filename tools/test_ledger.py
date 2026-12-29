@@ -1049,8 +1049,11 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(shlex.split(command), ["designverify", "check", str(self.page), "--touch"])
 
     def test_a_page_that_changes_during_the_audit_is_rejected(self):
+        measure = pagecheck.inspect_page
+
         def inspect(page, profile, **options):
             self.page.write_text("<p>Changed</p>", encoding="utf-8")
+            return measure(page, profile, **options)
 
         with patch("pagecheck.inspect_page", inspect):
             self.assertIn("changed while it was being checked", self.audit(expected=2))

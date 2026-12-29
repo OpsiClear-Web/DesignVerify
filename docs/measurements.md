@@ -33,8 +33,20 @@ The input is **one static HTML document**, not a crawl or a tour of a running ap
 Opt-in flags extend `check` beyond static flat-colour checks:
 
 - `--pixels` samples rendered backgrounds such as gradients and CSS effects (`color-contrast`, `audit: pixel-contrast`). Static checks omit images, so text that depends on an omitted image stays unmeasured. Use `--live` only on a trusted page to check loaded images.
-- `--live` runs page scripts, loads local or same-origin images, emulates `forced-colors: active` and samples pixel contrast. It accepts local `.html`/`.htm` files, `http://localhost`, `http://127.0.0.1`, or public `https://` URLs.
-- `--steps STEPS.yaml` (requires `--live`) replays named steps. Within each step the actions run in order: `click`, `fill` + `value`, `press`, then `wait_ms`. Each resulting state contributes to coverage. If a focused element disappears, the checker looks for focus recovery.
+- `--live` runs page scripts, loads available local or same-origin images and includes pixel and accessibility-tree checks. It accepts local `.html`/`.htm` files, `http://localhost`, `http://127.0.0.1`, or public `https://` URLs.
+- `--steps STEPS.yaml` (requires `--live`) replays uniquely named steps. Within a step the order is `click`, `fill` + `value`, `press`, `wait_ms`, then `wait_for`. The opening state, `initial`, is reserved and measured separately. Each step adds a state to coverage; not every probe repeats. For example, forced colours and the accessibility tree are checked on the opening view.
+
+For a dynamic page, wait for a **visible element specific to the expected state** rather than guessing a delay. For example, save this as `steps.yaml` and use `check page.html --live --steps steps.yaml` on a trusted fixture. The first step waits without clicking:
+
+```yaml
+- name: catalog-ready
+  wait_for: "#catalog .product"
+- name: details-open
+  click: "#show-details"
+  wait_for: "#details .price"
+```
+
+An unsuccessful main-document response, including after an interaction, stops the live check. A successful response alone doesn't identify the right screen: check for sign-in prompts or fallback content. Blocked, failed or still-loading styles, scripts, fonts or media can leave **UNKNOWN** even if some text renders. Don't use fallback colours as evidence for an unavailable background. UI extraction also reports missing evidence such as a truncated tree or a visible frame it didn't inspect.
 
 **Live checks can change server data.** Use only trusted builds you're authorized to test. The page's own scripts still run even without interaction steps.
 
@@ -68,7 +80,9 @@ This isolates one colour pair. It doesn't test the slider, focus states or wheth
 
 ### Interpret the findings
 
-The [page checker](../tools/pagecheck.py) uses a fresh, headless Chrome session. It scrolls a 1280 × 800 CSS px window through the page, up to 40 overlapping screens, and [samples](../tools/pagecheck.js) the first visible fragment of each eligible text run and the boxes of native controls and common ARIA controls. [One engine](../tools/findings.js) judges the samples here and on the [Audit page](guide.md#audit-a-page-in-your-browser), so the same page gets the same answer. The Audit page leaves out scripts and linked files, and says so. Python then repeats each comparison exactly and stops if the two disagree. Contrast requires flat colours and an explicit opaque backing. Colours in any CSS notation are read as Chrome paints them in sRGB. If the page's HTML or CSS mentions a colour scheme, it repeats the measurement with a dark preference. A theme switched by a class, an attribute or a script isn't found: check a saved copy with that theme set.
+The [page checker](../tools/pagecheck.py) uses a fresh, headless Chrome session. It scrolls a 1280 × 800 CSS px window through the page, up to 40 overlapping screens, and [samples](../tools/pagecheck.js) the first visible fragment of each eligible text run and the boxes of native controls and common ARIA controls. [One engine](../tools/findings.js) judges the samples here and for HTML pasted into the [Audit page](guide.md#audit-a-page-in-your-browser). Results can differ because pasted HTML runs without linked files. Python repeats the flat-colour comparisons and stops if the two disagree.
+
+By default, contrast requires flat colours and an explicit opaque backing. Colours in any CSS notation are read as Chrome paints them in sRGB. If the page's HTML or CSS mentions a colour scheme, the checker repeats the measurement with a dark preference. A theme switched by a class, an attribute or a script isn't found automatically: check a saved copy with that theme set.
 
 A page gets two minutes. After that the check stops Chrome and reports an error. If the page itself is locked with `overflow: hidden`, only its first screen is measured.
 
@@ -116,7 +130,13 @@ Check the label and whose data it requests: `type="email"` fits both your addres
 
 **The first line counts elements,** in the words of the Audit page: how many failed, need review or weren't measured. Then it gives the number of rules that weren't tested at all. If nothing failed but the page has scripts, it says “without the page's scripts”, because they may build most of the page. An element with two pieces of text counts once under each finding, and so does a fault of the whole page. Each element is named by its tag, its ID or first class and how its text begins, such as `button.x “×” × 3` for three alike. A control without text goes by the `alt` or label of what it holds. A long name ends at a whole word.
 
-With `--json`, read `scope` and `verdict` first. The verdict is `failed` or `unverified`, never `verified`, so exit 0 isn't a pass. `counts` includes pessimistic coverage fields (`text_coverage`, `target_coverage` and `complete`, which is `false` whenever any text or control is unmeasured or any finding is `UNKNOWN`). `observations` gives anonymised measurements even without a failure. Both lists include `where` and a box (`x`, `y`, `w`, `h` in CSS px), not page text, URLs or element IDs.
+With `check --json`, read `scope`, `measurement` and `verdict`. The verdict is `failed` or `unverified`, never `verified`. The automated **measurement** describes the full run, including in `--summary`:
+
+- `status` gives priority to `failed`, then `incomplete`, then `review`, otherwise `no_fault_observed`. Read `complete` separately: a measured failure and missing evidence can coexist. Complete means coverage of the selected checks, not that every rule or interaction was tested.
+- `counts` counts findings, not unique elements. `gaps` describes missing evidence; `reviews` distinguishes unresolved questions from exempt or intentional cases. In `diagnose`, the combined counts include UI findings when enabled; `page_counts` keeps the page-only counts.
+- For text and controls, divide the measured count by **measured + unmeasured**. Skipped text is separate. Full fractions don't rule out other gaps, such as missing scripts. With steps, each sampled state contributes to the totals even when repeated findings appear only once.
+
+In the full report, `observations` includes measurements even without a failure. Locations use `where` and boxes (`x`, `y`, `w`, `h` in CSS px). Treat reports with names, live data or screenshots as potentially sensitive.
 
 - `text_runs`: compare the unrounded `ratio` with `minimum_ratio` for the reported `criterion` (`text` or `large_text`). For `unclassified`, the minimum is `null`: resolve the run's role, state or missing styles first. Check `foreground`, `background`, `text_px` and `weight` to understand the measurement.
 - `scheme` is `light` or `dark`. Dark runs include text that appears only in dark mode, or whose colours, contrast threshold or eligibility for review change.
@@ -125,7 +145,9 @@ With `--json`, read `scope` and `verdict` first. The verdict is `failed` or `unv
 
 `counts` summarises text runs, targets and findings by status. `text_unmeasured` counts visible text runs that were found but not measured, `text_skipped` hidden and disabled ones, and `targets_unmeasured` the controls that weren't sized. Each entry in `findings` identifies `status`, `rule`, `where`, `observed`, `expected` and `next`, and `audit` where it isn't a measurement. One that covers several elements lists them in `places`, where text has a place of its own, and `count` is the number of elements. `unless` names what is missing and could still put a fault right: `scripts`, `styles` or `shadow` (a component's hidden contents). Look up the rule ID in `rules` for sources and a remedy. `looks` lists the [looks](#read-the-looks) that the page plainly has.
 
-`check`, `decompose` and `compose` exit **1** for any measured FAIL, including alongside UNKNOWN; **2** for UNKNOWN without FAIL or an input, file or browser error; **0** otherwise. REVIEW may remain at zero. A written file isn’t a verdict.
+`check`, `decompose` and `compose` exit **1** for any measured FAIL, including alongside UNKNOWN; **2** for UNKNOWN without FAIL or an input, file or browser error; **0** otherwise. REVIEW may remain at exit zero. A written file isn’t a verdict.
+
+**Regression filtering:** with `check --baseline previous.json`, `findings`, the top-level `counts` for FAIL / REVIEW / UNKNOWN and the check exit code refer to new findings only. `measurement` and `verdict` still describe the full run. Exit zero can hide old failures or gaps. Filtering an `audit` doesn't change the evidence ledger's verdict.
 
 ### Decide what to change
 
@@ -146,6 +168,24 @@ For **every rule and example**, use `uv run designverify explain RULE_ID` to che
 - **[Inline targets](../views/examples.html#shop-state-target-size--inline-link):** a link in a sentence can stay small. An independent refund action doesn't inherit that exception from `display: inline`. Test actual hit areas, neighbours and supported inputs against the [applicable floors](guide.md#can-a-compact-row-still-work).
 
 Record your decision and evidence **alongside** the raw report. Neither an exception nor a justified choice erases a finding, changes counts or verifies a rule. A screenshot cannot establish behaviour; a successful action cannot establish comprehension. Get a trace or human trials as the [proof ceiling](constitution.md#three-layer-architecture) requires. After a change, remeasure the same states and check that the intended distinction still works.
+
+### Recheck a fix
+
+Keep an **unfiltered** report from before the edit. A summary is useful for reading, but keep the full evidence for comparison:
+
+```sh
+uv run designverify check page.html --pixels --json > before.json
+# Edit the page, then run:
+uv run designverify verify-fix page.html --before before.json --pixels --json
+```
+
+Compare like with like: use the same inputs, touch, pixel and accessibility-tree settings, UI scope and states. `measurement.settings` records effective options and a fingerprint of any steps, **not permission to run them**. Supply `--live` and authorized `--steps` explicitly.
+
+A lower count alone doesn't prove a repair. For a failing element, `verify-fix` looks for a comparable measurement in the same state and colour scheme. It can follow a unique HTML `id` across a reorder. Without an ID, it looks for a unique fingerprint made from evidence such as the element's text or control name. For example, repainting “Amount due” can resolve a contrast fault. Replacing it with a different paragraph in the same position doesn't show that the original text became readable.
+
+If the match is ambiguous or an older report lacks the necessary evidence, the fault stays **unverified**. Remeasure the original with `--before-page` if you have it. `check --json --summary` keeps the affected locations; `diagnose --json --summary` omits them, so save the full diagnosis for a recheck.
+
+Fingerprints compare observable features, not the underlying code or intent: a reused ID or an indistinguishable replacement can still match. Check regressions even if coverage also fell. This comparison doesn't replace an independent [audit](guide.md#verify-with-evidence).
 
 ### Read the looks
 
@@ -168,7 +208,7 @@ uv run designverify compare a.html b.html --for brief.yaml --report compare.html
 uv run designverify compare a.html b.html --for brief.yaml --json --summary
 ```
 
-The report keeps incomplete variants visible. Only variants with **zero UNKNOWN findings, zero unmeasured text runs and zero unmeasured targets** are `complete` for the selected checks. Only those variants compete for the Pareto frontier: a variant drops out if another complete one has no more `FAIL`, AI-slop or `REVIEW` findings in any category and fewer in at least one. The frontier can be empty or include failures. This is not a quality score or an audit verdict.
+The report keeps incomplete variants visible. Only variants with **complete coverage of the selected checks**, including any UI extraction, compete for the Pareto frontier. UNKNOWN, unmeasured text or controls, or an incomplete capture exclude a variant. A variant drops out if another complete one has no more `FAIL`, AI-slop or `REVIEW` findings in any category and fewer in at least one. The frontier can be empty or include failures. This is not a quality score or an audit verdict.
 
 | Exit | Meaning |
 | --- | --- |

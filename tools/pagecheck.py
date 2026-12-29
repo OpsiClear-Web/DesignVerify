@@ -6,6 +6,7 @@ import base64
 from collections import Counter, defaultdict
 from concurrent.futures import Future, TimeoutError as FutureTimeout
 from contextlib import ExitStack
+from hashlib import sha256
 from http.client import HTTPException, HTTPSConnection
 from importlib.metadata import PackageNotFoundError, version
 from ipaddress import ip_address
@@ -52,8 +53,8 @@ _READ_ERRORS = (OSError, HTTPException, ValueError, FutureTimeout)
 # A section on its own has none of these. examples/audit-frame.js looks for the same.
 _WHOLE = re.compile(r"<(?:!doctype|html|head|title|body)\b", re.I)
 _DARK = re.compile(r"color-scheme|light-dark\(", re.I)
-# What findings.js can report on, mapped to the coverage bucket that counts it (or None).
-# Single source of truth shared by ledger.py and pagecheck.py.
+# What findings.js can report on, mapped to the ledger's broad coverage buckets.
+# These are not denominators for individual probes (see sampled_rules).
 RULE_SAMPLES = {
     "color-contrast": "text_runs",
     "color-polarity": "text_runs",
@@ -133,11 +134,42 @@ _DISAGREE = ("Two calculations of this page's findings disagree, so none are rep
              "The fault is in DesignVerify, not in the page.")
 
 
+def _direct_pixel(run):
+    return run.get("review") is None and run.get("needs_fg_diff") is False and run.get("unstyled") is False
+
+
 def sampled_rules(report: dict) -> set[str]:
     """Return rules with actual samples, not every probe the runner supports."""
-    counts = report.get("counts", {})
-    sampled = {rule for rule, bucket in RULE_SAMPLES.items() if bucket is not None and (counts.get(bucket) or 0) > 0}
-    sampled.update(report.get("live_rules", ()))
+    sampled = set(report.get("live_rules", ()))
+    sampled.update(rule for rule, trials in report.get("counts", {}).get("looks", {}).items() if trials > 0)
+    # A reported markup defect identifies a trial. Silence about markup doesn't
+    # tell us whether the page had a form, a caption, a live region, etc.
+    for row in report.get("findings", ()):
+        if row.get("rule") not in RULES:
+            continue
+        if row["status"] == "FAIL" or (row["status"] == "REVIEW" and row.get("audit") and not row.get("unless")):
+            sampled.add(row["rule"])
+    obs = report.get("observations", {})
+    if (any(run.get("minimum_ratio") is not None and "ratio" in run for run in obs.get("text_runs", ()))
+            or any("min_ratio" in run and "limit" in run and _direct_pixel(run) for run in obs.get("pixel_runs", ()))):
+        sampled.add("color-contrast")
+    targets = obs.get("targets", ())
+    if any(t.get("minimum_px") is not None and t.get("hit") for t in targets):
+        sampled.add("state-target-size")
+    if any(t.get("label_alignment") for t in targets):
+        sampled.add("type-optical-centre")
+    page = obs.get("page", {})
+    if "title" in page:
+        sampled.add("state-orientation")
+    if "language" in page:
+        sampled.add("type-language")
+    layout = obs.get("layout", {})
+    if "reflow" in layout and "zoom" in layout:
+        sampled.add("type-user-scaling")
+    if "spacing" in layout:
+        sampled.add("type-spacing-override")
+    if "orientation" in layout:
+        sampled.add("space-device-orientation")
     return sampled
 
 
@@ -437,7 +469,7 @@ def merge_pixel_runs(report, pixel_runs, bounds):
     for row in dedup.values():
         if row["min_ratio"] >= row["limit"]:
             continue
-        status = "REVIEW" if (row["review"] or row["needs_fg_diff"] or row["unstyled"]) else "FAIL"
+        status = "FAIL" if _direct_pixel(row) else "REVIEW"
         shown = pixelcheck.shown_ratio(row["min_ratio"], bounds)
         med = pixelcheck.shown_ratio(row["median_ratio"], bounds)
         prefix = "dark scheme: " if row["scheme"] == "dark" else ""
@@ -460,6 +492,227 @@ def merge_pixel_runs(report, pixel_runs, bounds):
         report["counts"][status] += 1
 
 
+class _StaticCapture:
+    """Serve one bounded, script-free source to either static inspector."""
+
+    _GAPS = {"stylesheet": "styles", "font": "fonts", "image": "media", "media": "media"}
+
+    def __init__(self, source):
+        _, self.body, self.read = source
+        self.sources = [self.body]
+        self.gaps = set()
+        self.sent = False
+        self.used = {}
+
+    def begin_visit(self):
+        self.sent = False
+        self.used.clear()
+
+    # The page's own policy can stop requests before serve sees them.
+    def failed(self, request):
+        # A failed main navigation stops the visit. Each sampler records
+        # visible subframes as missing media, not hidden frame navigations.
+        if request.resource_type != "document":
+            self.gaps.add(self._GAPS.get(request.resource_type, "resources"))
+
+    async def serve(self, route):
+        request = route.request
+        if not self.sent and request.resource_type == "document":
+            self.sent = True
+            csp = ("sandbox allow-same-origin; default-src 'none'; base-uri 'none'; "
+                   "form-action 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src http: https:")
+            await route.fulfill(body=self.body, content_type="text/html; charset=utf-8",
+                                headers={"Content-Security-Policy": csp, "X-DNS-Prefetch-Control": "off"})
+            return
+        kind = request.resource_type
+        if kind == "image":
+            self.gaps.add("media")
+            await route.fulfill(body=_NO_PICTURE, content_type="image/svg+xml", headers={"Access-Control-Allow-Origin": "*"})
+            return
+        count, mime, limit = _LIMITS.get(kind, (0, "", 0))
+        if request.method == "GET" and self.used.get(kind, 0) < count:
+            self.used[kind] = self.used.get(kind, 0) + 1
+            try:
+                data = self.read(request.url, mime, limit)
+                if len(data) > limit:
+                    data = None
+                elif kind == "stylesheet":
+                    data = data.decode("utf-8")
+                    self.sources.append(data)
+            except _READ_ERRORS:
+                data = None
+            if data is not None:
+                await route.fulfill(body=data, content_type="text/css; charset=utf-8" if kind == "stylesheet" else "font/woff2")
+                return
+        self.failed(request)
+        await route.abort()
+
+
+def _text_paths(screens):
+    for screen in screens:
+        for run in screen["runs"]:
+            yield run["id"]
+        yield from screen.get("pixel_ids", ())
+
+
+def _sampled_text(samples):
+    """Keep each measured theme and full text-node path, before display deduplication."""
+    return {(scheme, path) for scheme in ("light", "dark") for path in _text_paths(samples.get(scheme) or ())}
+
+
+def _sample_counts(samples, targets, *, sampled_text=None):
+    """Distinguish an unvisited theme from one that yielded no text."""
+    text = {scheme: 0 for scheme in ("light", "dark") if samples.get(scheme) is not None}
+    if sampled_text is None:
+        for scheme in text:
+            text[scheme] = len(set(_text_paths(samples[scheme])))
+    else:
+        for scheme, _ in sampled_text:
+            text[scheme] += 1
+    return {"text": text, "targets": targets}
+
+
+async def _anchors(evaluate, sampled_text, targets, wanted):
+    """Disambiguate against the whole state, even when saving only failed sites."""
+    places = {path.partition(" [childNodes[")[0] for _, path in sampled_text}
+    places.update(targets)
+    args = json.dumps([list(places), None if wanted is None else list(wanted)])
+    ids, anchors = await evaluate(r"""(async ([places, wanted]) => {
+        // A named form field can shadow properties on its form.
+        function own(type, name) {
+            const {get, value} = Object.getOwnPropertyDescriptor(type.prototype, name);
+            return Function.prototype.call.bind(get || value);
+        }
+        const children = own(Element, 'children'), nodes = own(Node, 'childNodes'), tag = own(Element, 'localName');
+        const attr = own(Element, 'getAttribute'), closest = own(Element, 'closest'), matches = own(Element, 'matches');
+        const visible = own(Element, 'checkVisibility'), box = own(Element, 'getBoundingClientRect');
+        const visibility = {checkVisibilityCSS: true, checkOpacity: true, contentVisibilityAuto: true};
+        const editing = own(Document, 'designMode')(document) === 'on';
+        const measured = new Set(places), keep = wanted && new Set(wanted);
+        const counts = samplePage.countIds(Document.prototype.querySelectorAll.call(document, '[id]'));
+        const ids = {}, unique = new Map(), anchors = {};
+        const clean = value => (value || '').replace(/\s+/g, ' ').trim();
+        const privateText = 'input,textarea,select,option,output,script,style,template,noscript,[contenteditable],' +
+            '[role~=textbox i],[role~=searchbox i],[role~=combobox i],[role~=spinbutton i]';
+
+        // Read own static words, or a control's caption through its wrappers.
+        // Never use innerText/textContent of a subtree containing an editor.
+        function words(el, nested) {
+            if (editing || closest(el, privateText)) return '';
+            let text = '';
+            for (const node of nodes(el)) {
+                if (node.nodeType === Node.TEXT_NODE) text += node.data;
+                else if (nested && node.nodeType === Node.ELEMENT_NODE && visible(node, visibility)) text += words(node, true);
+            }
+            return text;
+        }
+        function signal(el) {
+            for (const key of ['data-testid', 'data-test-id', 'name']) {
+                const value = clean(attr(el, key));
+                if (value) return [key, value];
+            }
+            const caption = matches(el, 'button,a[href],summary,[role=button i],[role=link i],[role=tab i],[role=menuitem i]');
+            const text = clean(words(el, caption));
+            if (text) return ['text', text];
+            const label = clean(attr(el, 'aria-label')) || clean(attr(el, 'alt')) ||
+                (matches(el, 'input,textarea,select') && el.labels?.length === 1 && clean(words(el.labels[0], true)));
+            if (label) return ['label', label];
+        }
+        function record(el, path) {
+            const id = attr(el, 'id'), save = !keep || keep.has(path);
+            if (id?.trim() && (!save || counts.get(id) !== 1)) return;
+            // Markup checks can observe visible elements with neither a text
+            // run nor a control box. This does not make them measured controls.
+            if (!measured.has(path)) {
+                if (closest(el, '[inert],[aria-hidden=true i],noscript') || !visible(el, visibility)) return;
+                const rect = box(el);
+                if (!rect.width || !rect.height) return;
+            }
+            if (id?.trim()) {
+                ids[path] = id;
+                return;
+            }
+            const evidence = signal(el);
+            if (!evidence) return;
+            const role = clean(attr(el, 'role')).toLowerCase(), type = matches(el, 'input,button') ? el.type : '';
+            const key = JSON.stringify([tag(el), role, type, ...evidence]);
+            unique.set(key, save && !unique.has(key) ? path : null);
+        }
+        function visit(parent, path) {
+            const list = children(parent);
+            for (let i = 0; i < list.length; i++) {
+                const el = list[i], site = `${path} > :nth-child(${i + 1})`;
+                record(el, site);
+                visit(el, site);
+            }
+        }
+        visit(own(Document, 'documentElement')(document), 'html');
+
+        // Only digests leave the isolated world for anonymous elements.
+        const encoder = new TextEncoder(), pending = [];
+        async function hash(key, path) {
+            const bytes = encoder.encode('\0DesignVerify/site/v1:' + key);
+            bytes[0] = 255; // No UTF-8 ID digest can have this input prefix.
+            const digest = await crypto.subtle.digest('SHA-256', bytes);
+            anchors[path] = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+        }
+        for (const [key, path] of unique) if (path) pending.push(hash(key, path));
+        await Promise.all(pending);
+        return [ids, anchors];
+    })(""" + args + ")")
+    anchors.update((path, sha256(value.encode("utf-8", "surrogatepass")).hexdigest()) for path, value in ids.items())
+    return anchors
+
+
+def _failed_places(findings, state):
+    for row in findings:
+        if row["status"] == "FAIL" and row.get("state", state) == state:
+            for path in row.get("places") or (row["where"],):
+                yield row.get("scheme", "light"), path
+
+
+async def _sample_sites(evaluate, samples, report, state, *, private=None, pending_probes=False):
+    """Capture identity while the measured DOM is still available, before live probes can change it."""
+    full = private is not None and "anchors" in private
+    wanted = None if full or pending_probes else {
+        path.partition(" [childNodes[")[0] for _, path in _failed_places(report["findings"], state)
+        if path.startswith("html > ")
+    }
+    text = _sampled_text(samples) if private is not None or pending_probes or wanted else None
+    report["samples"] = {state: _sample_counts(samples, report["counts"]["targets"], sampled_text=text)}
+    if private is not None:
+        private["sampled_text"] = text
+    if wanted is not None and not wanted:
+        return (), (), {}
+    targets = {row["where"] for row in report["observations"]["targets"]}
+    anchors = await _anchors(evaluate, text, targets, wanted)
+    if full:
+        private.update(anchors=anchors, targets=targets)
+    return text, targets, anchors
+
+
+def _save_anchors(report, state, sites, findings):
+    """Keep only reported failures, not successful measurements or repeated live rows."""
+    text, targets, anchors = sites
+    if not anchors:
+        return
+    saved, controls = {}, set()
+    for scheme, path in _failed_places(findings, state):
+        base = path.partition(" [childNodes[")[0]
+        if base not in anchors:
+            continue
+        if path in targets:
+            controls.add(path)
+        elif path != base and (scheme, path) not in text:
+            continue
+        saved[base] = anchors[base]
+    sample = report["samples"][state]
+    if saved:
+        sample["anchors"] = saved
+    if controls:
+        sample["target_sites"] = sorted(controls)
+
+
 async def _observe(
     context,
     source,
@@ -479,56 +732,14 @@ async def _observe(
     keyboard=False,
     inject_result=None,
 ):
-    """Return the samples from Chrome, what findings.js makes of them, any blueprint, the looks the page has and, for each
-    colour scheme, the facts for lookcheck.js and what it makes of them. `looks` are the ones the design claims."""
-    url, body, read = source
+    """Observe and judge a static page, including any looks the design claims."""
+    url, body, _ = source
     steps = tuple(inject_steps) if inject_steps else ((inject_js_patch, inject_css),)
-    world, sent, incomplete, unstyled, used, sources = None, False, False, False, {}, [body]
-
-    async def serve(route):
-        nonlocal sent, incomplete
-        request = route.request
-        if not sent and request.resource_type == "document":
-            sent = True
-            csp = ("sandbox allow-same-origin; default-src 'none'; base-uri 'none'; "
-                   "form-action 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src http: https:")
-            await route.fulfill(body=body, content_type="text/html; charset=utf-8",
-                                headers={"Content-Security-Policy": csp, "X-DNS-Prefetch-Control": "off"})
-            return
-        kind = request.resource_type
-        if kind == "image":
-            incomplete = True
-            await route.fulfill(body=_NO_PICTURE, content_type="image/svg+xml", headers={"Access-Control-Allow-Origin": "*"})
-            return
-        count, mime, limit = _LIMITS.get(kind, (0, "", 0))
-        if request.method == "GET" and used.get(kind, 0) < count:
-            used[kind] = used.get(kind, 0) + 1
-            try:
-                data = read(request.url, mime, limit)
-                if len(data) > limit:
-                    data = None
-                elif kind == "stylesheet":
-                    data = data.decode("utf-8")
-                    sources.append(data)
-            except _READ_ERRORS:
-                data = None
-            if data is not None:
-                await route.fulfill(body=data, content_type="text/css; charset=utf-8" if kind == "stylesheet" else "font/woff2")
-                return
-        failed(request)
-        await route.abort()
-
-    # The page's own policy also stops requests, such as those to other hosts, before `serve` sees them.
-    def failed(request):
-        nonlocal incomplete, unstyled
-        if request.resource_type == "stylesheet":
-            unstyled = True
-        else:
-            incomplete = True
-
-    await context.route("**/*", serve)
+    world = None
+    capture = _StaticCapture(source)
+    await context.route("**/*", capture.serve)
     page = await context.new_page()
-    page.on("requestfailed", failed)
+    page.on("requestfailed", capture.failed)
     send = (await context.new_cdp_session(page)).send
 
     # No step has a time limit of its own. inspect_page stops the whole check.
@@ -561,7 +772,7 @@ async def _observe(
     async def look():
         """Read the whole page as it opens. Call it before anything scrolls."""
         facts = await evaluate("sampleLook(globalThis)")
-        return facts | dict(unstyled=unstyled, unscripted=facts["scripts"] > 0)
+        return facts | dict(unstyled="styles" in capture.gaps, unscripted=facts["scripts"] > 0)
 
     async def judge(facts, **options):
         options = json.dumps(options | dict(limits=policy.LIMITS))
@@ -571,13 +782,17 @@ async def _observe(
         for index, (js_step, css_step) in enumerate(steps):
             if js_step:
                 result = await evaluate(js_step)
-                # The preview compares the last step to its immediately preceding DOM.
-                if inject_result is not None and index == len(steps) - 1:
-                    if not inject_result:
-                        inject_result.update(result)
-                    elif result.get("protected"):
-                        # A shared edit can affect an inactive control in just one theme.
-                        inject_result["protected"] = True
+                if inject_result is not None:
+                    # Every visit must replay every accepted step successfully.
+                    for flag in ("protected", "stale", "lost", "collision"):
+                        if result.get(flag):
+                            inject_result[flag] = True
+                    # Compare only the last step with its immediately preceding DOM.
+                    if index == len(steps) - 1:
+                        for key in ("moved", "matched", "unchanged"):
+                            if key in result and inject_result.setdefault(key, result[key]) != result[key]:
+                                # No single mapping can identify this edit across visits.
+                                inject_result["lost"] = True
             if css_step:
                 css_literal = json.dumps(css_step)
                 await evaluate(
@@ -588,9 +803,8 @@ async def _observe(
                 )
 
     async def visit():
-        nonlocal sent, world
-        sent = False
-        used.clear()
+        nonlocal world
+        capture.begin_visit()
         await page.goto(url, timeout=0)
         frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
         world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
@@ -607,7 +821,7 @@ async def _observe(
                 await settle()
                 shot = await sample(floor=bounds["target_px"], pixels=pixels, **options)
             if pixels:
-                pixel_runs.extend(await capture_pixel_runs(send, evaluate, shot, scheme, bounds, unstyled))
+                pixel_runs.extend(await capture_pixel_runs(send, evaluate, shot, scheme, bounds, "styles" in capture.gaps))
             found.append(shot)
             if not await sample(advance=True):
                 break
@@ -654,10 +868,6 @@ async def _observe(
     await page.set_viewport_size({"width": 568, "height": 320})
     await settle()
     orientation = await sample(reflow=True)
-    # The sampler can't see into a closed shadow root, or even tell that there is one.
-    shadow = re.search(r"\bshadowrootmode\b", body, re.I)
-    light[0]["missing"] += [["document", code] for code, lost in (
-        ("styles", unstyled), ("resources", incomplete), ("shadow", shadow)) if lost]
     # Reload rather than switch in place: a colour transition would be sampled midway.
     await page.set_viewport_size({"width": 1280, "height": 800})
     keyboard_findings = []
@@ -668,13 +878,13 @@ async def _observe(
         await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur()")
     for name, feature, value in _REQUESTS if "glass" in looks and day["layers"] else ():
         solid = day
-        if any(feature in text for text in sources):
+        if any(feature in text for text in capture.sources):
             await send("Emulation.setEmulatedMedia", dict(features=[dict(name=feature, value=value)]))
             await visit()
             solid = await look()
             await send("Emulation.setEmulatedMedia", dict(features=[]))
         asked[name] = dict(layers=solid["layers"])
-    has_dark = any(_DARK.search(text) for text in sources)
+    has_dark = any(_DARK.search(text) for text in capture.sources)
     if not has_dark and (inject_steps or inject_js_patch or inject_css):
         # Guarded proposals install CSS inside a script. Check the parsed styles,
         # not the script's other data, on both the first attempt and replay.
@@ -690,6 +900,22 @@ async def _observe(
         night = await look()
         dark, dark_pixels = await screens("dark", captions=False)
         pixel_runs.extend(dark_pixels)
+    # judgePage and _recheck use the light screens for shared caveats. A
+    # missing import or late stylesheet also affects pixel and look claims.
+    unstyled = "styles" in capture.gaps or any(
+        code == "styles" for screens in (light, dark or ()) for shot in screens for _, code in shot["missing"]
+    )
+    if unstyled:
+        day["unstyled"] = True
+        if night:
+            night["unstyled"] = True
+        for run in pixel_runs:
+            run["unstyled"] = True
+    incomplete = not capture.gaps.isdisjoint(("resources", "media", "fonts"))
+    # The sampler can't see into a closed shadow root, or even tell that there is one.
+    shadow = re.search(r"\bshadowrootmode\b", body, re.I)
+    light[0]["missing"] += [["document", code] for code, lost in (
+        ("styles", unstyled), ("resources", incomplete), ("shadow", shadow)) if lost]
     # A page that can turn dark is judged as dark only then.
     faces = [(day, await judge(day, claims=[name for name in looks if name != "dark" or not night], asked=asked))]
     if night:
@@ -702,10 +928,40 @@ async def _observe(
                     | {place for row in keyboard_findings for place in row.get("places") or [row["where"]]}
                     | {row["id"] for row in pixel_runs})
     report["names"] = dict(zip(places, await sample(names=places)))
-    return samples, report, blueprint, has, faces, pixel_runs, ax_data, screenshot_b64, screenshot_size, screenshot_mime, keyboard_findings
+    _recheck(samples, report, bounds, identical_dark=inject_result.get("identical_dark") if inject_result is not None else None)
+    if inject_result is not None:
+        # The report groups overlaps by involved controls. Preserve the actual
+        # pairs privately for preview comparisons, even if the totals tie.
+        inject_result["overlap_pairs"] = {
+            tuple(sorted(pair)) for shot in samples["light"] for pair in shot.get("overlaps", ())
+        }
+    merge_pixel_runs(report, pixel_runs, bounds)
+    if keyboard:
+        report["findings"] = [
+            f for f in report["findings"]
+            if not (f.get("rule") == "state-focus-visible" and f.get("observed") == "keyboard interaction not exercised")
+        ]
+        report["findings"].extend(keyboard_findings)
+        tally = Counter(f.get("status") for f in report["findings"])
+        report["counts"]["FAIL"] = tally["FAIL"]
+        report["counts"]["REVIEW"] = tally["REVIEW"]
+        report["counts"]["UNKNOWN"] = tally["UNKNOWN"]
+        report["counts"]["complete"] = (
+            report["counts"]["text_unmeasured"] == 0
+            and report["counts"]["targets_unmeasured"] == 0
+            and report["counts"]["UNKNOWN"] == 0
+        )
+    if ax_data is not None:
+        axcheck.merge_ax_findings(report, ax_data)
+    if not all(lookcheck.agrees(*face) for face in faces):
+        raise ValueError(_DISAGREE)
+    _hold_to_claims(report, faces, looks)
+    sites = await _sample_sites(evaluate_await, samples, report, "initial", private=inject_result)
+    _save_anchors(report, "initial", sites, report["findings"])
+    return report, blueprint, has, dark is not None, ax_data, screenshot_b64, screenshot_size, screenshot_mime
 
 
-def _recheck(samples, report, bounds):
+def _recheck(samples, report, bounds, *, identical_dark=None):
     """Judge the recorded samples again with exact arithmetic. Stop if findings.js gave any other answer."""
     ratios, expected, measured = {}, set(), {}
     gaps = {code for screen in samples["light"] for _, code in screen["missing"]}
@@ -763,6 +1019,19 @@ def _recheck(samples, report, bounds):
             isclose(ratio, ratios[key], rel_tol=1e-9) for key, ratio in shown.items()):
         raise ValueError(_DISAGREE)
 
+    if identical_dark is not None:
+        # measured still holds the raw *dark* flat runs. Only identical
+        # criteria let judgeText and the independent check share a ratio.
+        identical_dark.update(where for where in measured if ("dark", where) not in ratios)
+    if whole:
+        obs = report["observations"]
+        obs["page"] = {"language": page["language"], "title": page["title"]}
+        if not gaps & {"styles", "fonts"} and any(screen["runs"] or screen.get("pixel_ids") for screen in samples["light"]):
+            obs["layout"] = {
+                mode: {"clipped": len(trial["cut"]), **({"overflow_px": trial["overflow"]} if "overflow" in trial else {})}
+                for mode in ("reflow", "zoom", "spacing", "orientation") if (trial := samples.get(mode))
+            }
+
 
 def _hold_to_claims(report, faces, claimed):
     """Add what breaks the rules of the looks that the design claims. In a dark scheme, add only what is new."""
@@ -819,44 +1088,19 @@ async def _inspect(
         )
     finally:
         await context.close()
-    samples, report, blueprint, has, faces, pixel_runs, ax_data, screenshot_b64, screenshot_size, screenshot_mime, keyboard_findings = observed
-    _recheck(samples, report, bounds)
-    if inject_result is not None:
-        # The report groups overlaps by involved controls. Preserve the actual
-        # pairs privately for preview comparisons, even if the totals tie.
-        inject_result["overlap_pairs"] = {
-            tuple(sorted(pair)) for shot in samples["light"] for pair in shot.get("overlaps", ())
-        }
-    merge_pixel_runs(report, pixel_runs, bounds)
-    if keyboard:
-        report["findings"] = [
-            f for f in report["findings"]
-            if not (f.get("rule") == "state-focus-visible" and f.get("observed") == "keyboard interaction not exercised")
-        ]
-        report["findings"].extend(keyboard_findings)
-        tally = Counter(f.get("status") for f in report["findings"])
-        report["counts"]["FAIL"] = tally["FAIL"]
-        report["counts"]["REVIEW"] = tally["REVIEW"]
-        report["counts"]["UNKNOWN"] = tally["UNKNOWN"]
-        report["counts"]["complete"] = (
-            report["counts"]["text_unmeasured"] == 0
-            and report["counts"]["targets_unmeasured"] == 0
-            and report["counts"]["UNKNOWN"] == 0
-        )
-    if ax_data is not None:
-        axcheck.merge_ax_findings(report, ax_data)
-    if not all(lookcheck.agrees(*face) for face in faces):
-        raise ValueError(_DISAGREE)
-    _hold_to_claims(report, faces, looks)
+    report, blueprint, has, had_dark, ax_data, screenshot_b64, screenshot_size, screenshot_mime = observed
     intent.annotate(report["findings"])
     pixel_note = " Composited pixel contrast was sampled where possible over gradients and effects. Images were not loaded." if pixels else ""
-    ax_note = " CDP accessibility tree was inspected." if ax else ""
+    ax_note = ""
+    if ax:
+        ax_note = (" CDP accessibility tree was inspected." if axcheck.tree_available(ax_data)
+                   else " CDP accessibility tree was unavailable or incomplete.")
     action_note = (
         "Keyboard Tab/Shift+Tab focus visibility and order were exercised."
         if keyboard
         else "Nothing was clicked or typed."
     )
-    scope = (f"The page without its scripts or pictures, in Chrome at 1280 × 800 ({'light and dark' if samples['dark'] else 'light'}, up to "
+    scope = (f"The page without its scripts or pictures, in Chrome at 1280 × 800 ({'light and dark' if had_dark else 'light'}, up to "
              f"{_SCREENS} screens), at increased text spacing, at 200% font size and at 320 × 800. Text on flat colours, "
              f"control boxes ({'touch' if touch else 'pointer'}, {bounds['target_px']} CSS px), button captions, ARIA names, "
              "autofill hints, clickable non-controls, fixed or sticky overlay occlusion, forced-colours control boundaries, "

@@ -12,8 +12,10 @@ from pathlib import Path
 
 import catalog as catalog_mod
 import cli_ops
+import intent
 import ledger
-from livecheck import automation_sets
+from livecheck import automation_sets, load_steps
+import measurement
 
 
 LIVE_HELP = (
@@ -54,11 +56,12 @@ def run_diagnosis(
         import ontology as ont_mod
 
         ont_data = ont_mod.load_ontology(catalog=catalog, decisions=decisions, looks=looks)
+    ui_only = measured.get("schema_version") == "ui-audit/1"
+    sampled = () if ui_only else sampled_rules(measured)
     findings = measured.get("findings") or []
     if ui_report and ui_report["findings"]:
         def identity(row):
-            return (row.get("rule"), row.get("audit"), row.get("where"), row.get("entity_id"),
-                    row.get("state"), row.get("status"), row.get("reason"))
+            return (intent.finding_key(row), row.get("reason"), row.get("observed"), row.get("disposition_reason"))
 
         findings = list(findings)
         seen = {identity(row) for row in findings}
@@ -79,8 +82,22 @@ def run_diagnosis(
         evidence_status=ledger.evidence_status(audit_report) if audit_report is not None else None,
         check_result=measured,
         audit_result=audit_report,
-        measured_rules=() if measured.get("schema_version") == "ui-audit/1" else sampled_rules(measured),
+        measured_rules=sampled,
     )
+    if ui_report is not None:
+        summary = measurement.summarize(measured, ui_report, findings=findings)
+        diag["page_counts"] = measured["counts"]
+    elif ui_only:
+        summary = measured.get("measurement") or measurement.summarize(None, measured)
+    else:
+        summary = measured.get("measurement") or measurement.summarize(measured)
+    # Baseline filtering can later mutate the page's counts. Never let that
+    # replace full diagnosis totals, or add UI nodes to the page denominators.
+    diag["counts"] = dict(measured.get("counts", {}), **summary["counts"], complete=summary["complete"])
+    diag["measurement"] = summary
+    diag["verdict"] = diag["deduction"]["verdict"]
+    if not ui_only:
+        diag["rules_not_tested"] = len(ont_data["entities"]["rules"]) - len(sampled)
     for key in ("live", "states", "live_rules"):
         if key in measured:
             diag[key] = measured[key]
@@ -197,7 +214,7 @@ def _ui_document(source, *, xml=False):
     return ui_model.load_json_or_yaml(path)
 
 
-def _ui_source(args, snapshot, umlxx, xml_text):
+def _ui_source(args, snapshot, umlxx, xml_text, steps):
     """Read a file or inline model, or extract one from a target."""
     if xml_text is not None:
         import ui_adapters
@@ -237,28 +254,35 @@ def _ui_source(args, snapshot, umlxx, xml_text):
         )
     else:
         snapshots, behavior = ui_extract.extract_ui(
-            args.target, root=args.root, live=args.live, steps_path=args.steps, explore=args.explore,
+            args.target, root=args.root, live=args.live, steps=steps, explore=args.explore,
             max_states=args.max_states, allow_destructive=args.allow_destructive,
         )
     return snapshots, behavior, None
 
 
 def _ui_documents(args, snapshot, umlxx, xml_text=None):
-    snapshots, behavior, intents = _ui_source(args, snapshot, umlxx, xml_text)
+    extract = snapshot is None and umlxx is None and xml_text is None and args.target
+    steps = load_steps(args.steps) if extract and args.steps else ()
+    snapshots, behavior, intents = _ui_source(args, snapshot, umlxx, xml_text, steps)
     if args.behavior is not None:
         behavior = _ui_document(args.behavior)
     if args.intents is not None:
         intents = _ui_document(args.intents)
-    return snapshots, behavior, intents
+    mode = measurement.ui_settings(live=args.live, steps=steps) if extract else None
+    return snapshots, behavior, intents, mode
 
 
-def _audit_ui(args, state, snapshots, behavior, intents):
+def _audit_ui(args, state, snapshots, behavior, intents, mode):
     import ui_model
 
     bundle = state.bundle
     report = ui_model.audit_ui_model(
         snapshots, behavior=behavior, intents=intents, adopted_rules=frozenset(bundle["by_rule"]),
     )
+    if mode is not None:
+        report["settings"] = mode
+        report["states"] = [snap["state_id"] for snap in snapshots]
+    report["measurement"] = measurement.summarize(None, report)
     if args.link_code or args.export_umlxx:
         import ui_bridge
 
@@ -293,7 +317,7 @@ def _report_ui(args, state):
 
         source = parse_json(source.encode("utf-8"))
         args.from_path = None  # Do not use the full inline document as a SARIF or HTML target label.
-    snapshots, behavior, intents = _ui_documents(args, source, args.from_umlxx)
+    snapshots, behavior, intents, mode = _ui_documents(args, source, args.from_umlxx)
     if args.dump_snapshot:
         if len(snapshots) == 1:
             payload = snapshots[0]
@@ -307,7 +331,7 @@ def _report_ui(args, state):
     if args.dump_behavior and behavior is not None:
         _save_json(args.dump_behavior, behavior)
 
-    report, code = _audit_ui(args, state, snapshots, behavior, intents)
+    report, code = _audit_ui(args, state, snapshots, behavior, intents, mode)
     if args.export_umlxx:
         _save_json(args.export_umlxx, report.pop("umlxx"))
     _, _, _, evidence, checks, rules = state.bundle["catalog"]
@@ -347,7 +371,7 @@ def summarize_check_report(report: dict) -> dict:
     }
     if report.get("unloaded"):
         out["unloaded"] = list(report["unloaded"])
-    for key in ("live", "states", "live_rules", "baseline"):
+    for key in ("live", "states", "live_rules", "baseline", "measurement", "verdict", "rules_not_tested"):
         if key in report:
             out[key] = report[key]
     if "diagnosis" in report and isinstance(report["diagnosis"], dict):
@@ -360,7 +384,8 @@ def summarize_diagnose_report(diag: dict) -> dict:
     ded = diag.get("deduction") or {}
     abd = diag.get("abduction") or {}
     ana = diag.get("analogy") or {}
-    out = {key: diag[key] for key in ("target", "counts", "live", "states", "live_rules") if key in diag}
+    keys = ("target", "counts", "page_counts", "live", "states", "live_rules", "baseline", "measurement", "verdict", "rules_not_tested")
+    out = {key: diag[key] for key in keys if key in diag}
     out["deduction"] = {
         "verdict": ded.get("verdict"),
         "failed_rules": list(ded.get("failed_rules") or ()),
@@ -486,6 +511,15 @@ def _report_diagnose(args, state):
         if cli_ops._ADDRESS.match(args.target):
             raise ValueError("Evidence must be tied to exact local HTML files, not an address.")
     bundle = state.bundle
+    audit_inputs = None
+    if args.brief and not cli_ops._ADDRESS.match(args.target):
+        audit_inputs = cli_ops._audit_inputs(args)
+        brief_data, steps, _ = audit_inputs
+        touch = "touch" in cli_ops.context_from(brief_data, bundle["decisions"])["input"]
+    else:
+        brief_data = cli_ops.load_brief(Path(args.brief)) if args.brief else None
+        steps = load_steps(args.steps) if args.steps is not None else ()
+        touch = args.touch
     ui_report = None
     if not args.no_ui:
         import ui_extract
@@ -493,15 +527,16 @@ def _report_diagnose(args, state):
 
         intents_doc = _ui_document(args.intents) if args.intents else None
         snaps, beh = ui_extract.extract_ui(
-            args.target, root=args.root, touch=args.touch, live=args.live, steps_path=args.steps,
+            args.target, root=args.root, touch=touch, live=args.live, steps=steps,
             explore=args.explore, max_states=args.max_states,
         )
         ui_report = ui_model.audit_ui_model(
             snaps, behavior=beh, intents=intents_doc, adopted_rules=frozenset(bundle["by_rule"]),
         )
         ui_model.require_valid_audit(ui_report)
+        ui_report["states"] = [snap["state_id"] for snap in snaps]
     diagnose = partial(run_diagnosis, ui_report=ui_report, ont_data=state.ontology)
-    if args.brief and not cli_ops._ADDRESS.match(args.target):
+    if audit_inputs is not None:
         audit_ns = argparse.Namespace(
             command="audit", target=args.target, root=args.root, brief=args.brief,
             step0_brief=None, start=None, recommended=False, compact=False, blind=False,
@@ -510,13 +545,11 @@ def _report_diagnose(args, state):
             live=args.live, steps=args.steps, include_names=False, touch=args.touch,
             diagnose=True, json=args.json,
         )
-        audited, _ = cli_ops._report(audit_ns, bundle=bundle, diagnose_fn=diagnose)
+        audited, _ = cli_ops._report(audit_ns, bundle=bundle, diagnose_fn=diagnose, audit_inputs=audit_inputs)
         diag = audited["diagnosis"]
     else:
-        brief_data = cli_ops.load_brief(Path(args.brief)) if args.brief else None
-        inspected = cli_ops._inspect(args, bundle["catalog"][0])
+        inspected = cli_ops._measure(args, args.target, bundle["catalog"][0], touch=touch, root=args.root, looks=(), steps=steps)
         diag = diagnose(bundle["catalog"], bundle["decisions"], bundle["looks"], inspected, brief=brief_data)
-        diag["counts"] = inspected.get("counts", {})
     diag["target"] = args.target
     exit_code = 1 if diag["deduction"]["verdict"] in ("failed", "conflict") else (
         2 if diag["deduction"]["verdict"] == "unverified" else 0
@@ -540,4 +573,7 @@ def dispatch_report(args):
         return _report_ui(args, Analysis())
     if args.command == "diagnose":
         return _report_diagnose(args, Analysis())
-    return cli_ops._report(args, diagnose_fn=run_diagnosis)
+    report, code = cli_ops._report(args, diagnose_fn=run_diagnosis)
+    if args.command == "audit" and args.summary and args.json and "diagnosis" in report:
+        report["diagnosis"] = summarize_diagnose_report(report["diagnosis"])
+    return report, code

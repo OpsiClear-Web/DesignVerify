@@ -10,7 +10,9 @@ window.AuditAddress = (() => {
   const SERVICE_WAIT = 35000, WAIT = 70000, LARGEST = 16 * 1024 * 1024;
   class AddressError extends Error {}
   const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-  const usableReport = report => record(report) && record(report.audits) && Object.keys(report.audits).length > 0;
+  // A failed navigation is an answer about the site, even if Lighthouse never reached its audits.
+  const hasResult = report => record(report) && (record(report.runtimeError) && report.runtimeError.code !== 'NO_ERROR' ||
+    record(report.audits) && Object.keys(report.audits).length > 0);
 
   const paste = 'Open the page yourself and paste its HTML.';
   const slow = host => `${host} didn’t finish loading in time. Try again, or paste the page’s HTML.`;
@@ -141,7 +143,7 @@ window.AuditAddress = (() => {
         answer = JSON.parse(text);
       } catch {}
       const report = answer?.data?.insights?.lighthouse;
-      if (response.ok && usableReport(report)) return {report};
+      if (response.ok && hasResult(report)) return {report};
       return refusal(response, answer?.code, host);
     } catch (error) {
       if (either.aborted) throw either.reason;
@@ -163,7 +165,7 @@ window.AuditAddress = (() => {
         answer = JSON.parse(text);
       } catch {}
       const report = answer?.lighthouseResult;
-      if (response.ok && usableReport(report)) return {report};
+      if (response.ok && hasResult(report)) return {report};
       return pagespeedRefusal(response, answer, host);
     } catch (error) {
       if (either.aborted) throw either.reason;
@@ -218,28 +220,26 @@ window.AuditAddress = (() => {
   const list = value => Array.isArray(value) ? value.filter(record) : [];
   const between = (n, least, most) => typeof n === 'number' && n >= least && n <= most;
   const clean = value => string(value).slice(0, 1000).replace(/[\s\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim();
-  function web(address) {
-    try {
-      const url = new URL(string(address));
-      return /^https?:$/.test(url.protocol) ? url : null;
-    } catch {
-      return null;
-    }
-  }
+  const warned = values => Array.isArray(values) && values.some(value => clean(value) || clean(value?.id) || clean(value?.message));
+  const validAudit = (audit, id) => record(audit) && (audit.id === undefined || audit.id === id) &&
+    (audit.errorMessage == null || audit.errorMessage === '');
 
-  // What to say if Chrome ended up somewhere other than the page that was asked for.
-  function detour(asked, final) {
-    const from = new URL(asked), to = new URL(final), site = ({host}) => host.replace(/^www\./, '');
+  // Compare before redacting. Two different queries can both appear as "?…" in a saved report.
+  function detour(asked, final, changed = asked !== final) {
+    if (!changed) return '';
+    const from = new URL(asked), to = new URL(final), request = `You asked for ${bare(asked)}. `;
     // A whole part of the address, as in /login.php. An article can be called how-to-log-in.
     const door = ({host, pathname}) => [...host.split('.'), ...pathname.split('/')].some(part =>
       /^(?:wp-)?(?:(?:log|sign)[-_]?[io]n|sso|o?auth2?|authorize|saml2?)(?:\.\w+)?$/i.test(part));
-    if (door(to) && !door(from)) return `This looks like the sign-in page at ${to.host}, not the page you asked for. ${paste}`;
-    return site(from) === site(to) ? '' : `${from.host} sent Chrome to ${to.host}. These findings are about that page.`;
+    if (door(to) && !door(from)) return request + `This looks like the sign-in page at ${to.host}, not the page you asked for. ${paste}`;
+    const change = from.host !== to.host ? `${from.host} sent Chrome to ${to.host}.`
+      : from.pathname !== to.pathname ? `Chrome opened a different path on ${to.host}.` : 'The query or fragment changed.';
+    return request + `${change} These findings are about the page Chrome showed.`;
   }
 
   // Why Lighthouse has no result for the page that was asked for.
   function failure({code, message}, status, host) {
-    status ??= /Status code: (\d{3})/.exec(string(message))?.[1];
+    status ??= /Status code: ([45]\d\d)\b/i.exec(string(message))?.[1];
     if (status === '401' || status === '403') return `${host} wants a sign-in, or turns automated visits away. ${paste}`;
     if (status === '429') return blocked(host);
     if (status >= 500) return `${host} answered with an error of its own (${status}). Try again later, or paste the page’s HTML.`;
@@ -253,26 +253,31 @@ window.AuditAddress = (() => {
     return `Lighthouse couldn’t check ${host}. Try again, or paste the page’s HTML.`;
   }
 
-  // The element's own words, or else its file, ID or class. Lighthouse repeats the selector if it has no words.
+  // A form field's "label" can be its value. Never keep that, a URL query or an attribute selector.
   function label(node) {
-    const words = clean(node.nodeLabel), selector = clean(node.selector);
-    if (words && words !== selector) return `“${AuditFindings.cut(words, 300)}”`;
-    const [, file] = /\ssrc="(?!data:)(?:[^"?#]*\/)?([^"/?#]+)/.exec(clean(node.snippet)) || [];
-    const own = file || selector.split(' > ').at(-1);
-    return file || /[.#]/.test(own) ? `“${AuditFindings.cut(own, 300)}”` : '';
+    const words = clean(node.nodeLabel), selector = clean(node.selector), snippet = clean(node.snippet);
+    const own = selector.split(' > ').at(-1);
+    if (/^<(?:input|select|textarea|option)\b/i.test(snippet) || /^(?:input|select|textarea|option)\b/i.test(own) ||
+        /\bvalue\s*=/i.test(snippet)) return '';
+    if (words && words !== selector && !/\?\S|https?:\/\/\S*[@#]|\bvalue\s*=/i.test(words))
+      return `“${AuditFindings.cut(words, 300)}”`;
+    const [, file] = /\ssrc="(?!data:)(?:[^"?#]*\/)?([^"/?#@=]+)/.exec(snippet) || [];
+    const name = file || (/^[\w-]*[.#][\w.#-]+$/.test(own) ? own : '');
+    return name ? `“${AuditFindings.cut(name, 300)}”` : '';
   }
 
   // Lighthouse gives colours and sizes only in a sentence. Use them if the page's own engine agrees.
   function figures(id, sentence) {
     const {limits} = AuditFrame;
     if (id === 'target-size') {
-      const [w, h] = (/([\d.]+)px by ([\d.]+)px, should/.exec(sentence) || []).slice(1).map(Number), limit = limits.target_px;
-      return Math.min(w, h) < limit ? {w, h, limit} : null;
+      const [w, h] = (/(?:^|[\s(])(\d+(?:\.\d+)?)px by (\d+(?:\.\d+)?)px, should/.exec(sentence) || []).slice(1).map(Number), limit = limits.target_px;
+      return Number.isFinite(w) && Number.isFinite(h) && Math.min(w, h) < limit ? {w, h, limit} : null;
     }
-    const text = id === 'color-contrast' && /contrast of ([\d.]+) \(foreground color: (#[\da-f]{6}), background color: (#[\da-f]{6}), font size: [\d.]+pt \(([\d.]+)px\), font weight: (\w+)\)/i.exec(sentence);
+    const text = id === 'color-contrast' && /contrast of ([\d.]+) \(foreground color: (#[\da-f]{6}), background color: (#[\da-f]{6}), font size: [\d.]+pt \(([\d.]+)px\), font weight: (normal|bold|\d+)\)/i.exec(sentence);
     if (!text) return null;
     const [, given, foreground, background, px, weight] = text;
-    const limit = contrastFloor({text_px: Number(px), weight: weight === 'bold' ? limits.bold_weight : 400}, limits);
+    if (!Number.isFinite(Number(px)) || Number(px) <= 0) return null;
+    const limit = contrastFloor({text_px: Number(px), weight: /^bold$/i.test(weight) ? limits.bold_weight : Number(weight) || 400}, limits);
     const ratio = contrastOf(foreground, [background]);
     // Lighthouse cuts its ratio to two decimals. A bigger difference means that we misread the sentence.
     return ratio < limit && Math.abs(ratio - given) < .02 ? {ratio, limit, foreground, background: [background]} : null;
@@ -288,13 +293,19 @@ window.AuditAddress = (() => {
 
   // The report as findings about rules. A passed audit is left out: it doesn't verify the rule.
   function read(lhr, asked) {
-    const error = record(lhr?.runtimeError) && lhr.runtimeError.code !== 'NO_ERROR' ? lhr.runtimeError : null;
-    // Findings about an error page would say nothing about the page itself.
-    const status = /^[45]\d\d$/.exec(string(lhr?.audits?.['http-status-code']?.displayValue))?.[0];
-    if (error || status) throw new AddressError(failure(error || {}, status, new URL(asked).host));
-    const final = web(lhr?.finalDisplayedUrl ?? lhr?.finalUrl), made = new Date(string(lhr?.fetchTime));
+    // A failed status check is decisive even when the service omits the human-readable code.
+    const error = lhr?.runtimeError, http = lhr?.audits?.['http-status-code'];
+    const code = value => /^([45]\d\d)$/.exec(Number.isInteger(value) ? String(value) : string(value).trim())?.[1];
+    const status = code(http?.displayValue) || code(http?.numericValue);
+    if (status || error != null && error.code !== 'NO_ERROR')
+      throw new AddressError(failure(record(error) ? error : {}, status, new URL(asked).host));
+    if (http?.score === 0) throw new AddressError(`The page returned an unsuccessful HTTP status. Check the address. ${paste}`);
+    const httpUnknown = !validAudit(http, 'http-status-code') || http.scoreDisplayMode !== 'binary' || http.score !== 1;
+    const final = string(lhr?.finalDisplayedUrl ?? lhr?.finalUrl), made = new Date(string(lhr?.fetchTime));
     const version = /^\d{1,3}(?:\.\d{1,3}){1,2}(?!\d)/.exec(string(lhr?.lighthouseVersion))?.[0];
     if (!record(lhr?.audits) || !version || !final || isNaN(made)) throw new AddressError(unusable);
+    if (/^http:/i.test(final)) throw new AddressError(`Chrome ended up at an insecure http address instead of the https page. ${paste}`);
+    if (!publicHTTPS(final)) throw new AddressError(`The report doesn’t end at a public https address. ${paste}`);
 
     const captured = record(lhr.fullPageScreenshot) ? lhr.fullPageScreenshot : lhr.audits['full-page-screenshot']?.details;
     const {screenshot, nodes} = record(captured) ? captured : {};
@@ -303,35 +314,48 @@ window.AuditAddress = (() => {
       between(screenshot.width, 1, 20000) && between(screenshot.height, 1, 20000)
       ? {data, width: screenshot.width, height: screenshot.height} : null;
 
-    const findings = [], tested = new Set(), untested = new Set();
-    let cut = false, loose = 0;
+    const findings = [], tested = new Set(), untested = new Set(), skipped = new Set();
+    let cut = false, loose = 0, text = false, warning = warned(lhr.runWarnings) || warned(http?.warnings);
     // Where an item is, unless it stands for the whole page.
     function place({node, text}) {
       if (!record(node)) return text === undefined ? [] : [{where: `item ${loose++}`, label: label({nodeLabel: text}), box: null}];
       if (/^<(?:html|head|title|meta|body)\b/i.test(string(node.snippet))) return [];
       const id = string(node.lhId);
-      return [{where: id || `item ${loose++}`, label: label(node),
+      return [{where: /^\d+-\d+-[\w-]+$/.test(id) ? id : `item ${loose++}`, label: label(node),
                box: box(record(nodes) && Object.hasOwn(nodes, id) ? nodes[id] : null, picture)}];
     }
     function inspect(status, id, rule) {
-      const audit = lhr.audits[id], mode = audit?.scoreDisplayMode;
-      if (!record(audit) || !['binary', 'informative', 'metricSavings', 'notApplicable'].includes(mode)) {
-        untested.add(rule);
-        return;
+      const audit = lhr.audits[id];
+      if (!validAudit(audit, id)) return untested.add(rule);
+      const {score, scoreDisplayMode: mode} = audit;
+      warning ||= warned(audit.warnings);
+      if (mode === 'notApplicable' && score == null) return skipped.add(rule);
+      const binary = mode === 'binary' && (score === 0 || score === 1);
+      const listed = mode === 'informative' && (score == null || between(score, 0, 1));
+      const metric = mode === 'metricSavings' && between(score, 0, 1);
+      if (!binary && !listed && !metric) return untested.add(rule);
+      if (binary && score === 1) {
+        if (id === 'color-contrast') text = true;
+        return tested.add(rule);
       }
+      // A binary failure stands even without locations. An advisory list needs actual observations.
+      let items = list(audit.details?.items).filter(({node, text}) => clean(text) || record(node) &&
+        (clean(node.lhId) || clean(node.selector) || clean(node.snippet) || clean(node.nodeLabel) || clean(node.explanation)));
+      if (!binary && !items.length && !(metric && id === 'layout-shifts' && Number.isFinite(audit.metricSavings?.CLS)))
+        return untested.add(rule);
       tested.add(rule);
-      let items = list(audit.details?.items);
-      // Where a person has to look, Lighthouse lists the elements without failing them.
-      const listed = mode === 'informative' && items.length > 0 && id !== 'layout-shifts';
-      if (mode === 'notApplicable' || !(audit.score === 0 || listed)) return;
-      if (listed) status = 'REVIEW';
+      if (listed && id === 'layout-shifts' && score !== 0 || metric && score === 1) return;
+      if (!binary) status = 'REVIEW';
       // Links that share their words are listed under the first of them.
       if (id === 'identical-links-same-purpose')
         items = items.flatMap(item => [item, ...list(item.subItems?.items).map(({relatedNode}) => ({node: relatedNode}))]);
       cut ||= items.length > MOST;
       items = items.slice(0, MOST).map(item => ({at: place(item), measured: figures(id, clean(item.node?.explanation))}));
       const rest = items.filter(({measured}) => !measured);
-      for (const {at, measured} of items) if (measured) findings.push({status, rule, at, ...measured});
+      for (const {at, measured} of items) if (measured) {
+        if (id === 'color-contrast') text = true;
+        findings.push({status, rule, at, ...measured});
+      }
       if (rest.length || !items.length)
         findings.push({status: /^(?:color-contrast|target-size)$/.test(id) ? 'REVIEW' : status, rule, audit: id, at: rest.flatMap(({at}) => at)});
     }
@@ -350,10 +374,12 @@ window.AuditAddress = (() => {
         : 'The Lighthouse report does not establish a violation. Check the live page.';
     }
     const chrome = /Chrome\/(\d{1,4})/.exec(string(lhr.userAgent))?.[1];
-    // Lighthouse says so if it found no text to judge.
-    const text = lhr.audits['color-contrast']?.scoreDisplayMode === 'binary';
-    return {findings, text, tested: tested.size, untested: [...untested], cut, picture, screen, tool: `Lighthouse ${version}`,
-            browser: chrome ? `Chrome ${chrome}` : 'Chrome', made, final: final.href};
+    // Several Lighthouse checks can contribute to one rule. Count it once if any supplied evidence;
+    // a missing sibling is still a gap, unlike one that legitimately didn't apply.
+    const notApplicable = [...skipped].filter(rule => !tested.has(rule) && !untested.has(rule));
+    return {findings, text, tested: tested.size, untested: [...untested], notApplicable, cut, warning, httpUnknown,
+            picture, screen, tool: `Lighthouse ${version}`, browser: chrome ? `Chrome ${chrome}` : 'Chrome', made,
+            final: bare(final), changed: final !== asked, otherRequest: !!lhr.requestedUrl && lhr.requestedUrl !== asked};
   }
 
   return {AddressError, parse, bare, ask, read, detour};

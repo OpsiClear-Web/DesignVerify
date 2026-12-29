@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +16,7 @@ import chrome
 import decisions as dec_mod
 import intent
 import livecheck
+import measurement
 import pagecheck
 import self_verify
 import ui_model
@@ -26,7 +26,8 @@ EPISTEMIC_BOUNDARY = (
     "Per Constitution A1.1/A7.3, variant comparison reports automated fault counts, "
     "AI-slop hits, and the Pareto non-dominated frontier across (FAIL, AI-slop, REVIEW). "
     "Only variants with complete automated measurements enter the frontier: no UNKNOWN "
-    "findings and no unmeasured text or targets. No fault observed is not a PASS. "
+    "findings and no unmeasured text or targets. A cell without findings is UNKNOWN unless "
+    "the variant is complete and that rule was sampled. No fault observed is not a PASS. "
     "This is neither a composite taste score nor certification. Human comprehension, "
     "visual judgement, and REVIEW items require independent human review."
 )
@@ -104,15 +105,23 @@ def _build_rule_matrix(variants: list[dict[str, Any]]) -> tuple[list[dict[str, A
             if rid not in rows:
                 rows[rid] = {
                     "rule": rid,
-                    "statuses": dict.fromkeys(labels, "no_fault_observed"),
+                    "statuses": {},
                     "counts": dict.fromkeys(labels, 0),
                 }
             row = rows[rid]
             row["counts"][label] += 1
             statuses = row["statuses"]
-            if priority[status] > priority[statuses[label]]:
+            if priority[status] > priority.get(statuses.get(label), 0):
                 statuses[label] = status
 
+    # Keep real findings, including REVIEWs, even on incomplete variants.
+    # UNKNOWN without a finding is a coverage gap, not another counted fault.
+    for variant in variants:
+        label = variant["label"]
+        sampled = variant.get("sampled_rules", ()) if variant["complete"] else ()
+        for rid, row in rows.items():
+            if label not in row["statuses"]:
+                row["statuses"][label] = "no_fault_observed" if rid in sampled else "UNKNOWN"
     matrix = [rows[rid] for rid in sorted(rows)]
     for row in matrix:
         row["differs"] = len(set(row["statuses"].values())) > 1
@@ -122,17 +131,16 @@ def _build_rule_matrix(variants: list[dict[str, Any]]) -> tuple[list[dict[str, A
 def _variant_row(
     target: str,
     label: str,
-    m_counts: dict,
-    raw_findings: Iterable[dict],
+    page: dict,
+    ui: dict | None,
     active_must_rules: set[str] | None,
 ) -> dict[str, Any]:
-    counts = {"FAIL": 0, "REVIEW": 0, "UNKNOWN": 0}
-    rules: dict[str, set[str]] = {status: set() for status in counts}
+    rules: dict[str, set[str]] = {status: set() for status in ("FAIL", "REVIEW", "UNKNOWN")}
     ai_slop_n = 0
     findings = []
     seen: set[tuple[str, ...]] = set()
     unknown_reasons: set[str] = set()
-    for f in raw_findings:
+    for f in self_verify._findings(page, ui):
         if not isinstance(f, dict) or self_verify._is_placeholder_finding(f):
             continue
         status, rule = f.get("status"), f.get("rule")
@@ -147,22 +155,22 @@ def _variant_row(
         findings.append(self_verify._compact_finding(f))
         if self_verify._is_ai_slop_finding(f):
             ai_slop_n += 1
-        if status in counts:
-            counts[status] += 1
-            if rule:
-                rules[status].add(rule)
-    text_unmeasured = m_counts["text_unmeasured"]
-    targets_unmeasured = m_counts["targets_unmeasured"]
+        if status in rules and rule:
+            rules[status].add(rule)
+    summary = measurement.summarize(page, ui, findings=findings)
     row: dict[str, Any] = {
         "label": label,
         "target": target,
-        "counts": counts,
-        "complete": counts["UNKNOWN"] == 0 and text_unmeasured == 0 and targets_unmeasured == 0,
+        "measurement": summary,
+        "sampled_rules": sorted(page["sampled_rules"]),
+        "counts": summary["counts"],
+        "complete": summary["complete"],
         "ai_slop_findings": ai_slop_n,
-        "text_runs": m_counts["text_runs"],
-        "text_unmeasured": text_unmeasured,
-        "targets": m_counts["targets"],
-        "targets_unmeasured": targets_unmeasured,
+        "text_runs": summary["text_runs"],
+        "text_unmeasured": summary["text_unmeasured"],
+        "text_skipped": summary["text_skipped"],
+        "targets": summary["targets"],
+        "targets_unmeasured": summary["targets_unmeasured"],
         "failed_rules": sorted(rules["FAIL"]),
         "review_rules": sorted(rules["REVIEW"]),
         "unknown_rules": sorted(rules["UNKNOWN"]),
@@ -223,13 +231,11 @@ def run_compare(
             for target, label in zip(target_list, _variant_labels(target_list)):
                 page, ui = await self_verify._measure_target_async(
                     browser, target, root, bounds, adopted_ids, touch=touch, pixels=pixels, live=live, steps=steps,
-                    include_ui=include_ui, intents_doc=intents_doc, screenshot=capture_screenshots,
+                    include_ui=include_ui, intents_doc=intents_doc, screenshot=capture_screenshots, collect_rules=True,
                 )
                 if shot := page.get("_screenshot"):
                     screenshots[label] = shot
-                variants.append(_variant_row(
-                    target, label, page["counts"], self_verify._findings(page, ui), active_must_rules,
-                ))
+                variants.append(_variant_row(target, label, page, ui if include_ui else None, active_must_rules))
         return variants
 
     with chrome.wait_for_turn():

@@ -114,15 +114,41 @@ class CompareTests(unittest.TestCase):
             **finding, "disposition": "unresolved",
             "disposition_reason": "Only aria-disabled is declared; verify activation.",
         }
-        row = compare._variant_row(
-            "a.html", "a", {"text_runs": 3, "targets": 3, "text_unmeasured": 0, "targets_unmeasured": 0},
-            [finding, fieldset, pending, finding], None,
-        )
+        page = {
+            "counts": {"text_runs": 3, "targets": 3, "text_unmeasured": 0, "targets_unmeasured": 0, "complete": True},
+            "sampled_rules": {"color-contrast"},
+            "findings": [finding, fieldset, pending, finding],
+        }
+        row = compare._variant_row("a.html", "a", page, None, None)
         self.assertEqual(row["counts"]["REVIEW"], 3)
+        self.assertEqual(row["measurement"]["reviews"], {"exempt": 2, "unresolved": 1, "intentional": 0})
         self.assertCountEqual(
             [(f["disposition"], f["disposition_reason"]) for f in row["findings"]],
             [(f["disposition"], f["disposition_reason"]) for f in (finding, fieldset, pending)],
         )
+
+    def test_matrix_silence_needs_a_complete_variant_and_a_sample_of_that_rule(self):
+        counts = dict(text_runs=3, text_skipped=1, text_unmeasured=0, targets=1, targets_unmeasured=0, complete=True)
+        page = {"counts": counts, "findings": [], "sampled_rules": {"color-contrast", "state-target-size"}}
+        fault = {"rule": "state-target-size", "status": "FAIL", "where": "button"}
+        review = {"rule": "color-contrast", "status": "REVIEW", "where": "label"}
+        ui = {"findings": [], "counts": {"complete": False}}
+        variants = [
+            compare._variant_row("a", "a", dict(page, counts=dict(counts, complete=False)), None, None),
+            compare._variant_row("b", "b", dict(page, findings=[review]), ui, None),
+            compare._variant_row("c", "c", dict(page, counts=dict(counts, targets=0), sampled_rules={"color-contrast"}), None, None),
+            compare._variant_row("d", "d", dict(page, findings=[fault]), None, None),
+            compare._variant_row("e", "e", page, None, None),
+        ]
+        self.assertEqual(compare._compute_pareto_frontier(variants), ["c", "e"])
+        matrix = {r["rule"]: r for r in compare._build_rule_matrix(variants)[0]}
+        self.assertEqual(matrix["state-target-size"]["statuses"], {
+            "a": "UNKNOWN", "b": "UNKNOWN", "c": "UNKNOWN", "d": "FAIL", "e": "no_fault_observed",
+        })
+        self.assertEqual(matrix["state-target-size"]["counts"]["c"], 0)
+        self.assertEqual(matrix["color-contrast"]["statuses"]["b"], "REVIEW")
+        self.assertEqual(variants[0]["measurement"]["status"], "incomplete")
+        self.assertEqual(variants[1]["measurement"]["text_skipped"], 1)
 
     def test_incomplete_variant_cannot_dominate_measured_faults(self):
         with TemporaryDirectory() as tmp:
@@ -174,6 +200,9 @@ class CompareTests(unittest.TestCase):
             })["result"]
             self.assertFalse(result["isError"], result["content"])
             for variant in json.loads(result["content"][0]["text"])["variants"]:
+                settings = variant["measurement"]["settings"]
+                self.assertTrue(all(settings[k] for k in ("live", "touch", "pixels", "ax")))
+                self.assertNotIn("#menu", settings["steps"])
                 self.assertTrue(any(
                     f["audit"] == "missing-accessible-name" and f.get("state") == "state:opened"
                     for f in variant["findings"]
@@ -224,6 +253,9 @@ class CompareTests(unittest.TestCase):
             self.assertEqual(summary["variant_count"], 2)
             for v in summary["variants"]:
                 self.assertNotIn("findings", v)
+                self.assertEqual(v["measurement"]["complete"], v["complete"])
+                self.assertIn("color-contrast", v["sampled_rules"])
+                self.assertNotIn("observations", v)
             self.assertNotIn("_screenshots", summary)
             self.assertTrue(report_html.is_file())
             html_text = report_html.read_text(encoding="utf-8")

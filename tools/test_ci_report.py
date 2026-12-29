@@ -383,9 +383,11 @@ class CIReportTests(unittest.TestCase):
             self.assertEqual(existing.read_text(encoding="utf-8"), "old")
 
     def test_malformed_ax_tree_degrades_gracefully(self):
-        for bad_nodes in (None, "bad", 123, [None, "x", {"role": 42, "name": [], "properties": ["bad", {"name": "focusable", "value": "no"}]}]):
+        for bad_nodes in (None, "bad", 123, [], [{}], [{"ignored": True, "role": {"value": "button"}}],
+                          [{"role": {"value": 42}}], [{"role": {"value": " "}}],
+                          [None, "x", {"role": 42, "name": [], "properties": ["bad", {"name": "focusable", "value": "no"}]}]):
             summary = axcheck.summarize_ax_nodes(bad_nodes)
-            self.assertTrue(summary["available"])
+            self.assertFalse(summary["available"])
             self.assertEqual(summary["unnamed_interactive"], [])
 
         async def _check_all():
@@ -398,12 +400,15 @@ class CIReportTests(unittest.TestCase):
             async def send_boom(_method, _params=None):
                 raise RuntimeError("CDP disconnected")
 
+            async def send_empty(_method, _params=None):
+                return {"nodes": []}
+
             async def send_odd_attrs(method, _params=None):
                 if method == "Accessibility.getFullAXTree":
                     return {"nodes": [{"ignored": False, "role": {"value": "button"}, "name": {"value": ""}, "backendDOMNodeId": 7, "properties": [{"name": "focusable", "value": {"value": True}}]}]}
                 return {"node": {"localName": "button", "attributes": ["id"]}}
 
-            for fn in (send_none, send_str, send_boom):
+            for fn in (send_none, send_str, send_boom, send_empty):
                 res = await axcheck.inspect_ax_tree(fn)
                 self.assertFalse(res["available"])
 
@@ -414,14 +419,54 @@ class CIReportTests(unittest.TestCase):
 
         asyncio.run(_check_all())
 
+    def test_axcheck_gap_preserves_dom_fault_and_independent_ax_observations(self):
+        import measurement
+
+        dom = dict(status="FAIL", rule="state-accessible-names", audit="button-name", where="button")
+        report = dict(findings=[dom], counts=dict(FAIL=1, REVIEW=0, UNKNOWN=0, complete=True,
+                                                  text_runs=1, text_unmeasured=0, targets=1, targets_unmeasured=0))
+        axcheck.merge_ax_findings(report, None)
+        self.assertTrue(measurement.summarize(report)["complete"])
+        partial = axcheck.summarize_ax_nodes([{}, {"role": {"value": "heading"}, "name": {"value": ""}}])
+        axcheck.merge_ax_findings(report, partial)
+        axcheck.merge_ax_findings(report, partial)
+        summary = measurement.summarize(report)
+        self.assertFalse(report["counts"]["complete"])
+        self.assertEqual(report["counts"]["UNKNOWN"], 1)
+        self.assertEqual(summary["counts"], dict(FAIL=1, REVIEW=1, UNKNOWN=1))
+        self.assertEqual(summary["gaps"], [dict(reason="ax-unavailable", count=1, states=[])])
+        self.assertIn(dom, report["findings"])
+        self.assertIn("ax-empty-heading", {row["audit"] for row in report["findings"]})
+        gap, = [row for row in report["findings"] if row["status"] == "UNKNOWN"]
+        self.assertEqual(gap["rule"], "state-accessible-names")
+        self.assertNotIn("reason", gap)
+        self.assertIn("Chrome", gap["next"])
+
+    def test_axcheck_empty_tree_leaves_ui_capture_incomplete(self):
+        import ui_extract
+        import ui_model
+
+        raw = dict(root_id="root", nodes=[dict(id="root", kind="UISurface")], edges=[])
+        snapshot, *_ = ui_extract._snapshot_from_raw(raw, "checkout", ax_summary=axcheck.summarize_ax_nodes([]))
+        report = ui_model.audit_ui_model([snapshot], adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertFalse(report["counts"]["complete"])
+        self.assertEqual(report["counts"]["UNKNOWN"], 1)
+        gap, = [row for row in report["findings"] if row["status"] == "UNKNOWN"]
+        self.assertEqual((gap["state"], gap["audit"]), ("checkout", "ax-unavailable"))
+        self.assertNotIn("reason", gap)
+
     @staticmethod
-    def _solid_png_b64(w, h, pixel=b"\xff\xff\xff"):
+    def _solid_png_b64(w, h, pixel=b"\xff\xff\xff", *, changed=None):
         def _png_chunk(tag: bytes, data: bytes) -> bytes:
             crc = zlib.crc32(tag + data) & 0xFFFFFFFF
             return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
 
         ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
         raw = (b"\x00" + pixel * w) * h
+        if changed is not None:
+            x, y = changed
+            raw = bytearray(raw)
+            raw[y * (1 + 3 * w) + 1 + 3 * x] ^= 1
         png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", zlib.compress(raw, 1)) + _png_chunk(b"IEND", b"")
         return base64.b64encode(png).decode("ascii")
 
@@ -565,7 +610,8 @@ class CIReportTests(unittest.TestCase):
         self.assertIn("Scope &amp; advisory limits", html_out)
         self.assertIn('data-row-filter="fail"', html_out)
         self.assertIn('y="1400.0"', html_out)
-        self.assertIn("Resolved", html_out)
+        self.assertIn(">Original only</span>", html_out)
+        self.assertNotIn("Resolved", html_out)
         self.assertIn("Still open", html_out)
         self.assertIn("data:image/webp;base64,", html_out)
         self.assertNotIn("<script>x</script>", html_out)
@@ -592,7 +638,8 @@ class CIReportTests(unittest.TestCase):
         self.assertNotIn("FAIL 1 → 1", html)
         self.assertIn("REVIEW 1 → 0", html)
         self.assertIn("Findings (4)", html)
-        self.assertEqual(html.count(">Resolved</span>"), 1)
+        self.assertEqual(html.count(">Original only</span>"), 2)
+        self.assertNotIn(">Resolved</span>", html)
         self.assertIn("Rule escalated: REVIEW → FAIL", html)
         self.assertIn("focus-obscured", html)
         self.assertIn("Save &lt;form&gt;", html)
@@ -607,7 +654,7 @@ class CIReportTests(unittest.TestCase):
         html = ci_report.render_html_report({"findings": [row]}, "form.html", after_report={
             "findings": [dict(row, state="submit", status="FAIL")],
         })
-        self.assertIn(">Introduced</span>", html)
+        self.assertIn(">New in preview</span>", html)
         self.assertIn("REVIEW → FAIL in a different finding", html)
         self.assertNotIn(">Escalated</span>", html)
 
@@ -620,15 +667,146 @@ class CIReportTests(unittest.TestCase):
         )
         self.assertEqual(html.count(">Still open</span>"), 1)
         self.assertEqual(html.count(">Escalated</span>"), 1)
-        self.assertEqual(html.count(">Introduced</span>"), 1)
+        self.assertEqual(html.count(">New in preview</span>"), 1)
         self.assertNotIn(">Resolved</span>", html)
 
         one_left = ci_report.render_html_report(
             {"findings": [review, fail, fail]}, "page.html", after_report={"findings": [fail]},
         )
         self.assertEqual(one_left.count(">Still open</span>"), 1)
-        self.assertEqual(one_left.count(">Resolved</span>"), 2)
+        self.assertEqual(one_left.count(">Original only</span>"), 2)
         self.assertNotIn(">Escalated</span>", one_left)
+
+    def test_preview_keeps_child_nodes_groups_and_measurement_methods_distinct(self):
+        row = dict(status="FAIL", rule="color-contrast", where="p [childNodes[0]]", scheme="light")
+        group = dict(status="REVIEW", rule="state-target-size", where="a", places=["a", "b"])
+        html = ci_report.render_html_report(
+            {"findings": [row, group]}, "page.html",
+            after_report={"findings": [
+                dict(row, where="p [childNodes[1]]"), dict(row, audit="pixel-contrast"),
+                dict(row, scheme="dark"), dict(group, places=["a", "c"]),
+            ]},
+        )
+        self.assertEqual(html.count(">Original only</span>"), 2)
+        self.assertEqual(html.count(">New in preview</span>"), 4)
+        self.assertNotIn(">Still open</span>", html)
+        self.assertIn("2 locations", html)
+        self.assertIn("After ratio unavailable", html)
+
+    def test_archived_preview_names_examples_scope_and_missing_ratios_without_inferring_a_fix(self):
+        row = dict(status="FAIL", rule="color-contrast", scheme="dark", where="a [childNodes[0]]",
+                   observed="worst-case pixel 2.38:1", audit="pixel-contrast", foreground="#666355",
+                   worst_bg="#262626", min_ratio=2.38, limit=4.5)
+        gap = dict(status="UNKNOWN", rule="color-contrast", reason="fonts", where="document")
+        sample = dict(text_runs=9, text_unmeasured=1, text_skipped=3, targets=2, targets_unmeasured=1, complete=False)
+        report = {"counts": dict(sample, FAIL=1, UNKNOWN=1, REVIEW=0), "findings": [row, gap],
+                  "names": {row["where"]: "Release <Notes>"}}
+        after = {"counts": dict(sample, FAIL=0, UNKNOWN=1, REVIEW=0, text_runs=10, text_unmeasured=0), "findings": [gap]}
+        shot = self._solid_png_b64(10, 10)
+        html = ci_report.render_html_report(
+            report, "page.html", screenshot_b64=shot, after_report=after, after_screenshot_b64=shot,
+            autofix_meta={"archive": True, "author": "llm", "actions": [
+                {"source": "llm", "rule": "color-contrast", "detail": "Reviewed group"},
+                {"action": "css", "selector": "footer > a", "detail": "Change #6b685b to #97948b"},
+            ], "patch_css": '[data-dv-autofix-1="0"] { color: #97948b; }'},
+        )
+        visible = html.split('<details class="scope-details">')[0]
+        for text in ("Archived static capture", "not the live site", "not a deployment", "Incomplete evidence",
+                     "Text runs 9/10", "Text runs 10/10", "Text skipped 3", "Controls 2/3", "fonts",
+                     "What changed", "1 reviewed group", "1 mechanical operation", "color-contrast</code> · dark",
+                     "Release &lt;Notes&gt; 2.38:1", "After ratio not saved in this archive", "nonvisual"):
+            self.assertIn(text, visible)
+        self.assertIn("#666355 on sampled worst background #262626", html)
+        self.assertIn("Change #6b685b to #97948b", html)
+        self.assertIn("Preview-only selectors", html)
+        self.assertNotIn("Highlight differences", html)
+        self.assertNotIn("Resolved", html)
+
+    def test_remeasured_contrast_uses_exact_original_theme_path_method_and_limit(self):
+        where = "div [childNodes[0]]"
+        row = dict(rule="color-contrast", status="FAIL", scheme="light", where=where, observed="2.3:1")
+        reading = dict(where=where, scheme="light", ratio=4.4999, limit=4.5, method="pixel")
+        html = ci_report.render_html_report(
+            {"findings": [row, dict(row, scheme="dark"), dict(row, where="div [childNodes[1]]")]}, "page",
+            after_report={"findings": []},
+            autofix_meta={"remeasured": [reading, dict(reading, scheme="dark", method="flat", ratio=7.0351)]},
+        )
+        self.assertEqual(html.count("After: &lt;4.5:1 (pixel, minimum 4.5:1)"), 1)
+        self.assertEqual(html.count("After: 7.04:1 (flat, minimum 4.5:1)"), 1)
+        self.assertIn("After ratio unavailable for 1 original contrast finding", html)
+        self.assertNotIn("After: 4.50:1", html)
+
+    def test_absent_preview_evidence_cannot_be_reported_as_zero_or_an_identical_capture(self):
+        html = ci_report.render_html_report(
+            self._sample_report(), "page", screenshot_b64=self._solid_png_b64(100, 100),
+            after_report={}, autofix_meta={"actions": [{"action": "css", "selector": ".title"}]},
+        )
+        self.assertIn("FAIL 1 → not recorded", html)
+        self.assertIn("After screenshot unavailable", html)
+        self.assertIn("Preview finding list unavailable", html)
+        self.assertIn(">Not comparable</span>", html)
+        self.assertNotIn("No findings listed", html)
+        self.assertNotIn("Original only", html)
+        self.assertNotIn("FAIL 1 → 0", html)
+        self.assertNotIn("identical", html)
+        self.assertNotIn("Highlight differences", html)
+
+    def test_partial_preview_list_keeps_matched_rows_without_inventing_deltas(self):
+        before = self._sample_report()
+        meta = {"actions": [{"action": "css", "selector": "p.bad"}]}
+        partial = ci_report.render_html_report(
+            before, "page", autofix_meta=meta,
+            after_report={"counts": before["counts"], "findings": before["findings"][1:]},
+        )
+        self.assertIn("Preview finding list incomplete: 1 shown", partial)
+        self.assertIn(">Still open</span>", partial)
+        self.assertIn(">Not comparable</span>", partial)
+        self.assertNotIn("Original only", partial)
+        self.assertNotIn("FAIL 1 → 0", partial)
+        empty = ci_report.render_html_report(before, "page", autofix_meta=meta, after_report={"findings": []})
+        self.assertIn("No findings listed in this preview", empty)
+        self.assertIn(">Original only</span>", empty)
+        self.assertIn("FAIL 1 → 0", empty)
+
+    def test_preview_displays_all_operations_and_escapes_leading_text_and_declarations(self):
+        operation = {"rule": "color-contrast", "selector": "p", "action": "css", "detail": "Adjust ink"}
+        last = dict(operation, media="(prefers-color-scheme: dark)", declaration="color: black; /* <script> */",
+                    selector="#last > a")
+        html = ci_report.render_html_report(
+            {"findings": []}, "page", after_report={"findings": []},
+            autofix_meta={"actions": [operation] * 120 + [last, {
+                "action": "HTML", "source": "llm", "selector": "p",
+                "edits": [{"selector": "p", "leading_text": "</code><script>bad()</script>", "set": {"id": "new"}}],
+            }]},
+        )
+        self.assertIn("122 operations", html)
+        self.assertEqual(html.count("Adjust ink"), 121)
+        self.assertIn("#last &gt; a", html)
+        self.assertIn("@media (prefers-color-scheme: dark)", html)
+        self.assertIn("color: black; /* &lt;script&gt; */", html)
+        self.assertIn('id="new"', html)
+        self.assertIn("replace leading text with <code>&lt;/code&gt;&lt;script&gt;bad()", html)
+        self.assertNotIn("<script>bad()", html)
+
+    def test_baseline_suppression_cannot_turn_incomplete_measurements_into_no_fault(self):
+        report = self._sample_report()
+        report["findings"].append(dict(status="UNKNOWN", rule="color-contrast", where="document", reason="media"))
+        report["counts"].update(UNKNOWN=1, complete=False, text_runs=2, text_unmeasured=1, text_skipped=0,
+                                targets=2, targets_unmeasured=0)
+        report["measurement"] = {
+            "counts": dict(FAIL=1, REVIEW=1, UNKNOWN=1), "complete": False, "status": "failed",
+            "gaps": [{"reason": "media", "count": 1, "states": []}],
+            "text_runs": 2, "text_unmeasured": 1, "text_skipped": 0, "targets": 2, "targets_unmeasured": 0,
+        }
+        ci_report.apply_baseline(report, {"findings": report["findings"]})
+        html = ci_report.render_html_report(report, "page")
+        self.assertIn("Full sample before filtering:</strong> FAIL 1 · REVIEW 1 · UNKNOWN 1", html)
+        self.assertIn("Incomplete evidence", html)
+        self.assertIn("Evidence gaps:</strong> media", html)
+        self.assertIn("New findings only", html)
+        self.assertIn("3 suppressed", html)
+        self.assertIn("No new findings after baseline filtering.", html)
+        self.assertNotIn("No measured findings in this report.", html)
 
     def test_identical_screenshots_keep_remaining_evidence_first_and_escape_it(self):
         before = self._sample_report()
@@ -670,7 +848,8 @@ class CIReportTests(unittest.TestCase):
                         "reason": "New failure: <script>bad()</script>",
                     }]},
                 )
-                self.assertIn("No safe improvement was accepted", html)
+                self.assertIn("No edits were accepted", html)
+                self.assertNotIn("Highlight differences", html)
                 self.assertIn("LLM proposals not applied", html)
                 self.assertIn("Darken &lt;b&gt;ink&lt;/b&gt;", html)
                 self.assertIn("New failure: &lt;script&gt;bad()&lt;/script&gt;", html)
@@ -720,7 +899,7 @@ class CIReportTests(unittest.TestCase):
         self.assertIn("&lt;/code&gt;&lt;script&gt;bad()&lt;/script&gt;", html)
         self.assertNotIn("<script>bad()", html)
         self.assertNotIn("autofix", html.lower())
-        self.assertIn("not that the rule passed", html)
+        self.assertIn("not a verified fix", html)
         self.assertIn("FAIL 1 → 0", html)
         same = ci_report.render_html_report(
             report, "preview.html", screenshot_b64=shot, after_report=report, after_screenshot_b64=shot,
@@ -752,7 +931,7 @@ class CIReportTests(unittest.TestCase):
         self.assertNotIn('role="slider"', render(shot + "\n"))
         self.assertEqual(separate.count(shot), 1)
         self.assertEqual(separate.count(other), 1)
-        self.assertEqual(render(shot, (200, 120)).count(shot), 2)
+        self.assertNotIn('role="slider"', render(shot, (200, 120)))
         with sync_playwright() as p:
             browser = p.chromium.launch(channel="chrome", chromium_sandbox=True)
             try:
@@ -778,6 +957,49 @@ class CIReportTests(unittest.TestCase):
                 text = page.locator('[data-finding-row="1"]').inner_text()
                 for value in ("Before:", "After:", "2.1:1", "4:1", "Status changed"):
                     self.assertIn(value, text)
+            finally:
+                browser.close()
+
+    def test_pixel_highlight_is_keyboard_operable_and_ignores_annotations_and_unmatched_edges(self):
+        from playwright.sync_api import sync_playwright
+
+        before = self._sample_report()
+        shot = self._solid_png_b64(300, 270)
+        changed = self._solid_png_b64(301, 270, changed=(278, 266))
+        html = ci_report.render_html_report(
+            before, "page", screenshot_b64=shot, after_report={"findings": []}, after_screenshot_b64=changed,
+        )
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", chromium_sandbox=True)
+            try:
+                page = browser.new_page(viewport={"width": 320, "height": 800})
+                page.set_content(html)
+                button = page.get_by_role("button", name="Highlight differences")
+                mask = page.locator(".difference-map")
+                self.assertEqual(mask.count(), 0)
+                self.assertTrue(page.get_by_text("Sizes differ", exact=False).is_visible())
+                self.assertTrue(page.locator(".ann-group").is_visible())
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                button.press("Enter")
+                mask.wait_for(state="visible")
+                self.assertEqual(button.get_attribute("aria-pressed"), "true")
+                self.assertIn("1 of 81,000 shared pixels differ", page.locator("#diff-status").inner_text())
+                self.assertIn("Compression", page.locator("#diff-status").inner_text())
+                self.assertEqual(mask.evaluate("""canvas => {
+                    const ctx = canvas.getContext('2d');
+                    const alpha = (x,y) => ctx.getImageData(x,y,1,1).data[3];
+                    return [alpha(278,266) > 0, alpha(277,266), alpha(10,20)];
+                }"""), [True, 0, 0])
+                button.press("Space")
+                self.assertEqual(button.get_attribute("aria-pressed"), "false")
+                self.assertFalse(mask.is_visible())
+                page.set_content(ci_report.render_html_report(
+                    before, "page", screenshot_b64=shot, after_report={"findings": []}, after_screenshot_b64="AAAA",
+                ))
+                button.press("Enter")
+                page.get_by_text("Pixel comparison unavailable", exact=False).wait_for()
+                self.assertEqual(button.get_attribute("aria-pressed"), "false")
+                self.assertEqual(mask.count(), 0)
             finally:
                 browser.close()
 
@@ -858,19 +1080,44 @@ class CIReportTests(unittest.TestCase):
 
     def test_web_example_json_keeps_after_evidence_without_capture_data(self):
         finding = {"status": "FAIL", "rule": "state-focus-order", "observed": "Hidden stop", "next": "Move it."}
-        after = {"counts": {"FAIL": 1}, "findings": [finding], "observations": {"text_runs": []}, "_screenshot": "AAAA"}
+        where = "p [childNodes[1]]"
+        contrast = {"status": "FAIL", "rule": "color-contrast", "where": where, "scheme": "dark"}
+        settings = {"live": False, "touch": False, "pixels": True, "ax": False}
+        before = {"counts": {"FAIL": 2}, "findings": [finding, contrast], "settings": settings,
+                  "observations": {"text_runs": []}, "_screenshot": "AAAA"}
+        after = before | {"counts": {"FAIL": 1}, "findings": [finding]}
+        measured = {"where": where, "scheme": "dark", "method": "pixel", "ratio": 4.506, "limit": 4.5}
+        reviewed = {"rule": "color-contrast", "source": "llm", "action": "CSS", "css": "p { color: #eee }"}
+        mechanical = {"rule": "color-contrast", "action": "css", "selector": "p", "detail": "Adjust dark ink.",
+                      "declaration": "color: white !important;", "media": "(prefers-color-scheme: dark)"}
         result = {
-            "after_report": after, "delta": {"fail_after": 1}, "actions": [], "patch_css": "",
-            "before_size": (800, 600), "after_size": (800, 640), "screenshot_mime": "image/webp",
+            "after_report": after, "delta": {"fail_after": 1}, "actions": [reviewed, mechanical],
+            "remeasured": [measured], "patch_css": reviewed["css"], "before_screenshot": "AAAA",
+            "before_size": (800, 600), "after_size": None, "screenshot_mime": "image/webp",
         }
-        compact = generate_web_examples._compact_report(
-            {"findings": []}, {}, result, "specimen.html", site_name="Specimen",
-        )
-        saved = json.loads(json.dumps(compact))["autofix"]["after_report"]
-        self.assertEqual(saved["findings"], [finding])
-        self.assertEqual(saved["counts"]["FAIL"], 1)
-        self.assertNotIn("observations", saved)
-        self.assertNotIn("_screenshot", saved)
+        compact = generate_web_examples._compact_report(before, {}, result, "specimen.html", site_name="Specimen")
+        compact["rules"] = {}
+        saved = json.loads(json.dumps(generate_web_examples._compact_snapshot(compact)))
+        preview = saved["autofix"]
+        self.assertEqual(preview["after_report"]["findings"], [finding])
+        self.assertEqual(preview["after_report"]["counts"]["FAIL"], 1)
+        self.assertEqual(preview["remeasured"], [measured])
+        self.assertEqual(preview["authored_changes"], [reviewed])
+        self.assertEqual(preview["mechanical_changes"], [mechanical])
+        for side, failures in ((saved, 2), (preview["after_report"], 1)):
+            self.assertEqual(side["measurement"]["counts"]["FAIL"], failures)
+            self.assertEqual(side["measurement"]["settings"], settings)
+            self.assertNotIn("observations", side)
+            self.assertNotIn("_screenshot", side)
+        self.assertNotIn("screenshots_differ", preview)  # No after image.
+        self.assertNotIn("visual_change", preview)
+        self.assertNotIn("patch_css_rules", preview)
+        for image, differs in (("AA AA", False), ("AAAB", True)):
+            compact = generate_web_examples._compact_report(
+                before, {}, result | {"after_screenshot": image, "after_size": (800, 600)},
+                "specimen.html", site_name="Specimen",
+            )
+            self.assertIs(compact["autofix"]["screenshots_differ"], differs)
 
     def test_web_example_generation_preserves_unrelated_files_on_startup_failure(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -903,9 +1150,29 @@ class CIReportTests(unittest.TestCase):
         html = ci_report.render_compare_report(report)
         self.assertEqual(html.count(">Ineligible</span>"), 3)
         self.assertEqual(html.count(">UNKNOWN (1)</span>"), 2)
-        self.assertEqual(html.count("No fault observed"), 1)
+        self.assertNotIn("No fault observed", html)
+        self.assertIn(">UNKNOWN</span>", html)
+        self.assertNotIn("UNKNOWN (0)", html)
+        self.assertIn("not recorded", html)
         self.assertIn("<strong>none</strong>", html)
         self.assertNotIn("Non-dominated", html)
+
+    def test_compare_does_not_turn_an_unsampled_rule_into_no_fault(self):
+        report = {
+            "variants": [
+                {"label": "sampled", "complete": True, "sampled_rules": ["state-focus-order"]},
+                {"label": "not sampled", "complete": True, "sampled_rules": []},
+            ],
+            "rule_matrix": [{
+                "rule": "state-focus-order",
+                "statuses": {"sampled": "no_fault_observed", "not sampled": "no_fault_observed"},
+                "counts": {"sampled": 0, "not sampled": 0},
+            }],
+        }
+        html = ci_report.render_compare_report(report)
+        self.assertEqual(html.count("No fault observed"), 1)
+        self.assertEqual(html.count(">UNKNOWN</span>"), 1)
+        self.assertNotIn("UNKNOWN (0)", html)
 
     def test_render_compare_report_escapes_and_highlights_diffs(self):
         rep = {

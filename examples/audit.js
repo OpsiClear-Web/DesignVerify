@@ -240,11 +240,13 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
   }
 
   // Never a bare "nothing failed": say in the same breath how much wasn't measured or tested.
-  function headline({below, review, missed, text, unstyled, unscripted, tested}) {
+  function headline({below, review, missed, text, unstyled, unscripted, tested, partial}, changed) {
     const nothing = !below && text;
     return [
-      below ? `${below} failed` : !text ? 'No text could be measured' : unscripted ? 'Nothing failed without the page’s scripts' : 'Nothing failed',
+      below ? `${below} failed` : !text ? 'No text could be measured' : partial ? 'Incomplete report'
+        : changed ? 'No failures reported on the page shown' : unscripted ? 'Nothing failed without the page’s scripts' : 'Nothing failed',
       review && `${review} to review`,
+      partial && !nothing && 'incomplete report',
       missed && (below || text) && `${missed} not measured`,
       unstyled && 'some CSS missing',
       unscripted && !nothing && 'scripts not run',
@@ -281,8 +283,8 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     const still = view && idle && Math.abs(scrollY - view.from) < 2;
     shown = null;
     finish();
-    $('findings-title').textContent = headline(result.counts);
-    $('detour').textContent = report ? AuditAddress.detour(source.address, report.final) : '';
+    $('findings-title').textContent = headline(result.counts, report?.changed);
+    $('detour').textContent = report ? AuditAddress.detour(source.address, report.final, report.changed) : '';
     if (report) {
       const {final, made, tool, browser, screen} = report;
       $('measured').replaceChildren(`${tool} report on `, element('strong', final), `, made in ${browser}${screen ? ` at ${screen} px wide` : ''} on ${
@@ -433,7 +435,6 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     attempt(signal, 'reading the report', async () => {
       const report = AuditAddress.read(await AuditAddress.ask(address, signal), address);
       signal.throwIfAborted();
-      report.final = bare(report.final);
       await showReport({id: Date.now(), name: report.final, report, address: bare(address)}, signal);
     });
   }
@@ -459,6 +460,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
 
   function buildSummary() {
     const lines = [`# ${$('findings-title').textContent}`];
+    if ($('detour').textContent) lines.push('', $('detour').textContent);
     if ($('measured').textContent) lines.push('', $('measured').textContent);
     if ($('unmeasured').textContent) lines.push('', $('unmeasured').textContent);
     for (const node of $('findings').querySelectorAll('h3, h4, li')) {
@@ -641,6 +643,14 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     };
   }
 
+  // The report's scope travels with its findings, never the service response or its opaque messages.
+  function lighthouseScope({address, report}, {counts, unmeasured}) {
+    if (!report) return;
+    const {final, changed, otherRequest, tool, made, browser, screen, warning, httpUnknown, cut, untested, notApplicable} = report;
+    return {requested: address, final, changed, otherRequest, tool, made, browser, screen, partial: counts.partial,
+            warning, httpUnknown, cut, untested, notApplicable, limits: unmeasured};
+  }
+
   function buildJsonReport() {
     if (!lastResult) return {};
     const {source, result} = lastResult;
@@ -649,6 +659,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
       version: '0.1.0',
       schema_version: 'audit-page/1',
       target: source.name,
+      lighthouse: lighthouseScope(source, result),
       headline: $('findings-title').textContent,
       counts: result.counts,
       findings: Array.from(reportRows(result), _rowToFinding),
@@ -682,6 +693,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
       version: '2.1.0',
       runs: [{
         tool: {driver: {name: 'DesignVerify', version: '0.1.0', rules: [...ruleMap.values()]}},
+        properties: source.report ? {lighthouse: lighthouseScope(source, result)} : undefined,
         results
       }]
     };

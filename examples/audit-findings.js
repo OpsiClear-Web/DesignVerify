@@ -451,16 +451,23 @@ window.AuditFindings = (() => {
   }
 
   // The same for a report that audit-address.js has read. Without its picture there is nowhere to show an element.
-  function lighthouse({findings, tested, untested, cut, text}, pictured) {
+  function lighthouse({findings, tested, untested, notApplicable, cut, text, warning, httpUnknown, otherRequest}, pictured) {
     const {below, review} = collect(findings), wide = findings.some(({wide_px}) => wide_px);
+    const partial = !!(untested.length || cut || warning || httpUnknown || otherRequest);
     for (const row of [...below, ...review]) row.places = pictured ? row.places.filter(({box}) => box) : [];
     return {
       below, review, missed: [],
       facts: ['Text that Lighthouse couldn’t judge, such as text over a picture. It doesn’t say how much.',
-              ...untested.map(rule => `Lighthouse didn’t finish checking this: ${titles[rule]}`),
+              ...untested.map(rule => `Lighthouse didn’t give a usable result for every check of this rule: ${titles[rule]}`),
+              ...notApplicable?.length ? [`Lighthouse marked the checks for ${plural(notApplicable.length, 'rule')} as not applicable. They aren’t counted as tested.`] : [],
               ...cut ? ['Only the first 1000 elements of each check were read.'] : []].map(detail => ({detail})),
-      counts: {below: total(below), review: total(review), missed: 0, text, tested},
-      unmeasured: `Not a pass. Not tested: keyboard use, ${wide ? '' : 'sideways scrolling, '}other widths, a dark theme and anything that opens on a tap or click.`
+      counts: {below: total(below), review: total(review), missed: 0, text, tested, partial},
+      unmeasured: ['Not a pass.',
+                   otherRequest && 'Lighthouse listed a different starting address. Check that this is the page you meant.',
+                   httpUnknown && 'The report didn’t confirm the page’s HTTP status.',
+                   warning && 'Lighthouse reported a warning. The results may be incomplete.',
+                   `Not tested: keyboard use, ${wide ? '' : 'sideways scrolling, '}other widths, a dark theme and anything that opens on a tap or click.`]
+                  .filter(Boolean).join(' ')
     };
   }
 

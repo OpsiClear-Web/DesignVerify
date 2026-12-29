@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import redirect_stdout
+import hashlib
 from io import StringIO
 import json
 from pathlib import Path
@@ -9,8 +10,11 @@ from tempfile import TemporaryDirectory
 import unittest
 
 import cli
+import compare
 import mcp_server
 import ontology
+import pagecheck
+import test_browser
 import ui_bridge
 import ui_extract
 import ui_model
@@ -266,6 +270,69 @@ class DeductiveProverTests(unittest.TestCase):
         self.assertEqual(report["counts"]["FAIL"], 0)
         self.assertEqual(report["counts"]["REVIEW"], 0)
         self.assertFalse(report["epistemic"]["can_certify_pass"])
+
+    def test_saved_gaps_are_state_specific_and_do_not_erase_observed_faults(self):
+        partial = _clean_snapshot()
+        partial["caveats"] = ["scripts", "limit", "scripts"]
+        partial["nodes"][1]["semantics"]["role"] = "group"
+        partial["nodes"][-1]["semantics"]["name"] = "Cancel order"
+        partial["nodes"][-2]["semantics"]["name"] = ""
+        other = _clean_snapshot(state_id="state:other")
+        other["nodes"][-2]["semantics"]["name"] = ""
+        report = ui_model.audit_ui_model([partial, other], adopted_rules=ui_model.UI_MODEL_RULES)
+        ui_model.require_valid_audit(report)
+        self.assertFalse(report["counts"]["complete"])
+        self.assertEqual(report["counts"]["UNKNOWN"], 2)
+        self.assertEqual(
+            {(f["state"], f["reason"]) for f in report["findings"] if f["status"] == "UNKNOWN"},
+            {("state:s0", "scripts"), ("state:s0", "limit")},
+        )
+        statuses = {(f["state"], f["audit"]): f["status"] for f in report["findings"]}
+        self.assertEqual(statuses["state:s0", "landmark-orphan"], "REVIEW")
+        self.assertEqual(statuses["state:s0", "missing-accessible-name"], "REVIEW")
+        self.assertEqual(statuses["state:s0", "label-name-mismatch"], "FAIL")
+        self.assertEqual(statuses["state:other", "missing-accessible-name"], "FAIL")
+
+    def test_incomplete_tree_does_not_prove_absence_or_enter_comparison_frontier(self):
+        partial = _clean_snapshot()
+        partial["caveats"] = ["limit"]
+        intents = _clean_intents()
+        intents["journeys"][0]["steps"][1]["touchpoint"]["name"] = "Review purchase"
+        graph = _clean_behavior()
+        graph["transitions"] = []
+        graph["probed_controls"] = ["state:s0::n6"]
+        report = ui_model.audit_ui_model([partial], graph, intents, adopted_rules=ui_model.UI_MODEL_RULES)
+        ui_model.require_valid_audit(report)
+        self.assertFalse(report["reachability"]["unreachable_intents"])
+        self.assertEqual(report["counts"]["FAIL"], 0)
+        self.assertEqual(
+            {f["audit"] for f in report["findings"] if f["status"] == "REVIEW"},
+            {"intent-unreachable", "unresolved-touchpoint", "dead-control"},
+        )
+        abox = ui_model.build_ui_abox(ui_model.load_ui_ontology(), [partial], graph, intents, report["findings"])
+        self.assertFalse(any(rel == "violates_rule" for _, rel, _ in abox["triples"]))
+        page = {
+            "counts": dict(text_runs=4, text_unmeasured=0, text_skipped=0, targets=2, targets_unmeasured=0, complete=True),
+            "sampled_rules": {"color-contrast", "state-target-size"},
+            "findings": [],
+        }
+        rows = []
+        for label, snap in (("partial", partial), ("complete", _clean_snapshot())):
+            audit = ui_model.audit_ui_model([snap], adopted_rules=ui_model.UI_MODEL_RULES)
+            rows.append(compare._variant_row(label, label, page, audit, None))
+        self.assertEqual(rows[0]["unknown_reasons"], ["limit"])
+        self.assertEqual(compare._compute_pareto_frontier(rows), ["complete"])
+
+    def test_inferred_gap_is_not_review_and_invalid_gap_is_rejected(self):
+        snap = _clean_snapshot(provenance="inferred")
+        snap["caveats"] = ["media"]
+        report = ui_model.audit_ui_model([snap], adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertFalse(report["counts"]["complete"])
+        self.assertEqual(report["findings"][0]["status"], "UNKNOWN")
+        self.assertEqual(report["findings"][0]["disposition"], "unresolved")
+        snap["caveats"] = "media"
+        with self.assertRaisesRegex(ValueError, "snapshot.caveats"):
+            ui_model.require_valid_audit(ui_model.audit_ui_model([snap], adopted_rules=ui_model.UI_MODEL_RULES))
 
     def test_all_cross_channel_snapshot_provers(self):
         snap = _clean_snapshot()
@@ -552,6 +619,205 @@ class BridgeAndAdversarialTests(unittest.TestCase):
         self.assertTrue(any("symmetry" in e for e in ui_model.validate_behavior(bad_beh)))
 
 
+class CaptureIntegrityTests(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.page = Path(folder.name) / "state.html"
+
+    def capture(self, html, **options):
+        self.page.write_text(html, encoding="utf-8")
+        wait, browser = test_browser.shared_chrome()
+        return wait(ui_extract._extract_async(str(self.page), browser=browser, **options))
+
+    def test_rejects_oversized_and_non_utf8_static_source(self):
+        with self.page.open("wb") as stream:
+            stream.truncate(pagecheck.HTML_LIMIT + 1)
+        with self.assertRaisesRegex(ValueError, "the limit is"):
+            ui_extract.extract_ui(self.page)
+        self.page.write_bytes(b"<main>\xff</main>")
+        with self.assertRaisesRegex(ValueError, "UTF-8"):
+            ui_extract.extract_ui(self.page)
+
+    def test_static_sheet_limits_and_scripts_recorded_before_digest(self):
+        count, _, size = pagecheck._LIMITS["stylesheet"]
+        links = []
+        for i in range(count + 1):
+            self.page.with_name(f"{i}.css").write_text(f"#item{i}{{display:none}}", encoding="utf-8")
+            links.append(f'<link rel="stylesheet" href="{i}.css">')
+        nodes = "".join(f'<p id="item{i}">Item</p>' for i in range(count + 1))
+        snaps, _ = self.capture("".join(links) + f"<main>{nodes}</main>")
+        self.assertIn("styles", snaps[0]["caveats"])
+        self.assertEqual(sum(n["kind"] == "UIContent" for n in snaps[0]["nodes"]), 1)
+
+        with self.page.with_name("big.css").open("wb") as stream:
+            stream.write(b"button{display:none}")
+            stream.truncate(size + 1)
+        snaps, _ = self.capture("""
+            <link rel="stylesheet" href="big.css">
+            <script type="module">document.querySelector("button").remove()</script>
+            <main><button>Still present</button></main>""")
+        snap = snaps[0]
+        self.assertTrue({"styles", "scripts"} <= set(snap["caveats"]))
+        self.assertTrue(any(n["kind"] == "UIControl" and n["visual"]["visible"] for n in snap["nodes"]))
+        body = {k: v for k, v in snap.items() if k != "capture_digest"}
+        expected = hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        self.assertEqual(snap["capture_digest"], "sha256:" + expected)
+
+    def test_ui_anchors_follow_named_fields_and_full_text_not_replacements(self):
+        prefix = "Read " * 50
+        before, _ = self.capture(f"""<main>
+            <input name="private-field" value="private-value">
+            <div style="cursor:pointer">{prefix}more</div>
+            <button>Other action</button></main>""")
+        report = ui_model.audit_ui_model(before, adopted_rules=ui_model.UI_MODEL_RULES)
+        failures = {f["audit"]: f for f in report["findings"] if f["status"] == "FAIL"}
+        field = failures["unlabelled-input"]["anchor"]
+        text = failures["fake-control"]["anchor"]
+        self.assertRegex(field, r"^[0-9a-f]{64}$")
+        self.assertRegex(text, r"^[0-9a-f]{64}$")
+        captured = ui_model._node_anchors(json.loads(json.dumps(before)))
+        self.assertEqual(captured[failures["unlabelled-input"]["entity_id"]], field)
+        self.assertEqual(captured[failures["fake-control"]["entity_id"]], text)
+        other, = set(captured.values()) - {field, text}
+        self.assertNotIn(other, json.dumps(report))
+        self.assertNotIn("private-", json.dumps(before))
+        self.assertNotIn("private-", json.dumps(report))
+
+        after, _ = self.capture(f"""<main>
+            <button>Other action</button><div>{prefix}more</div>
+            <input name="private-field" aria-label="Contact" value="new"></main>""")
+        self.assertEqual(set(ui_model._node_anchors(after).values()), {field, text, other})
+        replaced, _ = self.capture(f"""<main>
+            <input name="different" value="private-value">
+            <div>{prefix}less</div><button>Other action</button></main>""")
+        self.assertEqual(set(ui_model._node_anchors(replaced).values()) & {field, text}, set())
+
+    def test_control_identity_requires_observed_unambiguous_evidence(self):
+        snaps, _ = self.capture("""<main>
+            <label>Contact<input></label><span id="address">Address</span>
+            <input aria-labelledby="address"><button data-testid="private-action"></button>
+            <div id="draft" contenteditable>Draft</div><input aria-labelledby="draft"></main>""")
+        snap, = snaps
+        controls = [f"{snap['state_id']}::{n['id']}" for n in snap["nodes"] if n["kind"] == "UIControl"]
+        self.assertEqual(set(ui_model._node_anchors(snaps)).intersection(controls), set(controls[:3]))
+        self.assertNotIn("private-action", json.dumps(snaps))
+        self.assertFalse(ui_model._node_anchors([snap, snap]))
+        self.assertFalse(ui_model._node_anchors([{**snap, "provenance": "inferred"}]))
+        self.assertFalse(ui_model._node_anchors([{**snap, "framework": "flutter"}]))
+
+    def test_ambiguous_or_value_only_nodes_have_no_repair_anchor(self):
+        snaps, _ = self.capture("""<main>
+            <div hidden id="dup"></div><input id="dup" name="otherwise-unique">
+            <button aria-label="Wrong">Save now</button><button>Save   now</button>
+            <input placeholder="Example" value="entered"><input type="submit" value="Send">
+            <textarea>Draft</textarea><div contenteditable><span>Editable</span></div>
+            <button id="stable">Continue</button></main>""")
+        snap, = snaps
+        stable = next(n for n in snap["nodes"] if n["selector"] == "#stable")
+        self.assertEqual(ui_model._node_anchors(snaps), {
+            f"{snap['state_id']}::{stable['id']}": hashlib.sha256(b"#stable").hexdigest(),
+        })
+        report = ui_model.audit_ui_model(snaps, adopted_rules=ui_model.UI_MODEL_RULES)
+        mismatch = next(f for f in report["findings"] if f["audit"] == "label-name-mismatch")
+        self.assertNotIn("anchor", mismatch)
+        self.assertFalse(any("anchor" in f for f in report["findings"] if f["status"] != "FAIL"))
+
+    def test_only_truly_omitted_ui_nodes_trigger_the_limit(self):
+        # Root + main + simple visible text nodes. Neither trailing wrapper emits a node.
+        items = '<span class="item">Row </span>' * (ui_extract._MAX_NODES - 2)
+        for extra in ("", "<button>Beyond the limit</button>"):
+            with self.subTest(extra=extra):
+                snaps, _ = self.capture(f"<main>{items}{extra}<div><br></div></main>")
+                self.assertEqual(len(snaps[0]["nodes"]), ui_extract._MAX_NODES)
+                report = ui_model.audit_ui_model(snaps, adopted_rules=ui_model.UI_MODEL_RULES)
+                ui_model.require_valid_audit(report)
+                self.assertEqual(report["counts"]["complete"], not extra)
+                reasons = [f["reason"] for f in report["findings"] if f["status"] == "UNKNOWN"]
+                self.assertEqual(reasons, ["limit"] if extra else [])
+
+    def test_visible_frame_is_omitted_but_hidden_frame_and_json_are_not_gaps(self):
+        html = """<script type="application/ld+json">{}</script>
+            <main><iframe hidden srcdoc="<button>Only action</button>"></iframe></main>"""
+        hidden, _ = self.capture(html)
+        self.assertTrue(ui_model.audit_ui_model(hidden, adopted_rules=ui_model.UI_MODEL_RULES)["counts"]["complete"])
+        shown, _ = self.capture(html.replace(" hidden", ""))
+        self.assertFalse(any(n["kind"] == "UIControl" for n in shown[0]["nodes"]))
+        report = ui_model.audit_ui_model(shown, adopted_rules=ui_model.UI_MODEL_RULES)
+        ui_model.require_valid_audit(report)
+        self.assertFalse(report["counts"]["complete"])
+        self.assertTrue(any(f["status"] == "UNKNOWN" and f["reason"] == "media" for f in report["findings"]))
+
+    def test_exploration_recovers_from_failed_navigation_without_recording_it(self):
+        self.page.with_name("data.json").write_text("{}", encoding="utf-8")
+        self.page.with_name("next.html").write_text(
+            "<title>Next</title><main><button>Delete account</button></main>", encoding="utf-8",
+        )
+        # If clicked, either direct off-site link would cancel navigation and
+        # appear to be a no-op control instead of remaining unexplored.
+        html = """<title>Home</title><main>
+            <a id="away" href="https://outside.invalid/" onclick="return false">Outside</a>
+            <a id="bad" href="https://[" onclick="return false">Malformed</a>
+            <a id="missing" href="missing.html">Missing page</a>
+            <button id="script" onclick="location.href='https://outside.invalid/other'">Other page</button>
+            <a id="api" href="data.json">Data</a>
+            <a id="details" href="next.html">Details</a>
+        </main>"""
+        snaps, graph = self.capture(html, live=True, explore=True, max_states=3)
+        self.assertEqual([s["title"] for s in snaps], ["Home", "Next"])
+        self.assertTrue(graph["states"]["state:initial"]["unexpanded"])
+        self.assertTrue(graph["states"][snaps[1]["state_id"]]["unexpanded"])
+        report = ui_model.audit_ui_model(snaps, graph, adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertFalse(any(f["audit"] in {"dead-control", "journey-dead-end"} for f in report["findings"]))
+        details = next(n["id"] for n in snaps[0]["nodes"] if n["selector"] == "#details")
+        self.assertEqual(graph["probed_controls"], [f"state:initial::{details}"])
+        self.assertEqual(
+            [(t["control_id"], t["from_state"], t["to_state"]) for t in graph["transitions"]],
+            [(details, "state:initial", snaps[1]["state_id"])],
+        )
+        # Enabling exploration must not make an explicitly requested bad navigation optional.
+        with self.assertRaisesRegex(ValueError, "main document"):
+            self.capture(html, live=True, explore=True, steps=[{"name": "data", "click": "#api"}])
+
+    def test_scripted_stop_is_not_an_error_dead_end(self):
+        snaps, graph = self.capture("""
+            <main><button id="show" onclick="document.querySelector('section').hidden = false">Show details</button>
+            <section hidden><p role="alert">Please retry</p><button>Retry</button></section></main>""",
+            live=True, steps=[{"name": "details", "click": "#show"}],
+        )
+        self.assertTrue(graph["states"]["state:details"]["flags"]["error"])
+        self.assertTrue(all(state["unexpanded"] for state in graph["states"].values()))
+        report = ui_model.audit_ui_model(snaps, graph, adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertFalse(any(f["audit"] == "error-dead-end" for f in report["findings"]))
+
+    def test_live_step_localizes_failed_dependency_and_omitted_frame(self):
+        self.page.write_text("""
+            <main><button id="show">Show widget</button>
+              <iframe hidden srcdoc="<button>Inner</button>"></iframe></main>
+            <script>
+              document.querySelector("#show").onclick = () => {
+                document.querySelector("iframe").hidden = false;
+                const script = document.createElement("script");
+                script.src = "missing.js";
+                document.head.append(script);
+              };
+            </script>""", encoding="utf-8")
+        steps = [{"name": "widget", "click": "#show"}]
+        with self.assertRaisesRegex(ValueError, "live=True"):
+            ui_extract.extract_ui(self.page, steps=steps)
+        with self.assertRaisesRegex(ValueError, "not both"):
+            ui_extract.extract_ui(self.page, live=True, steps=steps, steps_path="steps.yaml")
+        snaps, behavior = ui_extract.extract_ui(self.page, live=True, steps=steps)
+        report = ui_model.audit_ui_model(snaps, behavior, adopted_rules=ui_model.UI_MODEL_RULES)
+        ui_model.require_valid_audit(report)
+        self.assertEqual(
+            {(f["state"], f["reason"]) for f in report["findings"] if f["status"] == "UNKNOWN"},
+            {("state:widget", "scripts"), ("state:widget", "media")},
+        )
+        self.assertEqual(report["counts"]["FAIL"], 0, report["findings"])
+        self.assertFalse(report["counts"]["complete"])
+
+
 class ChromeExtractorCliAndMcpTests(unittest.TestCase):
     def test_chrome_extract_clean_shadow_dom_and_llm_flaws(self):
         with TemporaryDirectory() as tmp:
@@ -587,7 +853,7 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
             for affordance in ("focusable", "keyboard_activatable", "pointer_activatable"):
                 self.assertFalse(inherited["affordance"][affordance])
             self.assertTrue(controls["Awaiting payment"]["affordance"]["focusable"])
-            candidates, _ = ui_extract._candidate_controls(snaps[0])
+            candidates, _, _ = ui_extract._candidate_controls(snaps[0])
             probe_ids = {nid for nid, _ in candidates}
             self.assertIn(controls["Edit details"]["id"], probe_ids)
             self.assertNotIn(inherited["id"], probe_ids)

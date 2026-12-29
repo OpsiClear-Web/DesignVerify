@@ -56,7 +56,7 @@ These commands describe the current checkout, not an older release. Start each c
 | `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) (`compose --preset` adds opt-in scale, composition and palette targets) |
 | `compare A.html B.html` | [Compares prototypes](docs/measurements.md#compare-prototypes) under the same checks (`--for BRIEF.yaml`, `--report OUT.html`, `--json --summary`); only fully measured variants can reach the Pareto frontier |
 | `diagnose PAGE` | Runs deductive, inductive, abductive and analogical diagnosis (`--intents`, `--explore`, `--no-ui`) |
-| `verify-fix PAGE` | Checks that a fix reduces automated FAILs without regressions (`--before PREV.json` or `--before-page OLD.html`) |
+| `verify-fix PAGE` | [Compares a change](docs/measurements.md#recheck-a-fix) for fewer automated failures, regressions and lost measurements (`--before PREV.json` or `--before-page OLD.html`) |
 | `ui [PAGE]` | Audits UI logic trees, multi-page folders (`--max-pages N`), state transitions, journeys, backend route links (`--link-code REPO`), or non-web exports (`--explore`, `--from FILE --adapter`, `--export-umlxx`) |
 | `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--completeness`, `--diff OLD_FILE`, `--format jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay\|ontopsy-ir\|ontopsy-dsl\|dot\|mermaid`) |
 | `benchmark` | Runs held-out Gate #4 calibration and separate [detector regressions](docs/authoring.md#encode-recurring-audit-lessons-in-structure). Add local repros with `--corpus DIR`. Either gate can block the run |
@@ -70,7 +70,7 @@ DesignVerify runs standalone with no external ontology or verification runtime r
 
 ## Use the website
 
-- **[Audit a design](https://opsiclear-web.github.io/DesignVerify/audit.html):** a quick check of a web address or a page. An address goes to an outside checking service. A pasted page isn't uploaded. For a verdict, [run the full audit](#run-the-full-audit).
+- **[Audit a design](https://opsiclear-web.github.io/DesignVerify/audit.html):** a quick check of a web address or a page. An address goes to an outside checking service. Check which page it reached and which tests returned usable results. A pasted page isn't uploaded. For a verdict, [run the full audit](#run-the-full-audit).
 - **[Rules](https://opsiclear-web.github.io/DesignVerify/views/rules.html):** start from a symptom, such as “People tap the wrong button.”
 - **[Cases](https://opsiclear-web.github.io/DesignVerify/views/cases.html):** follow a failure in one of four products, then practise the recovery.
 
@@ -82,11 +82,11 @@ To use it offline, clone the repository and open `index.html`.
 - **REVIEW:** a person needs to judge it.
 - **UNKNOWN:** it couldn't be measured. This is never a pass.
 
-`audit` calls these failed, to review and not measured.
+**A page can fail and still be incompletely measured.** In `check --json`, read `measurement` for the full run, including coverage gaps. With `--baseline`, the findings, status counts and exit code show only new problems. Zero new failures doesn’t mean zero failures. Keep an unfiltered report for rechecking.
 
 By default, `check` and `audit` measure one static page without running scripts. `uv run designverify rules` shows which rules they partly measure. No result certifies a design or shows that it meets a standard. [Inputs, limits and exit codes](docs/measurements.md#inspect-one-page).
 
-**Live checks:** `--live` runs page scripts, which can change server data. Use only trusted builds you're authorized to test. On public HTTPS and localhost, automatic active probes are disabled; use only explicitly authorized `--steps`. Use sandboxed local HTML files for exploratory clicks. `--explore` rejects HTTP(S) targets, including localhost.
+**Live checks:** `--live` runs page scripts, which can change server data. Use only trusted builds you're authorized to test. An HTTP error page isn’t a measurement of the intended page. Missing rendering inputs can leave gaps. On public HTTPS and localhost, automatic active probes are disabled; use only explicitly authorized `--steps`. Use sandboxed local HTML files for exploratory clicks. `--explore` rejects HTTP(S) targets, including localhost.
 
 With UI extraction enabled, `compare`, `diagnose` and `verify-fix` replay `--live --steps` in separate browser passes. Use isolated, repeatable fixtures, not actions that could commit twice against a real service.
 
@@ -104,7 +104,7 @@ This is interface practice, not clinical advice.
 
 - [Review a design](docs/guide.md): briefs, trade-offs, studies and what the Lean proofs cover
 - [Measurements](docs/measurements.md): page checks, layouts and observations
-- [Real-world public site reports](web-example/README.md): point-in-time static automated checks and diagnosis reports across well-known websites
+- [Public site reports](web-example/README.md): historical, isolated previews, including [what changed on Git](web-example/README.md#why-git-looks-similar)
 - **Formal diagnosis & ontology:** run `uv run designverify diagnose page.html` for deductive (verdict, conflicts, caveats, prerequisite chains), inductive (cluster-aware pessimistic coverage bounds), abductive (Kraft-valid MDL root-cause hypotheses & VoI tests), and analogical (advisory structure-mapping probes) reasoning, or `uv run designverify ontology` to inspect the ontology schema, rule neighborhoods, analogies, mechanisms, and sample-size feasibility (`views/constitution.html` in the browser)
 - [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths
 - [AI-generated UI and anti-slop profile](docs/ai-slop.md): reputable 2024–2026 empirical sources, measurable user-harm checks and Tier 3 excluded aesthetic clichés

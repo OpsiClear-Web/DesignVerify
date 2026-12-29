@@ -398,7 +398,10 @@ def build_patch(
         seen_css.add(key)
         bound = _POSITIONAL.sub(bind_selector, selector)
         css_buckets.setdefault(media, []).append(f"{bound} {{ {decl} }}")
-        actions.append({"rule": rule_id, "selector": selector, "action": "css", "detail": detail})
+        action = {"rule": rule_id, "selector": selector, "action": "css", "detail": detail, "declaration": decl}
+        if media:
+            action["media"] = media
+        actions.append(action)
 
     def scheme_media(scheme: str) -> str | None:
         if not has_dark:
@@ -686,12 +689,20 @@ def build_patch(
     return patch_css, js_patch, actions
 
 
-def _score(report: dict[str, Any], *, per_site=False) -> tuple[int, int, int]:
+def _occurrences(row, identical_dark):
+    """An identical dark flat measurement shares a display row, not a site."""
+    scheme = _scheme_of(row)
+    for place in row.get("places") or (row.get("where") or "document",):
+        yield scheme, place
+    if (scheme == "light" and row.get("rule") == "color-contrast" and "ratio" in row
+            and row["where"] in identical_dark):
+        yield "dark", row["where"]
+
+
+def _score(report: dict[str, Any], *, per_site=None) -> tuple[int, int, int]:
     counts = report.get("counts") or {}
-    if per_site:
-        counts = Counter()
-        for row in report["findings"]:
-            counts[row["status"]] += len(row.get("places") or ()) or 1
+    if per_site is not None:
+        counts = Counter(row["status"] for row in report["findings"] for _ in _occurrences(row, per_site["identical_dark"]))
     return int(counts.get("FAIL", 0)), int(counts.get("REVIEW", 0)), int(counts.get("UNKNOWN", 0))
 
 
@@ -713,7 +724,7 @@ def _tracked_places(report: dict[str, Any]) -> set[str]:
     return {p for p in places if p and _POSITIONAL.fullmatch(_base_selector(p))}
 
 
-def _risks(report: dict[str, Any], moved: dict[str, str], overlap_pairs=()) -> Counter:
+def _risks(report: dict[str, Any], moved: dict[str, str], overlap_pairs=(), identical_dark=()) -> Counter:
     """Compare individual sites, not just totals or grouped rule IDs."""
     risks = Counter()
     for pair in overlap_pairs:
@@ -728,8 +739,8 @@ def _risks(report: dict[str, Any], moved: dict[str, str], overlap_pairs=()) -> C
             or row.get("audit") == "focus-obscured"
         ):
             continue
-        kind = (row.get("status"), row.get("rule"), row.get("audit"), row.get("reason"), _scheme_of(row))
-        for place in row.get("places") or [row.get("where") or "document"]:
+        for scheme, place in _occurrences(row, identical_dark):
+            kind = (row.get("status"), row.get("rule"), row.get("audit"), row.get("reason"), scheme)
             risks[kind, moved.get(place, place)] += 1
         # Multiple overlapping pairs can involve the same set of controls.
         if row.get("count"):
@@ -737,7 +748,7 @@ def _risks(report: dict[str, Any], moved: dict[str, str], overlap_pairs=()) -> C
     return risks
 
 
-def _coverage_lost(before: dict[str, Any], after: dict[str, Any], changes: dict[str, Any]) -> bool:
+def _coverage_lost(before: dict[str, Any], after: dict[str, Any], baseline: dict[str, Any], changes: dict[str, Any]) -> bool:
     old, new = before["counts"], after["counts"]
     if old.get("complete") and not new.get("complete"):
         return True
@@ -769,10 +780,14 @@ def _coverage_lost(before: dict[str, Any], after: dict[str, Any], changes: dict[
     if not preserved(before, moved) <= preserved(after, {}):
         return True
 
-    for targets, count, ratio in ((False, "text_runs", "text_coverage"), (True, "targets", "target_coverage")):
-        measured = _measurements(after, targets)
-        if any(moved.get(p, p) not in measured for p in _measurements(before, targets)):
-            return True
+    # The public report merges equal light/dark runs and counts paths once.
+    # A hidden dark run can therefore disappear without changing any total.
+    if any((scheme, moved.get(p, p)) not in changes["sampled_text"] for scheme, p in baseline["sampled_text"]):
+        return True
+    targets = _measurements(after, True)
+    if any(moved.get(p, p) not in targets for p in _measurements(before, True)):
+        return True
+    for count, ratio in (("text_runs", "text_coverage"), ("targets", "target_coverage")):
         if new.get(count, 0) < old.get(count, 0):
             return True
         if old.get(ratio) is not None and (new.get(ratio) is None or new[ratio] < old[ratio]):
@@ -806,12 +821,55 @@ def _delta_summary(before: dict[str, Any], after: dict[str, Any]) -> dict[str, A
     }
 
 
-def _rule_sites(report: dict[str, Any], rule: str) -> Counter:
+def _remeasured(paths, after, capture):
+    """Only original contrast faults with a comparable final reading, never a solver prediction."""
+    if not paths:
+        return []
+    originals = {(scheme, path): original for (scheme, original), path in paths.items()}
+    readings = {}
+
+    def record(scheme, path, ratio, limit, method):
+        key = scheme, path
+        if key not in originals or key not in capture["sampled_text"]:
+            return
+        # A scrolled run may have both flat and pixel observations. Don't
+        # select a passing one if another missed its applicable threshold.
+        previous = readings.get(key)
+        if previous is None or ratio * previous["limit"] < previous["ratio"] * limit:
+            readings[key] = dict(where=originals[key], scheme=scheme, ratio=float(ratio), limit=float(limit), method=method)
+
+    obs = after["observations"]
+    for row in obs["text_runs"]:
+        if row["minimum_ratio"] is None:
+            continue
+        record(row["scheme"], row["where"], row["ratio"], row["minimum_ratio"], "flat")
+        if row["scheme"] == "light" and row["where"] in capture["identical_dark"]:
+            record("dark", row["where"], row["ratio"], row["minimum_ratio"], "flat")
+    for row in obs.get("pixel_runs", ()):
+        if pagecheck._direct_pixel(row):
+            record(row["scheme"], row["id"], row["min_ratio"], row["limit"], "pixel")
+    return list(readings.values())
+
+
+def _screenshots(before, after):
+    """Only an unchanged preview shares the original capture."""
+    def take(report):
+        data = report.pop("_screenshot", None)
+        size = report.pop("_screenshot_size", None)
+        return data, tuple(size) if data and size else None, report.pop("_screenshot_mime", None)
+
+    original = take(before)
+    current = original if after is before else take(after)
+    return dict(before_screenshot=original[0], after_screenshot=current[0],
+                before_size=original[1], after_size=current[1], screenshot_mime=original[2] or current[2])
+
+
+def _rule_sites(report: dict[str, Any], rule: str, identical_dark) -> Counter:
     """Count findings at each actual site, including members of grouped rows."""
     return Counter(
         _base_selector(place) or "document" for row in report["findings"]
         if row["rule"] == rule and intent.disposition(row) not in ("intentional", "exempt")
-        for place in row.get("places") or (row["where"],)
+        for _, place in _occurrences(row, identical_dark)
     )
 
 
@@ -860,7 +918,7 @@ async def run_before_after_async(
     async def measure(
         steps: list[tuple[str | None, str | None]] | None = None,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
-        changes: dict[str, Any] = {}
+        changes: dict[str, Any] = {"identical_dark": set()}
         report = await pagecheck._inspect(
             browser,
             cached_source,
@@ -878,12 +936,14 @@ async def run_before_after_async(
         return report, changes
 
     before, baseline = await measure()
-    before_shot = before.pop("_screenshot", None)
-    before_size = before.pop("_screenshot_size", None) or (1280, 800)
-    shot_mime = before.pop("_screenshot_mime", "image/png")
+    contrast_paths = {
+        (row["scheme"], row["where"]): row["where"] for row in before["findings"]
+        if row["status"] == "FAIL" and row["rule"] == "color-contrast" and ("ratio" in row or "min_ratio" in row)
+    }
 
     current = before
     applied_steps: list[tuple[str | None, str | None]] = []
+    applied_css: list[str] = []
     accepted_actions: list[dict[str, Any]] = []
     rejected: list[dict[str, str]] = []
 
@@ -894,7 +954,8 @@ async def run_before_after_async(
         nonlocal current, baseline
         authored = actions[0].get("source") == "llm"
         rule = actions[0]["rule"]
-        sites = _rule_sites(current, rule) if authored else {}
+        prior_dark = baseline["identical_dark"]
+        sites = _rule_sites(current, rule, prior_dark) if authored else {}
         if authored and not sites:
             return "No applicable finding remains; preserve the intentional or exempt design."
         guarded = reviewed_changes.guarded_step(
@@ -912,8 +973,9 @@ async def run_before_after_async(
             return "Lost selector, leaf text target or tracked node."
 
         moved = changes.get("moved", {})
-        new_risks = _risks(cand, {}, changes.get("overlap_pairs", ())) - _risks(
-            current, moved, baseline.get("overlap_pairs", ())
+        final_dark = changes["identical_dark"]
+        new_risks = _risks(cand, {}, changes["overlap_pairs"], final_dark) - _risks(
+            current, moved, baseline["overlap_pairs"], prior_dark
         )
         if new_risks:
             if affected is not None:
@@ -925,19 +987,26 @@ async def run_before_after_async(
             status, rule, audit, reason, scheme = kind
             fault = audit or reason or rule
             return f"New {status}: {rule} ({fault}, {scheme}) at {place or 'group'}."
-        if _coverage_lost(current, cand, changes):
+        if _coverage_lost(current, cand, baseline, changes):
             return "Lost measurement coverage for text or targets."
         # Fixing one member can leave a group open. Merely merging groups
         # must not earn credit, nor may the reported severity totals worsen.
-        if _score(cand) > _score(current) or _score(cand, per_site=True) >= _score(current, per_site=True):
+        if _score(cand) > _score(current) or _score(cand, per_site=changes) >= _score(current, per_site=baseline):
             return "No progress in FAIL, REVIEW or UNKNOWN counts."
 
         if authored:
-            remaining = _rule_sites(cand, rule)
+            remaining = _rule_sites(cand, rule, final_dark)
             if not any(remaining[site] < sites[site] for site in changes["matched"]):
                 return "No progress on the proposed rule at the reviewed selector."
 
-        applied_steps.append((js or None, css or None))
+        # A later proposal may introduce another theme. Check the earlier
+        # guards there too, not just the last edit on the resulting DOM.
+        applied_steps.append((guarded, None))
+        if css:
+            applied_css.append(css)
+        if moved:
+            for site, path in contrast_paths.items():
+                contrast_paths[site] = moved.get(path, path)
         unchanged = set(changes.get("unchanged", ()))
         accepted_actions.extend(
             a for a in actions if a["selector"] not in unchanged or a["rule"] != "state-semantic-structure"
@@ -1017,19 +1086,12 @@ async def run_before_after_async(
             break
 
     after = current
-    after_shot = after.pop("_screenshot", None) or before_shot
-    after_size = after.pop("_screenshot_size", None) or before_size
-    after.pop("_screenshot_mime", None)
-
     return {
         "before_report": before,
         "after_report": after,
-        "before_screenshot": before_shot,
-        "after_screenshot": after_shot,
-        "before_size": tuple(before_size),
-        "after_size": tuple(after_size),
-        "screenshot_mime": shot_mime,
-        "patch_css": "\n\n".join(css for _, css in applied_steps if css),
+        **_screenshots(before, after),
+        "remeasured": _remeasured(contrast_paths, after, baseline) if after is not before else [],
+        "patch_css": "\n\n".join(applied_css),
         "actions": accepted_actions,
         "rejected": rejected,
         "delta": _delta_summary(before, after),

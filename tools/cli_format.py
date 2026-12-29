@@ -133,7 +133,7 @@ def _gaps(report, rows):
     """What wasn't measured. With their names, nobody needs to hear that some file didn't load."""
     yield from report["unloaded"]
     for row in rows:
-        if row.get("reason") == "scripts":
+        if row.get("reason") == "scripts" and not report.get("live"):
             yield ledger.SCRIPTED
         elif row.get("reason") != "resources":
             decision, reason = ledger.assessment(row)
@@ -147,7 +147,7 @@ def _glance(report):
     """What is wrong with the page, in brief."""
     names, listed = report.get("names", {}), ledger.kinds(report["findings"])
     rules_map = report.get("rules", {})
-    yield _headline(report)
+    yield from _sample_header(report)
     for kind, rows in listed.items():
         gaps = list(_gaps(report, rows)) if kind == "not measured" else []
         if rows or gaps:
@@ -220,7 +220,7 @@ def _summary_lines(report):
     yield f"Verdict: {report['verdict']}"
     yield f"Required rules: {', '.join(f'{c} {s}' for s, c in must.items())}, of {sum(must.values())}."
     if counts := report.get("dispositions"):
-        yield "Finding dispositions: " + ", ".join(f"{n} {decision}" for decision, n in counts.items()) + "."
+        yield "Shown finding dispositions: " + ", ".join(f"{n} {decision}" for decision, n in counts.items()) + "."
     for section in ("failed", "unverified"):
         if section in report:
             yield ""
@@ -250,15 +250,96 @@ def _ledger(report):
     if report.get("lint"):
         yield from _lint_lines(report)
         return
-    if report.get("summary") or "only" in report:
-        yield from _summary_lines(report)
+    if "findings" in report:
+        yield from _glance(report)
     else:
-        yield from (_glance if "findings" in report else _started if "evidence" in report else ledger.lines)(report)
+        lines = (_summary_lines if report.get("summary") or "only" in report
+                 else _started if "evidence" in report else ledger.lines)(report)
+        yield next(lines)  # Lead with the ledger verdict or the new evidence file.
+        yield from _sample_header(report)
+        yield from lines
     if diag := report.get("diagnosis"):
         yield ""
-        yield from _diagnosis_lines(diag)
+        yield from _diagnosis_lines(diag, show_measurement=False)
     yield ""
     yield from report["next"]
+
+
+def _totals(counts):
+    return ", ".join(f"{counts.get(key, '—')} {key}" for key in ("FAIL", "REVIEW", "UNKNOWN"))
+
+
+def _sample_amount(measured, missing, noun):
+    if measured is None:
+        return f"{noun} not recorded"
+    if missing is None:
+        return f"{measured} {noun} (total not recorded)"
+    return f"{measured} of {measured + missing} {noun}"
+
+
+def _coverage(counts):
+    runs = _sample_amount(counts.get("text_runs"), counts.get("text_unmeasured"), "text runs")
+    targets = _sample_amount(counts.get("targets"), counts.get("targets_unmeasured"), "targets")
+    if skipped := counts.get("text_skipped"):
+        runs += f" ({skipped} more skipped: hidden, folded or disabled)"
+    return f"Measured: {runs} and {targets}."
+
+
+def _sample_notes(sample):
+    if decisions := [f"{n} {key}" for key, n in sample.get("reviews", {}).items() if n]:
+        yield "Reviews: " + ", ".join(decisions) + "."
+    if sample.get("gaps"):
+        def gap(row):
+            states = f" ({ledger.listed(row['states'])})" if row["states"] else ""
+            return f"{row['reason']} × {row['count']}{states}"
+
+        yield "Missing evidence: " + "; ".join(map(gap, sample["gaps"])) + "."
+
+
+def _measurement_lines(sample, label="Full sample"):
+    # A saved verify-fix input may predate the detector and capture fields.
+    page, ui = sample.get("page"), sample.get("ui")
+    if page is False and ui is False:
+        yield f"{label}: no measurements available."
+        return
+    detectors = "page and UI" if page and ui else "page only" if page else "UI only" if ui else "scope not recorded"
+    coverage = "no gaps reported in selected checks" if sample.get("complete") is True else "coverage incomplete"
+    yield f"{label} ({detectors}): {_totals(sample.get('counts', {}))} findings; {coverage}."
+    yield from _sample_notes(sample)
+    if page or sample.get("text_runs") is not None:
+        yield _coverage(sample)
+    mode = sample.get("settings") or {}
+    options = []
+    if "live" in mode:
+        options.append("live" if mode["live"] else "static")
+    if "touch" in mode:
+        options.append("touch" if mode["touch"] else "pointer")
+    if mode.get("pixels"):
+        options.append("pixel contrast")
+    if mode.get("ax"):
+        options.append("accessibility tree")
+    if states := sample.get("states") or sample.get("ui_states"):
+        options.append("states: " + ledger.listed(states))
+    if options:
+        yield "Capture: " + ", ".join(options) + "."
+
+
+def _sample_header(report):
+    baseline = report.get("baseline")
+    if "findings" in report and not baseline:
+        yield _headline(report)
+    if sample := report.get("measurement"):
+        yield from _measurement_lines(sample)
+        if (baseline or "findings" not in report) and "rules_not_tested" in report:
+            yield f"Page rules not tested: {report['rules_not_tested']}."
+    if baseline:
+        if "findings" in report:
+            yield f"New findings only: {_totals(report['counts'])}."
+        yield f"Baseline delta: {baseline['new_count']} new occurrences, {baseline['suppressed']} already present and hidden."
+        if "exit_code" in baseline["filtered"]:
+            yield "The check exit code reflects new findings only, not the full sample."
+        else:
+            yield "The audit verdict and exit code still use all evidence."
 
 
 def _headline(report):
@@ -267,7 +348,7 @@ def _headline(report):
     runs, unread = report["counts"]["text_runs"], report["counts"].get("text_unmeasured", 0)
     unstyled, unscripted = (any(row.get("reason") == lost for row in report["findings"]) for lost in ("styles", "scripts"))
     # Scripts can build most of a page, and what they build wasn't there to fail.
-    parts = [f"{failed} failed" if failed else "Nothing failed" + (" without the page's scripts" if unscripted else "") if runs
+    parts = [f"{failed} failed" if failed else "Nothing failed" + (" without the page's scripts" if unscripted and not report.get("live") else "") if runs
              else "No text could be measured" + (f" (0 of {unread})" if unread else "")]
     if review:
         parts.append(f"{review} to review")
@@ -275,7 +356,9 @@ def _headline(report):
         parts.append(f"{missed} not measured")
     if unstyled:
         parts.append("some CSS missing")
-    if unscripted and (failed or not runs):
+    if unscripted and report.get("live"):
+        parts.append("some scripts unavailable")
+    elif unscripted and (failed or not runs):
         parts.append("scripts not run")
     if "rules_not_tested" in report:
         parts.append(f"{report['rules_not_tested']} rules not tested")
@@ -304,12 +387,11 @@ def _observations(report):
                    f"optical shimmer pairs {utility['optical_shimmer_pairs']} (descriptive)")
         yield ""
         yield f"Measurements: {design['measured']}"
-    counts, names = report["counts"], report.get("names", {})
+    names = report.get("names", {})
     rules_map = report.get("rules", {})
-    yield _headline(report)
-    runs, targets, skipped = counts["text_runs"], counts["targets"], counts.get("text_skipped", 0)
-    yield (f"Measured: {runs} of {runs + counts.get('text_unmeasured', 0)} text runs" + (f" ({skipped} more hidden or disabled)" if skipped else "")
-           + f" and {targets} of {targets + counts.get('targets_unmeasured', 0)} targets.")
+    yield from _sample_header(report)
+    if "measurement" not in report:
+        yield _coverage(report["counts"])
     yield f"Scope: {report['scope']}"
     yield from report.get("unloaded", ())
     grouped = defaultdict(lambda: defaultdict(list))
@@ -367,11 +449,13 @@ def _observations(report):
         yield "Not a pass: `designverify audit` tracks every rule that applies."
     if diag := report.get("diagnosis"):
         yield ""
-        yield from _diagnosis_lines(diag)
+        yield from _diagnosis_lines(diag, show_measurement=False)
 
 
-def _diagnosis_lines(diag):
+def _diagnosis_lines(diag, *, show_measurement=True):
     ded, ind, abd = diag["deduction"], diag["induction"], diag["abduction"]
+    if show_measurement:
+        yield from _sample_header(diag)
     yield f"Deduction: verdict={ded['verdict']}, failed={len(ded['failed_rules'])}, conflicts={len(ded['conflicts'])}, unknown={len(ded['unknown_rules'])}"
     if ded["conflicts"]:
         yield "  Conflicts:"
@@ -536,6 +620,8 @@ def _ui_lines(report):
     yield (f"UI audit ({ep['authority']}): {c['FAIL']} failed, {c['REVIEW']} to review, {c['UNKNOWN']} unknown "
            f"({st['snapshots']} snapshot(s), {st['nodes']} node(s), {st['transitions']} transition(s), "
            f"{st['intents']} intent(s), {st['journeys']} journey(s)).")
+    if sample := report.get("measurement"):
+        yield from _sample_notes(sample)
     if not report["ontology_validation"]["ok"]:
         yield "Validation errors:"
         for err in report["ontology_validation"]["errors"]:
@@ -554,7 +640,7 @@ def _ui_lines(report):
         )
     if diag := report.get("diagnosis"):
         yield ""
-        yield from _diagnosis_lines(diag)
+        yield from _diagnosis_lines(diag, show_measurement=False)
 
 
 def _presets(report):
@@ -677,6 +763,9 @@ def _verify_fix_lines(report):
         f"fixed={len(report['fixed_fails'])}, remaining={len(report['remaining_fails'])}, "
         f"regressions={len(report['regressions'])})"
     )
+    for key, label in (("before_measurement", "Before"), ("after_measurement", "After")):
+        if sample := report.get(key):
+            yield from _measurement_lines(sample, label)
     for reason in report["incomplete_reasons"]:
         yield f"  Incomplete: {reason}"
     for key, label in (("fixed_fails", "Fixed"), ("regressions", "Regressions"),
@@ -700,7 +789,7 @@ def _compare_lines(report):
     yield f"Variant comparison ({len(variants)} variants)"
     if report.get("brief"):
         yield f"  Brief: {report['brief']}"
-    header = ("VARIANT", "FAIL", "REVIEW", "UNKNOWN", "AI-SLOP", "TEXT", "TARGETS", "COMPLETE", "PARETO")
+    header = ("VARIANT", "FAIL", "REVIEW", "UNKNOWN", "AI-SLOP", "TEXT", "SKIPPED", "TARGETS", "COMPLETE", "PARETO")
     rows = []
     for v in variants:
         c = v["counts"]
@@ -713,6 +802,7 @@ def _compare_lines(report):
             str(c["UNKNOWN"]),
             str(v["ai_slop_findings"]),
             tx,
+            str(skipped) if (skipped := v.get("measurement", {}).get("text_skipped")) is not None else "-",
             tg,
             "yes" if v["complete"] else "no",
             "yes" if v["label"] in pareto else "-",
@@ -721,6 +811,10 @@ def _compare_lines(report):
     yield "  " + "  ".join(cell.ljust(w) for cell, w in zip(header, widths))
     for r in rows:
         yield "  " + "  ".join(cell.ljust(w) for cell, w in zip(r, widths))
+    for variant in variants:
+        if sample := variant.get("measurement"):
+            for note in _sample_notes(sample):
+                yield f"  {variant['label']}: {note}"
     diff = report.get("differing_rules") or []
     if diff:
         yield f"  Differing rules ({len(diff)}): {', '.join(diff[:12])}" + (" ..." if len(diff) > 12 else "")

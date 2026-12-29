@@ -27,7 +27,7 @@ _DESTRUCTIVE_RE = re.compile(
     re.I,
 )
 
-_EXTRACT_TREE_JS = r"""(maxNodes) => {
+_EXTRACT_TREE_JS = r"""({maxNodes, live}) => {
   const LANDMARKS = new Set([
     "main", "navigation", "banner", "contentinfo", "complementary",
     "search", "form", "dialog", "alertdialog", "region", "list",
@@ -43,7 +43,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
     "radio", "switch", "spinbutton", "slider",
   ]);
   const SKIP_TAGS = new Set([
-    "SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "META", "LINK", "HEAD", "TITLE", "BR", "WBR",
+    "SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "META", "LINK", "HEAD", "TITLE", "BR", "WBR", "IFRAME", "FRAME",
   ]);
   const IMPLICIT_ROLE = {
     MAIN: "main", NAV: "navigation", HEADER: "banner", FOOTER: "contentinfo",
@@ -82,7 +82,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
     return out.replace(/\s+/g, " ").trim();
   }
 
-  function visibleTextOf(el) {
+  function visibleTextOf(el, limit = 240) {
     if (el.namespaceURI === "http://www.w3.org/2000/svg" || typeof el.innerText !== "string") {
       const parts = [];
       const walk = n => {
@@ -97,16 +97,52 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
         for (const ch of n.childNodes) walk(ch);
       };
       walk(el);
-      return parts.join(" ").slice(0, 240);
+      return parts.join(" ").slice(0, limit);
     }
-    return el.innerText.replace(/\s+/g, " ").trim().slice(0, 240);
+    return el.innerText.replace(/\s+/g, " ").trim().slice(0, limit);
   }
 
-  function isVisible(el, st) {
+  // The display excerpt and accessible name can be truncated or derived from a field value.
+  // Select an independent, full-length signal before losing its source in the snapshot.
+  const VARIABLE_TEXT = 'input,textarea,select,option,output,[contenteditable],[role~="textbox" i],[role~="searchbox" i],[role~="combobox" i],[role~="spinbutton" i],[role~="slider" i]';
+  function staticText(el, ownText) {
+    if (el.isContentEditable || el.closest(VARIABLE_TEXT)) return "";
+    if (!el.children.length) return ownText ?? directText(el);
+    if (el.querySelector(VARIABLE_TEXT)) return el.tagName === "LABEL" ? directText(el) : "";
+    return visibleTextOf(el, Infinity);
+  }
+  function identitySignal(el, kind, ownText) {
+    const testId = (el.getAttribute("data-testid") || "").trim();
+    if (testId) return ["testid", testId];
+    if (kind === "UIControl") {
+      const field = (el.getAttribute("name") || "").trim();
+      if (field) return ["name", field];
+    }
+    const text = staticText(el, ownText);
+    if (text) return ["text", text];
+    if (kind === "UIControl") {
+      const label = (el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
+      if (label) return ["aria-label", label];
+      const refs = (el.getAttribute("aria-labelledby") || "").trim();
+      if (refs) {
+        const parts = refs.split(/\s+/).map(id => {
+          const ref = findById(el.getRootNode(), id);
+          return ref && staticText(ref);
+        });
+        if (parts.every(Boolean)) return ["labelledby", ...parts];
+      } else if (el.labels?.length === 1) {
+        const caption = staticText(el.labels[0]);
+        if (caption) return ["label", caption];
+      }
+    }
+    return null;
+  }
+
+  function isVisible(el, st, checkAria = true) {
     if (!st) return false;
     if (st.display === "none" || st.visibility === "hidden" || st.visibility === "collapse") return false;
     if (parseFloat(st.opacity) === 0) return false;
-    if (el.hidden || el.getAttribute("aria-hidden") === "true") return false;
+    if (el.hidden || (checkAria && el.getAttribute("aria-hidden") === "true")) return false;
     const closedDetails = el.closest && el.closest("details:not([open])");
     if (closedDetails && el !== closedDetails) {
       const sum = el.closest("summary");
@@ -201,7 +237,30 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
 
   const vpW = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1280);
   const vpH = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 800);
-  const caveats = [];
+  const caveats = new Set();
+  // Check the head and the portion beyond the node cap too. As in samplePage.scriptType,
+  // data blocks such as JSON-LD are not omitted executable scripts.
+  const scriptType = /^(?:module|(?:application|text)\/(?:x-)?(?:java|ecma)script|text\/(?:javascript1\.[0-5]|jscript|livescript))?$/i;
+  const seenIds = new Set(), duplicateSelectors = new Set();
+  function recordGaps(root) {
+    // Count IDs even on hidden or unmodelled elements and beyond the tree cap.
+    for (const el of root.querySelectorAll("[id]")) {
+      const id = el.getAttribute("id");
+      if (!id.trim() || seenIds.has(id)) duplicateSelectors.add("#" + CSS.escape(id));
+      seenIds.add(id);
+    }
+    for (const el of root.querySelectorAll("script, link[rel~=stylesheet i]:not([disabled]), iframe, frame")) {
+      if (el.localName === "script") {
+        if (!live && scriptType.test((el.getAttribute("type") || "").trim())) caveats.add("scripts");
+      } else if (el.localName === "link") {
+        if (!el.sheet) caveats.add("styles");
+      } else if (isVisible(el, getComputedStyle(el), false)) {
+        // aria-hidden cannot conceal a painted frame. Never enter the subdocument.
+        caveats.add("media");
+      }
+    }
+  }
+  recordGaps(document);
   let truncated = false;
   let activeModalId = null;
 
@@ -212,12 +271,8 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
   let nextIdx = 0;
 
   function emitNode(el, parentId, isRoot) {
-    if (nodes.length >= maxNodes) {
-      truncated = true;
-      return parentId;
-    }
     const tag = (el.tagName || "").toUpperCase();
-    if (SKIP_TAGS.has(tag)) return parentId;
+    if (SKIP_TAGS.has(tag)) return;
 
     const st = window.getComputedStyle(el);
     const hasCanvas = tag === "CANVAS" || tag === "EMBED" || tag === "OBJECT";
@@ -272,6 +327,11 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
       // Collapse invisible non-root non-modal wrapper noise, keep hidden controls/regions only if explicitly semantic.
       const keep = isRoot || vis || isSrMirror || (kind === "UIControl" && nativeCtrl) || isOpenDialog;
       if (keep) {
+        // Exactly maxNodes plus non-emitting wrappers is still a complete tree.
+        if (nodes.length >= maxNodes) {
+          truncated = true;
+          return;
+        }
         const nid = "n" + (nextIdx++);
         const fpx = parseFloat(st.fontSize);
         const fwt = parseFloat(st.fontWeight);
@@ -376,6 +436,13 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
             ...(apiTarget ? { api_target: apiTarget } : {}),
           },
         };
+        if (vis && !el.id && (kind === "UIControl" || kind === "UIContent")) {
+          const signal = identitySignal(el, kind, dText);
+          if (signal) {
+            const type = tag === "INPUT" || tag === "BUTTON" ? el.type : "";
+            record.dom_identity = JSON.stringify(["ui-dom/1", kind, nodeRole, tag, type, ...signal]);
+          }
+        }
         nodes.push(record);
         elToId.set(el, nid);
         if (isModal && vis && activeModalId === null) activeModalId = nid;
@@ -406,15 +473,22 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
 
     // Walk open shadow DOM first, then light DOM children.
     if (el.shadowRoot) {
-      for (const ch of el.shadowRoot.children) emitNode(ch, currentParent, false);
+      recordGaps(el.shadowRoot);
+      for (const ch of el.shadowRoot.children) {
+        emitNode(ch, currentParent, false);
+        if (truncated) return;
+      }
     }
     for (const ch of el.children) {
       emitNode(ch, currentParent, false);
+      if (truncated) return;
     }
-    return currentParent;
   }
 
   emitNode(document.documentElement, null, true);
+  for (const node of nodes) {
+    if (duplicateSelectors.has(node.selector)) node.ambiguous_id = true;
+  }
 
   const edges = [];
   const edgeKeys = new Set();
@@ -441,7 +515,9 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
     addEdge("focus_next", focusables[i].nid, focusables[i + 1].nid);
   }
 
-  if (truncated) caveats.push("limit");
+  if (truncated) caveats.add("limit");
+  const fonts = Object.getOwnPropertyDescriptor(Document.prototype, "fonts").get.call(document);
+  if (fonts.status !== "loaded" || Array.from(fonts).some(font => font.status === "error")) caveats.add("fonts");
   const activeEl = document.activeElement;
   const activeNodeId = activeEl ? (elToId.get(activeEl) || null) : null;
 
@@ -451,7 +527,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
     title: document.title || "",
     active_modal_id: activeModalId,
     active_node_id: activeNodeId,
-    caveats,
+    caveats: [...caveats],
     root_id: nodes.length ? nodes[0].id : "n0",
     nodes,
     edges,
@@ -462,7 +538,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
 
 
 _INSTALL_LIVE_OBSERVER_JS = r"""(() => {
-  if (window.__dvLiveObserver) return;
+  if (window !== window.top || window.__dvLiveObserver) return;
   window.__dvLiveLog = [];
   const pushNode = el => {
     if (!el || el.nodeType !== 1) return;
@@ -505,10 +581,16 @@ _DRAIN_LIVE_OBSERVER_JS = r"""(() => {
 })()"""
 
 
-def _snapshot_from_raw(raw: dict, state_id: str, *, ax_summary: dict | None = None) -> tuple[dict, str, str, str | None]:
+def _snapshot_from_raw(raw: dict, state_id: str, *, ax_summary: dict | None = None, gaps=()) -> tuple[dict, str, str, str | None]:
     dom_sig = raw.pop("dom_sig", "")
     aria_sig = raw.pop("aria_sig", "")
     active_node_id = raw.pop("active_node_id", None)
+    for node in raw["nodes"]:
+        if "dom_identity" in node:
+            node["dom_identity"] = hashlib.sha256(node["dom_identity"].encode("utf-8")).hexdigest()
+    caveats = set(gaps).union(raw.get("caveats") or ())
+    if ax_summary is not None and not axcheck.tree_available(ax_summary):
+        caveats.add(axcheck.AX_GAP["audit"])
     canonical = {
         "schema_version": "ui-snapshot/1",
         "state_id": state_id,
@@ -518,7 +600,7 @@ def _snapshot_from_raw(raw: dict, state_id: str, *, ax_summary: dict | None = No
         "route": raw.get("route", ""),
         "title": raw.get("title", ""),
         "active_modal_id": raw.get("active_modal_id"),
-        "caveats": list(raw.get("caveats") or ()),
+        "caveats": sorted(caveats),
         "root_id": raw["root_id"],
         "nodes": raw["nodes"],
         "edges": raw["edges"],
@@ -566,10 +648,11 @@ def _node_by_selector(snap: dict, selector: str | None) -> str | None:
     return None
 
 
-def _candidate_controls(snap: dict, *, allow_destructive: bool = False) -> tuple[list[tuple[str, str]], list[str]]:
-    """Collect visible, enabled interactive controls safe to probe during autonomous BFS exploration."""
+def _candidate_controls(snap: dict, *, allow_destructive: bool = False) -> tuple[list[tuple[str, str]], list[str], bool]:
+    """Return safe probes, destructive skips and whether they cover all visible enabled controls."""
     candidates: list[tuple[str, str]] = []
     skipped_destructive: list[str] = []
+    complete = True
     seen_sels: set[str] = set()
     nodes = sorted(snap.get("nodes") or (), key=lambda n: n.get("order", 0))
     for node in nodes:
@@ -583,20 +666,21 @@ def _candidate_controls(snap: dict, *, allow_destructive: bool = False) -> tuple
         if states.get("disabled") is True:
             continue
         role = (sem.get("role") or "").lower()
-        if role not in _EXPLORE_ROLES:
-            continue
+        if len(candidates) >= _MAX_CANDIDATES_PER_STATE:
+            complete = False
+            break
         sel = node.get("selector")
-        if not isinstance(sel, str) or not sel.strip() or sel in seen_sels:
+        if role not in _EXPLORE_ROLES or not isinstance(sel, str) or not sel.strip() or sel in seen_sels:
+            complete = False
             continue
         label_blob = " ".join(part for part in (sem.get("name"), sem.get("visible_text"), sel) if part)
         if not allow_destructive and _DESTRUCTIVE_RE.search(label_blob):
             skipped_destructive.append(sel)
+            complete = False
             continue
         seen_sels.add(sel)
         candidates.append((node["id"], sel))
-        if len(candidates) >= _MAX_CANDIDATES_PER_STATE:
-            break
-    return candidates, skipped_destructive
+    return candidates, skipped_destructive, complete
 
 
 def _state_sig(capture) -> tuple[str, str, str, str | None]:
@@ -610,10 +694,11 @@ async def _extract_async(
     root: str | None = None,
     live: bool = False,
     touch: bool = False,
-    steps: list[dict] = (),
+    steps: list[dict] | tuple[dict, ...] = (),
     explore: bool = False,
     max_states: int = 8,
     allow_destructive: bool = False,
+    initial_state_id: str = "state:initial",
     browser=None,
 ) -> tuple[list[dict], dict | None]:
     from playwright.async_api import Error, async_playwright
@@ -625,9 +710,12 @@ async def _extract_async(
                 "Autonomous exploration requires a sandboxed local HTML file. "
                 "For a live server, including localhost, use explicit steps without exploration."
             )
+        offline = folder is not None
     else:
-        url, read = pagecheck._open(target, root=root)
-        folder, base = None, None
+        source = pagecheck._source(target, root=root)
+        url = source[0]
+        # Even for an HTTPS source, only the bounded reader can contact the site.
+        offline = True
 
     playwright = context = None
     owns_browser = browser is None
@@ -635,66 +723,59 @@ async def _extract_async(
         if owns_browser:
             playwright = await async_playwright().start()
             try:
-                offline = (folder is not None) if live else url.startswith(pagecheck._HOST)
                 browser = await chrome.launch(playwright, offline=offline)
             except Error:
                 raise ValueError("Google Chrome didn't start, so nothing was extracted.") from None
         context = await browser.new_context(
             viewport={"width": 1280, "height": 800},
             java_script_enabled=bool(live),
-            offline=folder is not None,
+            offline=offline,
             has_touch=touch,
             accept_downloads=False,
             service_workers="block",
         )
         if live:
-            await livecheck._route_live(context, url, folder, base)
+            origin = await livecheck._route_live(context, url, folder, base)
         else:
-            async def serve_static(route):
-                req_url = route.request.url
-                rtype = route.request.resource_type
-                if rtype == "document" and req_url == url:
-                    try:
-                        data = read(url, "text/html", pagecheck.HTML_LIMIT)
-                        await route.fulfill(body=data, content_type="text/html; charset=utf-8")
-                    except (OSError, ValueError):
-                        await route.abort()
-                    return
-                if rtype in pagecheck._LIMITS:
-                    _, mime, limit = pagecheck._LIMITS[rtype]
-                    try:
-                        data = read(req_url, mime, limit)
-                        await route.fulfill(body=data, content_type=mime)
-                    except (OSError, ValueError):
-                        await route.abort()
-                    return
-                if rtype == "image":
-                    await route.fulfill(body=pagecheck._NO_PICTURE, content_type="image/svg+xml")
-                    return
-                await route.abort()
-            await context.route("**/*", serve_static)
+            static_capture = pagecheck._StaticCapture(source)
+            await context.route("**/*", static_capture.serve)
 
         page = await context.new_page()
         send = (await context.new_cdp_session(page)).send
         if live:
+            live_capture = livecheck._LiveCapture(page, origin)
             if steps or explore:
                 # Install before any script runs, including on a replacement document.
                 await page.add_init_script(_INSTALL_LIVE_OBSERVER_JS)
-            await livecheck._visit_live(page, url)
+            await livecheck._visit_live(page, url, capture=live_capture)
         else:
+            page.on("requestfailed", static_capture.failed)
             await page.goto(url, wait_until="load", timeout=30_000)
+            # Layout can start a font request after the load event.
+            try:
+                await asyncio.wait_for(page.evaluate(
+                    """() => Object.getOwnPropertyDescriptor(Document.prototype, "fonts")
+                        .get.call(document).ready.then(() => true)"""
+                ), timeout=20)
+            except asyncio.TimeoutError:
+                static_capture.gaps.add("fonts")
 
         async def capture(state_id: str) -> tuple[dict, str, str, str | None]:
-            raw = await page.evaluate(_EXTRACT_TREE_JS, _MAX_NODES)
+            raw = await page.evaluate(_EXTRACT_TREE_JS, {"maxNodes": _MAX_NODES, "live": live})
             ax_data = await axcheck.inspect_ax_tree(send)
-            return _snapshot_from_raw(raw, state_id, ax_summary=ax_data)
+            if live:
+                live_capture.check_document()
+                gaps = live_capture.gaps()
+            else:
+                gaps = static_capture.gaps
+            return _snapshot_from_raw(raw, state_id, ax_summary=ax_data, gaps=gaps)
 
-        current = await capture("state:initial")
+        current = await capture(initial_state_id)
         snapshots = [current[0]]
         if not live:
             return snapshots, None
 
-        states = {"state:initial": {"flags": _infer_flags(current[0])}}
+        states = {initial_state_id: {"flags": _infer_flags(current[0])}}
         transitions = []
         dirty = False
 
@@ -702,7 +783,7 @@ async def _extract_async(
             before, prev_dom, prev_aria, prev_focus = src
             await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
             t0 = time.monotonic()
-            actions = await livecheck._run_step(page, step, timeout=timeout)
+            actions = await livecheck._run_step(page, step, timeout=timeout, capture=live_capture)
             announced = await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
             latency_ms = round((time.monotonic() - t0) * 1000, 1)
             dest = await capture(sid)
@@ -740,22 +821,34 @@ async def _extract_async(
         behavior = {
             "schema_version": "ui-behavior/1",
             "provenance": "observed",
-            "initial_state_id": "state:initial",
+            "initial_state_id": initial_state_id,
             "states": states,
             "outcomes": {},
             "transitions": transitions,
         }
 
+        expanded_states: set[str] = set()
         if explore:
             cur_sid = current[0]["state_id"]
-            sig_to_sid = {_state_sig(current): cur_sid}
+            # Preserve different coverage of otherwise identical trees without
+            # expanding the same controls again just because an input went missing.
+            tree_states = {_state_sig(current): {tuple(current[0]["caveats"]): cur_sid}}
             captures = {cur_sid: current}
             replay_of: dict[str, list[str]] = {cur_sid: []}
             queue: deque[str] = deque([cur_sid])
-            expanded_states: set[str] = set()
             probed_controls: set[str] = set()
             skipped_destructive_all: list[str] = []
             seen_skipped: set[str] = set()
+
+            async def can_probe(sel: str) -> bool:
+                # Check the actual destination, including <base> and links changed
+                # since capture. Do not click an off-sandbox link even if it has
+                # a handler that would cancel navigation.
+                live_capture.check_document()
+                return await page.locator(sel).first.evaluate("""(el, base) => {
+                    const link = el.closest('a[href], area[href]');
+                    return !link || (typeof link.href === 'string' && link.href.startsWith(base));
+                }""", base, timeout=3_000)
 
             async def ensure_state(want_sid: str) -> bool:
                 nonlocal cur_sid
@@ -763,12 +856,19 @@ async def _extract_async(
                     return True
                 cur_sid = None
                 try:
-                    await livecheck._visit_live(page, url)
+                    await livecheck._visit_live(page, url, capture=live_capture)
                     for step in steps:
-                        await livecheck._run_step(page, step)
-                    for sel in replay_of[want_sid]:
-                        await livecheck._run_step(page, {"click": sel}, timeout=3_000)
+                        await livecheck._run_step(page, step, capture=live_capture)
                 except Error:
+                    return False
+                # Bad starting documents and explicit steps above are fatal.
+                # Only the autonomous path can be abandoned as unexpanded.
+                try:
+                    for sel in replay_of[want_sid]:
+                        if not await can_probe(sel):
+                            return False
+                        await livecheck._run_step(page, {"click": sel}, timeout=3_000, capture=live_capture)
+                except (Error, livecheck._NavigationError):
                     return False
                 cur_sid = want_sid
                 return True
@@ -776,12 +876,11 @@ async def _extract_async(
             while queue and len(states) < max_states:
                 src_sid = queue.popleft()
                 src = captures[src_sid]
-                candidates, skipped = _candidate_controls(src[0], allow_destructive=allow_destructive)
+                candidates, skipped, completed = _candidate_controls(src[0], allow_destructive=allow_destructive)
                 for ssel in skipped:
                     if ssel not in seen_skipped:
                         seen_skipped.add(ssel)
                         skipped_destructive_all.append(ssel)
-                completed = True
                 for ctrl_id, sel in candidates:
                     if len(states) >= max_states:
                         completed = False
@@ -791,38 +890,44 @@ async def _extract_async(
                         break
                     sid = f"state:explore-{len(states)}"
                     try:
+                        if not await can_probe(sel):
+                            completed = False
+                            continue
                         post, transition = await observe_step(
                             src, {"click": sel}, sid, f"tr:explore:{len(transitions) + 1}", ctrl_id, timeout=3_000,
                         )
-                    except Error:
+                    except (Error, livecheck._NavigationError):
+                        # Never sample the failed destination or act on it. The
+                        # next candidate must restore and replay its source.
                         cur_sid = None
                         completed = False
                         continue
                     probed_controls.add(f"{src_sid}::{ctrl_id}")
-                    sig = _state_sig(post)
-                    if sig in sig_to_sid:
-                        cur_sid = transition["to_state"] = sig_to_sid[sig]
+                    variants = tree_states.setdefault(_state_sig(post), {})
+                    coverage = tuple(post[0]["caveats"])
+                    if coverage in variants:
+                        cur_sid = transition["to_state"] = variants[coverage]
                     else:
-                        cur_sid = sig_to_sid[sig] = sid
-                        captures[sid] = post
+                        cur_sid = variants[coverage] = sid
                         snapshots.append(post[0])
                         states[sid] = {"flags": _infer_flags(post[0], dirty=dirty)}
-                        replay_of[sid] = [*replay_of[src_sid], sel]
-                        if len(states) < max_states:
+                        if len(variants) == 1 and len(states) < max_states:
+                            captures[sid] = post
+                            replay_of[sid] = [*replay_of[src_sid], sel]
                             queue.append(sid)
                     transitions.append(transition)
                 if completed:
                     expanded_states.add(src_sid)
-
-            for sid in states:
-                if sid not in expanded_states:
-                    states[sid]["unexpanded"] = True
 
             if probed_controls:
                 behavior["probed_controls"] = sorted(probed_controls)
             if skipped_destructive_all:
                 behavior["skipped_destructive"] = skipped_destructive_all
 
+        # The end of a scripted trace is not evidence that no next action exists.
+        for sid, state in states.items():
+            if sid not in expanded_states:
+                state["unexpanded"] = True
         return snapshots, behavior
     except Error:
         raise ValueError("Chrome stopped before the UI tree extraction finished.") from None
@@ -841,18 +946,22 @@ def extract_ui(
     live: bool = False,
     touch: bool = False,
     steps_path: str | Path | None = None,
+    steps: list[dict] | tuple[dict, ...] = (),
     explore: bool = False,
     max_states: int = 8,
     allow_destructive: bool = False,
 ) -> tuple[list[dict], dict | None]:
     """Extract observed 4-channel UISnapshot(s) and optional BehaviorGraph via Chrome CDP."""
-    if steps_path and not live:
-        raise ValueError("steps_path requires live=True")
+    if steps_path and steps:
+        raise ValueError("Provide steps or steps_path, not both.")
+    if (steps_path or steps) and not live:
+        raise ValueError("steps_path requires live=True" if steps_path else "steps require live=True")
     if explore and not live:
         raise ValueError("explore requires live=True")
     if not isinstance(max_states, int) or isinstance(max_states, bool) or not (1 <= max_states <= _MAX_EXPLORE_STATES):
         raise ValueError(f"max_states must be an integer between 1 and {_MAX_EXPLORE_STATES}")
-    steps = livecheck.load_steps(steps_path) if steps_path else []
+    if steps_path:
+        steps = livecheck.load_steps(steps_path)
     try:
         with chrome.wait_for_turn():
             return asyncio.run(asyncio.wait_for(
@@ -956,10 +1065,10 @@ def extract_ui_directory(
                     str(p),
                     root=effective_root,
                     live=live,
+                    initial_state_id=sid,
                     browser=browser,
                 )
                 snap = snaps[0]
-                snap["state_id"] = sid
                 snapshots.append(snap)
                 states[sid] = {
                     "flags": _infer_flags(snap, dirty=False),

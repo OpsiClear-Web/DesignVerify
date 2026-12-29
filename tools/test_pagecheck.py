@@ -182,6 +182,35 @@ class TurnTests(unittest.TestCase):
             self.fail("A check ran without a Windows mutex")
 
 
+class SamplingTests(unittest.TestCase):
+    def test_broad_counts_and_exceptions_do_not_substitute_for_individual_trials(self):
+        report = {
+            "counts": {"text_runs": 1, "targets": 1, "looks": {"depth-flat-claim": 1, "depth-glass-solid": 0}},
+            "observations": {
+                "text_runs": [{"ratio": 8, "criterion": "unclassified", "minimum_ratio": None}],
+                "targets": [{"hit": True, "minimum_px": None, "size_exception": "inline-link"}],
+            },
+            "findings": [
+                {"status": "REVIEW", "rule": "state-focus-visible", "observed": "keyboard interaction not exercised"},
+                {"status": "REVIEW", "rule": "color-contrast", "reason": "skipped", "disposition": "exempt"},
+                {"status": "UNKNOWN", "rule": "type-user-scaling", "reason": "styles"},
+            ],
+            "live_rules": ["time-layout-shift"],
+        }
+        self.assertEqual(pagecheck.sampled_rules(report), {"depth-flat-claim", "time-layout-shift"})
+
+    def test_screens_deduplicate_by_full_text_node_and_keep_empty_themes(self):
+        first = "html > :nth-child(2) [childNodes[0]]"
+        second = "html > :nth-child(2) [childNodes[1]]"
+        samples = {
+            "light": [{"runs": [{"id": first}]}, {"runs": [], "pixel_ids": [first, second]}],
+            "dark": [{"runs": [], "pixel_candidates": [{"id": first}], "unread": [[first, "background"]]}],
+        }
+        self.assertEqual(pagecheck._sampled_text(samples), {("light", first), ("light", second)})
+        self.assertEqual(pagecheck._sample_counts(samples, 0)["text"], {"light": 2, "dark": 0})
+        self.assertEqual(pagecheck._sample_counts(samples | {"dark": None}, 0)["text"], {"light": 2})
+
+
 class RecheckTests(unittest.TestCase):
     """findings.js judges in Chrome. Python has to notice any answer that its samples don't support."""
     def setUp(self):
@@ -784,6 +813,10 @@ class PageObservationTests(LocalPage):
         self.assertGreater(run["ratio"], 4.47)
         self.assertLess(run["ratio"], 4.48)
         self.assertNotIn("private", json.dumps(report, allow_nan=False))
+        sampled = pagecheck.sampled_rules(report)
+        self.assertTrue({"color-contrast", "type-language", "state-orientation", "type-spacing-override",
+                         "type-user-scaling", "space-device-orientation"} <= sampled)
+        self.assertTrue({"type-tabular-numerals", "time-caption-fidelity", "color-protan-contrast"}.isdisjoint(sampled))
 
     def test_hidden_background_is_not_painted_but_ancestor_compositing_still_matters(self):
         report = self.check("""
@@ -883,6 +916,7 @@ class PageObservationTests(LocalPage):
         self.assertGreater(high["label_alignment"]["offset_px"], 5)
         self.assertLess(low["label_alignment"]["offset_px"], -5)
         self.assertEqual(centred["label_alignment"]["status"], "within")
+        self.assertIn("type-optical-centre", pagecheck.sampled_rules(report))
         self.assertFalse(clipped["label_alignment"]["contained"])
         self.assertFalse(edge["label_alignment"]["contained"])
         for target in (high, low, centred, clipped, edge):
@@ -910,6 +944,9 @@ class PageObservationTests(LocalPage):
         self.assertEqual(len(targets), 10)
         self.assertTrue(all("label_bounds" not in target for target in targets))
         self.assertEqual(self.rows(report, "type-optical-centre"), [])
+        sampled = pagecheck.sampled_rules(report)
+        self.assertIn("state-target-size", sampled)
+        self.assertTrue({"type-optical-centre", "state-focus-visible", "state-forms"}.isdisjoint(sampled))
 
     def test_past_the_limit_on_one_screen_the_rest_is_still_counted(self):
         report = self.check(page("body {margin:0;font:5px/5px Arial} a {display:inline-block;width:20px}",
@@ -1189,6 +1226,62 @@ class PageObservationTests(LocalPage):
         for held in "<img src=a.png alt='Our home'>", "<svg width=9 height=9><title>Our home</title></svg>", "<b><i title='Our home'></i></b><img src=a.png>":
             sizes(f'<a href="#">{held}</a>')
             self.assertIn("a “Our home”", self.names.values(), held)
+
+    def test_private_capture_keeps_both_themes_and_only_unique_measured_ids(self):
+        self.page.write_text(page(
+            "button {width:80px;height:44px} @media (prefers-color-scheme:dark) {.day {display:none}}",
+            '<p id="private">Instructions</p><p id="dupe" class="day">First</p><p id="dupe">Second</p>'
+            '<button id="submit" aria-label="Submit"></button><div id="unmeasured"></div>',
+        ), encoding="utf-8")
+        evidence = {"anchors": {}}
+        report = self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(self.page)),
+                                              pagecheck.limits(TARGETS), inject_result=evidence))
+        self.assertEqual(report["samples"]["initial"], {"text": {"light": 3, "dark": 2}, "targets": 1})
+        self.assertEqual(len(report["observations"]["text_runs"]), 3)
+        first = report["observations"]["text_runs"][0]["where"]
+        paragraph = first.partition(" [childNodes[")[0]
+        button = report["observations"]["targets"][0]["where"]
+        anchors = evidence["anchors"]
+        self.assertEqual(set(anchors), {paragraph, button})
+        self.assertNotEqual(anchors[paragraph], anchors[button])
+        self.assertNotIn("private", json.dumps(anchors))
+        self.assertNotIn("submit", json.dumps(anchors))
+        self.assertIn(("dark", first), evidence["sampled_text"])
+        self.assertNotIn("private", json.dumps(report["samples"]))
+
+    def test_saved_anchors_exclude_passing_twins_values_and_unlabelled_slots(self):
+        report = self.check(page(
+            ".low {color:#bbb} button,[role=img] {width:80px;height:44px}",
+            '<p class="low">Same copy</p><p>Same   copy</p><p class="low">Private amount</p>'
+            '<button name="repeat"></button><button name="repeat">Ready</button>'
+            '<button name="private-save"></button><button class="only-class"></button>'
+            '<button aria-typo="true"><span hidden>private hidden</span></button>'
+            '<input value="private input"><textarea>private draft</textarea>'
+            '<div contenteditable aria-typo="true">private edit</div>'
+            '<div role="img" data-testid="private-chart"></div>',
+        ))
+        sample = report["samples"]["initial"]
+        _, amount = self.found(report, "color-contrast", "FAIL")
+        buttons, = [f["places"] for f in report["findings"] if f.get("audit") == "button-name"]
+        chart, = [f["where"] for f in report["findings"] if f.get("audit") == "image-alt"]
+        self.assertEqual(set(sample["anchors"]), {amount["where"].partition(" [childNodes[")[0], buttons[1], chart})
+        self.assertEqual(sample["target_sites"], [buttons[1]])
+        for digest in sample["anchors"].values():
+            self.assertRegex(digest, r"^[0-9a-f]{64}$")
+        self.assertNotIn("private", json.dumps(sample).lower())
+
+    def test_later_visits_cannot_clear_an_injection_failure_or_replace_the_movement_map(self):
+        self.page.write_text(page("html {color-scheme:light dark}", "<p>Details</p>"), encoding="utf-8")
+        dark = "matchMedia('(prefers-color-scheme: dark)').matches"
+        steps = [(f"{dark} ? ({{{flag}:true}}) : ({{}})", None) for flag in ("protected", "collision", "lost")]
+        steps.append((f"{dark} ? ({{stale:true}}) : ({{matched:['one'], moved:{{one:'two'}}}})", None))
+        evidence = {}
+        self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(self.page)),
+                                     pagecheck.limits(TARGETS), inject_steps=steps, inject_result=evidence))
+        self.assertEqual(evidence["matched"], ["one"])
+        self.assertEqual(evidence["moved"], {"one": "two"})
+        for flag in ("protected", "collision", "lost", "stale"):
+            self.assertTrue(evidence[flag])
 
     def test_the_dark_scheme_is_measured_when_the_page_has_one(self):
         style = "<style>html {background:white;color:black} %s</style><p>Text</p>"
@@ -1668,6 +1761,7 @@ class PageObservationTests(LocalPage):
         self.assertEqual([row["look"] for row in report["looks"]], ["glass", "monochrome"])
         self.assertFalse(any("look" in row for row in report["findings"]))
         self.assertEqual(report["counts"]["looks"], {})
+        self.assertNotIn("depth-glass-solid", pagecheck.sampled_rules(report))
         report = self.check(faint, looks=["glass"])
         self.assertEqual([(row["rule"], row["status"]) for row in report["findings"] if "look" in row],
                          [("color-glass-backdrops", "FAIL"), ("depth-glass-solid", "FAIL"), ("depth-glass-solid", "FAIL")])
@@ -1676,6 +1770,7 @@ class PageObservationTests(LocalPage):
         report = self.check(self.BAR % (".8", solid), looks=["glass"])
         self.assertFalse(any("look" in row for row in report["findings"]))
         self.assertEqual(report["counts"]["looks"], {"color-glass-backdrops": 1, "depth-glass-solid": 2})
+        self.assertIn("depth-glass-solid", pagecheck.sampled_rules(report))
 
     def test_a_dark_scheme_counts_as_dark_and_is_judged_in_that_scheme(self):
         both = page(":root {color-scheme:light dark} @media (prefers-color-scheme:dark) {html {background:#121212} body {color:#ddd}}",
@@ -1737,8 +1832,18 @@ class PageObservationTests(LocalPage):
         hit = [f for f in pix["findings"] if f.get("audit") == "pixel-contrast"]
         self.assertEqual(len(hit), 1)
         self.assertEqual(hit[0]["status"], "FAIL")
+        self.assertEqual(set(pix["samples"]["initial"]["anchors"]), {hit[0]["where"].partition(" [childNodes[")[0]})
         self.assertEqual(pix["counts"]["text_unmeasured"], 0)
         self.assertEqual(pix["counts"]["text_coverage"], 1.0)
+
+    def test_missing_css_import_also_limits_pixel_contrast_and_look_claims(self):
+        (self.site / "local.css").write_text(
+            '@import "missing.css"; p {background:linear-gradient(white,#eee);color:#bbb}', encoding="utf-8")
+        report = self.check('<link rel="stylesheet" href="local.css"><p>Banner</p>', pixels=True, looks=["flat"])
+        pixel, = [row for row in report["findings"] if row.get("audit") == "pixel-contrast"]
+        self.assertEqual(pixel["status"], "REVIEW")
+        self.assertTrue(self.found(report, "depth-flat-claim", "UNKNOWN"))
+        self.assertNotIn("type-spacing-override", pagecheck.sampled_rules(report))
 
     def test_static_pixels_skip_omitted_pictures_but_live_pixels_use_them(self):
         (self.site / "black.png").write_bytes(make_png(1, 1, [(0, 0, 0)]))

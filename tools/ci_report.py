@@ -10,6 +10,8 @@ import re
 import struct
 
 import intent
+import measurement
+import pixelcheck
 
 
 _NODE_SUFFIX = re.compile(r"\s+\[childNodes\[\d+\]\]$")
@@ -371,7 +373,12 @@ def _preview_pairs(before: list[dict], after: list[dict]) -> list[tuple[dict | N
     """Reserve exact matches before pairing status changes. Each occurrence is used once."""
     matched = {}
     used = set()
-    for key in (finding_fingerprint, lambda row: finding_fingerprint(row)[:-2]):
+    # A CI baseline follows an element; a preview must not substitute sibling text
+    # nodes or a different group of locations just because the first one matches.
+    def identity(row):
+        return intent.finding_key(row), tuple(_places(row))
+
+    for key in (identity, lambda row: (intent.finding_key(row)[:-2], tuple(_places(row)))):
         pending = defaultdict(deque)
         for j, row in enumerate(after):
             if j not in used:
@@ -389,11 +396,147 @@ def _preview_pairs(before: list[dict], after: list[dict]) -> list[tuple[dict | N
     return pairs
 
 
-def _finding_counts(report: dict, findings: list[dict]) -> tuple[int, int, int]:
+def _finding_counts(report: dict, findings: list[dict]) -> tuple:
     counts = report.get("counts") or {}
-    if not all(status in counts for status in ("FAIL", "REVIEW", "UNKNOWN")):
-        counts = {**Counter(r.get("status") for r in findings), **counts}
-    return int(counts.get("FAIL", 0)), int(counts.get("REVIEW", 0)), int(counts.get("UNKNOWN", 0))
+    if not all(status in counts for status in _SARIF_LEVEL) and (findings or isinstance(report.get("findings"), list)):
+        tally = Counter(r.get("status") for r in findings)
+        return tuple(int(counts.get(status, tally[status])) for status in _SARIF_LEVEL)
+    return tuple(int(counts[status]) if status in counts else "not recorded" for status in _SARIF_LEVEL)
+
+
+def _full_finding_list(report: dict, rows: list[dict], totals: tuple) -> bool:
+    """A full list can include evidence gaps; a missing or filtered list isn't an empty sample."""
+    listed = report.get("findings")
+    if not isinstance(listed, list) or len(listed) != len(rows) or report.get("baseline"):
+        return False
+    tally = Counter(row.get("status") for row in rows)
+    return sum(totals) == len(rows) and all(tally[s] == n for s, n in zip(_SARIF_LEVEL, totals))
+
+
+def _coverage(sample: dict, measured: str, missing: str) -> str:
+    done, lost = sample.get(measured), sample.get(missing)
+    if done is None or lost is None:
+        return "not recorded"
+    return f"{int(done)}/{int(done) + int(lost)}" if done or lost else "none eligible"
+
+
+def _sample_scope(report: dict, after: dict | None, archive: bool) -> str:
+    """Show page evidence separately from the regression filter and audit ledger."""
+    def sample(page):
+        if page.get("measurement"):
+            return page["measurement"]
+        if isinstance(page.get("findings"), list) and not page.get("baseline"):
+            # Saved reports can contain non-finding entries; use the same rows as the table.
+            return measurement.summarize(page, findings=(
+                row for row in page["findings"] if isinstance(row, dict) and row.get("status") in _SARIF_LEVEL
+            ))
+        return None
+
+    original = sample(report)
+    if not original:
+        if report.get("baseline") and isinstance(report.get("findings"), list):
+            return '<p class="meta">Full sample before filtering: not recorded.</p>'
+        return ""
+    live = (original.get("settings") or {}).get("live")
+    mode = "Live capture" if live else "Static capture" if live is False else "Capture"
+    if archive:
+        mode = "Archived static capture without page scripts or pictures, not the live site"
+    elif live is False:
+        mode += " without page scripts"
+    lines = [f'<p class="meta"><strong>{mode}.</strong> Measured / eligible; skipped text is separate.</p>']
+    if report.get("baseline") or not isinstance(report.get("findings"), list):
+        totals = " · ".join(f"{key} {int(original['counts'][key])}" for key in _SARIF_LEVEL)
+        title = "Full sample before filtering" if report.get("baseline") else "Full sample"
+        lines.append(f'<p class="meta"><strong>{title}:</strong> {totals}</p>')
+
+    current = original
+    samples = [("Before" if after is not None else "Sample", original)]
+    if after is not None:
+        current = sample(after)
+        samples.append(("Preview", current))
+    for label, info in samples:
+        if not info or all(info.get(key) is None for key in ("text_runs", "targets", "text_skipped")):
+            lines.append(f'<p class="meta">{label}: coverage not recorded.</p>')
+            continue
+        evidence = "No recorded gaps" if info["complete"] else "Incomplete evidence"
+        skipped = info.get("text_skipped")
+        lines.append(
+            f'<p class="meta"><strong>{label}: {evidence}</strong>'
+            f' · Text runs {_coverage(info, "text_runs", "text_unmeasured")}'
+            f' · Controls {_coverage(info, "targets", "targets_unmeasured")}'
+            f' · Text skipped {int(skipped) if skipped is not None else "not recorded"}</p>'
+        )
+    if current:
+        gaps = [
+            escape(str(gap["reason"])) + (f' ({int(gap["count"])})' if gap["count"] > 1 else "")
+            for gap in current.get("gaps", ())
+        ]
+        if gaps:
+            lines.append(f'<p class="meta"><strong>Evidence gaps:</strong> {", ".join(gaps)}</p>')
+        reviews = [f'{escape(label)}: {int(n)}' for label, n in current.get("reviews", {}).items() if n]
+        if reviews:
+            lines.append(f'<p class="meta"><strong>REVIEW:</strong> {" · ".join(reviews)}</p>')
+    return "".join(lines)
+
+
+def _contrast_ratio(ratio, limit) -> str:
+    # Do not round a failure to the threshold. Here the run's actual floor is known.
+    return escape(pixelcheck.shown_ratio(ratio, {"ui_ratio": limit, "text_ratio": limit}))
+
+
+def _change_summary(pairs, names, after_names, actions, remeasured) -> str:
+    """Group finding deltas, not guessed mappings from edits to changed pixels."""
+    reviewed = sum(a.get("source") == "llm" for a in actions)
+    groups = defaultdict(lambda: (Counter(), Counter(), []))
+    for before, after in pairs:
+        for side, row in enumerate((before, after)):
+            if not row or row.get("status") not in ("FAIL", "REVIEW"):
+                continue
+            group = groups[(str(row.get("rule") or ""), str(row.get("scheme") or ""))]
+            group[side][row["status"]] += 1
+            examples = group[2]
+            if len(examples) == 2 or (before and after and before.get("status") == after.get("status")):
+                continue
+            if intent.disposition(row) in ("exempt", "intentional"):
+                continue
+            where = row.get("where")
+            label = row.get("where_label") or (after_names if side else names).get(where)
+            if not label and where and where != "document" and len(where) <= 50:
+                label = where
+            if not label:
+                continue
+            example = escape(str(label))
+            if len(places := row.get("places") or ()) > 1:
+                example += f" ({len(places)} locations)"
+            ratio = row.get("ratio", row.get("min_ratio"))
+            if (not side and row.get("rule") == "color-contrast" and row.get("status") == "FAIL"
+                    and _finite_number(ratio) and _finite_number(row.get("limit"))):
+                example += f' {_contrast_ratio(ratio, row["limit"])}'
+                if final := remeasured.get((row.get("scheme"), where, row.get("state"))):
+                    example += f' → {_contrast_ratio(final["ratio"], final["limit"])}'
+            if example not in examples:
+                examples.append(example)
+
+    lines = []
+    for (rule, scheme), (old, new, examples) in groups.items():
+        if old == new:
+            continue
+        delta = ", ".join(f"{s} {old[s]} → {new[s]}" for s in ("FAIL", "REVIEW") if old[s] != new[s])
+        theme = f" · {escape(scheme)}" if scheme else ""
+        labels = " — " + ", ".join(examples) if examples else ""
+        lines.append(f'<li><code>{escape(rule)}</code>{theme}: {delta}{labels}</li>')
+    extra = ""
+    if len(lines) > 5:
+        extra = (f'<details><summary>{len(lines) - 5} more rule or theme changes</summary>'
+                 f'<ul>{"".join(lines[5:])}</ul></details>')
+    mechanical = len(actions) - reviewed
+    return (
+        '<section class="changes"><h2>What changed</h2>'
+        f'<p class="meta">Applied in the preview: {reviewed} reviewed group{"s" if reviewed != 1 else ""}'
+        f' · {mechanical} mechanical operation{"s" if mechanical != 1 else ""}. '
+        'A finding may cover multiple locations.</p>'
+        + (f'<ul>{"".join(lines[:5])}</ul>{extra}' if lines else "") + '</section>'
+    )
 
 
 def _finding_cells(row: dict, names: dict, meta_map: dict) -> tuple[str, ...]:
@@ -412,11 +555,16 @@ def _finding_cells(row: dict, names: dict, meta_map: dict) -> tuple[str, ...]:
     det_parts = [observed] if observed else []
     if expected and expected.lower() not in observed.lower():
         det_parts.append(f"(limit: {expected})")
-    fg = row.get("foreground")
-    bg = row.get("background")
-    if fg and bg:
+    fg, bg = row.get("foreground"), row.get("background")
+    if worst := row.get("worst_bg"):
+        det_parts.append(f"[{fg} on sampled worst background {worst}]" if fg else f"[sampled worst background {worst}]")
+    elif fg and bg:
         bg_text = ", ".join(str(c) for c in bg) if isinstance(bg, list) else str(bg)
         det_parts.append(f"[{fg} on {bg_text}]")
+    elif fg:
+        det_parts.append(f"[foreground {fg}]")
+    places = row.get("places") or ()
+    group = f'<br><small>{len(places)} locations</small>' if len(places) > 1 else ""
     disposition = intent.disposition(row)
     assessment = f'<strong>{escape(disposition)}</strong>'
     preserve = disposition in ("intentional", "exempt")
@@ -428,7 +576,7 @@ def _finding_cells(row: dict, names: dict, meta_map: dict) -> tuple[str, ...]:
         f'<span class="badge b-{status_cls}">{escape(status)}</span>',
         f'<code>{escape(rid)}</code><br><small>{escape(str(meta.get("tier") or ""))} {escape(str(meta.get("axiom") or ""))}</small>'
         + (f'<br><small>{context}</small>' if context else ""),
-        f'<code class="el-label">{escape(str(label))}</code>',
+        f'<code class="el-label">{escape(str(label))}</code>{group}',
         escape(" ".join(det_parts)),
         assessment,
         escape(str(next_step or "")),
@@ -448,6 +596,8 @@ def _markup_edits(edits: list[dict]) -> str:
             changes.append(f'remove <code>{escape(str(name))}</code>')
         if "text" in edit:
             changes.append(f'replace text with <code>{escape(str(edit["text"]))}</code>')
+        if "leading_text" in edit:
+            changes.append(f'replace leading text with <code>{escape(str(edit["leading_text"]))}</code>')
         items.append(f'<li><code>{escape(str(edit["selector"]))}</code>: {"; ".join(changes)}</li>')
     return f'<ul>{"".join(items)}</ul>'
 
@@ -485,12 +635,22 @@ def render_html_report(
 
     patch = autofix_meta if preview and isinstance(autofix_meta, dict) else {}
     actions = patch.get("actions") or []
+    archive = bool(patch.get("archive"))
+    remeasured = {
+        (row["scheme"], row["where"], row.get("state")): row
+        for row in patch.get("remeasured") or ()
+        if row.get("scheme") in ("light", "dark") and row.get("where")
+        and row.get("method") in ("flat", "pixel")
+        and _finite_number(row.get("ratio")) and _finite_number(row.get("limit"))
+    }
     patch_css = str(patch.get("patch_css") or "").strip()
     no_edits = patch.get("actions") == [] and not patch_css
     llm = patch.get("author") == "llm"
     preview_label = "LLM-proposed patch" if llm else "autofix preview"
     has_images = bool(preview and screenshot_b64 and after_screenshot_b64)
-    same_image = has_images and (shot_w, shot_h) == (after_w, after_h) and _same_capture(screenshot_b64, after_screenshot_b64)
+    same_image = has_images and _same_capture(screenshot_b64, after_screenshot_b64)
+    if same_image:
+        after_w, after_h = shot_w, shot_h
     single_preview = same_image or no_edits
     has_curtain = has_images and not single_preview
     shared_marks = {} if same_image else None
@@ -507,6 +667,8 @@ def render_html_report(
     )
     before_counts = _finding_counts(report, findings)
     after_counts = _finding_counts(after_report, after_findings) if preview else None
+    after_listed = preview and _full_finding_list(after_report, after_findings, after_counts)
+    comparable = after_listed and _full_finding_list(report, findings, before_counts)
     show_changes = preview and (
         not single_preview or before_counts != after_counts or any(b != a for b, a in pairs)
     )
@@ -515,13 +677,14 @@ def render_html_report(
     # A different audit or location can introduce a FAIL for a previously reviewed rule.
     # Show the rule-level escalation without claiming the two observations are identical.
     escalated_rules = set()
-    if show_changes:
+    if show_changes and comparable:
         reviewed = {r["rule"] for r in findings if r.get("rule") and r.get("status") == "REVIEW"}
         failed_after = {r["rule"] for r in after_findings if r.get("rule") and r.get("status") == "FAIL"}
         escalated_rules = (reviewed - fail_rules) & failed_after
 
     rows_html = []
     original_only = []
+    missing_ratios = 0
     rows = pairs if preview else ((row, None) for row in findings)
     for idx, (before, after) in enumerate(rows, 1):
         idx_cell = str(idx)
@@ -559,22 +722,38 @@ def render_html_report(
         preview_td = ""
         if show_changes:
             note = ""
-            if before is None:
-                badge, change = "open", "Introduced"
+            badge = "open"
+            if not comparable and (before is None or after is None):
+                change = "Not comparable"
+            elif before is None:
+                change = "New in preview"
                 if after.get("rule") in escalated_rules and after.get("status") == "FAIL":
                     note = "<br>Rule escalated: REVIEW → FAIL"
             elif after is None:
+                change = "Original only"
                 if before.get("rule") in escalated_rules and before.get("status") == "REVIEW":
-                    badge, change = "fail", "Rule escalated"
                     note = "<br>REVIEW → FAIL in a different finding"
+            elif len(statuses) > 1:
+                if after.get("status") == "FAIL":
+                    badge, change = "fail", "Escalated"
                 else:
-                    badge, change = "resolved", "Resolved"
-            elif len(statuses) == 1:
-                badge, change = "open", "Still open"
-            elif after.get("status") == "FAIL":
-                badge, change = "fail", "Escalated"
+                    change = "Status changed"
+            elif tuple(_places(before)) != tuple(_places(after)):
+                change = "Group changed"
+            elif intent.disposition(before) != intent.disposition(after):
+                change = "Disposition changed"
+            elif intent.disposition(after) in ("exempt", "intentional"):
+                change = "Preserve"
             else:
-                badge, change = "open", "Status changed"
+                change = "Still open"
+            if before and before.get("rule") == "color-contrast" and before.get("status") == "FAIL":
+                reading = remeasured.get((before.get("scheme"), before.get("where"), before.get("state")))
+                if reading:
+                    limit = reading["limit"]
+                    ratio = _contrast_ratio(reading["ratio"], limit)
+                    note += f'<br>After: {ratio} ({reading["method"]}, minimum {limit:g}:1)'
+                elif not after:
+                    missing_ratios += 1
             preview_td = f'<td><span class="badge b-{badge}">{change}</span>{note}</td>'
 
         # Group by the remeasurement without changing the screenshot indices.
@@ -651,67 +830,66 @@ def render_html_report(
 
     remaining_html = ""
     if preview:
-        tally = Counter(intent.disposition(row) for row in after_findings)
-        breakdown = " · ".join(f"{escape(label)}: {n}" for label, n in tally.items())
-        remaining_html = (
-            f'<p class="meta"><a href="#findings">Remaining findings: {len(after_findings)}</a>'
-            + (f' — {breakdown}' if breakdown else "") + '</p>'
-        )
+        if not isinstance(after_report.get("findings"), list):
+            label = "Preview finding list unavailable"
+        elif not after_listed:
+            label = f"Preview finding list incomplete: {len(after_findings)} shown"
+        elif not comparable:
+            label = f"Preview findings: {len(after_findings)}"
+        else:
+            label = f"Remaining findings: {len(after_findings)}" if after_findings else "No findings listed in this preview"
+        remaining_html = f'<p class="meta"><a href="#findings">{label}</a></p>'
 
     preview_notice = ""
     if no_edits:
-        preview_notice = "<h2>No safe improvement was accepted. No edits were applied.</h2>"
+        preview_notice = "<h2>No edits were accepted. Showing the original capture.</h2>"
     elif same_image:
-        if show_changes:
+        if show_changes and comparable:
             preview_notice = "<h2>The findings changed, but the screenshots are identical.</h2>"
         elif actions or patch_css:
             preview_notice = "<h2>The edits are not visible in this screenshot.</h2>"
         else:
             preview_notice = "<h2>The screenshots are identical.</h2>"
+    elif preview and screenshot_b64 and not after_screenshot_b64:
+        preview_notice = "<h2>After screenshot unavailable. Showing only the original.</h2>"
+
+    sample_html = _sample_scope(report, after_report if not no_edits else None, archive)
+    changes_html = _change_summary(pairs if comparable else (), names, after_names, actions, remeasured) if actions else ""
+    if missing_ratios:
+        subject = "After ratio" if missing_ratios == 1 else "After ratios"
+        reason = "not saved in this archive" if archive else "unavailable"
+        changes_html += (
+            f'<p class="meta">{subject} {reason} for {missing_ratios} original contrast '
+            f'finding{"s" if missing_ratios != 1 else ""}.</p>'
+        )
 
     if preview:
-        count_label = f"Before and after {preview_label} counts" if show_changes else "Finding counts"
+        count_label = "Sample findings · before → preview" if not no_edits else "Sample findings"
         stats = []
-        for status, start, end in zip(("FAIL", "REVIEW", "UNKNOWN"), before_counts, after_counts):
-            cls = "stat stat-improved" if end < start else "stat"
+        for status, start, end in zip(_SARIF_LEVEL, before_counts, after_counts):
             delta = f" → {end}" if end != start else ""
-            stats.append(f'<span class="{cls}">{status} {start}{delta}</span>')
-        stats_html = f'<div class="stats" aria-label="{count_label}">{"".join(stats)}</div>'
-        has_skipped_after = any(r.get("reason") == "skipped" for r in after_findings)
-        caveat_note = (
-            ' Remaining offline-static UNKNOWN items (such as <code>scripts</code>, <code>resources</code>, '
-            '<code>media</code>, <code>field</code>, or <code>generated</code>) and collapsed-menu '
-            '<code>skipped</code> items are gaps in evidence that require '
-            '<code>--live --steps</code> or human inspection rather than stylesheet patches.'
-            if (after_counts[2] > 0 or has_skipped_after)
-            else ""
-        )
-        if no_edits:
-            method = "The report shows the original page."
-        elif llm:
-            method = (
-                "DesignVerify measured LLM-authored changes, with mechanical fixes where needed. "
-                "Opening this report does not run a model."
+            stats.append(f'<span class="stat">{status} {start}{delta}</span>')
+        stats_html = f'<div class="stats"><strong>{count_label}</strong>{"".join(stats)}</div>'
+        if not no_edits:
+            caveat = (
+                '“Original only” means no matching preview finding, not a verified fix. Zero FAIL is not a pass.'
+                if comparable else 'The finding lists are incomplete. Unmatched rows cannot establish a change.'
+            )
+            preview_notice += f'<p class="meta">Preview only, not a deployment. {caveat}</p>'
+        if llm:
+            advisory_note = (
+                '<p class="meta">DesignVerify measured LLM-authored changes, with mechanical fixes where needed. '
+                'Opening this report does not run a model.</p>'
             )
         else:
-            method = (
-                "Autofix preview applies minimal mechanical CSS/DOM patches inside "
-                "DesignVerify’s isolated browser world and re-measures the result."
-            )
-        resolved = " Resolved means the finding was not observed again, not that the rule passed." if show_changes else ""
-        advisory_note = (
-            f'<p class="meta">{method} Advisory only — never a redesign or certification.'
-            f'{resolved}{caveat_note}</p>'
-        )
+            advisory_note = '<p class="meta">Mechanical previews run only in an isolated browser copy.</p>'
     else:
-        fail_n, rev_n, unk_n = before_counts
+        filtered = '<strong>New findings only</strong>' if report.get("baseline") else ""
         stats_html = (
-            '<div class="stats">'
-            f'<span class="stat">FAIL: {escape(str(fail_n))}</span>'
-            f'<span class="stat">REVIEW: {escape(str(rev_n))}</span>'
-            f'<span class="stat">UNKNOWN: {escape(str(unk_n))}</span>'
-            '</div>'
-        )
+            f'<div class="stats">{filtered}'
+            + "".join(f'<span class="stat">{status}: {n}</span>' for status, n in zip(_SARIF_LEVEL, before_counts))
+            + '</div>'
+        ) if findings or isinstance(report.get("findings"), list) else ""
         advisory_note = ""
 
     curtain_open = shot_html = curtain_close = ""
@@ -733,6 +911,10 @@ def render_html_report(
             f'<img src="data:{safe_mime};base64,{escape(screenshot_b64)}" alt="{before_label}" width="{shot_w}" height="{shot_h}">'
             f'{before_svg}</div></div>'
         )
+        dimensions_note = (
+            " Sizes differ; only the shared area from the top left is compared. Unmatched edges cannot verify a fix."
+            if (shot_w, shot_h) != (after_w, after_h) else ""
+        )
         curtain_open = (
             '<section class="card curtain-card" id="visual-comparison">'
             '<div class="curtain-head">'
@@ -742,7 +924,12 @@ def render_html_report(
             '<strong class="seam-after">After</strong>'
             '<span class="curtain-hint">Hover to compare</span>'
             '</span>'
-            f'{labels_button}</div>'
+            '<span class="tools">'
+            '<button type="button" class="toggle-btn" id="diff-toggle" aria-pressed="false" '
+            'aria-controls="curtain-stage" aria-describedby="diff-status">Highlight differences</button>'
+            f'{labels_button}</span></div>'
+            f'<p class="meta">Light screenshots only. Dark-theme and nonvisual changes may not show.{dimensions_note}</p>'
+            '<p class="meta" id="diff-status" role="status"></p>'
             f'<noscript><p class="meta">JavaScript is disabled: showing static 50/50 split between Before (left) and After {preview_label} (right).</p></noscript>'
             f'<div class="curtain-stage" id="curtain-stage" '
             f'style="--split:50%;aspect-ratio:{stage_w}/{stage_h};max-width:{stage_w}px">'
@@ -760,8 +947,10 @@ def render_html_report(
             '</section>'
         )
     elif screenshot_b64:
-        title = "Page annotations" if single_preview else "Viewport annotations"
-        alt = "Rendered page screenshot" if single_preview else "Rendered viewport screenshot"
+        title = "Page annotations" if preview else "Viewport annotations"
+        alt = "Rendered page screenshot" if preview else "Rendered viewport screenshot"
+        if preview:
+            preview_notice += '<p class="meta">Light screenshot only. Dark-theme and nonvisual changes may not show.</p>'
         shot_html = (
             f'<section class="card"><div class="sec-head"><h2>{title} ({shot_w} × {shot_h})</h2>{labels_button}</div>'
             '<div class="shot-wrap">'
@@ -774,10 +963,12 @@ def render_html_report(
     patch_html = ""
     if actions or patch_css:
         action_rows = []
-        for a in actions[:120]:
-            if not isinstance(a, dict):
-                continue
-            markup = _markup_edits(a["edits"]) if a.get("source") == "llm" and a.get("edits") else ""
+        for a in actions:
+            markup = _markup_edits(a["edits"]) if a.get("edits") else ""
+            if declaration := a.get("declaration"):
+                if media := a.get("media"):
+                    markup += f'<br><code>@media {escape(str(media))}</code>'
+                markup += f'<br><code>{escape(str(declaration))}</code>'
             action_rows.append(
                 f'<tr><td><code>{escape(str(a.get("rule") or ""))}</code></td>'
                 f'<td>{escape(str(a.get("action") or "").upper())}</td>'
@@ -785,6 +976,11 @@ def render_html_report(
                 f'<td>{escape(str(a.get("detail") or ""))}{markup}</td></tr>'
             )
         css_block = f'<pre class="patch-code"><code>{escape(patch_css)}</code></pre>' if patch_css else ""
+        if "data-dv-autofix-" in patch_css:
+            css_block = (
+                '<p class="meta">Preview-only selectors: <code>data-dv-autofix-*</code> markers were bound '
+                'at runtime. Use the original targets above, not these synthetic selectors.</p>' + css_block
+            )
         if action_rows or css_block:
             patch_title = preview_label if llm else "Proposed mechanical autofix patch"
             unit = "operation" if len(actions) == 1 else "operations"
@@ -792,9 +988,10 @@ def render_html_report(
             patch_html = (
                 '<details class="card">'
                 f'<summary><strong>{patch_title}{operations}</strong></summary>'
-                '<p class="meta">Review and adapt these edits in your real source files, then re-run DesignVerify independently.</p>'
+                '<p class="meta">Operations are listed in application order, not as source diffs. A later change '
+                'can start from an earlier edit. Recheck the actual implementation independently.</p>'
                 + (
-                    '<div style="overflow-x:auto"><table>'
+                    '<div class="scroll" role="region" tabindex="0" aria-label="Preview operations"><table>'
                     '<thead><tr><th>Rule</th><th>Kind</th><th>Target</th><th>Change</th></tr></thead>'
                     f'<tbody>{"".join(action_rows)}</tbody></table></div>'
                     if action_rows
@@ -818,7 +1015,7 @@ def render_html_report(
     if binfo := report.get("baseline"):
         base_html = (
             f'<p class="meta">Baseline diff: {int(binfo["suppressed"])} suppressed, '
-            f'{int(binfo["new_count"])} new, {int(binfo["resolved_count"])} resolved '
+            f'{int(binfo["new_count"])} new, {int(binfo["resolved_count"])} no longer listed '
             f'(previous total: {int(binfo["previous_total"])}).</p>'
         )
 
@@ -829,7 +1026,7 @@ def render_html_report(
     )
     rejected_html = f'<p><strong>LLM proposals not applied</strong></p><ul>{rejected}</ul>' if rejected else ""
     scope_text = str(report.get("scope") or "").strip()
-    scope_body = advisory_note + ax_html + base_html + rejected_html
+    scope_body = advisory_note + ax_html + rejected_html
     if scope_text:
         scope_body += f'<p class="meta">{escape(scope_text)}</p>'
     scope_html = (
@@ -857,10 +1054,14 @@ def render_html_report(
         heading = f'<tr><th scope="rowgroup" colspan="{col_span}">{label}</th></tr>' if label else ""
         return f'<tbody>{heading}{"".join(rows)}</tbody>' if rows else ""
 
-    tbody = row_group(rows_html, "Remaining findings" if preview else "")
-    tbody += row_group(original_only, "Original only")
+    preview_group = "Remaining findings" if comparable else "Preview findings"
+    tbody = row_group(rows_html, preview_group if preview else "")
+    tbody += row_group(original_only, "Original only" if comparable else "Original findings")
     if not tbody:
-        tbody = f'<tbody><tr><td colspan="{col_span}">No measured findings in this report.</td></tr></tbody>'
+        empty = "No new findings after baseline filtering." if base_html else "No measured findings in this report."
+        if preview and not comparable:
+            empty = "Finding details unavailable for comparison."
+        tbody = f'<tbody><tr><td colspan="{col_span}">{empty}</td></tr></tbody>'
 
     curtain_script = ""
     if labels_button or findings_filter_html:
@@ -962,6 +1163,9 @@ def render_html_report(
 })();
 </script>"""
 
+    if has_curtain:
+        curtain_script += _DIFFERENCES
+
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -980,9 +1184,15 @@ def render_html_report(
   .card {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-bottom: 14px; }}
   .report-head {{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }}
   .target-path {{ color: #475569; font-size: 12px; overflow-wrap: anywhere; }}
-  .stats {{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }}
+  .stats, .tools {{ display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }}
+  .stats {{ margin-top: 10px; }}
+  .card {{ overflow-wrap: anywhere; }}
+  .changes {{ margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 8px; }}
+  .changes ul {{ padding-left: 20px; margin: 4px 0 0; font-size: 13px; }}
+  .changes summary {{ cursor: pointer; min-height: 28px; padding-top: 4px; }}
+  .scroll {{ overflow-x: auto; }}
+  .scroll table {{ min-width: 42rem; }}
   .stat {{ padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 999px; font-weight: 700; font-size: 12px; background: #f8fafc; color: #0f172a; }}
-  .stat-improved {{ border-color: #86efac; color: #166534; background: #f0fdf4; }}
   .stats + h2 {{ margin-top: 10px; }}
   .scope-details {{ margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 8px; }}
   .scope-details summary, details.card > summary {{ cursor: pointer; padding: 5px 0; line-height: 18px; min-height: 28px; }}
@@ -996,8 +1206,12 @@ def render_html_report(
   .curtain-hint {{ color: #475569; font-size: 12px; margin-left: 4px; }}
   .toggle-btn {{ font: inherit; font-weight: 600; font-size: 12px; padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 5px; background: #f8fafc; color: #334155; cursor: pointer; }}
   .toggle-btn:hover {{ background: #e2e8f0; color: #0f172a; }}
+  .toggle-btn[aria-disabled="true"] {{ color: #475569; cursor: default; }}
+  @media (forced-colors: active) {{
+    button[aria-pressed="true"] {{ outline: 2px solid Highlight; outline-offset: -4px; }}
+  }}
   .toggle-btn[aria-pressed="true"] {{ background: #0f172a; color: #e2e8f0; border-color: #0f172a; }}
-  .seg {{ display: inline-flex; border: 1px solid #cbd5e1; border-radius: 5px; overflow: hidden; background: #f8fafc; }}
+  .seg {{ display: inline-flex; flex-wrap: wrap; border: 1px solid #cbd5e1; border-radius: 5px; background: #f8fafc; }}
   .seg button {{ font: inherit; font-weight: 600; font-size: 12px; padding: 5px 10px; border: 0; border-right: 1px solid #cbd5e1; background: transparent; color: #334155; cursor: pointer; }}
   .seg button:last-child {{ border-right: 0; }}
   .seg button:hover {{ background: #e2e8f0; color: #0f172a; }}
@@ -1008,13 +1222,17 @@ def render_html_report(
   .seg button:focus-visible, .toggle-btn:focus-visible, .idx-btn:focus-visible, .scope-details summary:focus-visible, details.card > summary:focus-visible {{ outline: 2px solid #0f172a; outline-offset: 2px; }}
   #curtain-handle:focus-visible {{ outline: 2px solid #0f172a; outline-offset: 3px; box-shadow: 0 0 0 2px #fff; }}
   .seam-before {{ color: #0f172a; }}
-  .seam-after {{ color: #166534; }}
+  .seam-after {{ color: #334155; }}
+  #diff-status {{ margin-bottom: 8px; }}
+  .difference-map {{ position: absolute; inset: 0; z-index: 3; pointer-events: none; image-rendering: pixelated; }}
   .shot-wrap {{ position: relative; display: inline-block; max-width: 100%; line-height: 0; border: 1px solid #94a3b8; }}
   .shot-wrap img {{ display: block; max-width: 100%; height: auto; }}
   .shot-wrap svg, .curtain-canvas svg {{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }}
-  .curtain-stage {{ position: relative; width: 100%; border: 1px solid #94a3b8; border-radius: 6px; overflow: clip; touch-action: pan-y; user-select: none; background: #fff; line-height: 0; cursor: ew-resize; margin: 0 auto; }}
+  .curtain-stage {{ position: relative; width: 100%; outline: 1px solid #94a3b8; border-radius: 6px; overflow: clip; touch-action: pan-y; user-select: none; background: #fff; line-height: 0; cursor: ew-resize; margin: 0 auto; }}
   .curtain-layer {{ position: absolute; top: 0; left: 0; width: 100%; height: 100%; }}
-  .curtain-canvas {{ position: relative; width: 100%; }}
+  .curtain-canvas {{ position: relative; }}
+  .curtain-before .curtain-canvas {{ width: {100 * shot_w / stage_w if has_curtain else 100:g}%; }}
+  .curtain-after .curtain-canvas {{ width: {100 * after_w / stage_w if has_curtain else 100:g}%; }}
   .curtain-canvas img {{ display: block; width: 100%; height: auto; }}
   .curtain-before {{ clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0); z-index: 2; }}
   .curtain-after {{ clip-path: inset(0 0 0 var(--split, 50%)); z-index: 1; }}
@@ -1031,12 +1249,27 @@ def render_html_report(
   .b-fail {{ background: #b91c1c; }}
   .b-review {{ background: #b45309; }}
   .b-unknown {{ background: #475569; }}
-  .b-resolved {{ background: #166534; }}
-  .b-open {{ background: #64748b; }}
+  .b-open {{ background: #475569; }}
   code {{ font-family: ui-monospace, monospace; font-size: 12px; }}
-  @media (max-width: 640px) {{
+  @media (max-width: 760px) {{
     body {{ padding: 10px; }}
     .card {{ padding: 12px; }}
+    .toggle-btn, .idx-btn, .seg button {{ min-height: 36px; }}
+    .seg button {{ padding-inline: 6px; }}
+    #findings thead {{ position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }}
+    #findings table, #findings tbody:not([hidden]), #findings tr:not([hidden]), #findings th, #findings td {{ display: block; }}
+    #findings tr[data-finding-row] {{ padding: 10px 0; border-bottom: 1px solid #cbd5e1; }}
+    #findings td {{ border: 0; padding: 3px 0; }}
+    #findings td:first-child br {{ display: none; }}
+    #findings td:first-child button {{ margin-left: 6px; }}
+    #findings td::before {{ font-weight: bold; }}
+    #findings td:first-child:not([colspan])::before {{ content: "Finding "; }}
+    #findings td:nth-child(3)::before {{ content: "Rule: "; }}
+    #findings td:nth-child(4)::before {{ content: "Element: "; }}
+    #findings td:nth-child(5)::before {{ content: "Detection: "; }}
+    #findings td:nth-child(6)::before {{ content: "Disposition: "; }}
+    #findings td:nth-child(7)::before {{ content: "Next step: "; }}
+    #findings td:nth-child(8)::before {{ content: "Preview: "; }}
   }}
   @media (prefers-reduced-motion: reduce) {{ * {{ scroll-behavior: auto !important; transition: none !important; }} }}
 </style>
@@ -1050,12 +1283,15 @@ def render_html_report(
   </div>
   {stats_html}
   {preview_notice}
+  {base_html}
+  {sample_html}
   {remaining_html}
+  {changes_html}
   {scope_html}
 </header>
 {_ledger_summary(report)}
-{curtain_open}{shot_html}{curtain_close}
 {patch_html}
+{curtain_open}{shot_html}{curtain_close}
 {corr_html}
 <section class="card" id="findings">
   <div class="sec-head">
@@ -1063,8 +1299,8 @@ def render_html_report(
     {findings_filter_html}
   </div>
   <p class="meta">Dispositions explain the evidence. They neither change measured statuses and counts nor certify the design.</p>
-  <div style="overflow-x:auto">
-  <table>
+  <div style="overflow-x:auto" role="region" aria-label="Finding details" tabindex="0">
+  <table aria-label="Measured findings">
     <thead><tr><th>#</th><th>Status</th><th>Rule</th><th>Element</th><th>Detection</th><th>Disposition</th><th>Next step</th>{preview_th}</tr></thead>
     {tbody}
   </table>
@@ -1077,10 +1313,105 @@ def render_html_report(
 """
 
 
+_DIFFERENCES = """<script>
+(() => {
+  const stage = document.getElementById('curtain-stage');
+  const button = document.getElementById('diff-toggle');
+  const status = document.getElementById('diff-status');
+  let result;
+
+  async function compare() {
+    // Only read the embedded screenshots, never the labels or curtain.
+    const images = [...stage.querySelectorAll('img')];
+    await Promise.all(images.map(img => img.decode()));
+    if (images.some(img => img.naturalWidth !== Number(img.getAttribute('width')) ||
+                          img.naturalHeight !== Number(img.getAttribute('height')))) {
+      throw new Error('Screenshot scale unavailable');
+    }
+    const widths = images.map(img => img.naturalWidth);
+    const heights = images.map(img => img.naturalHeight);
+    const w = Math.min(...widths), h = Math.min(...heights);
+    const map = document.createElement('canvas');
+    const cols = map.width = Math.min(1024, w);
+    const rows = map.height = Math.min(1536, h);
+    map.className = 'difference-map';
+    map.setAttribute('aria-hidden', 'true');
+    map.style.width = `${100 * w / Math.max(...widths)}%`;
+    map.style.height = `${100 * h / Math.max(...heights)}%`;
+    const paint = map.getContext('2d');
+    const mask = paint.createImageData(cols, rows);
+
+    // Bound both working buffers and the displayed map, even for very tall pages.
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 256;
+    const context = tile.getContext('2d', {willReadFrequently: true});
+    context.globalCompositeOperation = 'copy';
+    function read(img, x, y, dx, dy) {
+      context.drawImage(img, x, y, dx, dy, 0, 0, dx, dy);
+      return context.getImageData(0, 0, dx, dy).data;
+    }
+    let count = 0, start = performance.now();
+    for (let y = 0; y < h; y += 256) {
+      const dy = Math.min(256, h - y);
+      for (let x = 0; x < w; x += 256) {
+        const dx = Math.min(256, w - x);
+        const a = read(images[0], x, y, dx, dy), b = read(images[1], x, y, dx, dy);
+        for (let i = 0; i < a.length; i += 4) {
+          const delta = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]),
+                                 Math.abs(a[i + 2] - b[i + 2]), Math.abs(a[i + 3] - b[i + 3]));
+          if (!delta) continue;
+          ++count;
+          const row = Math.floor((y + Math.floor(i / 4 / dx)) * rows / h);
+          const col = Math.floor((x + i / 4 % dx) * cols / w);
+          const p = 4 * (row * cols + col);
+          mask.data[p] = 90;
+          mask.data[p + 1] = 40;
+          mask.data[p + 2] = 230;
+          mask.data[p + 3] = Math.max(mask.data[p + 3], Math.min(200, 36 + 4 * delta));
+        }
+        if (performance.now() - start > 16) {
+          await new Promise(requestAnimationFrame);
+          start = performance.now();
+        }
+      }
+    }
+    paint.putImageData(mask, 0, 0);
+    stage.append(map);
+    return {map, message: `${count.toLocaleString('en')} of ${(w * h).toLocaleString('en')} shared pixels differ. ` +
+      'Deeper violet marks larger decoded pixel differences. Compression or movement can cause them; they do not prove a fix.'};
+  }
+
+  button.addEventListener('click', async () => {
+    if (button.hasAttribute('aria-disabled')) return;
+    if (!result) {
+      button.setAttribute('aria-disabled', 'true');
+      status.textContent = 'Comparing screenshot pixels…';
+      try {
+        result = await compare();
+      } catch {
+        status.textContent = 'Pixel comparison unavailable. Use the screenshots and findings instead.';
+        return;
+      }
+      button.removeAttribute('aria-disabled');
+    }
+    const on = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(on));
+    result.map.hidden = !on;
+    status.textContent = on ? result.message : 'Difference highlighting off.';
+  });
+})();
+</script>"""
+
+
 def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = None) -> str:
     """Render a self-contained, offline, XSS-safe HTML side-by-side variant comparison report."""
     variants = list(report.get("variants") or ())
-    eligible = {v["label"] for v in variants if v.get("complete")}
+    eligible = {
+        v["label"] for v in variants
+        if v.get("complete") and (v.get("measurement") or v).get("complete")
+        and not (v.get("counts") or {}).get("UNKNOWN")
+        and not v.get("text_unmeasured") and not v.get("targets_unmeasured")
+    }
     pareto = [label for label in (report.get("pareto_frontier") or ()) if label in eligible]
     matrix = list(report.get("rule_matrix") or ())
     brief_path = report.get("brief")
@@ -1092,10 +1423,8 @@ def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = 
         label = str(v.get("label") or "")
         counts = v.get("counts") or {}
         slop_n = int(v.get("ai_slop_findings", 0))
-        tx_done = int(v.get("text_runs", 0))
-        tx_tot = tx_done + int(v.get("text_unmeasured", 0))
-        tg_done = int(v.get("targets", 0))
-        tg_tot = tg_done + int(v.get("targets_unmeasured", 0))
+        sample = v.get("measurement") or v
+        skipped = sample.get("text_skipped")
         if label not in eligible:
             p_badge = '<span class="badge b-unknown">Ineligible</span><br>Incomplete measurements'
         elif label in pareto:
@@ -1109,8 +1438,10 @@ def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = 
             f"<td>{int(counts.get('REVIEW', 0))}</td>"
             f"<td>{int(counts.get('UNKNOWN', 0))}</td>"
             f"<td>{slop_n}</td>"
-            f"<td>{tx_done}/{tx_tot}</td>"
-            f"<td>{tg_done}/{tg_tot}</td>"
+            f'<td>{_coverage(sample, "text_runs", "text_unmeasured")}'
+            + (f'<br>Skipped: {int(skipped)}' if skipped is not None else "")
+            + '</td>'
+            f'<td>{_coverage(sample, "targets", "targets_unmeasured")}</td>'
             f"<td>{p_badge}</td>"
             "</tr>"
         )
@@ -1156,20 +1487,22 @@ def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = 
             for v in variants:
                 lbl = str(v.get("label") or "")
                 st = statuses.get(lbl)
-                if st == "no_fault_observed":
+                if (st == "no_fault_observed" and lbl in eligible
+                        and ("sampled_rules" not in v or rid in v["sampled_rules"])):
                     cells.append('<td class="muted">No fault observed</td>')
                 else:
                     if st not in _SARIF_LEVEL:
                         st = "UNKNOWN"
-                    count = f" ({int(rcounts[lbl])})" if lbl in rcounts else ""
+                    count = f" ({int(rcounts[lbl])})" if rcounts.get(lbl) else ""
                     cells.append(f'<td><span class="badge b-{st.lower()}">{st}{count}</span></td>')
             tr_cls = ' class="diff-row"' if differs else ""
             mrows.append(f'<tr{tr_cls}><td><code>{escape(rid)}</code></td>{"".join(cells)}</tr>')
         matrix_html = (
             '<section class="card">'
             '<h2>Rule comparison matrix</h2>'
-            '<p class="meta">Highlighted rows differ between variants. No composite quality score is computed.</p>'
-            '<div style="overflow-x:auto"><table>'
+            '<p class="meta">Highlighted rows differ between variants. UNKNOWN without a count means '
+            'there is no comparable measurement for that cell.</p>'
+            '<div style="overflow-x:auto" role="region" aria-label="Rule matrix" tabindex="0"><table>'
             f'<thead><tr><th>Rule</th>{head_cells}</tr></thead>'
             f'<tbody>{"".join(mrows)}</tbody>'
             '</table></div></section>'
@@ -1205,7 +1538,7 @@ def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = 
   .b-unknown {{ background: #475569; }}
   .b-pareto {{ background: #166534; }}
   .pill {{ display: inline-block; padding: 1px 6px; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 11px; font-weight: 600; color: #0f172a; background: #f8fafc; white-space: nowrap; }}
-  .variant-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 10px; }}
+  .variant-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px; margin-top: 10px; }}
   .variant-card {{ margin: 0; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #fff; }}
   .variant-card figcaption {{ padding: 8px 10px; border-bottom: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }}
   .variant-card img {{ display: block; width: 100%; height: auto; }}
@@ -1218,12 +1551,12 @@ def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = 
     <h1>DesignVerify Variant Comparison</h1>
     {brief_html}
     <p class="meta">Automated Pareto frontier (FAIL, AI-slop, REVIEW): <strong>{pareto_text}</strong>.
-    Only variants with no UNKNOWN findings and no unmeasured text or targets are eligible.</p>
+    Only complete samples without UNKNOWN findings or unmeasured text or controls are eligible.</p>
     <p class="meta">{escape(boundary)}</p>
   </header>
   <section class="card">
     <h2>Variant summary ({len(variants)})</h2>
-    <div style="overflow-x:auto">
+    <div style="overflow-x:auto" role="region" aria-label="Variant summary" tabindex="0">
     <table>
       <thead><tr><th>Variant</th><th>FAIL</th><th>REVIEW</th><th>UNKNOWN</th><th>AI-slop</th><th>Text measured</th><th>Targets measured</th><th>Pareto (auto)</th></tr></thead>
       <tbody>{"".join(summary_rows) or '<tr><td colspan="8">No variants compared.</td></tr>'}</tbody>

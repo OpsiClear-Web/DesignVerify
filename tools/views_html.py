@@ -1,12 +1,13 @@
 """HTML directory, references, Lean, constitution, and inline SVG renderers (extracted from build.py)."""
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from html import escape
 import json
 import re
 from urllib.parse import quote
 
+import measurement
 from catalog import ROOT, adopted
 from decisions import PRIORITIES, look_groups, look_switch, scope_label
 from livecheck import automation_sets
@@ -1362,8 +1363,34 @@ PUBLIC_SITE_REPORTS = (
 )
 
 
+def _report_measurements(label, report):
+    """Keep each side's denominators with its finding counts, even when the preview changes them."""
+    if not report:
+        return f"<dd>{label}: measurements unavailable</dd>"
+    result = report.get("measurement") or measurement.summarize(report)
+    counts = result["counts"]
+    totals = " · ".join(f"{counts[key]} {key}" for key in ("FAIL", "REVIEW", "UNKNOWN"))
+
+    def coverage(noun, measured, missing):
+        if measured is None or missing is None:
+            return f"{noun} not recorded"
+        if not measured and not missing:
+            return f"no {noun} found"
+        return f"{measured}/{measured + missing} {noun}" + (" (partial)" if missing else "")
+
+    scope = [
+        coverage("text runs", result["text_runs"], result["text_unmeasured"]),
+        coverage("controls", result["targets"], result["targets_unmeasured"]),
+    ]
+    if result["text_skipped"]:
+        scope.append(f'Skipped text: {result["text_skipped"]}')
+    if not result["complete"]:
+        scope.append("Incomplete")
+    return f'<dd>{label}: {escape(totals)}</dd>\n<dd class="site-note">{escape(" · ".join(scope))}</dd>'
+
+
 def _public_site_reports_section():
-    """Render links to saved web-example/ static audits with detection and advisory remedies."""
+    """Compare the two saved captures, not today's sites or a new diagnosis."""
     items = []
     for slug, site_name in PUBLIC_SITE_REPORTS:
         json_path = ROOT / "web-example" / slug / "report.json"
@@ -1371,90 +1398,40 @@ def _public_site_reports_section():
         if not json_path.is_file() or not html_path.is_file():
             continue
         data = json.loads(json_path.read_text(encoding="utf-8"))
-        counts = data.get("counts") or {}
-        findings = data.get("findings") or []
-        fail_n = int(counts.get("FAIL", 0))
-        rev_n = int(counts.get("REVIEW", 0))
-        unk_n = int(counts.get("UNKNOWN", 0))
-        text_runs = int(counts.get("text_runs", 0))
-        targets = int(counts.get("targets", 0))
-        targets_unm = int(counts.get("targets_unmeasured", 0))
-        verdict = str(data.get("verdict") or "unverified")
-
-        fail_by_rule = Counter(f.get("rule") for f in findings if f.get("status") == "FAIL" and f.get("rule"))
-        rev_by_rule = Counter(f.get("rule") for f in findings if f.get("status") == "REVIEW" and f.get("rule"))
-
-        det_bits = []
-        if fail_by_rule:
-            top_fail = ", ".join(f"{r} ({n})" for r, n in fail_by_rule.most_common(3))
-            first_fail = next((f for f in findings if f.get("status") == "FAIL"), None)
-            sample = ""
-            if first_fail and first_fail.get("observed"):
-                sample = f" (for example {first_fail['observed']})"
-            det_bits.append(f"{fail_n} FAIL: {top_fail}{sample}.")
-        else:
-            det_bits.append("0 FAIL in static capture.")
-        if targets == 0 and targets_unm > 0:
-            det_bits.append(f"0 of {targets_unm} control targets sized (stylesheet unavailable).")
-        if rev_by_rule:
-            top_rev = ", ".join(f"{r} ({n})" for r, n in rev_by_rule.most_common(3))
-            det_bits.append(f"Top REVIEW: {top_rev}.")
-        if unk_n:
-            det_bits.append(f"{unk_n} UNKNOWN caveat{'s' if unk_n != 1 else ''}.")
-        detection = " ".join(det_bits)
-
-        abd = (data.get("diagnosis") or {}).get("abduction") or {}
-        hyps = abd.get("hypotheses") or []
-        top_hyp = hyps[0] if hyps and isinstance(hyps[0], dict) else {}
-        cand_map = {
-            str(m.get("id")): m
-            for m in (abd.get("candidate_mechanisms") or ())
-            if isinstance(m, dict) and m.get("id")
-        }
-        # Show one remedy, preferring the first that addresses a measured failure.
-        correction = ""
-        for mid in top_hyp.get("mechanisms") or ():
-            candidate = cand_map.get(str(mid), {})
-            remedy = (candidate.get("remedy") or "").strip()
-            if not remedy:
-                continue
-            if any(rid in fail_by_rule for rid in candidate.get("covered") or ()):
-                correction = remedy
-                break
-            correction = correction or remedy
-        if not correction:
-            correction = next((text.strip() for text in top_hyp.get("remedies") or () if text),
-                              "Re-run with --live or inspect unmeasured caveats manually.")
-
-        def _delta_txt(before_v: int, after_v: int) -> str:
-            return f"{before_v} → {after_v}" if before_v != after_v else f"{after_v}"
         preview = data.get("autofix") or {}
-        delta = preview.get("delta")
-        link_text = "Compare screenshots" if preview.get("visual_change") else "Open annotated report"
-        if isinstance(delta, dict):
-            meta = (
-                f"Static: {_delta_txt(fail_n, int(delta.get('fail_after', 0)))} FAIL · "
-                f"{_delta_txt(rev_n, int(delta.get('review_after', 0)))} REVIEW · "
-                f"{_delta_txt(unk_n, int(delta.get('unknown_after', 0)))} UNKNOWN "
-                f"({text_runs} text, {targets} targets)"
-            )
-        else:
-            meta = f"Static verdict: {verdict} · {fail_n} FAIL · {rev_n} REVIEW · {unk_n} UNKNOWN · {text_runs} text / {targets} targets"
+        after = preview.get("after_report") or {}
+        link_text = "Compare screenshots" if preview.get("screenshots_differ") else "Open annotated report"
 
+        findings = data.get("findings") or ()
+        sample = next((row for status in ("FAIL", "REVIEW") for row in findings if row["status"] == status), None)
+        detection = ""
+        if sample:
+            name = (data.get("names") or {}).get(sample.get("where")) or sample["rule"]
+            scheme = f' ({sample["scheme"]})' if sample.get("scheme") else ""
+            detection = f'{sample["status"]} example{scheme}: {name} — {sample["observed"]}; expected {sample["expected"]}.'
+
+        changes = preview.get("authored_changes") or preview.get("mechanical_changes") or ()
+        proposal = next((row for row in changes if sample and row["rule"] == sample["rule"]),
+                        changes[0] if changes else None)
+        gap = next((row["observed"] for row in after.get("findings", ()) if row["status"] == "UNKNOWN"), None)
         items.append(f"""<li>
 <div class="report-head">
-<div>
 <h3>{escape(site_name)}</h3>
-<p class="site-note">{escape(meta)}</p>
-</div>
 <div class="report-links">
-<a href="../web-example/{escape(slug)}/report.html">{link_text}</a>
-<a href="../web-example/{escape(slug)}/report.json">JSON</a>
+<a href="../web-example/{escape(slug)}/report.html" aria-label="{link_text} for {escape(site_name)}">{link_text}</a>
+<a href="../web-example/{escape(slug)}/report.json" aria-label="JSON for {escape(site_name)}">JSON</a>
 </div>
 </div>
 <dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt><dd>{escape(detection)}</dd></div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt><dd>{escape(correction)}</dd></div>
+<div><dt class="site-kicker">Detection</dt>
+{_report_measurements("Original", data)}
+{f'<dd>{escape(detection)}</dd>' if detection else ''}
+</div>
+<div><dt class="site-kicker">Proposed correction (advisory)</dt>
+{_report_measurements("Preview", after)}
+{f'<dd>One proposal: {escape(proposal["detail"].removeprefix("LLM: "))}</dd>' if proposal else ''}
+{f'<dd class="site-note">One gap: {escape(gap)}.</dd>' if gap else ''}
+</div>
 </dl>
 </li>""")
 
@@ -1462,9 +1439,11 @@ def _public_site_reports_section():
         return ""
     return f"""<section class="case public-reports" id="public-reports" tabindex="-1" aria-labelledby="title-public-reports">
 <header class="public-reports-head">
-<p class="site-kicker">Real-world static checks &amp; AI-slop specimen</p>
+<p class="site-kicker">Historical snapshots · Public sites and a fictional landing page</p>
 <h2 id="title-public-reports">Public site reports</h2>
-<p class="site-lead">An LLM reviewed each site’s findings and proposed changes. DesignVerify remeasured them and checked mechanical fixes on an isolated copy with page scripts disabled. Compare screenshots where the rendering changed. Zero observed failures is not certification.</p>
+<p class="site-lead">DesignVerify tested AI proposals and mechanical changes on isolated copies with page scripts off. Nothing was deployed. Fewer findings don’t prove a repair.</p>
+<p>FAIL means a measured fault, REVIEW calls for judgement and UNKNOWN marks missing evidence. One finding can cover several elements. Fractions show text runs measured and controls sized out of those found, excluding skipped text.</p>
+<p>On Git, look for darker headings and underlined links. The light screenshot can’t show dark mode or how image descriptions are read. The original Git archive didn’t retain final contrast ratios.</p>
 </header>
 <ul class="report-list site-rows">
 {chr(10).join(items)}

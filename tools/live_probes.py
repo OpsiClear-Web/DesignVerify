@@ -34,19 +34,26 @@ _UNGUARD_NAVIGATION_JS = """(() => {
 _URL_STATE_JS = "[location.href, globalThis.__dvNavAttempts]"
 
 
+# A font still pending at capture is missing evidence, not a reason to hang
+# every viewport until the whole session times out.
 _PAINT_JS = """(() => Promise.all([
-    document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve(),
+    document.fonts?.status === 'loading'
+        ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 500))]) : null,
     new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
 ]))()"""
 
 
-async def _settle(page, evaluate=None, wait_ms=150):
+async def _settle(page, evaluate=None, wait_ms=150, *, capture=None):
     from playwright.async_api import TimeoutError
 
-    try:
-        await page.wait_for_load_state("networkidle", timeout=5000)
-    except TimeoutError:
-        pass
+    if capture is not None:
+        # Wait for network idle on arrivals, not again on every resize when
+        # polling or a pending asset prevented it on the first screen.
+        try:
+            await page.wait_for_load_state("networkidle", timeout=5000)
+        except TimeoutError:
+            pass
+        await capture.wait_document()
     if evaluate is None:
         # Unlike a direct evaluation, this survives a key-triggered navigation.
         ready = await page.wait_for_function(_PAINT_JS)
@@ -1642,7 +1649,7 @@ async def _probe_direct_links(page, evaluate, sampled):
                 "rule": "state-direct-links",
                 "audit": "tab-view-without-url-state",
                 "where": info["otherSel"],
-                "observed": f"switching tab changed tabpanel content without updating URL ({page.url})",
+                "observed": "switching tab changed tabpanel content without updating the URL",
                 "expected": "primary view switches update the URL hash, query or path so links restore the view",
                 "next": "Sync active tab/view state with location.hash, query parameters or History API pushState/replaceState.",
             })
@@ -1710,8 +1717,9 @@ async def _probe_live_announcements(evaluate):
     }]
 
 
-async def _probe_persistence(page, evaluate, sampled):
+async def _probe_persistence(page, evaluate, sampled, *, capture):
     """On local scripted pages with an empty search/filter input, verify reload preserves the entered query."""
+    from playwright.async_api import Error
     info = await page.evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
         if (!document.querySelector('script')) return null;
@@ -1740,7 +1748,9 @@ async def _probe_persistence(page, evaluate, sampled):
         await page.wait_for_timeout(100)
         await evaluate(_UNGUARD_NAVIGATION_JS)
         await page.reload(wait_until="domcontentloaded", timeout=15_000)
+        await capture.wait_document()
         await page.wait_for_timeout(150)
+        capture.check_document()
         kept = await page.evaluate(f"""(() => {{
             const el = document.querySelector({json.dumps(info['sel'])});
             const inVal = !!(el && el.value === {json.dumps(probe_val)});
@@ -1758,7 +1768,8 @@ async def _probe_persistence(page, evaluate, sampled):
                 "expected": "non-sensitive filters and search queries survive reloads and Back navigation",
                 "next": "Sync non-sensitive search/filter state to URL parameters or sessionStorage/localStorage.",
             })
-    except Exception:
+    except Error:
+        capture.check_document()
         return []
     finally:
         try:
@@ -1779,8 +1790,9 @@ async def _probe_broken_images(evaluate, *, page_origin: str):
         const out = [];
         for (const img of document.querySelectorAll('img')) {{
             if (img.hidden || img.getAttribute('aria-hidden') === 'true' || img.closest('[hidden],[inert],[aria-hidden="true"]')) continue;
-            const s = getComputedStyle(img);
-            if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
+            // A broken picture can collapse to zero size but still have a
+            // rendered box. Exclude suppressed subtrees, not collapsed boxes.
+            if (!img.checkVisibility({{checkOpacity: true, checkVisibilityCSS: true, contentVisibilityAuto: true}})) continue;
             const r = img.getBoundingClientRect();
             const aw = parseFloat(img.getAttribute('width') || '');
             const ah = parseFloat(img.getAttribute('height') || '');
@@ -1791,7 +1803,7 @@ async def _probe_broken_images(evaluate, *, page_origin: str):
             let sameOrigin = false;
             if (!isData) {{
                 try {{
-                    const resolved = new URL(raw, location.href);
+                    const resolved = new URL(raw, document.baseURI);
                     sameOrigin = resolved.origin === pageOrigin;
                 }} catch (e) {{
                     sameOrigin = true;
@@ -1799,7 +1811,7 @@ async def _probe_broken_images(evaluate, *, page_origin: str):
             }}
             if (!isData && !sameOrigin) continue;
             if (img.complete && img.naturalWidth === 0) {{
-                out.push({{ sel: selOf(img), src: raw.slice(0, 120) }});
+                out.push(selOf(img));
                 if (out.length >= 20) break;
             }}
         }}
@@ -1807,14 +1819,13 @@ async def _probe_broken_images(evaluate, *, page_origin: str):
     }})()""".replace("/*SEL_OF*/", _SEL_OF_JS))
     if not hits:
         return []
-    places = [h["sel"] for h in hits]
     return [{
         "status": "FAIL",
         "rule": "shape-text-alternatives",
         "audit": "broken-image-live",
-        "where": places[0],
-        "places": places,
-        "observed": f"{len(hits)} visible image(s) failed to load or decode (e.g. {hits[0]['src']})",
+        "where": hits[0],
+        "places": hits,
+        "observed": f"{len(hits)} visible image(s) failed to load or decode",
         "expected": "every visible same-origin or inline image loads with naturalWidth > 0",
         "next": "Fix the broken image path, asset URL, or inline SVG data URI so the image renders properly.",
     }]

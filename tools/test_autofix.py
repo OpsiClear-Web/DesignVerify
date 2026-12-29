@@ -89,7 +89,10 @@ class AutofixMathTests(unittest.TestCase):
                 },
             ]
         }
-        css, _js, _actions = autofix.build_patch(report)
+        css, _js, actions = autofix.build_patch(report)
+        for scheme, action in zip(("light", "dark"), actions, strict=True):
+            self.assertEqual(action["media"], f"(prefers-color-scheme: {scheme})")
+            self.assertIn(action["declaration"], css)
         self.assertIn("@media (prefers-color-scheme: light)", css)
         self.assertIn("@media (prefers-color-scheme: dark)", css)
         self.assertIn("transition: none !important;", css)
@@ -229,24 +232,55 @@ class AutofixMathTests(unittest.TestCase):
     def test_repaint_can_switch_measurement_methods_but_not_text_nodes(self):
         parent = "html > :nth-child(2) > :nth-child(3)"
         text = parent + " [childNodes[1]]"
-        flat = {"counts": {"text_runs": 1}, "observations": {"text_runs": [{"where": text}]}}
-        pixel = {"counts": {"text_runs": 1}, "observations": {"pixel_runs": [{"where": parent, "id": text}]}}
-        self.assertFalse(autofix._coverage_lost(flat, pixel, {}))
-        self.assertFalse(autofix._coverage_lost(pixel, flat, {}))
-        pixel["observations"]["pixel_runs"][0]["id"] = parent + " [childNodes[2]]"
-        self.assertTrue(autofix._coverage_lost(flat, pixel, {}))
+        report = {"counts": {"text_runs": 1}}
+        flat = {"sampled_text": pagecheck._sampled_text({"light": [{"runs": [{"id": text}]}]})}
+        shot = {"runs": [], "pixel_ids": [text]}
+        pixel = {"sampled_text": pagecheck._sampled_text({"light": [shot]})}
+        self.assertFalse(autofix._coverage_lost(report, report, flat, pixel))
+        self.assertFalse(autofix._coverage_lost(report, report, pixel, flat))
+        other = parent + " [childNodes[2]]"
+        shot["pixel_ids"] = [other]
+        pixel["sampled_text"] = pagecheck._sampled_text({"light": [shot]})
+        self.assertTrue(autofix._coverage_lost(report, report, flat, pixel))
+        pixel["moved"] = {text: other}
+        self.assertFalse(autofix._coverage_lost(report, report, flat, pixel))
+
+    def test_missing_preview_image_is_not_evidence_of_an_unchanged_picture(self):
+        before = {"_screenshot": "before", "_screenshot_size": [1280, 1600], "_screenshot_mime": "image/webp"}
+        missing = autofix._screenshots(before.copy(), {})
+        self.assertIsNone(missing["after_screenshot"])
+        self.assertIsNone(missing["after_size"])
+        shared = autofix._screenshots(before, before)
+        self.assertEqual(shared["after_screenshot"], "before")
+        self.assertEqual(shared["after_size"], (1280, 1600))
+
+    def test_no_remeasurement_from_siblings_other_themes_or_uncertain_ink(self):
+        path, sibling = "paragraph [childNodes[0]]", "paragraph [childNodes[1]]"
+        tracked = {("dark", path): path}
+        caption = dict(scheme="dark", where=path, ratio=7, minimum_ratio=None)
+        pixel = dict(scheme="dark", id=path, min_ratio=6, limit=4.5, needs_fg_diff=False, unstyled=False, review=None)
+        capture = {"sampled_text": {("dark", path), ("light", path), ("dark", sibling)}, "identical_dark": set()}
+        for caveat in ({"review": "symbol"}, {"needs_fg_diff": True}, {"unstyled": True}):
+            with self.subTest(caveat=caveat):
+                after = {"observations": {
+                    "text_runs": [dict(caption, scheme="light", minimum_ratio=4.5), caption,
+                                  dict(caption, where=sibling, minimum_ratio=4.5)],
+                    "pixel_runs": [pixel | caveat],
+                }}
+                self.assertEqual(autofix._remeasured(tracked, after, capture), [])
 
     def test_measured_content_cannot_be_replaced_to_keep_coverage_totals(self):
         before = {"counts": {"text_coverage": 1, "target_coverage": 1},
-                  "observations": {"text_runs": [{"where": "paragraph"}], "targets": [{"where": "control"}]}}
-        for changed in (
-            {"observations": {"text_runs": [{"where": "label"}], "targets": [{"where": "control"}]}},
-            {"observations": {"text_runs": [{"where": "paragraph"}], "targets": [{"where": "other"}]}},
-            {"counts": {"text_coverage": 0.9, "target_coverage": 1}},
-            {"counts": {"text_coverage": 1, "target_coverage": 0.9}},
+                  "observations": {"targets": [{"where": "control"}]}}
+        baseline = {"sampled_text": {("light", "paragraph"), ("dark", "paragraph")}}
+        for changed, capture in (
+            ({}, {"sampled_text": {("light", "paragraph"), ("dark", "label")}}),
+            ({"observations": {"targets": [{"where": "other"}]}}, baseline),
+            ({"counts": {"text_coverage": 0.9, "target_coverage": 1}}, baseline),
+            ({"counts": {"text_coverage": 1, "target_coverage": 0.9}}, baseline),
         ):
-            with self.subTest(changed=changed):
-                self.assertTrue(autofix._coverage_lost(before, before | changed, {}))
+            with self.subTest(changed=changed, capture=capture):
+                self.assertTrue(autofix._coverage_lost(before, before | changed, baseline, capture))
 
     def test_demotion_does_not_claim_a_rule_resolved(self):
         for status in ("REVIEW", "UNKNOWN"):
@@ -348,6 +382,72 @@ class AutofixBrowserTests(unittest.TestCase):
         self.assertEqual([a["detail"] for a in result["actions"]], ["LLM: Both readable"])
         self.assertTrue(any(run["scheme"] == "dark" for run in result["after_report"]["observations"]["text_runs"]))
 
+    def test_hide_in_dark_is_rejected_but_a_measured_match_to_light_is_accepted(self):
+        group = dict(rule="color-contrast", selector="#note")
+        dark = "@media (prefers-color-scheme:dark)"
+        result = self._preview(
+            '<p id="note">Instructions</p>', styles=dark + " {#note {color:#aaa}}",
+            proposals=[
+                dict(group, detail="Hide it", css=dark + " {#note {display:none}}"),
+                dict(group, detail="Match the day ink", css=dark + " {#note {color:#111}}"),
+            ],
+        )
+        rejected, = result["rejected"]
+        self.assertEqual(rejected["detail"], "Hide it")
+        self.assertIn("coverage", rejected["reason"])
+        self.assertEqual([action["detail"] for action in result["actions"]], ["LLM: Match the day ink"])
+        fault, = [row for row in result["before_report"]["findings"] if row["status"] == "FAIL"]
+        self.assertEqual(fault["scheme"], "dark")
+        final, = [run for run in result["after_report"]["observations"]["text_runs"] if run["where"] == fault["where"]]
+        self.assertEqual(final["scheme"], "light")
+        self.assertEqual(result["remeasured"], [dict(where=fault["where"], scheme="dark", method="flat",
+                                                    ratio=final["ratio"], limit=final["minimum_ratio"])])
+        self.assertGreater(final["ratio"], final["minimum_ratio"])
+
+    def test_merging_two_failing_themes_into_one_display_row_is_not_progress(self):
+        dark = "@media (prefers-color-scheme:dark)"
+        result = self._preview(
+            '<p id="note">Instructions</p>', styles="#note {color:#aaa}" + dark + " {#note {color:#bbb}}",
+            proposals=[dict(rule="color-contrast", selector="#note", detail="Still faint",
+                            css=dark + " {#note {color:#aaa}}")],
+        )
+        self.assertEqual(result["delta"]["fail_before"], 2)
+        self.assertIn("No progress", result["rejected"][0]["reason"])
+        self.assertFalse(any(action.get("source") == "llm" for action in result["actions"]))
+
+    def test_mechanical_move_cannot_remove_a_dark_only_measurement(self):
+        result = self._preview(
+            '<a href="#note">Details <button type="button">Copy</button></a><p id="note">Instructions</p>',
+            styles="a {display:inline-flex;gap:12px;align-items:center}"
+                   "@media (prefers-color-scheme:dark) {a + button ~ #note {display:none}}",
+        )
+        self.assertIn("state-semantic-structure", result["delta"]["remaining_rules"])
+        self.assertEqual(result["actions"], [])
+        self.assertEqual(result["remeasured"], [])
+
+    def test_ink_can_be_remeasured_when_the_backing_changes_in_either_direction(self):
+        html = """<!doctype html><html lang="en"><head><title>Comparison</title>
+            <meta name="viewport" content="width=device-width">
+            <style>body {background:white; color:#111; font:16px/1.5 Arial}
+            p {color:#bbb;padding:8px} #shaded {background:linear-gradient(white,#eee)}</style>
+            </head><body><h1>Instructions</h1><p id="flat">First</p><p id="shaded">Second</p></body></html>"""
+        result = self._run(html, full_page=False, proposals=[
+            dict(rule="color-contrast", selector="p", detail="Change both backings",
+                 css="p {color:#222} #shaded {background:white} #flat {background:linear-gradient(white,#eee)}"),
+        ])
+        self.assertEqual(result["rejected"], [])
+        self.assertEqual(result["delta"]["fail_after"], 0)
+        original = result["before_report"]["observations"]
+        final = result["after_report"]["observations"]
+        shaded, = original["pixel_runs"]
+        flat, = [r for r in original["text_runs"] if r["ratio"] < r["minimum_ratio"]]
+        pixel, = final["pixel_runs"]
+        now_flat, = [r for r in final["text_runs"] if r["where"] == shaded["id"]]
+        self.assertCountEqual(result["remeasured"], [
+            dict(where=flat["where"], scheme="light", method="pixel", ratio=pixel["min_ratio"], limit=pixel["limit"]),
+            dict(where=shaded["id"], scheme="light", method="flat", ratio=now_flat["ratio"], limit=now_flat["minimum_ratio"]),
+        ])
+
     def test_grouped_names_require_progress_at_each_reviewed_button(self):
         rule = "state-accessible-names"
 
@@ -444,6 +544,12 @@ class AutofixBrowserTests(unittest.TestCase):
         self.assertNotEqual(rendered["paragraph"], "rgb(170, 170, 170)")
         self.assertGreater(result["delta"]["fail_before"], 0)
         self.assertEqual(result["delta"]["fail_after"], 0, result["after_report"]["findings"])
+        fault, = [row for row in result["before_report"]["findings"]
+                  if row["rule"] == "color-contrast" and row["status"] == "FAIL"]
+        paragraph = result["after_report"]["observations"]["text_runs"][-1]
+        self.assertNotEqual(fault["where"], paragraph["where"])
+        self.assertEqual(result["remeasured"], [dict(where=fault["where"], scheme="light", method="flat",
+                                                    ratio=paragraph["ratio"], limit=paragraph["minimum_ratio"])])
         # The unmeasured field is neither a new gap nor resolved.
         self.assertTrue(any(f.get("reason") == "field" for f in result["after_report"]["findings"]))
         self.assertNotIn("color-contrast", result["delta"]["resolved_rules"])
@@ -527,7 +633,10 @@ class AutofixBrowserTests(unittest.TestCase):
                 self.assertEqual({a["rule"] for a in result["actions"]}, {"color-contrast"})
                 self.assertIn("state-semantic-structure", result["delta"]["remaining_rules"])
                 self.assertNotIn("color-contrast", result["delta"]["remaining_rules"])
-                self.assertFalse(autofix._coverage_lost(result["before_report"], result["after_report"], {}))
+                before, after = result["before_report"], result["after_report"]
+                baseline, current = ({"sampled_text": {(r["scheme"], r["where"]) for r in report["observations"]["text_runs"]}}
+                                     for report in (before, after))
+                self.assertFalse(autofix._coverage_lost(before, after, baseline, current))
 
     def test_reviewed_groups_are_atomic_and_replayed_before_mechanical_contrast(self):
         name = dict(rule="state-accessible-names", selector="#search", detail="Name the search button.",

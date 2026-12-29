@@ -17,8 +17,8 @@ Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every 
      - `uv run designverify check page.html --ax` inspects Chrome's full accessibility tree via CDP (catches shadow DOM and complex ARIA gaps).
      - `--sarif` writes SARIF 2.1.0 JSON for CI code scanning, `--baseline PREV.json` filters a regression-only comparison, and `--report OUT.html` writes a self-contained annotated HTML report. Keep the unfiltered report for the audit.
      - `--summary` (on `check --json`) omits bulky raw `observations` and rule metadata to guard agent context.
-     - `--live` executes page scripts, loads images and checks rendered states such as forced colours and reduced motion. Use only trusted builds. `audit` takes a local file. For `check --live` on public HTTPS or localhost, there are no automatic active probes; scripts can still make requests. Use [sandboxed local files for exploratory clicks](../SKILL.md#live-checks).
-     - `--steps STEPS.yaml` (requires `--live`) replays explicitly authorized interactions (`click`, `fill` + `value`, `press`, `wait_ms`), checks `state-focus-recovery` when focus vanishes, and re-audits each state.
+     - `--live` executes page scripts and loads available local or same-origin images. Use only trusted builds. `audit` takes a local file. For `check --live` on public HTTPS or localhost, there are no automatic active probes; scripts can still make requests. Use [sandboxed local files for exploratory clicks](../SKILL.md#live-checks).
+     - `--steps STEPS.yaml` (requires `--live`) measures uniquely named states after authorized steps (`click`, `fill` + `value`, `press`, `wait_ms`, then `wait_for` for a visible selector). `wait_for` can stand alone. Keep `initial` separate: some checks, including forced colours and reduced motion, run only there. Check focus recovery if a focused element disappears.
    - Without `--live`, scripts don't run. If they build or change the page, save each rendered state beside it, or re-run with `--live` on trusted builds.
 5. Fill in the brief. Ask the user what the page can't show.
 6. Start an evidence file with `--for brief.yaml --start evidence.yaml`.

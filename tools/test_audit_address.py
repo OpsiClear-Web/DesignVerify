@@ -161,6 +161,47 @@ class ReportTests(Page):
             report["audits"]["image-alt"].update(score=0, details=None)
         self.assertEqual([row["rule"] for row in self.read(bare)["findings"]], ["shape-text-alternatives"])
 
+    def test_missing_results_and_empty_lists_are_not_samples(self):
+        for audit in (dict(scoreDisplayMode="binary"), dict(scoreDisplayMode="binary", score=None),
+                      dict(scoreDisplayMode="binary", score="1"), dict(scoreDisplayMode="binary", score=.5),
+                      dict(scoreDisplayMode="binary", score=1, errorMessage="broken"),
+                      dict(scoreDisplayMode="binary", score=1, id="document-title"),
+                      dict(scoreDisplayMode="notApplicable", score=None), dict(scoreDisplayMode="manual", score=1),
+                      dict(scoreDisplayMode="informative", score=None, details={"items": []}),
+                      dict(scoreDisplayMode="informative", score=1, details={"items": [None, {}, {"node": {}}]}),
+                      dict(scoreDisplayMode="metricSavings", score=1)):
+            with self.subTest(audit=audit):
+                self.assertIn("usable report", self.read(lambda r: r.update(audits={"color-contrast": audit})))
+
+        def partial(report):
+            passed(report)
+            audits = report["audits"]
+            audits["color-contrast"]["score"] = None
+            audits["target-size"].update(scoreDisplayMode="notApplicable", score=None)
+            audits["document-title"].update(errorMessage="not checked")
+            audits["image-alt"].update(score=0, details=None)
+
+        result = self.read(partial)
+        self.assertFalse(result["text"])
+        self.assertCountEqual(result["untested"], ["color-contrast", "state-orientation"])
+        self.assertEqual(result["notApplicable"], ["state-target-size"])
+        self.assertEqual(result["tested"], self.read(passed)["tested"] - 3)
+        failure, = result["findings"]
+        self.assertEqual((failure["status"], failure["rule"]), ("FAIL", "shape-text-alternatives"))
+
+    def test_advisory_evidence_is_not_a_binary_failure(self):
+        def advisory(report):
+            links = report["audits"]["identical-links-same-purpose"]
+            links["score"] = None
+            report["audits"] = {"identical-links-same-purpose": links,
+                                "layout-shifts": dict(scoreDisplayMode="metricSavings", score=0, metricSavings={"CLS": .25})}
+            del report["fullPageScreenshot"]
+
+        result = self.read(advisory)
+        self.assertEqual(result["tested"], 2)
+        self.assertEqual([(row["status"], row["rule"]) for row in result["findings"]],
+                         [("REVIEW", "state-link-purpose"), ("REVIEW", "state-no-focus-stealing")])
+
     def test_the_reason_lighthouse_gives_up_reaches_the_reader(self):
         for code, message, expected in (
                 ("ERRORED_DOCUMENT_REQUEST", "Lighthouse was unable to load the page. (Status code: 401)", "sign-in"),
@@ -424,6 +465,52 @@ class PageTests(Page):
         self.show(wordless)
         self.expect("#findings-title").to_contain_text("No text could be measured")
 
+    def test_an_incomplete_run_never_makes_a_clean_claim(self):
+        def missing(report):
+            passed(report)
+            report["audits"]["color-contrast"]["score"] = None
+            report["audits"]["http-status-code"].update(score=None, scoreDisplayMode="error")
+
+        self.show(missing)
+        self.expect("#findings-title").to_contain_text("No text could be measured")
+        self.expect("#findings-title").to_contain_text("incomplete report")
+        self.expect("#unmeasured").to_contain_text("didn’t confirm the page’s HTTP status")
+
+        def warned(report):
+            passed(report)
+            report["runWarnings"] = ["Page took too long to load https://example.org/?token=secret"]
+            report.update(finalUrl=report.pop("finalDisplayedUrl"))
+
+        self.show(warned)
+        self.expect("#findings-title").to_contain_text("Incomplete report")
+        self.expect("#findings-title").not_to_contain_text("Nothing failed")
+        self.expect("#unmeasured").to_contain_text("Lighthouse reported a warning")
+        self.expect("#results").not_to_contain_text("secret")
+        self.assertNotIn("secret", self.page.evaluate("JSON.stringify(history.state)"))
+
+        self.show(lambda r: r["audits"]["image-alt"].update(warnings=["secret"]))
+        self.expect("#findings-title").to_contain_text("failed")
+        self.expect("#findings").to_contain_text("33 elements")
+        self.expect("#unmeasured").to_contain_text("Lighthouse reported a warning")
+        self.expect("#results").not_to_contain_text("secret")
+
+    def test_an_error_page_is_not_a_report_on_the_requested_page(self):
+        self.open()
+        for audit, expected in ((dict(scoreDisplayMode="binary", score=0), "unsuccessful HTTP status"),
+                                (dict(score=0, numericValue=503), "error of its own (503)"),
+                                (dict(displayValue=404), "answered with an error (404)")):
+            with self.subTest(audit=audit):
+                self.reply = dict(body=answer(lambda r: r["audits"].update({"http-status-code": audit})))
+                self.page.locator("#audit").press("Enter")
+                self.refused(expected)
+        self.reply = dict(body=answer(lambda r: r.update(audits={}, runtimeError={"code": "ERRORED_DOCUMENT_REQUEST",
+                                                                                "message": "Status code: 403 secret"})))
+        self.page.locator("#audit").press("Enter")
+        self.refused("sign-in")
+        self.expect("#audit-error").not_to_contain_text("secret")
+        self.assertEqual(len(self.outside), 4)
+        self.assertTrue(all(request.url.startswith(SERVICE) for request in self.outside))
+
     def test_each_failure_says_what_to_do_next(self):
         def fail(code, status=400, **headers):
             return dict(status=status, body=json.dumps(dict(status="fail", code=code, message="<b>No</b>")), **headers)
@@ -564,7 +651,55 @@ class PageTests(Page):
                 self.expect("#measured").to_contain_text(final.replace("?next=home", "?…"))
         for final in ("https://w3.org/WAI/", "https://www.w3.org/how-to-log-in-safely"):
             self.show(lambda report: report.update(finalDisplayedUrl=final))
-            self.expect("#detour").to_be_empty()
+            self.expect("#detour").to_contain_text(ADDRESS)
+            self.expect("#detour").not_to_contain_text("sign-in page")
+            self.expect("#measured").to_contain_text(final)
+
+    def test_unsafe_destinations_do_not_replace_the_requested_page(self):
+        self.open()
+        for final, expected in (("http://www.w3.org/home?key=secret", "insecure http"),
+                                ("https://somebody:secret@www.w3.org/", "public https"),
+                                ("https://127.0.0.1/private?key=secret", "public https"),
+                                ("file:///secret", "public https")):
+            with self.subTest(final=final):
+                self.reply = dict(body=answer(lambda r: r.update(finalDisplayedUrl=final)))
+                self.page.locator("#audit").press("Enter")
+                self.refused(expected)
+                self.expect("#audit-error").not_to_contain_text("secret")
+        self.assertEqual(len(self.outside), 4)
+
+    def test_changed_query_and_gaps_survive_exports_but_private_values_do_not(self):
+        asked = ADDRESS + "?token=secret1"
+
+        def changed(report):
+            report.update(requestedUrl=asked, finalDisplayedUrl=ADDRESS + "?token=secret2#secret3",
+                          runWarnings=[{"id": "secret4"}])
+            report["audits"]["color-contrast"]["score"] = None
+            field = report["audits"]["select-name"]["details"]["items"][0]["node"]
+            field.update(nodeLabel="secret5", selector="select[value='secret5']", lhId="id?value=secret5")
+            report["audits"]["link-text"]["details"]["items"][0]["text"] = ADDRESS + "?token=secret6"
+
+        self.reply = dict(body=answer(changed))
+        self.ask(asked)
+        self.expect("#findings-title").to_be_focused()
+        self.expect("#detour").to_contain_text("query or fragment changed")
+        self.expect("#measured").to_contain_text(ADDRESS + "?…")
+        self.expect("#results").not_to_contain_text("secret")
+        self.assertNotIn("secret", self.page.evaluate("JSON.stringify(history.state)"))
+        for kind in ("json", "sarif"):
+            with self.page.expect_download() as file:
+                self.page.locator(f"#download-{kind}").click()
+            content = Path(file.value.path()).read_text(encoding="utf-8")
+            self.assertNotIn("secret", content)
+            data = json.loads(content)
+            scope = (data if kind == "json" else data["runs"][0]["properties"])["lighthouse"]
+            self.assertEqual((scope["requested"], scope["final"]), (ADDRESS + "?…", ADDRESS + "?…"))
+            self.assertTrue(scope["changed"] and scope["partial"] and scope["warning"])
+            self.assertEqual(scope["untested"], ["color-contrast"])
+        self.page.reload()
+        self.expect("#detour").to_contain_text("query or fragment changed")
+        self.expect("#unmeasured").to_contain_text("Lighthouse reported a warning")
+        self.assertEqual(len(self.outside), 1)
 
     def test_what_the_audited_page_wrote_stays_text(self):
         script = "<img src=x onerror=\"document.documentElement.dataset.executed = 'yes'\"><script>alert(1)</script>"

@@ -85,7 +85,7 @@ TOOLS: list[dict] = [
                 "live": _LIVE,
                 "steps": {"type": "string"},
                 "ax": {"type": "boolean", "default": False},
-                "baseline_path": {"type": "string"},
+                "baseline_path": {"type": "string", "description": "Show only new findings. Status counts and exit code reflect the delta; measurement and verdict retain the full sample."},
                 "include_names": {"type": "boolean", "default": False},
                 "no_observations": {"type": "boolean", "default": False},
                 "summary": {"type": "boolean", "default": False, "description": "Omit raw observations and rule metadata; keep findings usable as a baseline."},
@@ -109,6 +109,7 @@ TOOLS: list[dict] = [
                 "live": _LIVE,
                 "steps": {"type": "string"},
                 "summary": {"type": "boolean", "default": False},
+                "baseline_path": {"type": "string", "description": "Filter prior findings without changing the ledger, verdict, measurement or exit code."},
                 "only": {"type": "string", "description": "Comma-separated subset of: failed,unverified,open,outside,not_counted"},
                 "include_names": {"type": "boolean", "default": False},
                 "validate_only": {"type": "boolean", "default": False},
@@ -434,7 +435,7 @@ class ServerState(cli_analysis.Analysis):
                 args.start, args.only = args.output_path, None
                 args.include_names = args.summary = args.validate_evidence = False
             else:
-                args.start, args.validate_evidence = None, args.validate_only
+                args.start, args.validate_evidence, args.baseline = None, args.validate_only, args.baseline_path
                 args.recommended = args.compact = args.blind = args.with_check = False
                 if args.validate_only and not args.brief:
                     raise ValueError("`validate_only` requires `brief_path`.")

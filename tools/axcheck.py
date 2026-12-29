@@ -10,6 +10,11 @@ _LANDMARK_ROLES = frozenset({
     "banner", "complementary", "contentinfo", "form", "main",
     "navigation", "region", "search",
 })
+AX_GAP = dict(
+    status="UNKNOWN", rule="state-accessible-names", audit="ax-unavailable",
+    observed="Chrome's accessibility tree was unavailable or incomplete.",
+    expected="A readable accessibility tree to check the names exposed to assistive technology.",
+)
 
 
 def _prop(node: dict, name: str):
@@ -29,6 +34,7 @@ def summarize_ax_nodes(nodes: list[dict]) -> dict:
     """Summarize raw CDP AXNode records into counts and candidate unnamed/empty defects."""
     if not isinstance(nodes, list):
         nodes = []
+    malformed = False
     total_nodes = 0
     interactive = 0
     landmarks = 0
@@ -37,13 +43,23 @@ def summarize_ax_nodes(nodes: list[dict]) -> dict:
     empty_headings: list[dict] = []
 
     for node in nodes:
-        if not isinstance(node, dict) or node.get("ignored"):
+        if not isinstance(node, dict):
+            malformed = True
             continue
-        total_nodes += 1
+        if node.get("ignored"):
+            continue
         role_obj = node.get("role")
         name_obj = node.get("name")
-        role = str(role_obj.get("value") or "").lower() if isinstance(role_obj, dict) else ""
-        name = str(name_obj.get("value") or "").strip() if isinstance(name_obj, dict) else ""
+        role = role_obj.get("value") if isinstance(role_obj, dict) else None
+        name = name_obj.get("value") if isinstance(name_obj, dict) else ""
+        if not isinstance(role, str) or not role.strip() or not isinstance(name, str) or (
+            name_obj is not None and not isinstance(name_obj, dict)
+        ):
+            malformed = True
+            continue
+        total_nodes += 1
+        role = role.strip().lower()
+        name = name.strip()
         focusable = bool(_prop(node, "focusable"))
         disabled = bool(_prop(node, "disabled"))
         backend_id = node.get("backendDOMNodeId")
@@ -61,7 +77,7 @@ def summarize_ax_nodes(nodes: list[dict]) -> dict:
                 unnamed_interactive.append({"role": role, "where": ref, "backend_id": backend_id})
 
     return {
-        "available": True,
+        "available": total_nodes > 0 and not malformed,
         "nodes": total_nodes,
         "interactive": interactive,
         "landmarks": landmarks,
@@ -73,23 +89,11 @@ def summarize_ax_nodes(nodes: list[dict]) -> dict:
 
 async def inspect_ax_tree(send) -> dict:
     """Query Chrome's full accessibility tree via CDP without failing if unavailable."""
-    unavailable = {
-        "available": False,
-        "nodes": 0,
-        "interactive": 0,
-        "landmarks": 0,
-        "headings": 0,
-        "unnamed_interactive": [],
-        "empty_headings": [],
-    }
     try:
         result = await send("Accessibility.getFullAXTree")
     except Exception:
-        return unavailable
-    if not isinstance(result, dict):
-        return unavailable
-    nodes = result.get("nodes") or []
-    summary = summarize_ax_nodes(nodes)
+        result = None
+    summary = summarize_ax_nodes(result.get("nodes") if isinstance(result, dict) else [])
     # Best-effort DOM tag/id enrichment for flagged backend nodes.
     for bucket in (summary["unnamed_interactive"], summary["empty_headings"]):
         for item in bucket[:15]:
@@ -118,12 +122,19 @@ async def inspect_ax_tree(send) -> dict:
     return summary
 
 
+def tree_available(summary) -> bool:
+    """Older captures could claim availability even with no usable nodes."""
+    return (isinstance(summary, dict) and summary.get("available") is True
+            and type(summary.get("nodes")) is int and summary["nodes"] > 0)
+
+
 def merge_ax_findings(report: dict, ax_data: dict | None) -> None:
-    """Attach AXTree telemetry and emit non-duplicate REVIEW findings missed by DOM walking."""
-    if not ax_data:
+    """Record requested AX coverage and any additional observations, once per audit."""
+    if ax_data is None:
         return
+    available = tree_available(ax_data)
     report.setdefault("observations", {})["ax_tree"] = {
-        "available": bool(ax_data.get("available")),
+        "available": available,
         "nodes": ax_data.get("nodes", 0),
         "interactive": ax_data.get("interactive", 0),
         "landmarks": ax_data.get("landmarks", 0),
@@ -131,11 +142,16 @@ def merge_ax_findings(report: dict, ax_data: dict | None) -> None:
         "unnamed_interactive": len(ax_data.get("unnamed_interactive") or ()),
         "empty_headings": len(ax_data.get("empty_headings") or ()),
     }
-    if not ax_data.get("available"):
-        return
-
     findings = report.setdefault("findings", [])
     existing_audits = {f.get("audit") for f in findings}
+    if not available and AX_GAP["audit"] not in existing_audits:
+        findings.append(dict(AX_GAP, where="document",
+                             next="Repeat the check with Chrome's accessibility tree enabled, or inspect names in DevTools."))
+        counts = report.setdefault("counts", {"FAIL": 0, "REVIEW": 0, "UNKNOWN": 0})
+        counts["UNKNOWN"] = counts.get("UNKNOWN", 0) + 1
+        counts["complete"] = False
+
+    # A malformed record does not erase observations from other, readable nodes.
     existing_name_rules = {
         f.get("rule") for f in findings
         if f.get("audit") in (

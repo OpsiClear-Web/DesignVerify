@@ -1013,6 +1013,47 @@ class ExampleTests(unittest.TestCase):
         self.assertIn('<li><a href="#public-reports">Public site reports</a></li>', jump_nav)
         self.assertIn('<footer><a href="../audit.html">Audit a design</a><a href="rules.html">Browse rules</a></footer>', cases)
 
+    def test_public_reports_keep_partial_coverage_and_do_not_infer_a_clean_preview_from_a_delta(self):
+        slug, _ = views_html.PUBLIC_SITE_REPORTS[0]
+        original = {
+            "counts": dict(FAIL=1, REVIEW=0, UNKNOWN=1, complete=False,
+                           text_runs=3, text_unmeasured=1, text_skipped=2, targets=4, targets_unmeasured=1),
+            "findings": [
+                dict(status="FAIL", rule="color-contrast", observed="3:1", expected="at least 4.5:1"),
+                dict(status="UNKNOWN", rule="color-contrast", observed="page scripts were not run", reason="scripts"),
+            ],
+            "autofix": {"delta": {"fail_after": 0}},
+        }
+        with TemporaryDirectory() as folder, patch.object(views_html, "ROOT", Path(folder)):
+            site = Path(folder) / "web-example" / slug
+            site.mkdir(parents=True)
+            (site / "report.html").write_text("<title>Saved capture</title>", encoding="utf-8")
+
+            def gallery():
+                (site / "report.json").write_text(json.dumps(original), encoding="utf-8")
+                return re.sub(r"<[^>]+>", "", views_html._public_site_reports_section())
+
+            missing = gallery()
+            self.assertIn("3/4", missing)  # Exclude skipped text, not the unmeasured run.
+            self.assertIn("4/5", missing)
+            self.assertNotIn("0 FAIL", missing)
+            self.assertRegex(missing, r"(?i)unavailable|not recorded")
+            self.assertNotIn("Compare screenshots", missing)
+
+            original["autofix"]["screenshots_differ"] = True
+            original["autofix"]["after_report"] = {
+                "counts": dict(FAIL=0, REVIEW=0, UNKNOWN=1, complete=False,
+                               text_runs=5, text_unmeasured=0, text_skipped=0, targets=6, targets_unmeasured=0),
+                "findings": original["findings"][1:],
+            }
+            paired = gallery()
+            self.assertIn("Compare screenshots", paired)
+            preview = paired.split("0 FAIL", 1)[1]
+            self.assertIn("5/5", preview)
+            self.assertIn("6/6", preview)
+            self.assertIn("1 UNKNOWN", preview)
+            self.assertNotRegex(preview, r"(?i)\b(resolved|passed|fixed)\b")
+
     def test_an_unknown_symbol_in_a_drawing_cannot_ship_blank(self):
         journey = self.journey(subject="rail")
         journey["steps"][0]["sample"] = '<div class="sample ui"><svg><use href="#gone"/></svg></div>'
