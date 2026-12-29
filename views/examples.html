@@ -97,6 +97,8 @@ main > :is(section, article):not(${article}), .subject:has(h1:empty) ~ section, 
 .browsing .masthead .steps${reference ? '' : ' > *'} { display: none; }
 /* Not display or visibility: WebKit draws nothing at all before it has laid out some 200 letters, and the menu is too few. */
 .guide > .context-bar { position: absolute; opacity: 0; pointer-events: none; }
+/* Reserve the tab row until the reader replaces product-start links with this lesson's counterparts. */
+.subject .domains { visibility: hidden; }
 `;
 document.head.append(entryStyle);
 document.documentElement.classList.add('browsing', 'at-entry', 'loading');
