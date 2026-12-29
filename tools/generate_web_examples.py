@@ -1,4 +1,4 @@
-"""Regenerate web-example/ full-page Before/After curtain HTML reports and compact JSON summaries."""
+"""Remeasure the reviewed changes in each web-example directory and publish the evidence."""
 from __future__ import annotations
 
 import asyncio
@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 
+import yaml
 from playwright.async_api import async_playwright
 
 TOOLS_DIR = Path(__file__).resolve().parent
@@ -53,6 +54,9 @@ def _compact_report(report: dict, diag: dict, af_res: dict, target_url: str, *, 
         "after_screenshot_size": af_res["after_size"],
         "patch_css_rules": sum(1 for line in (af_res["patch_css"] or "").splitlines() if line.strip()),
         "action_count": len(af_res["actions"]),
+        "authored_changes": [a for a in af_res["actions"] if a.get("source") == "llm"],
+        "rejected_changes": af_res.get("rejected", []),
+        "visual_change": bool(af_res["actions"]) and af_res.get("before_screenshot") != af_res.get("after_screenshot"),
         "screenshot_size": af_res["before_size"],
         "screenshot_mime": af_res["screenshot_mime"],
     }
@@ -62,6 +66,10 @@ def _compact_report(report: dict, diag: dict, af_res: dict, target_url: str, *, 
 async def _generate_one(
     browser, slug: str, site_name: str, target: str, bounds: dict, ont_data: dict, rules_meta: dict,
 ) -> None:
+    out_dir = WEB_EXAMPLE / slug
+    proposals = yaml.safe_load((out_dir / "fixes.yaml").read_text(encoding="utf-8"))
+    if not isinstance(proposals, list):
+        raise ValueError(f"Expected a list of reviewed changes in {slug}/fixes.yaml")
     source = pagecheck._source(target, None)
     target_url = target if target.startswith("http") else f"web-example/{slug}/index.html"
     af_res = await autofix.run_before_after_async(
@@ -74,12 +82,16 @@ async def _generate_one(
         max_shot_height=4800,
         shot_format="webp",
         keyboard=True,
+        proposals=proposals,
     )
     before = af_res["before_report"]
     after = af_res["after_report"]
 
     diag = calculus.diagnose(ont_data, findings=before.get("findings") or (), check_result=before)
     before["diagnosis"] = diag
+    compact = _compact_report(before, diag, af_res, target_url, site_name=site_name)
+    compact["rules"] = rules_meta
+    preview = compact["autofix"]
 
     html_out = ci_report.render_html_report(
         before,
@@ -91,22 +103,22 @@ async def _generate_one(
         after_report=after,
         after_screenshot_b64=af_res["after_screenshot"],
         after_screenshot_size=af_res["after_size"],
-        autofix_meta={"patch_css": af_res["patch_css"], "actions": af_res["actions"]},
+        autofix_meta={"patch_css": af_res["patch_css"], "actions": af_res["actions"],
+                      "author": "llm" if preview["authored_changes"] else "mechanical",
+                      "rejected": preview["rejected_changes"]},
     )
 
-    out_dir = WEB_EXAMPLE / slug
-    out_dir.mkdir(parents=True, exist_ok=True)
     html_path = out_dir / "report.html"
     json_path = out_dir / "report.json"
     html_path.write_text(html_out, encoding="utf-8", newline="\n")
 
-    compact = _compact_report(before, diag, af_res, target_url, site_name=site_name)
-    compact["rules"] = rules_meta
     json_path.write_text(
         json.dumps(compact, separators=(",", ":"), ensure_ascii=False, allow_nan=False) + "\n",
         encoding="utf-8", newline="\n",
     )
 
+    for rejected in preview["rejected_changes"]:
+        print(f"  Not applied: {rejected['rule']}: {rejected['reason']}", flush=True)
     d = af_res["delta"]
     counts = before.get("counts") or {}
     width, height = af_res["before_size"]

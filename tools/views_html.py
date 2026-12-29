@@ -1442,7 +1442,9 @@ def _public_site_reports_section():
         correction = " ".join(unique_remedies) or "Re-run with --live or inspect unmeasured caveats manually."
         def _delta_txt(before_v: int, after_v: int) -> str:
             return f"{before_v} → {after_v}" if before_v != after_v else f"{after_v}"
-        delta = ((data.get("autofix") or {}).get("delta")) if isinstance(data.get("autofix"), dict) else None
+        preview = data.get("autofix") or {}
+        delta = preview.get("delta")
+        link_text = "Compare screenshots" if preview.get("visual_change") else "Open annotated report"
         if isinstance(delta, dict):
             meta = (
                 f"Static: {_delta_txt(fail_n, int(delta.get('fail_after', 0)))} FAIL · "
@@ -1460,7 +1462,7 @@ def _public_site_reports_section():
 <p class="site-note">{escape(meta)}</p>
 </div>
 <div class="report-links">
-<a href="../web-example/{escape(slug)}/report.html">Open full-page curtain</a>
+<a href="../web-example/{escape(slug)}/report.html">{link_text}</a>
 <a href="../web-example/{escape(slug)}/report.json">JSON</a>
 </div>
 </div>
@@ -1476,7 +1478,7 @@ def _public_site_reports_section():
 <header class="public-reports-head">
 <p class="site-kicker">Real-world static checks &amp; AI-slop specimen</p>
 <h2 id="title-public-reports">Public site reports</h2>
-<p class="site-lead">Full-page before/after curtain reports (JavaScript disabled, mechanical autofix previews re-measured by DesignVerify). Zero failures never certifies a site; previews and corrections are advisory hypotheses to verify independently.</p>
+<p class="site-lead">An LLM reviewed each site’s findings and proposed changes. DesignVerify remeasured them and checked mechanical fixes on an isolated copy with page scripts disabled. Compare screenshots where the rendering changed. Zero observed failures is not certification.</p>
 </header>
 <ul class="report-list site-rows">
 {chr(10).join(items)}

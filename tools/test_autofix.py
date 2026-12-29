@@ -222,6 +222,15 @@ class AutofixMathTests(unittest.TestCase):
                 after = {"counts": {status: 1}, "findings": [{"status": status, "rule": "color-contrast"}]}
                 self.assertEqual(autofix._delta_summary(before, after)["resolved_rules"], [])
 
+    def test_reviewed_mode_never_invents_a_backdrop_or_chooses_a_language(self):
+        report = {"findings": [
+            dict(rule="color-contrast", status="UNKNOWN", reason="surface", where="html > body"),
+            dict(rule="color-contrast", status="FAIL", where="html > body > p", scheme="dark",
+                 foreground="#aaaaaa", background=["#ffffff80"], limit=4.5),
+            dict(rule="type-language", audit="html-has-lang", status="FAIL", where="html"),
+        ]}
+        self.assertEqual(autofix.build_patch(report, mechanical_only=True), ("", "", []))
+
     def test_script_dependent_template_is_not_replaced_with_empty_state(self):
         row = dict(status="REVIEW", rule="state-placeholder-content", audit="placeholder-stub-text",
                    where="html > body > p", unless=["scripts"])
@@ -229,7 +238,7 @@ class AutofixMathTests(unittest.TestCase):
 
 
 class AutofixBrowserTests(unittest.TestCase):
-    def _preview(self, body, *, styles="", inspect_patch=None):
+    def _preview(self, body, *, styles="", inspect_patch=None, proposals=None):
         from test_browser import shared_chrome
 
         html = f"""<!doctype html><html lang="en"><head><title>Preview</title>
@@ -246,7 +255,7 @@ class AutofixBrowserTests(unittest.TestCase):
             contexts = set(browser.contexts)
             try:
                 result = wait(autofix.run_before_after_async(
-                    browser, source, bounds, pixels=False, full_page=False, max_passes=1,
+                    browser, source, bounds, pixels=False, full_page=False, max_passes=1, proposals=proposals,
                 ))
             finally:
                 for context in browser.contexts:
@@ -330,15 +339,19 @@ class AutofixBrowserTests(unittest.TestCase):
         self.assertEqual(result["actions"], [])
         self.assertEqual(result["after_report"], result["before_report"])
 
-    def test_fallback_keeps_safe_target_growth_after_label_shift(self):
-        result = self._preview(
+    def _preview_target_growth(self, proposals):
+        return self._preview(
             """<input placeholder="Name">
             <button class="tiny" aria-label="First"></button>
             <button class="neighbor" aria-label="Second"></button>
             <button class="tiny safe" aria-label="Third"></button>""",
             styles="""button {position:absolute; top:200px; left:0; width:32px; padding:0; border:0}
                       .tiny {width:16px; height:16px} .neighbor {left:16px} .safe {left:100px}""",
+            proposals=proposals,
         )
+
+    def test_fallback_keeps_safe_target_growth_after_label_shift(self):
+        result = self._preview_target_growth(None)
         targets = result["after_report"]["observations"]["targets"]
         widths = {box["x"]: box["w"] for box in targets if box["y"] == 200}
         self.assertEqual(widths[0], 16)
@@ -346,15 +359,76 @@ class AutofixBrowserTests(unittest.TestCase):
         self.assertEqual(result["delta"]["fail_after"], 0)
         self.assertFalse(any(f["rule"] == "space-no-overlap" for f in result["after_report"]["findings"]))
 
-    def test_fewer_failures_cannot_buy_a_new_failure_or_lost_text(self):
+    def test_contrast_survives_rejected_label_regressions(self):
         body = '<input placeholder="Name"><p style="color:#bbb">Faint text</p><p id="readable">Important</p>'
         for declaration in ("color:#ccc", "visibility:hidden", "background:linear-gradient(white,#eee)",
                             "height:1px;overflow:hidden"):
             with self.subTest(declaration=declaration):
                 result = self._preview(body, styles="label ~ #readable {" + declaration + "}")
                 self.assertGreaterEqual(result["delta"]["fail_before"], 2)
-                self.assertEqual(result["actions"], [])
-                self.assertEqual(result["after_report"], result["before_report"])
+                self.assertEqual({a["rule"] for a in result["actions"]}, {"color-contrast"})
+                self.assertIn("state-forms", result["delta"]["remaining_rules"])
+                self.assertNotIn("color-contrast", result["delta"]["remaining_rules"])
+                self.assertFalse(autofix._coverage_lost(result["before_report"], result["after_report"], {}))
+
+    def test_reviewed_groups_are_atomic_and_replayed_before_mechanical_contrast(self):
+        name = dict(rule="state-accessible-names", selector="#search", detail="Name the search button.",
+                    edits=[{"selector": "#search", "set": {"aria-label": "Search catalog"}}])
+        label = dict(rule="state-forms", selector="#query", detail="Name the field but hide instructions.",
+                     edits=[{"selector": "#query", "set": {"aria-label": "Catalog query"}}],
+                     css="#instructions {visibility:hidden}")
+        result = self._preview(
+            '<input id="query" placeholder="Query"><button id="search" type="button"></button>'
+            '<p id="instructions">Enter a title</p><p style="color:#bbb">Faint text</p>',
+            styles="#search {width:40px}",
+            proposals=[
+                name,
+                dict(rule=name["rule"], selector="p", detail="No longer flagged.", css="p {display:none}"),
+                label,
+                dict(rule="state-forms", selector="#missing", detail="Stale selector.",
+                     edits=[{"selector": "#missing", "set": {"aria-label": "Query"}}]),
+                dict(rule="state-forms", selector="#query", detail="Cosmetic.", css="#query {border-radius:0}"),
+            ],
+        )
+        self.assertIn("state-accessible-names", result["delta"]["resolved_rules"])
+        self.assertEqual(result["delta"]["remaining_rules"], ["state-forms"])
+        self.assertEqual({a["rule"] for a in result["actions"]}, {"state-accessible-names", "color-contrast"})
+        self.assertNotIn("#instructions", result["patch_css"])
+        self.assertNotIn("border-radius", result["patch_css"])
+        rejected = {entry["detail"]: entry["reason"].lower() for entry in result["rejected"]}
+        self.assertEqual(set(rejected), {label["detail"], "Stale selector.", "Cosmetic."})
+        self.assertIn("coverage", rejected[label["detail"]])
+        self.assertIn("lost", rejected["Stale selector."])
+        self.assertIn("no progress", rejected["Cosmetic."])
+
+    def test_reviewed_link_uses_the_final_destination_in_its_group(self):
+        def link(fragment):
+            return dict(rule="state-keyboard", selector=".jump", detail="Link to " + fragment,
+                        edits=[dict(selector=".jump", tag="a", set={"href": fragment}),
+                               dict(selector="p", set={"id": "details"})])
+
+        result = self._preview('<div role="button" class="jump">Details</div><p id="old">Details here</p>',
+                               proposals=[link("#old"), link("#details")])
+        self.assertEqual([r["detail"] for r in result["rejected"]], ["Link to #old"])
+        self.assertIn("state-keyboard", result["delta"]["resolved_rules"])
+
+    def test_reviewed_mode_separates_a_button_from_its_named_link(self):
+        result = self._preview(
+            '<a href="#target">Details <button type="button">Copy link</button></a><p id="target">Details</p>',
+            styles="a {display:inline-flex; gap:12px; align-items:center}",
+            proposals=[],
+        )
+        self.assertIn("state-semantic-structure", result["delta"]["resolved_rules"])
+        self.assertEqual(len(result["after_report"]["observations"]["targets"]), 2)
+
+    def test_empty_review_keeps_only_safe_target_growth_and_never_guesses_labels(self):
+        result = self._preview_target_growth([])
+        targets = result["after_report"]["observations"]["targets"]
+        widths = {box["x"]: box["w"] for box in targets if box["y"] == 200}
+        self.assertEqual(widths[0], 16)
+        self.assertGreaterEqual(widths[100], 24)
+        self.assertIn("state-forms", result["delta"]["remaining_rules"])
+        self.assertFalse(any(f["rule"] == "space-no-overlap" for f in result["after_report"]["findings"]))
 
     def test_before_after_reduces_real_faults_in_chrome(self):
         html = """<!doctype html>

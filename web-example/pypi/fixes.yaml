@@ -1,0 +1,44 @@
+- rule: color-contrast
+  selector: .sponsors__description
+  detail: Use solid grey for sponsor roles so the small captions stay readable on white but remain lighter than the sponsor names.
+  css: |
+    .sponsors__description { color: #616161; }
+
+- rule: space-no-overlap
+  selector: .homepage-banner .search-form
+  detail: Give the search button its own space beside the field instead of covering the right end of the input.
+  css: |
+    #content .homepage-banner .search-form { display: flex; gap: 6px; }
+    #content .homepage-banner #search { flex: 1; min-width: 0; padding-right: 7px; }
+    #content .homepage-banner .search-form .search-form__button {
+      position: static;
+      margin: 0;
+      transform: none;
+      flex: 0 0 48px;
+      background-color: #fff;
+      color: #005d93;
+      border-radius: 2px;
+    }
+    .homepage-banner .search-form :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+- rule: state-target-size
+  selector: .footer__menu a, .footer__status a
+  detail: Move the menu row padding into the clickable links and give the status link the same minimum height.
+  css: |
+    .footer__menu li { padding-block: 1px; }
+    .footer__menu a, .footer__status a {
+      display: inline-block;
+      line-height: max(24px, 1.4em);
+      overflow-wrap: anywhere;
+    }
+
+- rule: state-target-size
+  selector: .legal-footer a, .footer__tagline a
+  detail: Give the site map and attribution links a 24px hit area while allowing long organization names to wrap in narrow columns.
+  css: |
+    .legal-footer a, .footer__tagline a {
+      display: inline-block;
+      max-width: 100%;
+      line-height: max(24px, 1.4em);
+      overflow-wrap: anywhere;
+    }

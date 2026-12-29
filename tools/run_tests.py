@@ -32,6 +32,7 @@ FAST_MODULES: tuple[str, ...] = (
     "test_ontology_ir",
     "test_pixelcheck",
     "test_review",
+    "test_reviewed_changes",
     "test_scenarios",
     "test_timing",
     "test_trace_sets",

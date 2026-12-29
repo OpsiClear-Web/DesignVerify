@@ -1,0 +1,50 @@
+- rule: color-not-alone
+  selector: '#masthead p a, #front-book p a, .release-info a, #show-all-results'
+  detail: Underline links in prose, keep each masthead link together when wrapping and use deeper teal on cream or brighter apricot on charcoal.
+  css: |
+    #home { --link-color: #00617a; }
+    :root[data-theme="dark"] #home { --link-color: #ffb683; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) #home { --link-color: #ffb683; }
+    }
+    #masthead p a, #front-book p a { text-decoration: underline; text-underline-offset: .14em; }
+    #masthead p a { display: inline-block; }
+
+- rule: color-contrast
+  selector: '#front-nav a h3, #front-downloads #download-link'
+  detail: Deepen Git orange for the navigation headings and Install button on cream. In dark mode, brighten the orange and use dark ink on the button.
+  css: |
+    #front-nav, #download-link { --orange: #b6371d; --orange-darker-5: #922b14; --install-ink: #fff; }
+    :root[data-theme="dark"] :is(#front-nav, #download-link) {
+      --orange: #ffb683; --orange-darker-5: #ffa467; --install-ink: #2a211d;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) :is(#front-nav, #download-link) {
+        --orange: #ffb683; --orange-darker-5: #ffa467; --install-ink: #2a211d;
+      }
+    }
+    #front-downloads #download-link { color: var(--install-ink); }
+
+- rule: color-contrast
+  selector: '#home footer, #home footer a'
+  detail: Use the current theme’s body ink for footer credits and links, with underlines and taller click areas to distinguish the links.
+  css: |
+    #home footer { color: var(--font-color); }
+    #home footer a {
+      color: inherit;
+      text-decoration: underline;
+      display: inline-block;
+      line-height: max(24px, 1.4em);
+    }
+    #home footer a:hover { text-decoration-thickness: 2px; }
+
+- rule: shape-text-alternatives
+  selector: '#masthead .illustration, #front-nav a img, #front-book img'
+  detail: Describe the branching diagram and avoid repeating the adjacent navigation labels and book title for screen readers.
+  edits:
+    - selector: '#masthead .illustration'
+      set:
+        alt: 'A project history splits into branches that merge back into the main line.'
+    - selector: '#front-nav a img, #front-book img'
+      set:
+        alt: ''

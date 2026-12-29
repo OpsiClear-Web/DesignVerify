@@ -1,0 +1,144 @@
+- rule: color-contrast
+  selector: .hero-sub, .btn-secondary, .section-note, .card p, .metric span, .newsletter p, footer, .foot-links a
+  detail: Darken supporting text on the light panels and hero gradient, lighten it in the navy panel and underline the inline link so it does not rely on colour alone.
+  css: |
+    .hero-sub, .btn-secondary, .section-note, .card p, .metric span, footer, .foot-links a {
+      color: #475569;
+    }
+    .newsletter h3 { color: #e2e8f0 !important; }
+    .newsletter p { color: #cbd5e1; }
+    .newsletter input { border-color: #94a3b8; }
+    .newsletter input::placeholder { color: #cbd5e1; }
+    .visual-box .section-note a { text-decoration: underline !important; }
+    @media (forced-colors: active) {
+      .newsletter button, .btn-primary { border: 1px solid ButtonText; }
+    }
+- rule: state-placeholder-content
+  selector: '#features .section-note, .card p, #metrics > .section-note, .metric strong'
+  detail: Describe the three examples without promising certification or performance. Replace broken metric values with an explicit empty state and point the missing source reference to its explanation.
+  edits:
+    - selector: .hero h1
+      text: Workflow examples for product teams
+    - selector: .hero-sub
+      text: Explore team handoffs, dashboard metrics and audit trails in a fictional workspace.
+    - selector: '#features > h2'
+      text: How the examples fit together
+    - selector: '#features > .section-note'
+      text: These examples describe a fictional product. You cannot run a workflow here.
+    - selector: '.card:first-child > p'
+      text: When one team hands work to another, the wait can affect the time it takes to release a product.
+    - selector: '.card:nth-of-type(2) > p'
+      text: The cards below show how a dashboard could present team metrics.
+    - selector: '.card:last-child > p'
+      text: The audit trail example below describes an export format, not a security certification.
+    - selector: '#metrics > h2'
+      text: Example platform metrics
+    - selector: '#metrics > .section-note'
+      set: {id: metric-note}
+      text: This demo has no measurements for uptime, release speed or accuracy.
+    - selector: '.metric[aria-describedby]'
+      set: {aria-describedby: metric-note}
+    - selector: .metric strong
+      text: No data
+    - selector: '.metric:nth-of-type(2) span'
+      text: Release cycle time
+    - selector: '#sla-details'
+      text: An audit trail could be exported as a JSON file for independent review.
+- rule: state-keyboard
+  selector: '.card .fake-card-btn, .disclosure-row button'
+  detail: Replace the inert card controls and the false disclosure with keyboard-accessible links to the release time, dashboard, audit trail and uptime examples.
+  edits:
+    - selector: .metric:first-child
+      set: {id: uptime}
+    - selector: '.metric:nth-of-type(2)'
+      set: {id: release-time}
+    - selector: .card:first-child .fake-card-btn
+      tag: a
+      set: {href: '#release-time'}
+      text: See release cycle time
+    - selector: '.card div[role="button"]'
+      tag: a
+      set: {href: '#metrics'}
+      text: View example metrics
+    - selector: .card button.fake-card-btn
+      tag: a
+      set: {href: '#sla-details'}
+      text: Read about audit exports
+    - selector: .disclosure-row button
+      tag: a
+      remove: [aria-expanded, aria-controls]
+      set: {href: '#uptime'}
+      text: See the uptime example
+- rule: state-dead-controls
+  selector: 'nav a, .cta-row a, .foot-links a'
+  detail: Replace the empty, missing and script destinations with labelled links to the examples, audit details and form. Use the visible link name instead of the generic ARIA label.
+  edits:
+    - selector: 'nav a[href="#"]'
+      set: {href: '#sla-details'}
+      text: Audit trail
+    - selector: nav .btn-primary
+      remove: [aria-label]
+      set: {href: '#actual-email'}
+      text: Email form
+    - selector: .cta-row .btn-primary
+      set: {href: '#features'}
+      text: Explore features
+    - selector: .foot-links a:first-child
+      set: {href: '#features'}
+      text: Features
+    - selector: .foot-links a:nth-of-type(2)
+      set: {href: '#metrics'}
+      text: Metrics
+    - selector: .foot-links a:last-child
+      set: {href: '#sla-details'}
+      text: Audit trail
+- rule: state-link-purpose
+  selector: '.visual-box .section-note a, .promo-link, .visual-box img'
+  detail: Replace the unsupported benchmark and live audit claims with links to the examples. Remove the dummy image request and mark the empty tile as decorative.
+  edits:
+    - selector: .visual-box img
+      remove: [src]
+      set: {alt: ''}
+    - selector: .visual-box h3
+      text: About the examples
+    - selector: .visual-box .section-note
+      leading_text: 'This demo includes no benchmark. See the '
+    - selector: .visual-box .section-note a
+      set: {href: '#metrics'}
+      text: example metrics
+    - selector: .promo-link
+      leading_text: 'Read about audit trails '
+      set: {href: '#sla-details'}
+- rule: state-forms
+  selector: '.newsletter form'
+  detail: Show the work email label, bind it to the field and identify its autofill purpose. Explain that submitting the example does not sign anyone up.
+  css: |
+    .newsletter label { position: static !important; flex-basis: 100%; }
+  edits:
+    - selector: .newsletter label
+      set: {for: actual-email}
+    - selector: '#actual-email'
+      set: {autocomplete: email}
+    - selector: .newsletter h3
+      text: Newsletter form demo
+    - selector: .newsletter p
+      text: Use a test address. This form does not create a subscription.
+    - selector: .newsletter button
+      text: Submit example
+- rule: type-user-scaling
+  selector: 'header, nav, .hero h1, .newsletter form, .foot-links'
+  detail: Wrap navigation and resize the headline and email field to fit a 320 px screen. Give the short navigation links a 24 px hit height.
+  css: |
+    header, nav, .foot-links { flex-wrap: wrap; }
+    header { gap: 12px; }
+    nav a, .foot-links a { display: inline-flex; align-items: center; min-height: 24px; }
+    .hero h1 { font-size: clamp(2rem, 6vw, 3rem); overflow-wrap: anywhere; }
+    .metric strong { overflow-wrap: anywhere; }
+    .newsletter form { min-width: 0; max-width: 100%; }
+    .newsletter input { min-width: 0; width: 240px; max-width: 100%; }
+    .newsletter input, .newsletter button { height: auto; min-height: 40px; }
+    @media (max-width: 480px) {
+      header, .hero, .section, footer, .newsletter { padding-inline: 16px; }
+      nav { gap: 12px; }
+      .promo-link { flex-wrap: wrap; }
+    }

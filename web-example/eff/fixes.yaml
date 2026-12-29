@@ -1,0 +1,56 @@
+- rule: color-contrast
+  selector: '#main-content .view-updates .node-date'
+  detail: Darken the dates in The Latest from light gray to charcoal so the small print stands out on white without changing the bylines.
+  css: |
+    #main-content .view-updates .node-date {
+      color: #626262;
+    }
+
+- rule: color-contrast
+  selector: '#footer .pane-custom p a, #footer-bottom .menu a'
+  detail: Underline Charity Navigator so it reads as a link even without color. Use the footer text blue there and a deeper navy for the four links on the darker legal strip.
+  css: |
+    #footer .pane-custom p a {
+      color: #254b66;
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+    }
+    #footer-bottom .menu li a {
+      color: #17364d;
+    }
+
+- rule: state-target-size
+  selector: '#main-menu-nav .pane-main-nav-menu > ul > li > a, .pane-featured-homepage-projects .node-content-type-byline.issues > a, #footer .pane-block .menu a, #footer-bottom .menu a'
+  detail: Give the masthead links, Issues labels and footer menu links a 24 px minimum hit height. Keep wrapped labels in flow and leave the dropdowns, social icons and prose links alone.
+  css: |
+    #main-menu-nav .pane-main-nav-menu > ul > li > a,
+    .pane-featured-homepage-projects .node-content-type-byline.issues > a,
+    #footer-bottom .menu li a {
+      display: inline-block;
+      line-height: max(24px, 1.25em);
+      margin-bottom: 0;
+    }
+    #footer .pane-block .menu li a {
+      line-height: max(24px, 1.25em);
+    }
+
+- rule: state-focus-order
+  selector: 'body.front .donate-banner-wrapper:focus-within, #main-content'
+  detail: Reveal the clipped Donate today banner in normal flow while it has focus, outline its link and leave room above the skip destination for the sticky masthead.
+  css: |
+    body.front .donate-banner-wrapper:focus-within {
+      position: relative;
+      top: auto;
+      clip: auto;
+      overflow: visible;
+      width: auto;
+      height: auto;
+      margin: 0;
+    }
+    body.front .donate-banner a:focus {
+      outline: 3px solid #102638;
+      outline-offset: 2px;
+    }
+    #main-content {
+      scroll-margin-top: 6.75rem;
+    }

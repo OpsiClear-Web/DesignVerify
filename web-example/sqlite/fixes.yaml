@@ -1,0 +1,53 @@
+- rule: state-dead-controls
+  selector: '#search_menubutton > a, .mainmenu .mobileonly > a'
+  detail: Link Search and Menu to their existing panels so each opens without scripts. The live click handlers retain control of opening, closing and search focus.
+  edits:
+    - selector: '#search_menubutton > a'
+      set: {href: '#searchmenu'}
+    - selector: '.mainmenu .mobileonly > a'
+      set: {href: '#submenu'}
+  css: |
+    #searchmenu:target, #submenu:target { display: block; }
+
+- rule: color-contrast
+  selector: body
+  detail: Set black text on an explicit white page so the tagline, Common Links and prose have a known backing without changing the blue navigation bar.
+  css: |
+    body { color: #000; background-color: #fff; }
+
+- rule: state-target-size
+  selector: '.nounderline li > a:last-of-type, body > a[href]'
+  detail: Give each Common Links entry and release action its own 24 px target, allowing long labels to wrap without enlarging links inside sentences.
+  css: |
+    .nounderline li > a[href]:last-of-type, body > a[href] {
+      display: inline-block;
+      min-width: 24px;
+      min-height: 24px;
+      max-width: 100%;
+      line-height: max(24px, 1.4em);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+- rule: state-focus-order
+  selector: '.nosearch > a:has(> .logo), .nounderline a[href$="/fiddle"]'
+  detail: Float the home link around its logo so focus outlines the image. Remove only the stray Fiddle link stops created by the unclosed anchor, keeping Try it live! in both lists.
+  css: |
+    .nosearch > a:has(> .logo) { float: left; }
+    .nosearch > a > .logo { float: none; display: block; }
+  edits:
+    - selector: '.nounderline > a[href$="/fiddle"], .nounderline li > a[href$="/fiddle"]:has(+ a[href="lang.html"])'
+      remove: [href]
+
+- rule: type-language
+  selector: html
+  detail: Mark the English page so screen readers can choose the correct pronunciation.
+  edits:
+    - selector: html
+      set: {lang: en}
+
+- rule: type-measure
+  selector: 'body > p'
+  detail: Limit introductory prose to 72ch and keep wrapped links on separate lines.
+  css: |
+    body > p { max-width: 72ch; line-height: 2; }

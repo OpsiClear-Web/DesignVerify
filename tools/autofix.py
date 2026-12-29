@@ -1,19 +1,21 @@
-"""Deterministic, style-preserving mechanical autofix previews verified by re-measurement.
+"""Reviewed and mechanical autofix previews verified by re-measurement.
 
 Applies minimal CSS/DOM patches targeting measured DesignVerify faults, executes them in
 DesignVerify's isolated Chromium world (never enabling third-party page scripts), guards
 against new failures, overlap and measurement loss, and re-runs
 pagecheck across multiple passes to report real Before -> After deltas. Previews are
-advisory mechanical fixes, never aesthetic redesigns or certifications.
+advisory fixes, never aesthetic redesigns or certifications.
 """
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 import json
 import re
 from typing import Any
 
 import pagecheck
+import reviewed_changes
 
 
 _NODE_SUFFIX = re.compile(r"\s+\[childNodes\[\d+\]\]$")
@@ -290,12 +292,39 @@ def _scheme_of(row: dict[str, Any]) -> str:
     return "dark" if obs.startswith("dark scheme:") else "light"
 
 
+def _known_background(layers: list[str] | str | None) -> bool:
+    """Never use the compositor's white starting canvas as an observed colour."""
+    if not layers:
+        return False
+    base = _parse_hex(layers if isinstance(layers, str) else layers[0])
+    return base is not None and base[3] == 1
+
+
+def _mechanical(row: dict[str, Any]) -> bool:
+    """Select only findings with a mechanical repair, never a semantic guess."""
+    rule = row.get("rule")
+    if rule == "color-contrast":
+        return not row.get("reason") and bool(row.get("foreground")) and _known_background(
+            row.get("background") or row.get("worst_bg")
+        )
+    if rule == "state-semantic-structure":
+        return row.get("audit") == "nested-interactive"
+    if rule == "state-target-size":
+        return row.get("status") == "REVIEW" and bool(row.get("limit"))
+    if rule == "type-user-scaling":
+        return bool(row.get("overflow_px") or row.get("audit") == "text-zoom-clipped")
+    return rule in ("color-protan-contrast", "color-not-alone", "type-spacing-override")
+
+
 def build_patch(
     report: dict[str, Any],
     *,
     include_target_sizes: bool = True,
     exclude_target_selectors: set[str] | None = None,
     step: int = 1,
+    mechanical_only: bool = False,
+    only_rule: str | None = None,
+    only_selectors: set[str] | None = None,
 ) -> tuple[str, str, list[dict[str, str]]]:
     """Build deterministic scheme-aware CSS + DOM patch script and human-readable patch summary."""
     findings = [f for f in (report.get("findings") or ()) if isinstance(f, dict)]
@@ -385,13 +414,23 @@ def build_patch(
     overflow_places: list[str] = []
     surface_gap = False
 
+    # Filter operations, not the report: bindings still need all measured
+    # nodes and both schemes, including those outside a fallback subset.
     for row in findings:
         rid = str(row.get("rule") or "")
+        if only_rule is not None and rid != only_rule:
+            continue
+        if mechanical_only and not _mechanical(row):
+            continue
         status = str(row.get("status") or "")
         audit = str(row.get("audit") or "")
         reason = str(row.get("reason") or "")
         scheme = _scheme_of(row)
         places = _places_for(row)
+        if only_selectors is not None:
+            places = [sel for sel in places if sel in only_selectors]
+            if not places or reason == "surface":
+                continue
 
         if rid == "color-contrast" and reason == "surface":
             surface_gap = True
@@ -421,7 +460,7 @@ def build_patch(
                             bg,
                             f"Adjust {scheme}-scheme ink from {fg} to {fixed} (>= {limit:g}:1).",
                         )
-                        if audit == "pixel-contrast" and status == "REVIEW":
+                        if not mechanical_only and audit == "pixel-contrast" and status == "REVIEW":
                             add_css(
                                 sel,
                                 "opacity: 1 !important; text-shadow: none !important;",
@@ -449,6 +488,8 @@ def build_patch(
                 if not pair:
                     continue
                 fg, bg = pair
+                if mechanical_only and not _known_background(bg):
+                    continue
                 fixed_fg, fixed_bg = solve_protan_pair(fg, bg, limit, margin=0.25)
                 eff_bg = [fixed_bg] if fixed_bg else bg
                 if fixed_fg:
@@ -761,7 +802,7 @@ def build_patch(
 
         elif rid == "state-semantic-structure" and audit == "nested-interactive":
             for sel in places:
-                dom_ops.append({"op": "fix_nested_interactive", "selector": sel})
+                dom_ops.append({"op": "fix_nested_interactive", "selector": sel, "mechanical": mechanical_only})
                 actions.append({
                     "rule": "state-semantic-structure",
                     "selector": sel,
@@ -849,11 +890,11 @@ def build_patch(
             )
 
     # Emit one final winning contrast color per (scheme, selector).
-    for (scheme, sel), (fixed, _score, _is_protan, detail) in contrast_colors.items():
+    for (scheme, sel), (fixed, _score, is_protan, detail) in contrast_colors.items():
         add_css(
             sel,
             f"color: {fixed} !important; transition: none !important;",
-            "color-contrast",
+            "color-protan-contrast" if is_protan else "color-contrast",
             detail,
             media=scheme_media(scheme),
         )
@@ -1172,6 +1213,14 @@ def build_patch(
       let outer = el.parentElement && el.parentElement.closest(nestedHostSel);
       while (outer && outer.parentElement && outer.parentElement.closest(nestedHostSel)) {{
         outer = outer.parentElement.closest(nestedHostSel);
+      }}
+      // Only detach a direct, non-submitting button from a link that
+      // retains its own text. Never infer roles, labels or destinations.
+      if (op.mechanical && !(outer && outer === el.parentElement && outer.matches('a[href]') &&
+          el.matches('button[type=button i]') && Array.from(nodes.call(outer)).some(
+            n => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim()))) {{
+        unchanged.push(op.selector);
+        continue;
       }}
       if (outer && outer.parentNode) {{
         const ref = outer.nextSibling;
@@ -1585,6 +1634,18 @@ def _delta_summary(before: dict[str, Any], after: dict[str, Any]) -> dict[str, A
     }
 
 
+def _split_selectors(places: list[str], affected: set[str]) -> list[list[str]]:
+    """Try the unaffected selectors first; bisect when a regression has no local culprit."""
+    if len(places) < 2:
+        return []
+    if affected:
+        rest = [p for p in places if p not in affected]
+        if rest and len(rest) < len(places):
+            return [rest, [p for p in places if p in affected]]
+    mid = len(places) // 2
+    return [places[:mid], places[mid:]]
+
+
 async def run_before_after_async(
     browser,
     source,
@@ -1597,8 +1658,13 @@ async def run_before_after_async(
     shot_format: str = "webp",
     keyboard: bool = False,
     max_passes: int = 3,
+    proposals: Iterable[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Capture Before report + full-page shot, apply multi-pass patches, re-measure After."""
+    """Try reviewed groups in order, then re-measure mechanical patches.
+
+    Even an empty proposal list reserves semantic decisions for the reviewer.
+    Omitting it retains the generic preview's full set of heuristics.
+    """
     url, body, read = source
     asset_cache: dict[tuple[str, str], bytes] = {}
 
@@ -1637,49 +1703,119 @@ async def run_before_after_async(
 
     current = before
     applied_steps: list[tuple[str | None, str | None]] = []
-    accepted_actions: list[dict[str, str]] = []
+    accepted_actions: list[dict[str, Any]] = []
+    rejected: list[dict[str, str]] = []
 
-    for step in range(1, max(1, int(max_passes)) + 1):
-        targets = {
-            sel for row in current["findings"]
-            if row.get("rule") == "state-target-size" and row.get("status") == "REVIEW"
-            for sel in _places_for(row)
-        }
-        excluded: set[str] = set()
-        while True:
-            pass_css, pass_js, pass_actions = build_patch(current, exclude_target_selectors=excluded, step=step)
-            if not pass_actions or (not pass_css and not pass_js):
-                break
-            candidate_steps = applied_steps + [(pass_js or None, pass_css or None)]
-            cand, changes = await measure(candidate_steps)
-            if changes.get("collision") or changes.get("lost"):
-                break
+    async def try_patch(
+        css: str, js: str, actions: list[dict[str, Any]], *, affected: set[str] | None = None,
+    ) -> str | None:
+        """Replay accepted work plus one atomic candidate; commit only on strict progress."""
+        nonlocal current, baseline
+        step = (js or None, css or None)
+        cand, changes = await measure([*applied_steps, step])
+        if changes.get("collision"):
+            return "Patch marker collision."
+        if changes.get("lost"):
+            return "Lost selector, leaf text target or tracked node."
 
-            # Every attempt, including the final one without target sizing,
-            # must clear the same safety gate before comparing counts.
-            moved = changes.get("moved", {})
-            new_risks = _risks(cand, {}, changes.get("overlap_pairs", ())) - _risks(
-                current, moved, baseline.get("overlap_pairs", ())
-            )
-            if new_risks or _coverage_lost(current, cand, changes):
-                if excluded == targets:
-                    break
+        moved = changes.get("moved", {})
+        new_risks = _risks(cand, {}, changes.get("overlap_pairs", ())) - _risks(
+            current, moved, baseline.get("overlap_pairs", ())
+        )
+        if new_risks:
+            if affected is not None:
                 original = {new: old for old, new in moved.items()}
-                affected = {_base_selector(original.get(p, p)) for _, p in new_risks if p}
-                excluded = targets if excluded else (targets & affected or targets)
-                continue
+                affected.update(_base_selector(original.get(p, p)) for _, p in new_risks if p)
+            kind, place = next(iter(new_risks))
+            if len(kind) == 2:
+                return f"New overlap between {kind[0]} and {kind[1]}."
+            status, rule, audit, reason, scheme = kind
+            fault = audit or reason or rule
+            return f"New {status}: {rule} ({fault}, {scheme}) at {place or 'group'}."
+        if _coverage_lost(current, cand, changes):
+            return "Lost measurement coverage for text or targets."
+        if _score(cand) >= _score(current):
+            return "No progress in FAIL, REVIEW or UNKNOWN counts."
 
-            if _score(cand) >= _score(current):
-                break
-            applied_steps = candidate_steps
-            unchanged = set(changes.get("unchanged", ()))
-            accepted_actions.extend(
-                a for a in pass_actions if not (a["rule"] == "state-dead-controls" and a["selector"] in unchanged)
+        applied_steps.append(step)
+        unchanged = set(changes.get("unchanged", ()))
+        accepted_actions.extend(
+            a for a in actions if not (
+                a["selector"] in unchanged and a["rule"] in ("state-dead-controls", "state-semantic-structure")
             )
-            current = cand
-            baseline = changes
+        )
+        current, baseline = cand, changes
+        return None
+
+    if proposals is not None:
+        for group in proposals:
+            patch = reviewed_changes.compile_group(group)
+            if not any(
+                row.get("rule") == group["rule"] and row.get("status") in ("FAIL", "REVIEW", "UNKNOWN")
+                for row in current["findings"]
+            ):
+                continue
+            reason = await try_patch(*patch)
+            if reason:
+                rejected.append({"rule": group["rule"], "detail": group["detail"], "reason": reason})
+
+    def mechanical(rule: str | None = None, selectors: set[str] | None = None):
+        return build_patch(
+            current, step=len(applied_steps) + 1, mechanical_only=proposals is not None,
+            only_rule=rule, only_selectors=selectors,
+        )
+
+    # Each attempt reopens and inspects the whole page. Bound extra inspections
+    # across all passes, regardless of the number of findings or controls.
+    retries = 10
+    for _ in range(max(1, int(max_passes))):
+        start = current
+        broad = mechanical()
+        if not broad[2]:
             break
-        if len(applied_steps) < step:
+        implicated: set[str] = set()
+        if not await try_patch(*broad, affected=implicated):
+            continue
+
+        # Prefer independent ink fixes before layout or structural edits.
+        rules = dict.fromkeys(action["rule"] for action in broad[2])
+        for rule in sorted(rules, key=lambda r: r != "color-contrast"):
+            if not retries:
+                break
+            patch = mechanical(rule)
+            if not patch[2]:
+                continue
+            if current is start and patch[:2] == broad[:2]:
+                affected = implicated
+            else:
+                affected = set()
+                retries -= 1
+                if not await try_patch(*patch, affected=affected):
+                    continue
+
+            places = list(dict.fromkeys(
+                sel for row in current["findings"]
+                if row.get("rule") == rule and (proposals is None or _mechanical(row))
+                for sel in _places_for(row)
+            ))
+            pending = _split_selectors(places, affected)
+            # Breadth first: one large, difficult rule cannot consume every retry.
+            for _ in range(min(4, retries)):
+                if not pending:
+                    break
+                subset = pending.pop(0)
+                patch = mechanical(rule, set(subset))
+                if not patch[2]:
+                    continue
+                retries -= 1
+                affected = set()
+                if await try_patch(*patch, affected=affected):
+                    pending.extend(_split_selectors(subset, affected))
+                elif pending and baseline.get("moved"):
+                    # A label or wrapper may have shifted every later selector.
+                    moved = {_base_selector(k): _base_selector(v) for k, v in baseline["moved"].items()}
+                    pending = [[moved.get(sel, sel) for sel in group] for group in pending]
+        if current is start:
             break
 
     after = current
@@ -1697,5 +1833,6 @@ async def run_before_after_async(
         "screenshot_mime": shot_mime,
         "patch_css": "\n\n".join(css for _, css in applied_steps if css),
         "actions": accepted_actions,
+        "rejected": rejected,
         "delta": _delta_summary(before, after),
     }

@@ -218,6 +218,15 @@ def _image_dimensions(b64_data: str | None, fallback: tuple[int, int] = (1280, 8
     return fallback
 
 
+def _same_capture(before: str, after: str) -> bool:
+    # Browsers ignore whitespace in base64 data URLs. Avoid decoding two full screenshots.
+    if before == after:
+        return True
+    if any(c in before or c in after for c in " \t\r\n\f"):
+        return "".join(before.split()) == "".join(after.split())
+    return False
+
+
 def _box_index(report: dict) -> dict[str, dict]:
     obs = report.get("observations") or {}
     if not isinstance(obs, dict):
@@ -240,10 +249,14 @@ def _box_index(report: dict) -> dict[str, dict]:
     return boxes
 
 
-def _build_overlays(findings: Iterable[dict | None], boxes: dict[str, dict], view_w: int, view_h: int, *, side: str) -> dict[int, str]:
+def _build_overlays(
+    findings: Iterable[dict | None], boxes: dict[str, dict], view_w: int, view_h: int, *,
+    side: str, shared_marks: dict | None = None, slot_offsets: dict | None = None,
+) -> dict[int, str]:
     overlays = {}
     color_map = {"FAIL": "#b91c1c", "REVIEW": "#b45309", "UNKNOWN": "#475569"}
-    slot_offsets: dict[tuple[int, int], float] = {}
+    if slot_offsets is None:
+        slot_offsets = {}
     for idx, row in enumerate(findings, 1):
         if row is None:
             continue
@@ -255,6 +268,12 @@ def _build_overlays(findings: Iterable[dict | None], boxes: dict[str, dict], vie
             continue
         x, y = max(0.0, float(box["x"])), max(0.0, float(box["y"]))
         w, h = min(float(view_w) - x, float(box["w"])), min(float(view_h) - y, float(box["h"]))
+        if shared_marks is not None:
+            # One screenshot needs one mark per finding unless the status or location changed.
+            mark = (status, x, y, w, h)
+            if shared_marks.get(idx) == mark:
+                continue
+            shared_marks[idx] = mark
         badge_y = max(0.0, y - 18.0)
         pill_w = max(22.0, len(str(idx)) * 7.5 + 8.0)
         slot = (round(x / 8.0), round(badge_y / 8.0))
@@ -370,6 +389,23 @@ def _finding_cells(row: dict, names: dict, meta_map: dict) -> tuple[str, ...]:
     )
 
 
+def _markup_edits(edits: list[dict]) -> str:
+    """Describe the actual element changes, not the script used to measure them."""
+    items = []
+    for edit in edits:
+        changes = []
+        if tag := edit.get("tag"):
+            changes.append(f'change tag to <code>{escape(str(tag))}</code>')
+        for name, value in edit.get("set", {}).items():
+            changes.append(f'set <code>{escape(str(name))}="{escape(str(value))}"</code>')
+        for name in edit.get("remove", ()):
+            changes.append(f'remove <code>{escape(str(name))}</code>')
+        if "text" in edit:
+            changes.append(f'replace text with <code>{escape(str(edit["text"]))}</code>')
+        items.append(f'<li><code>{escape(str(edit["selector"]))}</code>: {"; ".join(changes)}</li>')
+    return f'<ul>{"".join(items)}</ul>'
+
+
 def render_html_report(
     report: dict,
     target: str,
@@ -401,18 +437,39 @@ def render_html_report(
     stage_h = max(shot_h, after_h) if after_screenshot_b64 else shot_h
     safe_mime = screenshot_mime if screenshot_mime in ("image/png", "image/webp") else "image/png"
 
-    has_curtain = bool(screenshot_b64 and after_screenshot_b64 and preview)
-    overlays = _build_overlays(findings, _box_index(report), shot_w, shot_h, side="before") if screenshot_b64 else {}
+    patch = autofix_meta if preview and isinstance(autofix_meta, dict) else {}
+    actions = patch.get("actions") or []
+    patch_css = str(patch.get("patch_css") or "").strip()
+    no_edits = patch.get("actions") == [] and not patch_css
+    llm = patch.get("author") == "llm"
+    preview_label = "LLM-proposed patch" if llm else "autofix preview"
+    has_images = bool(preview and screenshot_b64 and after_screenshot_b64)
+    same_image = has_images and (shot_w, shot_h) == (after_w, after_h) and _same_capture(screenshot_b64, after_screenshot_b64)
+    single_preview = same_image or no_edits
+    has_curtain = has_images and not single_preview
+    shared_marks = {} if same_image else None
+    slots = {} if same_image else None
+    overlays = (
+        _build_overlays(findings, _box_index(report), shot_w, shot_h, side="before",
+                        shared_marks=shared_marks, slot_offsets=slots)
+        if screenshot_b64 else {}
+    )
     after_overlays = (
-        _build_overlays((a for _, a in pairs), _box_index(after_report), after_w, after_h, side="after")
-        if has_curtain else {}
+        _build_overlays((a for _, a in pairs), _box_index(after_report), after_w, after_h, side="after",
+                        shared_marks=shared_marks, slot_offsets=slots)
+        if has_curtain or same_image else {}
+    )
+    before_counts = _finding_counts(report, findings)
+    after_counts = _finding_counts(after_report, after_findings) if preview else None
+    show_changes = preview and (
+        not single_preview or before_counts != after_counts or any(b != a for b, a in pairs)
     )
 
     fail_rules = {str(r.get("rule") or "") for r in findings if r.get("status") == "FAIL" and r.get("rule")}
     # A different audit or location can introduce a FAIL for a previously reviewed rule.
     # Show the rule-level escalation without claiming the two observations are identical.
     escalated_rules = set()
-    if preview:
+    if show_changes:
         reviewed = {r["rule"] for r in findings if r.get("rule") and r.get("status") == "REVIEW"}
         failed_after = {r["rule"] for r in after_findings if r.get("rule") and r.get("status") == "FAIL"}
         escalated_rules = (reviewed - fail_rules) & failed_after
@@ -423,6 +480,7 @@ def render_html_report(
         idx_cell = str(idx)
         statuses = []
         before_cells = after_cells = None
+        distinguish_sides = has_curtain or (idx in overlays and idx in after_overlays)
         for side, row, annotations in (("before", before, overlays), ("after", after, after_overlays)):
             if row is None:
                 continue
@@ -434,12 +492,14 @@ def render_html_report(
                 before_cells = _finding_cells(row, names, meta_map)
             else:
                 after_cells = _finding_cells(row, after_names, after_meta)
-            if has_curtain and idx in annotations:
+            if (has_curtain or single_preview) and idx in annotations:
+                suffix = f" {side}" if distinguish_sides else ""
+                label = side.title() if distinguish_sides else "Show"
                 idx_cell += (
                     f'<br><button type="button" class="idx-btn" data-jump-idx="{idx}" data-side="{side}" '
-                    f'data-status="{st_cls}" aria-label="Highlight finding {idx} {side}">{side.title()}</button>'
+                    f'data-status="{st_cls}" aria-label="Highlight finding {idx}{suffix}">{label}</button>'
                 )
-            elif preview:
+            elif preview and not single_preview:
                 idx_cell += f'<br><small>{side.title()}</small>'
 
         cells = before_cells or after_cells
@@ -450,7 +510,7 @@ def render_html_report(
             ]
 
         preview_td = ""
-        if preview:
+        if show_changes:
             note = ""
             if before is None:
                 badge, change = "open", "Introduced"
@@ -534,36 +594,53 @@ def render_html_report(
                 '</section>'
             )
 
-    fail_n, rev_n, unk_n = _finding_counts(report, findings)
+    preview_notice = ""
+    if no_edits:
+        preview_notice = "<h2>No safe improvement was accepted. No edits were applied.</h2>"
+    elif same_image:
+        if show_changes:
+            preview_notice = "<h2>The findings changed, but the screenshots are identical.</h2>"
+        elif actions or patch_css:
+            preview_notice = "<h2>The edits are not visible in this screenshot.</h2>"
+        else:
+            preview_notice = "<h2>The screenshots are identical.</h2>"
+
     if preview:
-        af_fail, af_rev, af_unk = _finding_counts(after_report, after_findings)
-        fail_cls = "stat stat-improved" if af_fail < fail_n else "stat"
-        rev_cls = "stat stat-improved" if af_rev < rev_n else "stat"
-        unk_cls = "stat stat-improved" if af_unk < unk_n else "stat"
-        unk_text = f"UNKNOWN {unk_n}" if af_unk == unk_n else f"UNKNOWN {unk_n} → {af_unk}"
-        stats_html = (
-            '<div class="stats" aria-label="Before and after autofix preview counts">'
-            f'<span class="{fail_cls}">FAIL {escape(str(fail_n))} → {escape(str(af_fail))}</span>'
-            f'<span class="{rev_cls}">REVIEW {escape(str(rev_n))} → {escape(str(af_rev))}</span>'
-            f'<span class="{unk_cls}">{escape(unk_text)}</span>'
-            '</div>'
-        )
+        count_label = f"Before and after {preview_label} counts" if show_changes else "Finding counts"
+        stats = []
+        for status, start, end in zip(("FAIL", "REVIEW", "UNKNOWN"), before_counts, after_counts):
+            cls = "stat stat-improved" if end < start else "stat"
+            delta = f" → {end}" if end != start else ""
+            stats.append(f'<span class="{cls}">{status} {start}{delta}</span>')
+        stats_html = f'<div class="stats" aria-label="{count_label}">{"".join(stats)}</div>'
         has_skipped_after = any(r.get("reason") == "skipped" for r in after_findings)
         caveat_note = (
             ' Remaining offline-static UNKNOWN items (such as <code>scripts</code>, <code>resources</code>, '
             '<code>media</code>, <code>field</code>, or <code>generated</code>) and collapsed-menu '
             '<code>skipped</code> items are intentional unmeasured boundaries under Axiom A1.1 that require '
             '<code>--live --steps</code> or human inspection rather than stylesheet patches.'
-            if (af_unk > 0 or has_skipped_after)
+            if (after_counts[2] > 0 or has_skipped_after)
             else ""
         )
+        if no_edits:
+            method = "The report shows the original page."
+        elif llm:
+            method = (
+                "DesignVerify measured LLM-authored changes, with mechanical fixes where needed. "
+                "Opening this report does not run a model."
+            )
+        else:
+            method = (
+                "Autofix preview applies minimal mechanical CSS/DOM patches inside "
+                "DesignVerify’s isolated browser world and re-measures the result."
+            )
+        resolved = " Resolved means the finding was not observed again, not that the rule passed." if show_changes else ""
         advisory_note = (
-            '<p class="meta">Autofix preview applies minimal mechanical CSS/DOM patches inside '
-            'DesignVerify’s isolated browser world and re-measures the result. Advisory only — never '
-            'a redesign or certification. Resolved means the finding was not observed again, '
-            f'not that the rule passed.{caveat_note}</p>'
+            f'<p class="meta">{method} Advisory only — never a redesign or certification.'
+            f'{resolved}{caveat_note}</p>'
         )
     else:
+        fail_n, rev_n, unk_n = before_counts
         stats_html = (
             '<div class="stats">'
             f'<span class="stat">FAIL: {escape(str(fail_n))}</span>'
@@ -574,29 +651,24 @@ def render_html_report(
         advisory_note = ""
 
     curtain_open = shot_html = curtain_close = ""
+    labels_button = (
+        '<button type="button" class="toggle-btn" id="labels-toggle" aria-pressed="true">Labels</button>'
+        if has_curtain or (single_preview and (overlays or after_overlays)) else ""
+    )
     if has_curtain:
         before_label = "Before original full-page screenshot"
-        after_label = "After autofix preview full-page screenshot"
+        after_label = f"After {preview_label} full-page screenshot"
+        slider_label = "Before and after LLM-proposed patch" if llm else "Before and after comparison curtain"
         before_svg = f'<svg class="ov ov-before" viewBox="0 0 {shot_w} {shot_h}" preserveAspectRatio="none" aria-hidden="true">{"".join(overlays.values())}</svg>'
         after_svg = f'<svg class="ov ov-after" viewBox="0 0 {after_w} {after_h}" preserveAspectRatio="none" aria-hidden="true">{"".join(after_overlays.values())}</svg>'
-        if shot_w == after_w and shot_h == after_h and screenshot_b64 == after_screenshot_b64:
-            # The shared image sizes both layers; only their annotations need clipping.
-            shot_html = (
-                '<div class="curtain-layer"><div class="curtain-canvas">'
-                f'<img src="data:{safe_mime};base64,{escape(screenshot_b64)}" alt="" width="{shot_w}" height="{shot_h}">'
-                f'<div class="curtain-layer curtain-after" role="img" aria-label="{after_label}">{after_svg}</div>'
-                f'<div class="curtain-layer curtain-before" role="img" aria-label="{before_label}">{before_svg}</div>'
-                '</div></div>'
-            )
-        else:
-            shot_html = (
-                '<div class="curtain-layer curtain-after"><div class="curtain-canvas">'
-                f'<img src="data:{safe_mime};base64,{escape(after_screenshot_b64)}" alt="{after_label}" width="{after_w}" height="{after_h}">'
-                f'{after_svg}</div></div>'
-                '<div class="curtain-layer curtain-before"><div class="curtain-canvas">'
-                f'<img src="data:{safe_mime};base64,{escape(screenshot_b64)}" alt="{before_label}" width="{shot_w}" height="{shot_h}">'
-                f'{before_svg}</div></div>'
-            )
+        shot_html = (
+            '<div class="curtain-layer curtain-after"><div class="curtain-canvas">'
+            f'<img src="data:{safe_mime};base64,{escape(after_screenshot_b64)}" alt="{after_label}" width="{after_w}" height="{after_h}">'
+            f'{after_svg}</div></div>'
+            '<div class="curtain-layer curtain-before"><div class="curtain-canvas">'
+            f'<img src="data:{safe_mime};base64,{escape(screenshot_b64)}" alt="{before_label}" width="{shot_w}" height="{shot_h}">'
+            f'{before_svg}</div></div>'
+        )
         curtain_open = (
             '<section class="card curtain-card" id="visual-comparison">'
             '<div class="curtain-head">'
@@ -606,16 +678,15 @@ def render_html_report(
             '<strong class="seam-after">After</strong>'
             '<span class="curtain-hint">Hover to compare</span>'
             '</span>'
-            '<button type="button" class="toggle-btn" id="labels-toggle" aria-pressed="true">Labels</button>'
-            '</div>'
-            '<noscript><p class="meta">JavaScript is disabled: showing static 50/50 split between Before (left) and After autofix preview (right).</p></noscript>'
+            f'{labels_button}</div>'
+            f'<noscript><p class="meta">JavaScript is disabled: showing static 50/50 split between Before (left) and After {preview_label} (right).</p></noscript>'
             f'<div class="curtain-stage" id="curtain-stage" '
             f'style="--split:50%;aspect-ratio:{stage_w}/{stage_h};max-width:{stage_w}px">'
         )
         curtain_close = (
             '<div class="curtain-divider" id="curtain-divider">'
             '<div class="curtain-knob" id="curtain-handle" tabindex="0" role="slider" '
-            'aria-label="Before and after comparison curtain" '
+            f'aria-label="{slider_label}" '
             'aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50% before, 50% after">'
             '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" '
             'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
@@ -625,34 +696,39 @@ def render_html_report(
             '</section>'
         )
     elif screenshot_b64:
+        title = "Page annotations" if single_preview else "Viewport annotations"
+        alt = "Rendered page screenshot" if single_preview else "Rendered viewport screenshot"
         shot_html = (
-            f'<section class="card"><h2>Viewport annotations ({shot_w} × {shot_h})</h2>'
+            f'<section class="card"><div class="sec-head"><h2>{title} ({shot_w} × {shot_h})</h2>{labels_button}</div>'
             '<div class="shot-wrap">'
-            f'<img src="data:{safe_mime};base64,{escape(screenshot_b64)}" alt="Rendered viewport screenshot" width="{shot_w}" height="{shot_h}">'
-            f'<svg class="ov ov-before" viewBox="0 0 {shot_w} {shot_h}" preserveAspectRatio="none" aria-hidden="true">{"".join(overlays.values())}</svg>'
+            f'<img src="data:{safe_mime};base64,{escape(screenshot_b64)}" alt="{alt}" width="{shot_w}" height="{shot_h}">'
+            f'<svg class="ov ov-before" viewBox="0 0 {shot_w} {shot_h}" preserveAspectRatio="none" aria-hidden="true">'
+            f'{"".join(overlays.values())}{"".join(after_overlays.values())}</svg>'
             '</div></section>'
         )
 
     patch_html = ""
-    if preview and isinstance(autofix_meta, dict):
-        actions = autofix_meta.get("actions") or []
-        patch_css = str(autofix_meta.get("patch_css") or "").strip()
+    if actions or patch_css:
         action_rows = []
         for a in actions[:120]:
             if not isinstance(a, dict):
                 continue
+            markup = _markup_edits(a["edits"]) if a.get("source") == "llm" and a.get("edits") else ""
             action_rows.append(
                 f'<tr><td><code>{escape(str(a.get("rule") or ""))}</code></td>'
                 f'<td>{escape(str(a.get("action") or "").upper())}</td>'
                 f'<td><code>{escape(str(a.get("selector") or ""))}</code></td>'
-                f'<td>{escape(str(a.get("detail") or ""))}</td></tr>'
+                f'<td>{escape(str(a.get("detail") or ""))}{markup}</td></tr>'
             )
         css_block = f'<pre class="patch-code"><code>{escape(patch_css)}</code></pre>' if patch_css else ""
         if action_rows or css_block:
+            patch_title = preview_label if llm else "Proposed mechanical autofix patch"
+            unit = "operation" if len(actions) == 1 else "operations"
+            operations = f" ({len(actions)} {unit})" if actions else ""
             patch_html = (
                 '<details class="card">'
-                f'<summary><strong>Proposed mechanical autofix patch ({len(actions)} operations)</strong></summary>'
-                '<p class="meta">Review and adapt these mechanical edits in your real source files, then re-run DesignVerify independently.</p>'
+                f'<summary><strong>{patch_title}{operations}</strong></summary>'
+                '<p class="meta">Review and adapt these edits in your real source files, then re-run DesignVerify independently.</p>'
                 + (
                     '<div style="overflow-x:auto"><table>'
                     '<thead><tr><th>Rule</th><th>Kind</th><th>Target</th><th>Change</th></tr></thead>'
@@ -682,8 +758,16 @@ def render_html_report(
             f'(previous total: {int(binfo["previous_total"])}).</p>'
         )
 
+    rejected = "".join(
+        f'<li><code>{escape(str(item.get("rule") or ""))}</code> {escape(str(item.get("detail") or ""))}'
+        f' — {escape(str(item.get("reason") or ""))}</li>'
+        for item in patch.get("rejected") or () if isinstance(item, dict)
+    )
+    rejected_html = f'<p><strong>LLM proposals not applied</strong></p><ul>{rejected}</ul>' if rejected else ""
     scope_text = str(report.get("scope") or "").strip()
-    scope_body = "".join(part for part in (advisory_note, ax_html, base_html, f'<p class="meta">{escape(scope_text)}</p>' if scope_text else "") if part)
+    scope_body = advisory_note + ax_html + base_html + rejected_html
+    if scope_text:
+        scope_body += f'<p class="meta">{escape(scope_text)}</p>'
     scope_html = (
         f'<details class="scope-details"><summary>Scope &amp; advisory limits</summary>{scope_body}</details>'
         if scope_body
@@ -701,12 +785,12 @@ def render_html_report(
             '</div>'
         )
 
-    col_span = 7 if preview else 6
-    preview_th = "<th>Preview</th>" if preview else ""
+    col_span = 7 if show_changes else 6
+    preview_th = "<th>Preview</th>" if show_changes else ""
     tbody = "\n".join(rows_html) or f'<tr><td colspan="{col_span}">No findings in this report.</td></tr>'
 
     curtain_script = ""
-    if has_curtain or findings_filter_html:
+    if labels_button or findings_filter_html:
         curtain_script = """<script>
 (() => {
   const stage = document.getElementById('curtain-stage');
@@ -787,9 +871,13 @@ def render_html_report(
       document.querySelectorAll('.ann-group.is-active').forEach(g => g.classList.remove('is-active'));
       const g = document.querySelector(`.ann-group[data-side="${side}"][data-idx="${idx}"]`);
       if (g) {
-        setSplit(side === 'before' ? 100 : 0);
+        if (handle) {
+          setSplit(side === 'before' ? 100 : 0);
+          handle.focus({preventScroll: true});
+        } else {
+          g.parentNode.appendChild(g);
+        }
         g.classList.add('is-active');
-        handle.focus({preventScroll: true});
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         g.scrollIntoView({block: 'center', behavior: reduced ? 'auto' : 'smooth'});
       }
@@ -804,6 +892,7 @@ def render_html_report(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DesignVerify Report — {escape(str(target))}</title>
+<noscript><style>.idx-btn, .seg, .toggle-btn, .curtain-hint, .curtain-knob {{ display: none !important; }}</style></noscript>
 <style>
   *, *::before, *::after {{ box-sizing: border-box; }}
   body {{ font: 14px/1.45 system-ui, -apple-system, sans-serif; margin: 0; padding: 16px; color: #0f172a; background: #f8fafc; }}
@@ -817,6 +906,7 @@ def render_html_report(
   .stats {{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }}
   .stat {{ padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 999px; font-weight: 700; font-size: 12px; background: #f8fafc; color: #0f172a; }}
   .stat-improved {{ border-color: #86efac; color: #166534; background: #f0fdf4; }}
+  .stats + h2 {{ margin-top: 10px; }}
   .scope-details {{ margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 8px; }}
   .scope-details summary, details.card > summary {{ cursor: pointer; padding: 5px 0; line-height: 18px; min-height: 28px; }}
   .scope-details summary {{ font-size: 12px; font-weight: 600; color: #475569; }}
@@ -878,10 +968,11 @@ def render_html_report(
 <main class="wrap">
 <header class="card">
   <div class="report-head">
-    <h1>DesignVerify Report</h1>
+    <h1>DesignVerify Report{" — LLM-proposed patch" if llm and not no_edits else ""}</h1>
     <code class="target-path">{escape(str(target))}</code>
   </div>
   {stats_html}
+  {preview_notice}
   {scope_html}
 </header>
 {curtain_open}{shot_html}{curtain_close}

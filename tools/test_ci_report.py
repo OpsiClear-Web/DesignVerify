@@ -335,18 +335,18 @@ class CIReportTests(unittest.TestCase):
         asyncio.run(_check_all())
 
     @staticmethod
-    def _white_png_b64(w, h, compression=1):
+    def _solid_png_b64(w, h, pixel=b"\xff\xff\xff"):
         def _png_chunk(tag: bytes, data: bytes) -> bytes:
             crc = zlib.crc32(tag + data) & 0xFFFFFFFF
             return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
 
         ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
-        raw = (b"\x00" + b"\xff\xff\xff" * w) * h
-        png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", zlib.compress(raw, compression)) + _png_chunk(b"IEND", b"")
+        raw = (b"\x00" + pixel * w) * h
+        png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", zlib.compress(raw, 1)) + _png_chunk(b"IEND", b"")
         return base64.b64encode(png).decode("ascii")
 
     def test_html_report_svg_overlay_aligns_and_separates_colocated_badges(self):
-        shot_b64 = self._white_png_b64(1280, 800)
+        shot_b64 = self._solid_png_b64(1280, 800)
 
         report = {
             "scope": "Overlay alignment check",
@@ -461,8 +461,7 @@ class CIReportTests(unittest.TestCase):
             screenshot_size=(1280, 1600),
             screenshot_mime="image/webp",
             after_report=after,
-            after_screenshot_b64=b64_webp,
-            after_screenshot_size=(1280, 1600),
+            after_screenshot_b64=base64.b64encode(vp8x[:-3] + (1619).to_bytes(3, "little")).decode("ascii"),
             autofix_meta={
                 "patch_css": "html > body > input { color: #111111 !important; } /* <script>x</script> */",
                 "actions": [{"rule": "color-contrast", "action": "css", "selector": "html > body > input", "detail": "Darken <b>ink</b>"}],
@@ -509,7 +508,9 @@ class CIReportTests(unittest.TestCase):
             ],
         }
         html = ci_report.render_html_report(before, "page.html", after_report=after)
-        self.assertIn("FAIL 1 → 1", html)
+        self.assertIn("FAIL 1</span>", html)
+        self.assertNotIn("FAIL 1 → 1", html)
+        self.assertIn("REVIEW 1 → 0", html)
         self.assertIn("Findings (4)", html)
         self.assertEqual(html.count(">Resolved</span>"), 1)
         self.assertIn("Rule escalated: REVIEW → FAIL", html)
@@ -540,12 +541,89 @@ class CIReportTests(unittest.TestCase):
         self.assertEqual(one_left.count(">Resolved</span>"), 2)
         self.assertNotIn(">Escalated</span>", one_left)
 
-    def test_curtain_shares_only_identical_screenshots_and_renders_without_script(self):
+    def test_preview_no_edits_shows_original_and_explains_rejected_changes(self):
+        before = self._sample_report()
+        original = self._solid_png_b64(200, 100)
+        other = self._solid_png_b64(200, 100, b"\xaa\xaa\xaa")
+        for shot in (original, other):
+            with self.subTest(identical=shot == original):
+                html = ci_report.render_html_report(
+                    before, "preview.html", screenshot_b64=original, after_report=self._sample_report(),
+                    after_screenshot_b64=shot,
+                    autofix_meta={"actions": [], "patch_css": "", "rejected": [{
+                        "rule": "color-contrast", "detail": "Darken <b>ink</b>",
+                        "reason": "New failure: <script>bad()</script>",
+                    }]},
+                )
+                self.assertIn("No safe improvement was accepted", html)
+                self.assertIn("LLM proposals not applied", html)
+                self.assertIn("Darken &lt;b&gt;ink&lt;/b&gt;", html)
+                self.assertIn("New failure: &lt;script&gt;bad()&lt;/script&gt;", html)
+                self.assertNotIn("<script>bad()", html)
+                self.assertEqual(html.count("<img "), 1)
+                self.assertIn(original, html)
+                self.assertNotIn(other, html)
+                self.assertEqual(html.count('class="ann-group '), 1)
+                self.assertEqual(html.count('data-jump-idx="1"'), 1)
+                self.assertIn('id="labels-toggle"', html)
+                self.assertIn('data-row-filter="review"', html)
+                self.assertIn("2.1:1", html)
+                self.assertIn("FAIL 1</span>", html)
+                for text in ('role="slider"', 'id="curtain-stage"', "Hover to compare", ">Before<", ">After<",
+                             "→", "Still open", "<th>Preview</th>"):
+                    self.assertNotIn(text, html)
+
+    def test_llm_preview_distinguishes_measured_patch_from_autofix(self):
+        report = self._sample_report()
+        shot = self._solid_png_b64(200, 100)
+        meta = {
+            "author": "llm",
+            "actions": [{
+                "rule": "state-forms", "source": "llm", "action": "HTML", "detail": "LLM: link to <b>help</b>",
+                "edits": [{
+                    "selector": "nav > button", "tag": "a", "set": {"href": "#help", "title": "<b>Help</b>"},
+                    "remove": ["onclick"], "text": "</code><script>bad()</script>",
+                }],
+            }],
+            "patch_css": "p { color: black; }",
+        }
+        html = ci_report.render_html_report(
+            report, "preview.html", screenshot_b64=shot, after_report={"findings": []},
+            after_screenshot_b64=self._solid_png_b64(200, 100, b"\xaa\xaa\xaa"), autofix_meta=meta,
+        )
+        self.assertIn("LLM-authored changes, with mechanical fixes where needed", html)
+        self.assertIn("Opening this report does not run a model", html)
+        self.assertIn("LLM-proposed patch (1 operation)", html)
+        self.assertIn('alt="After LLM-proposed patch full-page screenshot"', html)
+        self.assertIn('aria-label="Before and after LLM-proposed patch"', html)
+        self.assertIn("LLM: link to &lt;b&gt;help&lt;/b&gt;", html)
+        self.assertIn("nav &gt; button", html)
+        self.assertIn("change tag to <code>a</code>", html)
+        self.assertIn('href="#help"', html)
+        self.assertIn('title="&lt;b&gt;Help&lt;/b&gt;"', html)
+        self.assertIn("remove <code>onclick</code>", html)
+        self.assertIn("&lt;/code&gt;&lt;script&gt;bad()&lt;/script&gt;", html)
+        self.assertNotIn("<script>bad()", html)
+        self.assertNotIn("autofix", html.lower())
+        self.assertIn("not that the rule passed", html)
+        self.assertIn("FAIL 1 → 0", html)
+        same = ci_report.render_html_report(
+            report, "preview.html", screenshot_b64=shot, after_report=report, after_screenshot_b64=shot,
+            autofix_meta=meta,
+        )
+        self.assertIn("The edits are not visible in this screenshot", same)
+        self.assertNotIn("No safe improvement", same)
+        self.assertNotIn('role="slider"', same)
+        self.assertIn("p { color: black; }", same)
+
+    def test_preview_static_image_and_real_curtain_render_without_script(self):
         from playwright.sync_api import sync_playwright
 
         before, after = self._sample_report(), self._sample_report()
         after["observations"]["text_runs"][0]["x"] = 100
-        shot = self._white_png_b64(200, 100)
+        after["findings"][0].update(status="REVIEW", observed="4:1")
+        after["counts"].update(FAIL=0, REVIEW=2)
+        shot = self._solid_png_b64(200, 100)
 
         def render(other, size=None):
             return ci_report.render_html_report(
@@ -553,10 +631,10 @@ class CIReportTests(unittest.TestCase):
                 after_screenshot_b64=other, after_screenshot_size=size,
             )
 
-        # Same pixels with different encodings exercise the two-image path as a visual reference.
-        other = self._white_png_b64(200, 100, compression=9)
+        other = self._solid_png_b64(200, 100, b"\xaa\xaa\xaa")
         shared, separate = render(shot), render(other)
         self.assertEqual(shared.count(shot), 1)
+        self.assertNotIn('role="slider"', render(shot + "\n"))
         self.assertEqual(separate.count(shot), 1)
         self.assertEqual(separate.count(other), 1)
         self.assertEqual(render(shot, (200, 120)).count(shot), 2)
@@ -566,40 +644,47 @@ class CIReportTests(unittest.TestCase):
                 page = browser.new_page(java_script_enabled=False)
                 page.set_content(separate)
                 stage = page.locator("#curtain-stage")
-                bounds = stage.bounding_box()
-                # Chrome antialiases the rounded border differently for clipped layers.
-                # Compare the full split and both overlays inside the 6px corner radius.
-                interior = dict(x=bounds["x"] + 6, y=bounds["y"],
-                                width=bounds["width"] - 12, height=bounds["height"])
-                reference = page.screenshot(clip=interior)
-                page.set_content(shared)
-                self.assertEqual(stage.bounding_box(), bounds)
-                self.assertEqual(stage.locator("img").evaluate("img => img.naturalWidth"), 200)
-                for label in ("Before original full-page screenshot", "After autofix preview full-page screenshot"):
+                self.assertTrue(stage.is_visible())
+                labels = ["Before original full-page screenshot", "After autofix preview full-page screenshot"]
+                for label in labels:
                     self.assertTrue(page.get_by_role("img", name=label).is_visible())
-                self.assertEqual(page.screenshot(clip=interior), reference)
+                self.assertEqual(stage.evaluate("""stage => {
+                    const r = stage.getBoundingClientRect();
+                    return [0.25, 0.75].map(f => document.elementFromPoint(
+                        r.left + f * r.width, r.top + r.height / 2).alt);
+                }"""), labels)
+                page.set_content(shared)
+                self.assertEqual(stage.count(), 0)
+                self.assertTrue(page.get_by_text("The findings changed, but the screenshots are identical.").is_visible())
+                self.assertEqual(page.locator("img").evaluate("img => img.naturalWidth"), 200)
+                self.assertEqual(page.locator(".ann-group").count(), 2)
+                self.assertTrue(page.locator('.ann-fail[data-side="before"]').is_visible())
+                self.assertTrue(page.locator('.ann-review[data-side="after"]').is_visible())
+                text = page.locator('[data-finding-row="1"]').inner_text()
+                for value in ("Before:", "After:", "2.1:1", "4:1", "Status changed"):
+                    self.assertIn(value, text)
             finally:
                 browser.close()
 
     def test_preview_jumps_and_filters_follow_matching_annotations_on_both_sides(self):
         from playwright.sync_api import sync_playwright
 
-        shot = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
+        shot = self._solid_png_b64(100, 100)
         boxes = {key: {"x": x, "y": 40, "w": 12, "h": 16} for key, x in (("a", 10), ("b", 50), ("c", 85))}
         observations = {"element_boxes": boxes}
         review = {"rule": "state-focus-order", "audit": "focus-obscured", "where": "b", "status": "REVIEW"}
         remaining = {"rule": "color-contrast", "where": "a", "status": "FAIL", "observed": "2:1"}
+        before = {"observations": observations, "findings": [
+            {"rule": "state-forms", "where": "c", "status": "FAIL"}, review, remaining,
+        ]}
+        after = {"observations": observations, "findings": [
+            {**remaining, "observed": "3:1"},
+            {"status": "UNKNOWN", "reason": "covered", "where": "c"},
+            {**review, "status": "FAIL", "observed": "Hidden stop"},
+        ]}
         html = ci_report.render_html_report(
-            {"observations": observations, "findings": [
-                {"rule": "state-forms", "where": "c", "status": "FAIL"}, review, remaining,
-            ]}, "preview.html",
-            screenshot_b64=shot, screenshot_size=(100, 100),
-            after_report={"observations": observations, "findings": [
-                {**remaining, "observed": "3:1"},
-                {"status": "UNKNOWN", "reason": "covered", "where": "c"},
-                {**review, "status": "FAIL", "observed": "Hidden stop"},
-            ]},
-            after_screenshot_b64=shot, after_screenshot_size=(100, 100),
+            before, "preview.html", screenshot_b64=shot, after_report=after,
+            after_screenshot_b64=self._solid_png_b64(100, 100, b"\xaa\xaa\xaa"),
         )
         with sync_playwright() as p:
             browser = p.chromium.launch(channel="chrome", chromium_sandbox=True)
@@ -632,6 +717,27 @@ class CIReportTests(unittest.TestCase):
                 self.assertEqual(active.get_attribute("data-side"), "after")
                 self.assertEqual(active.get_attribute("data-status"), "fail")
                 self.assertEqual(active.locator("rect").first.get_attribute("x"), "50.0")
+
+                page.set_content(ci_report.render_html_report(
+                    before, "preview.html", screenshot_b64=shot, after_report=after, after_screenshot_b64=shot,
+                ))
+                self.assertEqual(slider.count(), 0)
+                self.assertEqual(page.locator('.ann-group[data-idx="3"]').count(), 1)
+                page.get_by_role("button", name="Labels").click()
+                self.assertFalse(page.locator(".ov").is_visible())
+                page.get_by_role("button", name="Highlight finding 4").click()
+                self.assertTrue(active.is_visible())
+                self.assertEqual(active.get_attribute("data-status"), "unknown")
+                page.get_by_role("button", name="REVIEW", exact=True).click()
+                self.assertFalse(active.is_visible())
+                self.assertTrue(page.get_by_role("button", name="Highlight finding 2 after").is_disabled())
+                page.get_by_role("button", name="Highlight finding 2 before").click()
+                self.assertEqual(active.get_attribute("data-status"), "review")
+                page.get_by_role("button", name="FAIL", exact=True).click()
+                page.get_by_role("button", name="Highlight finding 2 after").click()
+                self.assertEqual(active.get_attribute("data-status"), "fail")
+                page.get_by_role("button", name="Highlight finding 3").click()
+                self.assertEqual(active.get_attribute("data-idx"), "3")
             finally:
                 browser.close()
 

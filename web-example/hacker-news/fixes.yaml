@@ -1,0 +1,53 @@
+- rule: color-contrast
+  selector: '.rank, .comhead, .subtext, .yclinks, #hnmain form'
+  detail: Darken the grey ranks, source domains, bylines, footer separators and search caption on the ivory table while keeping unread headlines black.
+  css: |
+    #hnmain :is(.rank, .comhead, .comhead a, .subtext, .subtext a, .yclinks, form),
+    #hnmain :is(.title, .yclinks) a:visited { color: #5a5a5a; }
+
+- rule: state-target-size
+  selector: '#hnmain a[href], #hnmain input[name="q"]'
+  detail: Center the small vote arrows in 24 px targets, enlarge the fine print and align ranks. Let links wrap within the table rather than clipping long headlines or pushing the page sideways.
+  css: |
+    #hnmain { min-width: 0; }
+    #hnmain .title { font-size: 0.9375rem; overflow: visible; }
+    #hnmain :is(.subtext, .comhead, .yclinks) { font-size: 0.8125rem; }
+    #hnmain .athing > td:has(.rank), #hnmain :is(.rank, .score) { font-variant-numeric: tabular-nums; }
+    #hnmain .rank { white-space: nowrap; line-height: max(24px, 1.4em); }
+    #hnmain a[href]:not(.noshow), #hnmain input[name="q"] {
+      display: inline-block;
+      min-width: 24px;
+      min-height: 24px;
+      max-width: 100%;
+      box-sizing: border-box;
+      line-height: max(24px, 1.4em);
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+    #hnmain .votelinks a[href]:not(.noshow), #hnmain a[href]:has(> img) {
+      display: inline-grid;
+      place-items: center;
+      margin: 0;
+    }
+    #hnmain .votearrow { margin: 0; }
+
+- rule: state-accessible-names
+  selector: '#hnmain img[src="y18.svg"], .hnname, .titleline, .morelink, #hnmain input[name="q"]'
+  detail: Name the home logo and search field, expose the masthead and stories as headings, and clarify that More opens the next page of stories.
+  edits:
+    - selector: '#hnmain img[src="y18.svg"]'
+      set: {alt: Hacker News home}
+    - selector: '#hnmain input[name="q"]'
+      set: {aria-label: Search}
+    - selector: '.hnname'
+      set: {role: heading, aria-level: '1'}
+    - selector: '.titleline'
+      set: {role: heading, aria-level: '2'}
+    - selector: '.morelink[rel="next"]'
+      text: More stories
+
+- rule: color-protan-contrast
+  selector: '#hnmain td[bgcolor="#ff6600"]:has(.pagetop)'
+  detail: Lighten only the orange masthead behind the black navigation links to increase contrast under the protanopia projection.
+  css: |
+    #hnmain td[bgcolor="#ff6600"]:has(.pagetop) { background-color: #ff751a; }

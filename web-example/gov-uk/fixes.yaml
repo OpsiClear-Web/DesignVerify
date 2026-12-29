@@ -1,0 +1,20 @@
+- rule: state-target-size
+  selector: .govuk-footer__list-item > .govuk-footer__link, .govuk-footer__inline-list-item > .govuk-footer__link
+  detail: Give each directory and support link a 24 px minimum hit height without changing the licence text or the footer columns.
+  css: |
+    .govuk-footer__list-item > .govuk-footer__link,
+    .govuk-footer__inline-list-item > .govuk-footer__link {
+      display: inline-block;
+      min-height: 24px;
+      vertical-align: top;
+    }
+- rule: state-target-size
+  selector: .homepage-most-viewed-list__item .gem-c-action-link__link, .homepage-most-active-list__item > .govuk-link
+  detail: Let the Popular and More on GOV.UK links use the height of their list rows instead of just the 23 px text box. Keep the arrows and existing gaps.
+  css: |
+    .homepage-most-viewed-list__item .gem-c-action-link__link,
+    .homepage-most-active-list__item > .govuk-link {
+      display: inline-block;
+      min-height: 24px;
+      vertical-align: top;
+    }
