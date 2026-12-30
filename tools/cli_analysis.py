@@ -371,7 +371,7 @@ def summarize_check_report(report: dict) -> dict:
     }
     if report.get("unloaded"):
         out["unloaded"] = list(report["unloaded"])
-    for key in ("live", "states", "live_rules", "baseline", "measurement", "verdict", "rules_not_tested"):
+    for key in ("live", "states", "live_rules", "baseline", "measurement", "verdict", "rules_not_tested", "asset_counts"):
         if key in report:
             out[key] = report[key]
     if "diagnosis" in report and isinstance(report["diagnosis"], dict):

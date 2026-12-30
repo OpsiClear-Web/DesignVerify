@@ -196,6 +196,7 @@ class AutofixMathTests(unittest.TestCase):
                     "audit": "placeholder-asset-url",
                     "where": "html > body > main > img",
                 },
+                dict(status="UNKNOWN", rule="type-user-scaling", audit="meta-viewport", reason="viewport", where="document"),
             ]
         }
         css, _, actions = autofix.build_patch(report)
@@ -384,6 +385,29 @@ class AutofixBrowserTests(unittest.TestCase):
         self.assertEqual([a["detail"] for a in result["actions"]], ["LLM: Both readable"])
         self.assertTrue(any(run["scheme"] == "dark" for run in result["after_report"]["observations"]["text_runs"]))
 
+    def test_preview_measures_and_photographs_the_end_of_ink_transitions(self):
+        html = """<!doctype html><html lang="en"><title>Links</title>
+            <style>body {font:16px/1.5 Arial; background:white; color:#111}
+            #note {color:#ddd; background:#fff; transition:background-color 60s linear}
+            @media (prefers-color-scheme:dark) {#note {color:#eee}}
+            @keyframes fade {from {color:#111} to {color:white}}
+            h1 {animation:fade 60s paused both}</style>
+            <h1>Links</h1><p id="note">Instructions</p></html>"""
+        css = "#note {background:#2a211d}"
+        result = self._run(
+            html, pixels=True, full_page=False,
+            proposals=[dict(rule="color-contrast", selector="#note", detail="Dark backing", css=css)],
+            archive=partial(preview_capture.collect, slug="fixture", collected="2026-02-01T00:00:00Z", max_height=800),
+        )
+        self.assertEqual([a["detail"] for a in result["actions"]], ["LLM: Dark backing"])
+        readings = {r["scheme"]: r["ratio"] for r in result["remeasured"]}
+        for scheme, ink in (("light", 221), ("dark", 238)):
+            self.assertAlmostEqual(readings[scheme], autofix.contrast_ratio((ink,) * 3, (42, 33, 29)))
+        # The archived dark screenshot uses a separate replay, not the measurement tab.
+        final = self._source(html.replace("</style>", css + "</style>"))
+        expected, _ = self.wait(preview_capture._dark(self.browser, final, (), 800))
+        self.assertTrue(expected and result["dark_screenshots"]["after"] == expected)
+
     def test_hide_in_dark_is_rejected_but_a_measured_match_to_light_is_accepted(self):
         group = dict(rule="color-contrast", selector="#note")
         dark = "@media (prefers-color-scheme:dark)"
@@ -494,8 +518,8 @@ class AutofixBrowserTests(unittest.TestCase):
             dict(group, detail="Stale", selector="#inactive"),
             dict(group, detail="Scoped"),
         ]
-        result = self._preview(self.gray_buttons, styles="html { color-scheme: light dark }" + self.gray_styles,
-                               proposals=proposals)
+        styles = "html {color-scheme:light dark} button {transition:color 60s linear}" + self.gray_styles
+        result = self._preview(self.gray_buttons, styles=styles, proposals=proposals)
         self.assertEqual([entry["detail"] for entry in result["rejected"]],
                          ["Broad", "ARIA", "Dark", "Unrelated edit", "Stale"])
         self.assertEqual([a["detail"] for a in result["actions"] if a.get("source") == "llm"], ["LLM: Scoped"])

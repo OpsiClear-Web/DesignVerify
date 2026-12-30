@@ -130,7 +130,7 @@
     "hacker-news/t07": "CLEAR",
     "hacker-news/title": "CLEAR",
     "hacker-news/zoom_locked": "CLEAR",
-    "iana/lang": "REVIEW",
+    "iana/lang": "FAIL",
     "iana/t01": "CLEAR",
     "iana/title": "CLEAR",
     "iana/zoom_locked": "CLEAR",
@@ -156,7 +156,7 @@
     "mantine/t11": "EXEMPT",
     "mantine/t12": "CLEAR",
     "mantine/title": "CLEAR",
-    "mantine/zoom_locked": "REVIEW",
+    "mantine/zoom_locked": "FAIL",
     "met-office/lang": "CLEAR",
     "met-office/t01": "CLEAR",
     "met-office/t02": "CLEAR",
@@ -301,7 +301,7 @@
     "sncf/t12": "CLEAR",
     "sncf/title": "CLEAR",
     "sncf/zoom_locked": "CLEAR",
-    "sqlite/lang": "REVIEW",
+    "sqlite/lang": "FAIL",
     "sqlite/t01": "CLEAR",
     "sqlite/t02": "CLEAR",
     "sqlite/title": "CLEAR",
@@ -383,5 +383,5 @@
     "who/zoom_locked": "CLEAR"
   },
   "schema_version": "field-baseline/1",
-  "sha256": "f0729a334e8e29b5ae5f742794cbe210df32d26124c786195569effb5775117a"
+  "sha256": "16e552b832919fa2ffd8afab8568dbed6f82be9748567265c73f436daf1f73df"
 }

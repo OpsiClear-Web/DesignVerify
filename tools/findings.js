@@ -542,9 +542,15 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
             'Set <meta name="viewport" content="width=device-width, initial-scale=1"> and check the page on a phone. As it is, a phone lays it out ' +
             `about ${laid_px} px wide and shrinks it: on a 390 px screen, 15 px text looks like ${Math.round(15 * 390 / laid_px)} px.`,
             {phone_px: laid_px});
-    if (zoom_locked)
-        add('REVIEW', 'type-user-scaling', 'document', 'the viewport setting switches off or limits zooming', 'zoom to at least 200% on every phone',
-            'Remove user-scalable=no and any maximum-scale below 2 from the viewport meta element.', {audit: 'meta-viewport'});
+    if (whole && zoom_locked === true)
+        add('FAIL', 'type-user-scaling', 'document', 'The viewport requests a zoom limit below 200%. Device enforcement was not tested',
+            'a viewport declaration allowing at least 200% zoom',
+            'Remove user-scalable=no or user-scalable=0 and any maximum-scale below 2 from the viewport meta element.', {audit: 'meta-viewport'});
+    if (whole && zoom_locked === null)
+        add('UNKNOWN', 'type-user-scaling', 'document', 'repeated or malformed viewport settings leave the requested zoom limit unclear',
+            'one unambiguous viewport declaration',
+            'Check the viewport elements and separate each setting with a comma. Then check zoom on a phone.',
+            {audit: 'meta-viewport', reason: 'viewport', count: 0});
 
     const kept = 'no loss or two-axis scrolling for ordinary content';
     // Without the page's styles, nothing says how it fits a narrow screen.
@@ -593,17 +599,23 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
             'content adapts cleanly across portrait and landscape viewports without overflow or clipping',
             'Ensure responsive layouts reflow cleanly in narrow landscape as well as portrait viewports.',
             {audit: 'orientation-reflow', overflow_px: orientation?.overflow || 0, places: orientation?.wide || orientation?.cut || []});
-    // A script could still set either one. A stylesheet can't.
-    const unless = missing(['scripts']), status = unless.length ? 'REVIEW' : 'FAIL', open = unless.length && {unless};
-    const {language, lang_given, title} = day.page;
-    if (whole && !language)
-        add(lang_given ? 'FAIL' : status, 'type-language', 'html', lang_given ? 'a lang attribute that names no language' : 'no lang attribute',
-            "a lang attribute naming the page's language",
-            lang_given ? 'Correct its value. A tag looks like en or en-GB, with a hyphen.' : 'Set lang on the html element and mark passages in other languages.',
-            {audit: lang_given ? 'html-lang-valid' : 'html-has-lang', ...!lang_given && open});
-    if (whole && !title)
-        add(status, 'state-orientation', 'document', 'no page title', 'a title describing the topic or purpose',
-            'Add a title element that names this page.', {audit: 'document-title', ...open});
+    if (whole) {
+        const {language, lang_given, title, live} = day.page;
+        observations.page = {language, title, zoom_locked};
+        // An omitted script cannot change the supplied markup. A failed dependency can leave the live DOM incomplete.
+        const scripts = day.missing.has('scripts'), status = live && scripts ? 'REVIEW' : 'FAIL';
+        const open = live && scripts && {unless: ['scripts']};
+        const scope = live ? 'the sampled live DOM' : 'the supplied HTML' + (scripts ? '. The live page may differ' : '');
+        if (!language)
+            add(lang_given ? 'FAIL' : status, 'type-language', 'html',
+                lang_given ? 'a lang attribute that names no language' : `The root lang attribute is missing or blank in ${scope}`,
+                "a lang attribute naming the page's language",
+                lang_given ? 'Correct its value. A tag looks like en or en-GB, with a hyphen.' : 'Set lang on the html element and mark passages in other languages.',
+                {audit: lang_given ? 'html-lang-valid' : 'html-has-lang', ...!lang_given && open});
+        if (!title)
+            add(status, 'state-orientation', 'document', `The page title is missing or blank in ${scope}`, 'a title describing the topic or purpose',
+                'Add a title element that names this page.', {audit: 'document-title', ...open});
+    }
     if (day.concealed.size) {
         const places = [...day.concealed], unless = missing(['scripts', 'styles']);
         add('REVIEW', 'state-focus-order', places[0], `${some(places.length, 'focusable control')} out of sight, without a style that shows ` +

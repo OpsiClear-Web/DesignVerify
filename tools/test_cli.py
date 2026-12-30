@@ -237,6 +237,32 @@ class CommandTests(unittest.TestCase):
             with self.subTest(term=term):
                 self.assertIn(rule, self.command("explain", term, invalid=True))
 
+    def test_grants_require_static_public_pixel_checks_without_echoing_urls(self):
+        asset = "https://cdn.invalid/theme?key=private-canary"
+        target = "https://page.invalid/"
+        for flags in ((), ("--pixels", "--live")):
+            errors = StringIO()
+            with redirect_stderr(errors), self.assertRaises(SystemExit):
+                cli.main(["check", target, "--asset", asset, *flags])
+            self.assertNotIn("private-canary", errors.getvalue())
+        for source, url in (("local.html", asset), (target, "https://private-canary@cdn.invalid/logo.png")):
+            error = self.command("check", source, "--pixels", "--asset", url, "--json", invalid=True)
+            self.assertIn("--asset", error)
+            self.assertNotIn("private-canary", error)
+
+    def test_saved_grants_do_not_authorize_a_recheck(self):
+        folder = self._folder()
+        before = folder / "before.json"
+        mode = measurement.settings(pixels=True, asset_digest=sha256(b"approved inputs").hexdigest())
+        before.write_text(json.dumps({"findings": [], "measurement": {"settings": mode}}), encoding="utf-8")
+        error = self.command("verify-fix", "local.html", "--before", str(before), "--pixels", "--json", invalid=True)
+        self.assertIn("--asset", error)
+        mode["assets"] = ["https://cdn.invalid/private-canary"]
+        before.write_text(json.dumps({"findings": [], "settings": mode}), encoding="utf-8")
+        error = self.command("verify-fix", "local.html", "--before", str(before), "--pixels", "--json", invalid=True)
+        self.assertIn("--asset", error)
+        self.assertNotIn("private-canary", error)
+
     def test_rejected_page_does_not_disclose_credentials(self):
         url = "https://user:credential-canary@127.0.0.1/?token=query-canary"
         error = self.command("check", url, "--json", invalid=True)
@@ -486,6 +512,13 @@ class FirstAuditTests(unittest.TestCase):
         program, *args = printed(text)
         self.assertEqual(program, "designverify")
         return self.run_command(*args, expected=expected)
+
+    def test_unassisted_check_cannot_suppress_findings_using_a_granted_baseline(self):
+        baseline = self.folder / "before.json"
+        mode = measurement.settings(pixels=True, asset_digest=sha256(b"approved inputs").hexdigest())
+        baseline.write_text(json.dumps({"findings": self.findings, "measurement": {"settings": mode}}), encoding="utf-8")
+        raw = self.run_command("check", str(self.page), "--pixels", "--baseline", str(baseline), "--json", expected=2)
+        self.assertIn("--asset", json.loads(raw)["error"])
 
     def test_compact_check_baselines_round_trip_between_cli_and_mcp(self):
         import mcp_server

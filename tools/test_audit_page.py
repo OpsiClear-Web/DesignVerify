@@ -133,7 +133,7 @@ class PastedPageTests(Page):
                    .replace("<title>", '<link rel="stylesheet" href="app.css"><title>').replace(' lang="en"', ""))
         self.expect("#findings-title").to_contain_text("1 failed")
         failed = self.page.locator("#findings h3:text-is('Failed') + h4 + ul")
-        expect(failed).to_contain_text("No lang attribute names the language")
+        expect(failed).to_contain_text("The root lang attribute is missing or blank in the supplied HTML")
         expect(failed).not_to_contain_text("may change this")
         self.expect("#findings").to_contain_text("Screen readers can’t say what it’s for. A stylesheet may change this.")
         self.expect("#findings").to_contain_text("Controls whose picture didn’t load“Call”")
@@ -146,11 +146,23 @@ class PastedPageTests(Page):
         self.expect("#findings").to_contain_text(f"limit {policy.LIMITS['pointer_px']} px")
         self.expect("#findings").to_contain_text(f"On touch screens the limit is {policy.LIMITS['touch_px']} px.")
 
-    def test_a_page_that_phones_shrink_or_lock_is_to_review(self):
-        for viewport, words in (("", "15 px text looks like 6 px"), (PHONE.replace('width">', 'width, user-scalable=no">'), "Zooming is switched off")):
-            with self.subTest(words):
-                self.assertIn("Nothing failed, 1 to review", self.audit(page("<p>Due today</p>").replace(PHONE, viewport)))
-                self.expect("#findings").to_contain_text(words)
+    def test_scripted_metadata_is_judged_only_in_the_supplied_html(self):
+        html = page("<p>Due today</p><script>document.title='Ready'; document.documentElement.lang='en'</script>")
+        self.assertIn("2 failed, scripts not run", self.audit(html.replace('lang="en"', '').replace("Ward list", " ")))
+        for item in ("root lang attribute", "page title"):
+            self.expect("#findings").to_contain_text(f"The {item} is missing or blank in the supplied HTML. The live page may differ.")
+        self.expect("#findings").to_contain_text("1 script not run")
+
+    def test_viewport_zoom_limits_are_not_phone_layout_reviews(self):
+        html = page("<p>Due today</p>")
+        self.assertIn("Nothing failed, 1 to review", self.audit(html.replace(PHONE, "")))
+        self.expect("#findings").to_contain_text("15 px text looks like 6 px")
+        restricted = html.replace("width=device-width", "width=device-width, user-scalable=no")
+        self.assertIn("1 failed, scripts not run", self.audit(restricted + "<script>start()</script>"))
+        self.expect("#findings").to_contain_text("The viewport requests a zoom limit below 200%. Device enforcement was not tested.")
+        self.audit(html.replace("width=device-width", "width=device-width, minimum-scale=1.0 maximum-scale=1.6, user-scalable=1"))
+        self.expect("#findings").to_contain_text("Repeated or malformed viewport settings leave the requested zoom limit unclear. Unresolved (UNKNOWN)")
+        self.expect("#findings").not_to_contain_text("Cut off")
 
     def test_rules_with_has_and_long_lists_of_selectors_count(self):
         many = ", ".join(f".state-{n}-of-the-imported-stylesheet" for n in range(60))
@@ -549,7 +561,7 @@ class PastedPageTests(Page):
     def test_it_only_says_what_it_can_know(self):
         self.audit('<h2>Beds</h2><p style="color: #222; background: #fff">Due today, <a href="#prices">prices below</a></p>')
         self.expect("#findings").to_contain_text("This is a section of a page")
-        self.expect("#findings").not_to_contain_text(re.compile("No title names the page|No lang attribute|Phones lay|isn’t on the page"))
+        self.expect("#findings").not_to_contain_text(re.compile("The page title|The root lang attribute|Phones lay|isn’t on the page"))
         self.audit(page("<p>Due today</p>").replace('lang="en"', 'lang="en_US"'))
         self.expect("#findings").to_contain_text("The page’s language code isn’t a real one")
         self.audit(page('<div style="width: 700px">Ward</div>').replace("<title>", '<link rel="stylesheet" href="app.css"><title>'))

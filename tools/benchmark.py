@@ -795,6 +795,15 @@ CORPUS: tuple[dict[str, Any], ...] = (
         slice_name="regression",
     ),
     _page(
+        "transparent-state-layer", "flawed", "Report settings",
+        "<main><h1>Settings</h1><form action='/reports/settings'><button data-disabled>"
+        "Save settings</button></form></main>",
+        extra_css="button { position: relative; background: #e9ecef; color: #adb5bd; } "
+        "button::before { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; }",
+        expected_rules=("color-contrast",),
+        slice_name="regression",
+    ),
+    _page(
         "release-link", "clean", "Download",
         "<main><h1>Download</h1><p>Check the <a href='/notes'>release notes</a> before installing.</p></main>",
         extra_css="@media (prefers-color-scheme: dark) { body { background: #162332; color: #d5dce5; } a { color: #acd3ff; } }",

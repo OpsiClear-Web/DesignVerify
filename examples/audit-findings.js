@@ -97,7 +97,7 @@ window.AuditFindings = (() => {
   const failures = {
     'color-contrast': ['color-contrast', 'Too faint', 'Lighthouse gave no figures that add up'],
     'target-size': ['state-target-size', 'Too small', 'Lighthouse gave no figures that add up'],
-    'meta-viewport': ['type-user-scaling', 'Blocked', 'Zooming is switched off or limited'],
+    'meta-viewport': ['type-user-scaling', 'Zoom limit', 'The viewport requests a zoom restriction. Device enforcement was not tested'],
     'link-in-text-block': ['color-not-alone', 'Colour only', 'Nothing else tells the link from the text around it'],
     'html-has-lang': ['type-language', 'Not set', 'No lang attribute names the language'],
     'html-lang-valid': ['type-language', 'Invalid', 'The page’s language code isn’t a real one'],
@@ -277,6 +277,7 @@ window.AuditFindings = (() => {
     shadow: 'Content in a shadow root left out',
     length: 'The page is too long to measure all of it. Paste one section at a time.',
     empty: 'No visible text could be measured',
+    viewport: 'Repeated or malformed viewport settings leave the requested zoom limit unclear.',
     section: 'This is a section of a page, so its title, language, phone settings and links within the page weren’t checked.'
   };
 
@@ -400,7 +401,9 @@ window.AuditFindings = (() => {
         row.value = 'Script link';
         row.detail = 'The link uses a javascript: URL. Test its action with the keyboard and pointer';
       }
-      if (audit === 'peer-overlap' && finding.observed) row.detail = finding.observed;
+      // Keep the engine's observation scope. Lighthouse does not supply these measurements.
+      if (finding.observed && (audit === 'peer-overlap' || audit === 'meta-viewport' || audit === 'html-has-lang' || audit === 'document-title'))
+        row.detail = finding.observed;
       if (unless) row.detail += `. A ${unless.map(cause => causes[cause]).join(' or ')} may change this`;
       if (row.detail.includes('. ')) row.detail += '.';
       add(status === 'FAIL' ? failed : review, [rule, row.value, row.limit, row.detail, scheme || ''].join(), row, at);

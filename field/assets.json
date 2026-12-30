@@ -1,0 +1,53 @@
+{
+  "mantine": [
+    "https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap"
+  ],
+  "who": [
+    "https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,700;1,400&display=swap",
+    "https://use.fontawesome.com/releases/v5.15.4/css/all.css",
+    "https://www.who.int/ResourcePackages/WHO/assets/dist/styles/main.min.css?v=14.0.7729.11820",
+    "https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,900;1,200;1,400;1,500;1,600&display=swap",
+    "https://fonts.googleapis.com/css?family=Noto+Sans+JP",
+    "https://fonts.googleapis.com/css?family=Noto+Serif+JP",
+    "https://fonts.googleapis.com/css?family=Roboto"
+  ],
+  "nasa": [
+    "https://www.nasa.gov/wp-content/uploads/2023/02/15404646465-7920e6d9b7-o.jpg?resize=300,200",
+    "https://www.nasa.gov/wp-content/uploads/2023/02/15404646465-7920e6d9b7-o.jpg?resize=1024,682",
+    "https://www.nasa.gov/wp-content/uploads/2026/12/nasa-2027-science-calendar-4k-b-3840x2160-1-e1797951813883.jpg?resize=1536,720"
+  ],
+  "national-gallery": [
+    "https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Cormorant+Garamond:wght@300;400;500;700&display=swap"
+  ],
+  "tokyo": [
+    "https://fonts.googleapis.com/earlyaccess/notosansjapanese.css",
+    "https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700",
+    "https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
+  ],
+  "gov-pl": [
+    "https://www.gov.pl/img/bg_gov_services_desk.jpg",
+    "https://www.gov.pl/img/icons/eu/eu-center-pl.svg"
+  ],
+  "brasil": [
+    "https://cdnjs.cloudflare.com/ajax/libs/Swiper/3.4.2/css/swiper.min.css",
+    "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.1/css/all.min.css",
+    "https://www.gov.br/++theme++padrao_govbr/govbrtheme-1b543ca.css"
+  ],
+  "msf": [
+    "https://www.msf.org/sites/default/files/css/css_tPPUIuZmEjyxKcY0bL46ja6TTp1motnpUiUOneWrbSY.css?delta=1&language=en&theme=msf_theme&include=eJxlkFFuwzAMQy8UNUcalJhJvNiWIclde_u5w4o52I8APgoCqVUUc9BWOd34kx8THp5iOd_sV07Ztg8_kDGvrGGQG9ibIlDl9eQdoyXi0H-AzDWWfeB7koXTAA6ojFIyar9NmeuAY9mEvCekJck6ZjzxpC3uPZcNNLHDnFYpjuKDkREi06Lg85K38P2qKBaq15JS4NpsPGcphl6QXp-iFLtXWXlXroe9__pHbq3UtvS1A2GypznyvLBhukd82fwzb1lCS_gG5xSlow"
+  ],
+  "un-ar": [
+    "https://cdn.jsdelivr.net/npm/bootstrap@3.4.1/dist/css/bootstrap.css",
+    "https://cdn.jsdelivr.net/npm/@unicorn-fail/drupal-bootstrap-styles@0.0.2/dist/3.3.1/7.x-3.x/drupal-bootstrap.css",
+    "https://fonts.googleapis.com/css?family=Roboto+Condensed:400,700|Roboto+Slab:400,700|Roboto:300,400,400i,500,700&display=swap&subset=cyrillic",
+    "https://fonts.googleapis.com/earlyaccess/droidarabickufi.css",
+    "https://fonts.googleapis.com/earlyaccess/notokufiarabic.css",
+    "https://fonts.googleapis.com/earlyaccess/notonaskharabic.css"
+  ],
+  "gob-mx": [
+    "https://fonts.googleapis.com/css2?family=Inter:wght@100;200&family=Montserrat:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap",
+    "https://framework-gb.cdn.gob.mx/assets/styles/main.css",
+    "https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css",
+    "https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap"
+  ]
+}

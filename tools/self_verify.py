@@ -949,6 +949,8 @@ def _coverage_gaps(before_page, before_ui, page, ui, *, previous, current, steps
         yield "The before and after reports use different static/live checks."
     if "pixels" in old and old["pixels"] != new.get("pixels"):
         yield "The before and after reports use different pixel checks."
+    if old.get("assets") != new.get("assets"):
+        yield "The before and after reports use different --asset inputs."
     raw_digest = (source.get("version") or {}).get("steps")
     if raw_digest and not old.get("steps"):
         if raw_digest != steps_hash:
@@ -1093,6 +1095,9 @@ def run_verify_fix(
         include_page, looks = True, ()
     else:
         prior, prior_page, prior_ui = _before_evidence(before_report)
+        if measurement.asset_digest(before_report) is not None:
+            raise ValueError("verify-fix cannot replay --asset inputs from a saved report. "
+                             "Use check --pixels with the same explicit --asset URLs on both pages.")
         if _omitted_failures(before_report, prior, prior_page, prior_ui):
             report_gaps.append("The before report omits some recorded FAILs. Supply unfiltered JSON or --before-page ORIGINAL.html.")
         include_page = prior_page is not None

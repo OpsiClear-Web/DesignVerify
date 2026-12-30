@@ -1,8 +1,8 @@
 """Opt-in collection for the repository field panel, not a live site crawler.
 
-Only pagecheck's pinned, size/time-limited HTTPS reader touches the network.
-Measure the anonymous sample frame first. Then give DV the same HTML and a
-frozen cache of same-origin styles (including failures), never a second fetch.
+Measure the anonymous sample frame once. Give both DV visits the same HTML
+and frozen same-origin styles, including failures. Only the pixel visit can
+use additional, explicitly granted assets. Chrome itself stays offline.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from playwright.async_api import Error, async_playwright
 import catalog
 import chrome
 import pagecheck
+from primitives import parse_json
 
 
 _FIELD = Path(__file__).resolve().parents[1] / "field"
@@ -25,18 +26,71 @@ _COUNT_KEYS = ("text_runs", "text_unmeasured", "text_skipped", "targets", "targe
                "FAIL", "REVIEW", "UNKNOWN", "complete")
 
 
-def contrast_status(report: dict, where: str) -> tuple[str, str | None]:
-    """One light-theme text node, including grouped findings, never its neighbours."""
-    rows = [f for f in report["findings"] if f["rule"] == "color-contrast" and f.get("scheme") == "light"
-            and (where == f["where"] or where in f.get("places", ()))]
-    if rows:
-        finding = min(rows, key=lambda f: ("FAIL", "UNKNOWN", "REVIEW").index(f["status"]))
-        return finding["status"], finding["disposition"]
-    for run in report["observations"]["text_runs"]:
-        if run["where"] == where and run["scheme"] == "light":
-            if run["minimum_ratio"] is not None and run["ratio"] >= run["minimum_ratio"]:
-                return "CLEAR", None
-    return "UNKNOWN", None
+def _reading(run, pixel, finding, unstyled):
+    """Keep the detector's own reading even when it isn't a reading of the labelled pair."""
+    if not run and not pixel:
+        if finding and finding.get("reason") and finding["status"] in ("UNKNOWN", "REVIEW"):
+            return dict(method="none", dv=finding["status"], disposition=finding["disposition"],
+                        reason="disabled" if finding["disposition"] == "exempt" else finding["reason"])
+        return dict(method="none", dv="UNKNOWN", disposition=None, reason="no-measurement")
+
+    if pixel:
+        run = pixel
+        ratio, limit = run["min_ratio"], run["limit"]
+        direct = pagecheck._direct_pixel(run) and run["mode"] == "bg_sample"
+        reason = "styles" if run["unstyled"] else run.get("review") or "effect"
+        evidence = dict(method="pixel", mode=run["mode"], background=[run["worst_bg"]])
+    else:
+        ratio, limit = run["ratio"], run["minimum_ratio"]
+        direct = limit is not None
+        reason = "styles" if unstyled else finding.get("review", "unclassified")
+        if not direct:
+            limit = finding.get("limit")
+        evidence = dict(method="css", background=run["background"])
+    evidence.update(foreground=run["foreground"], text_px=run["text_px"], weight=run["weight"],
+                    ratio=ratio, limit=limit)
+    if direct and ratio >= limit:
+        return dict(evidence, dv="CLEAR", disposition=None, reason="meets-limit")
+    if finding.get("status") == ("FAIL" if direct else "REVIEW"):
+        return dict(evidence, dv=finding["status"], disposition=finding["disposition"],
+                    reason="below-limit" if direct else reason)
+    return dict(evidence, dv="UNKNOWN", disposition=None, reason="no-finding" if direct else reason)
+
+
+def _readings(report, paths):
+    """Index exact light-theme text nodes, not parent elements, dark runs or grouped page errors."""
+    observations = report["observations"]
+    flat = {r["where"]: r for r in observations["text_runs"] if r["scheme"] == "light" and r["where"] in paths}
+    pixels = {r["id"]: r for r in observations.get("pixel_runs", ()) if r["scheme"] == "light" and r["id"] in paths}
+    findings, unstyled = {}, False
+    for row in report["findings"]:
+        if row["rule"] != "color-contrast" or row.get("scheme") != "light":
+            continue
+        if row.get("reason") == "styles":
+            unstyled = True
+        # A grouped omission can explain a missing reading or a native exemption.
+        # Its first place is not a measurement of the entire group.
+        if row.get("reason"):
+            for path in row.get("places") or (row["where"],):
+                if path in paths and path not in flat and path not in pixels:
+                    findings[path] = row
+        elif row["where"] in paths and ("ratio" in row or row.get("audit") == "pixel-contrast"):
+            if (row["where"] in pixels) == (row.get("audit") == "pixel-contrast"):
+                findings[row["where"]] = row
+    return {p: _reading(flat.get(p), pixels.get(p), findings.get(p, {}), unstyled) for p in paths}
+
+
+def _match(sample, reading):
+    # The same script-free HTML and full childNodes path bind the tag and control
+    # context. CSS may change the pair or typography, never those DOM attributes.
+    if reading["method"] == "none":
+        return "unmeasured"
+    if reading["method"] == "pixel":
+        return "pixel"  # Even a matching worst pixel does not establish a flat backing.
+    if (reading["foreground"] == sample["fg"].lower() and reading["background"] == [sample["bg"].lower()]
+            and reading["text_px"] == sample["px"] and reading["weight"] == sample["weight"]):
+        return "exact"
+    return "style"
 
 
 _DOCUMENT = {
@@ -210,10 +264,11 @@ class _Inputs:
         self.read = read
         self.css = {}
         self.source = url, body, self._sheet
+        self.origin = pagecheck._https(url).netloc
 
     def _sheet(self, url, mime, limit):
-        if mime != "text/css":
-            raise ValueError("Only stylesheets may be fetched")
+        if mime != "text/css" or pagecheck._https(url).netloc != self.origin:
+            raise ValueError("Only same-origin stylesheets may be fetched")
         if url not in self.css and self.read is not None:
             self.css[url] = None  # Do not retry a failed, oversized or undecodable resource.
             data = self.read(url, mime, limit)
@@ -234,6 +289,7 @@ async def _frame(browser, inputs):
         await context.route("**/*", capture.serve)
         page = await context.new_page()
         page.on("requestfailed", capture.failed)
+        page.on("requestfinished", capture.finished)
         await page.goto(inputs.source[0])
         send = (await context.new_cdp_session(page)).send
         frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
@@ -252,22 +308,36 @@ async def _frame(browser, inputs):
         await context.close()
 
 
-async def _observe(browser, slug, inputs, bounds):
-    document, styles, gaps = await _frame(browser, inputs)
-    samples = _select(styles)
-    report = await pagecheck._inspect(browser, inputs.source, bounds)
+async def _measure(browser, source, bounds, samples, gaps, *, pixels):
+    report = await pagecheck._inspect(browser, source, bounds, pixels=pixels)
+    readings = _readings(report, {sample["where"] for sample in samples})
     for i, sample in enumerate(samples, 1):
-        dv, disposition = contrast_status(report, sample["where"])
-        sample.update(id=f"t{i:02d}", dv=dv, disposition=disposition)
+        reading = readings[sample["where"]]
+        reading["match"] = _match(sample, reading)
+        if pixels:
+            sample["assisted"] = reading
+        else:
+            sample.update(id=f"t{i:02d}", dv=reading.pop("dv"), disposition=reading.pop("disposition"), reading=reading)
     gaps.update(f["reason"] for f in report["findings"]
                 if f["rule"] == "color-contrast" and f["status"] == "UNKNOWN" and "reason" in f)
+    return dict(counts={k: report["counts"][k] for k in _COUNT_KEYS}, gaps=sorted(gaps),
+                document_dv={k: document_status(report, k) for k in _DOCUMENT},
+                **{k: report[k] for k in ("asset_digest", "asset_counts") if k in report})
+
+
+async def _observe(browser, slug, inputs, bounds, *, assets=(), read_asset=None):
+    if assets and inputs.read is None and read_asset is None:
+        raise ValueError("Frozen inputs require a local reader for granted assets")
+    document, styles, gaps = await _frame(browser, inputs)
+    samples = _select(styles)
+    direct = await _measure(browser, inputs.source, bounds, samples, gaps, pixels=False)
+    source = pagecheck._with_assets(inputs.source, assets, read=read_asset) if assets else inputs.source
+    assisted = await _measure(browser, source, bounds, samples, set(), pixels=True)
     sheets = sorted({sha256(css).digest() for css in inputs.css.values() if css is not None})
     return dict(id=slug, collected=inputs.collected, browser=browser.version,
                 source_sha256=sha256(inputs.source[1].encode()).hexdigest(),
                 css_sha256=sha256(b"".join(sheets)).hexdigest(), css_count=len(sheets),
-                counts={k: report["counts"][k] for k in _COUNT_KEYS}, gaps=sorted(gaps),
-                document=document, document_dv={k: document_status(report, k) for k in _DOCUMENT},
-                eligible_styles=len(styles), samples=samples)
+                document=document, eligible_styles=len(styles), samples=samples, assisted=assisted, **direct)
 
 
 def _roster():
@@ -289,8 +359,19 @@ def _publish(records, output):
         stream.write("[\n" + text + "\n]\n")
 
 
-async def _collect(output):
+def _grants(path, sites):
+    if path is None:
+        return {}
+    grants = parse_json(pagecheck.local_path(path, (".json",)).read_bytes())
+    if (not isinstance(grants, dict) or not grants.keys() <= {s["id"] for s in sites}
+            or any(not isinstance(urls, list) or not all(isinstance(u, str) for u in urls) for urls in grants.values())):
+        raise ValueError("Expected a JSON object mapping roster IDs to lists of approved HTTPS asset URLs")
+    return {sid: pagecheck._asset_urls(urls) for sid, urls in grants.items()}
+
+
+async def _collect(output, assets):
     sites = _roster()
+    grants = _grants(assets, sites)
     bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"])
     playwright = await async_playwright().start()
     browser, records = None, []
@@ -300,20 +381,23 @@ async def _collect(output):
             slug = site["id"]
             print(f"Collecting {slug}", flush=True)
             inputs = _Inputs(*pagecheck._source(site["url"]))
-            records.append(await asyncio.wait_for(_observe(browser, slug, inputs, bounds), timeout=120))
+            records.append(await asyncio.wait_for(_observe(browser, slug, inputs, bounds, assets=grants.get(slug, ())),
+                                                  timeout=2 * pagecheck._SECONDS))
     finally:
         await chrome.close_async(browser, playwright)
     _publish(records, output)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--collect", type=Path, required=True, metavar="NEW.json",
                         help="Fetch the public roster and write a new JSON file after all 30 sites complete")
+    parser.add_argument("--assets", type=Path, metavar="LOCAL.json",
+                        help="Also allow these exact HTTPS assets for the pixel visit only: {siteID: [URL, ...]}")
     args = parser.parse_args()
     try:
         target = pagecheck.local_path(args.collect, (".json",), new=True)
         with chrome.wait_for_turn():
-            asyncio.run(_collect(target))
+            asyncio.run(_collect(target, args.assets))
     except (ValueError, OSError, asyncio.TimeoutError, Error) as error:
         parser.exit(1, f"Collection stopped: {error if isinstance(error, ValueError) else type(error).__name__}\n")

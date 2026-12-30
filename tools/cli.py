@@ -120,7 +120,7 @@ def _arguments(argv):
     for command in (check, decompose, compose):
         command.add_argument("--touch", action="store_true", help="emulate touch and apply the touch target minimum")
     for command in (check, audit):
-        command.add_argument("--pixels", action="store_true", help="sample pixels on gradients and effects; static checks omit images")
+        command.add_argument("--pixels", action="store_true", help="sample pixels on gradients and effects; static checks omit images by default")
         command.add_argument("--live", action="store_true", help=LIVE_HELP)
         command.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps to run after load (requires --live)")
         command.add_argument("--include-names", action="store_true",
@@ -130,6 +130,10 @@ def _arguments(argv):
         command.add_argument("--report", metavar="OUT.html", help="write a self-contained annotated HTML report")
         command.add_argument("--diagnose", action="store_true",
                              help="attach deductive, inductive, abductive and analogical diagnosis")
+    check.add_argument("--asset", dest="assets", action="append", metavar="HTTPS_URL",
+                       help="with --pixels on public HTTPS, allow one exact linked or imported stylesheet "
+                            "(4 MiB each, 8 MiB granted CSS total), static PNG/JPEG or simple SVG viewBox (size only); "
+                            "repeat for each URL (up to 32, no credentials, ports, fragments or wildcards)")
     check.add_argument("--no-observations", action="store_true",
                        help="omit raw `observations` from --json output")
     check.add_argument("--summary", action="store_true",
@@ -347,8 +351,11 @@ def _arguments(argv):
             requested = [part.strip() for part in args.only.split(",") if part.strip()]
             if not requested or any(part not in _ONLY_SECTIONS for part in requested):
                 audit.error(f"--only expects a comma-separated subset of: {', '.join(_ONLY_SECTIONS)}")
-    if args.command == "check" and args.steps and not args.live:
-        check.error("--steps requires --live")
+    if args.command == "check":
+        if args.steps and not args.live:
+            check.error("--steps requires --live")
+        if args.assets and (args.live or not args.pixels):
+            check.error("--asset requires --pixels and cannot be used with --live")
     if args.command == "diagnose":
         if args.steps and not args.live:
             diagnose_cmd.error("--steps requires --live")

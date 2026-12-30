@@ -127,18 +127,21 @@ def _save(path, data):
 
 def _measure(args, target, profile, *, touch, root, looks, steps):
     options = dict(touch=touch, root=root, looks=looks)
-    mode = measurement.settings(live=args.live, touch=touch, pixels=args.pixels, ax=getattr(args, "ax", False), steps=steps)
+    ax = getattr(args, "ax", False)
     if args.live:
         report = livecheck.inspect_live(target, profile, **options, steps=steps)
     else:
-        if mode["pixels"]:
+        if args.pixels:
             options["pixels"] = True
-        if mode["ax"]:
+        if ax:
             options["ax"] = True
+        if getattr(args, "assets", None):
+            options["assets"] = args.assets
         if getattr(args, "report", None) and not getattr(args, "start", None):
             options["screenshot"] = True
         report = pagecheck.inspect_page(target, profile, **options)
-    report["settings"] = mode
+    report["settings"] = measurement.settings(live=args.live, touch=touch, pixels=args.pixels, ax=ax, steps=steps,
+                                              asset_digest=report.get("asset_digest"))
     return report
 
 
@@ -513,7 +516,10 @@ def _apply_baseline(args, report):
     if name := getattr(args, "baseline", None):
         import ci_report
 
-        ci_report.apply_baseline(report, json.loads(_file(name, (".json",)).read_text(encoding="utf-8")))
+        baseline = json.loads(_file(name, (".json",)).read_text(encoding="utf-8"))
+        if isinstance(baseline, dict) and measurement.asset_digest(report) != measurement.asset_digest(baseline):
+            raise ValueError("The baseline and this check used different --asset inputs. Repeat the same explicit grants.")
+        ci_report.apply_baseline(report, baseline)
         if "findings" in report:
             filtered = ["findings", "counts.FAIL", "counts.REVIEW", "counts.UNKNOWN"]
             if args.command == "check":
@@ -791,7 +797,10 @@ def _report(args, *, diagnose_fn=None, bundle=None, audit_inputs=None):
         report.update(_first_step(args, page, brief, state, report, authored, looks, rules=rules))
     if args.include_names:
         _label_findings(report["findings"], report.get("names", {}))
-        command = report["next"][-1] if args.command == "audit" else _command("check", args, touch=args.touch)
-        report["next_action"] = dict(command=command.strip(), suggested_root=_typed(args, above) if above else None,
-                                     unloaded=report["unloaded"])
+        if "asset_digest" in report:
+            report["next_action"] = dict(command=None, note="Repeat the original check with the same explicit --asset URLs.")
+        else:
+            command = report["next"][-1] if args.command == "audit" else _command("check", args, touch=args.touch)
+            report["next_action"] = dict(command=command.strip(), suggested_root=_typed(args, above) if above else None,
+                                         unloaded=report["unloaded"])
     return report, ledger.EXIT[report["verdict"]] if args.command == "audit" else _check_exit(report["counts"])

@@ -351,6 +351,24 @@ class LiveCheckTests(unittest.TestCase):
         self.assertIn("503 /late.js", broken["observed"])
         self.assertNotIn("private", str(report))
 
+    def test_live_title_and_language_depend_on_the_loaded_document(self):
+        target = self.write("blocked.html", """<!doctype html><html><script src="missing.js"></script>
+            <a id="next" href="ready.html">Next</a></html>""")
+        self.write("ready.html", """<!doctype html><html>
+            <script>document.documentElement.lang = 'en'; document.title = 'Ready'</script>
+            <a id="next" href="bare.html">Next</a></html>""")
+        self.write("bare.html", "<!doctype html><html><p>No metadata</p></html>")
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(target), pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+            steps=[{"name": "ready", "click": "#next"}, {"name": "bare", "click": "#next"}],
+        ))
+        self.assertTrue(any(f.get("reason") == "scripts" and f["status"] == "UNKNOWN" for f in report["findings"]))
+        for audit, key in (("html-has-lang", "language"), ("document-title", "title")):
+            rows = [f for f in report["findings"] if f.get("audit") == audit]
+            self.assertEqual([(f.get("state"), f["status"], f.get("unless")) for f in rows],
+                             [(None, "REVIEW", ["scripts"]), ("bare", "FAIL", None)])
+            self.assertTrue(report["observations"]["states"]["ready"]["page"][key])
+
     def test_failed_import_and_blocked_script_leave_paint_layout_and_looks_unsettled(self):
         target = self.write("fallback.html", """<!doctype html><html lang=123><title>Fallback</title>
             <style>@import url('theme.css?private');

@@ -137,6 +137,46 @@ class PageSourceTests(LocalPage):
             with self.subTest(address), patch("socket.getaddrinfo", return_value=answers), self.assertRaises(ValueError):
                 pagecheck._endpoint("site.invalid")
 
+    def test_asset_grants_require_exact_bounded_public_addresses(self):
+        for bad in ("http://cdn.invalid/private", "https://private@cdn.invalid/a", "https://127.0.0.1/private",
+                    "https://[::1]/private", "https://cdn.invalid:443/private", "https://cdn.invalid:8443/private",
+                    "https://cdn.invalid/private.svg#view", "https://*.invalid/private", "https://cdn.invalid/private/*",
+                    "https://cdn.invalid//private", "https://cdn.invalid/private?" + "x" * 8192):
+            with self.subTest(url=bad[:50]), self.assertRaises(ValueError) as failure:
+                pagecheck._asset_urls([bad])
+            self.assertNotIn("private", str(failure.exception))
+        with self.assertRaises(ValueError):
+            pagecheck._asset_urls([f"https://cdn.invalid/{n}" for n in range(33)])
+
+    def test_granted_sheet_budget_binds_the_entire_source_before_reading(self):
+        urls = [f"https://page.invalid/{n}.css" for n in range(4)]
+        seen = []
+        sheet = b" " * (3 * 1024 * 1024)
+
+        def read(url, mime, limit):
+            seen.append((url, limit))
+            return sheet[:limit + 1]
+
+        _, _, approved = pagecheck._with_assets(("https://page.invalid/", "", read), urls, read=read)
+        for url in urls[:2]:
+            self.assertEqual(approved(url, "text/css", 4 * 1024 * 1024), sheet)
+        for url in urls[2:]:
+            with self.assertRaises(ValueError):
+                approved(url, "text/css", 4 * 1024 * 1024)
+        self.assertEqual(seen[-1], (urls[2], 2 * 1024 * 1024))
+
+    def test_svg_geometry_is_not_an_svg_passthrough(self):
+        start = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40"'
+        for body in (b' width="40" height="40"/>', b' preserveAspectRatio="none"/>', b' style="width:1em"/>',
+                     b'><style>svg{height:1px}</style></svg>', b'><set attributeName="width" to="40"/></svg>',
+                     b'><script>void 0</script></svg>', b'><image href="https://cdn.invalid/a"/></svg>'):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                pagecheck._svg_size(start + body)
+        for data in (b'<!DOCTYPE svg>' + start + b'/>', start.replace(b"80 40", b"80 0") + b'/>',
+                     start.replace(b"80 40", b"8px 4px") + b'/>'):
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                pagecheck._svg_size(data)
+
     def test_cross_origin_styles_are_rejected_before_dns(self):
         read = pagecheck._remote(pagecheck._https("https://site.invalid/page"))
         for url in ("https://other.invalid/theme.css", "http://site.invalid/theme.css",
@@ -219,7 +259,7 @@ class RecheckTests(unittest.TestCase):
         screen = dict(runs=[run | dict(id="faint", foreground="#777777"), run | dict(id="dot", foreground="#999999", review="symbol"),
                             run | dict(id="clear", foreground="#767676")],
                       targets=[box | dict(where="small", w=20), box | dict(where="wide", w=24, h=24)], missing=[],
-                      page=dict(language=False, lang_given=False, title=True))
+                      page=dict(live=False, language=False, lang_given=False, title=True, zoom_locked=False))
         self.samples = dict(light=[screen], dark=None, reflow=dict(overflow=0, wide=[], cut=[], gone=[]))
 
         def ratio(colour):
@@ -230,8 +270,9 @@ class RecheckTests(unittest.TestCase):
                       dict(status="REVIEW", rule="color-contrast", where="dot", scheme="light", ratio=ratio("#999999")),
                       dict(status="REVIEW", rule="state-target-size", where="small", w=20, h=20),
                       dict(status="FAIL", rule="type-language", where="html", audit="html-has-lang")],
-            observations=dict(targets=[], text_runs=[dict(where=run["id"], scheme="light", ratio=ratio(run["foreground"]))
-                                                     for run in screen["runs"]]))
+            observations=dict(page=dict(language=False, title=True, zoom_locked=False), targets=[],
+                              text_runs=[dict(where=run["id"], scheme="light", ratio=ratio(run["foreground"]))
+                                         for run in screen["runs"]]))
 
     def recheck(self, report):
         pagecheck._recheck(self.samples, report, pagecheck.limits(TARGETS))
@@ -247,6 +288,28 @@ class RecheckTests(unittest.TestCase):
         del findings[2]
         self.recheck(self.report)
 
+    def test_viewport_recheck_distinguishes_restriction_ambiguity_and_missing_evidence(self):
+        page = self.samples["light"][0]["page"]
+        published = self.report["observations"]["page"]
+        page["zoom_locked"] = published["zoom_locked"] = True
+        row = dict(status="REVIEW", rule="type-user-scaling", where="document", audit="meta-viewport")
+        self.report["findings"].append(row)
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            self.recheck(self.report)
+        row["status"] = "FAIL"
+        self.recheck(self.report)
+        page["zoom_locked"] = published["zoom_locked"] = None
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            self.recheck(self.report)
+        row.update(status="UNKNOWN", count=0, reason="viewport")
+        self.recheck(self.report)
+        for key, source in (("reason", row), ("audit", row), ("zoom_locked", published)):
+            with self.subTest(key=key):
+                value = source.pop(key)
+                with self.assertRaisesRegex(ValueError, "disagree"):
+                    self.recheck(self.report)
+                source[key] = value
+
     def test_any_other_answer_stops_the_report(self):
         wrong = {
             "a lost failure": lambda found, runs: found.pop(0),
@@ -256,6 +319,7 @@ class RecheckTests(unittest.TestCase):
             "the wrong place": lambda found, runs: found[0].update(where="clear"),
             "a small control passed over": lambda found, runs: found.pop(2),
             "a missing language passed over": lambda found, runs: found.pop(3),
+            "a missing language called invalid": lambda found, runs: found[3].update(audit="html-lang-valid"),
             "a missing title made up": lambda found, runs: found.append(
                 dict(status="FAIL", rule="state-orientation", where="document", audit="document-title")),
             "a ratio rounded up": lambda found, runs: runs[0].update(ratio=4.5),
@@ -326,6 +390,7 @@ UNSURE = {
     "an outline around letters": ("p {-webkit-text-stroke:1px #ccc}", "text style"),
     "text past its own background": ("p {width:20px;background:#eee;white-space:nowrap}", "outside its box"),
     "a painted box from ::before": ("p {position:relative} p::before {content:'';position:absolute;inset:0;background:#222}", "generated"),
+    "an animated transparent frame": ("p::before {content:'';background:black;opacity:0;animation:fade 9s infinite}", "generated"),
     "words from ::after on top": ("p::after {content:'NEW';position:absolute;left:16px}", "generated"),
     "words from ::after over the text": ("p {position:relative} p::after {content:'NEW';position:absolute;left:0}", "generated"),
     "words from ::before pulled back": ("p::before {content:'NEW';margin-right:-40px}", "generated"),
@@ -351,11 +416,13 @@ SURE = {
     "a frame from ::after around the text": ("p {position:relative;padding:9px} p::after {content:'';position:absolute;inset:0;border:1px solid;"
                                              "box-shadow:0 0 #0000}", ("#222222", ["#ffffff"])),
     "::before that only clears a float": ("p::before, p::after {content:' ';display:table}", ("#222222", ["#ffffff"])),
+    "an idle transparent overlay": ("p::before {content:'';position:absolute;inset:0;background:black;opacity:0;transition:opacity 1s}",
+                                    ("#222222", ["#ffffff"])),
     "words from ::before in their own place": ("p::before {content:'New: ';color:#ccc}", ("#222222", ["#ffffff"])),
     "a fixed bar over a painted box": ("p {position:fixed;top:0;left:0;right:0;background:#eee} body::after {content:none} "
                                        "div {position:absolute;inset:0 0 auto;height:90px;background:#222}", ("#222222", ["#eeeeee"])),
 }
-# `check` never loads a photo. One without a size of its own then takes no room, but in use this text can lie on it.
+# By default an omitted photo without a size takes no room, but in use this text can lie on it.
 ON_A_PHOTO = {
     "text placed by itself": "div {position:relative} p {position:absolute;top:40px}",
     "text in the same cell": "div {display:grid} div > * {grid-area:1/1}",
@@ -365,6 +432,9 @@ ON_A_PHOTO = {
     "text shifted up": "p {transform:translateY(-40px)}",
     "text in a fixed bar": "p {position:fixed;top:0}",
     "a photo behind": "div {position:relative} img {position:absolute;top:0;left:0}",
+    "a percentage shift hidden by the empty box": "div {display:flex} img {width:auto;transform:translateX(100%)}",
+    "a fixed inset doesn't set intrinsic dimensions": "img {position:fixed;inset:0;width:auto}",
+    "a move along a column": "div {display:flex;flex-direction:column} img {transform:translateY(20px)}",
     "a photo that pulls the text up": "img {display:block;margin-bottom:-40px}",
     "a photo with only a height": "div {position:relative} img {width:auto;height:90px} p {position:absolute;left:0}",
 }
@@ -372,6 +442,7 @@ ON_A_PHOTO = {
 BESIDE_A_PHOTO = {
     "text below": "",
     "text around it": "img {float:left;width:auto}",
+    "a vertically aligned icon in a row": "div {display:flex;align-items:center} img {width:auto;transform:translateY(2px)}",
     "text in a cell of its own": "div {display:grid} img {grid-area:1/1} p {grid-area:2/1}",
     "text in an area of its own": "div {display:grid;grid-template:'photo' 'words'} img {grid-area:photo} p {grid-area:words}",
     "text on a card of its own": "div {position:relative} p {position:absolute;background:#fff}",
@@ -565,7 +636,10 @@ PAGES = {
                           '<p>Text</p><p class="b">Switch</p><button>Native</button>'),
     "no language or title": "<!doctype html><style>html {background:#fff}</style><p>Text</p>",
     "scripts": "<!doctype html><style>html {background:#fff}</style><p>Text</p><script>document.title = 'x'</script><p>After</p>",
-    "a page that phones shrink and can't zoom": page("", "<p>Text</p>", '<title>T</title><meta name="viewport" content="width=1024, user-scalable=no">'),
+    "a wide layout and a zoom restriction": page("", "<p>Text</p>").replace("width=device-width", "width=1024, user-scalable=no"),
+    "two viewport tags": page("", "<p>Text</p>", '<title>T</title><meta name="viewport" content="user-scalable=no">'),
+    "missing viewport separator": page("", "<p>Text</p>").replace(
+        "width=device-width", "width=device-width, minimum-scale=1.0 maximum-scale=1.6, user-scalable=1"),
     "nothing that can be measured": page("body {background:linear-gradient(#fff,#ccc)}", '<p>Text</p><p>More</p><input><a href="#">Go</a>'),
     "hidden focus stops": page(".away {position:absolute;left:-900px} .note {position:absolute;width:1px;height:1px;overflow:hidden}",
                                '<p>Text</p><div class="away"><a href="#">Menu</a></div><a class="note" href="#">Skip</a>'
@@ -694,7 +768,7 @@ PAGES = {
         "<p>x<sup style='vertical-align:baseline;font-size:1em'>2</sup></p>"
         "<button disabled title='Explain why'>Save</button>"
         "</main>",
-        head='<title>Art</title><meta name="viewport" content="width=device-width, viewport-fit=cover">'),
+        head='<title>Art</title>').replace("width=device-width", "width=device-width, viewport-fit=cover"),
     "pointer cancellation, drag alternative, captions and redundant entry": page(
         ".player {position:relative;width:320px} .caption-overlay {background:rgba(0,0,0,0.2);color:#fff}",
         "<main>"
@@ -730,7 +804,7 @@ AUDIT = """async html => {
     frame.id = 'frame';
     frame.style.cssText = 'position:absolute;top:0;left:0;width:1280px;height:800px;border:0';
     const report = await AuditFrame.inspect(frame, html), {below, review, missed, facts, counts} = AuditFindings.group(report);
-    return {findings: report.findings, counts: report.counts, shown: {below, review, missed, facts, counts}};
+    return {findings: report.findings, counts: report.counts, page: report.observations.page, shown: {below, review, missed, facts, counts}};
 }"""
 
 
@@ -1047,6 +1121,101 @@ class PageObservationTests(LocalPage):
         self.assertIn(("UNKNOWN", "color-contrast"), [(r["status"], r["rule"]) for r in report["findings"]])
         self.assertNotIn("private", json.dumps(report))
 
+    def _granted(self, html, grants, files):
+        requested = []
+
+        def read(url, mime, limit):
+            requested.append((url, mime))
+            if url not in files:
+                raise ValueError("Unavailable")
+            return files[url][:limit + 1]
+
+        source = pagecheck._with_assets(("https://page.invalid/", html, read), grants, read=read)
+        report = self.wait(pagecheck._inspect(self.browser, source, pagecheck.limits(TARGETS), pixels=True))
+        return report, requested
+
+    def test_exact_assets_recover_only_the_linked_sheet_and_loaded_picture(self):
+        sheet = "https://cdn.invalid/css2?family=Example:wght@100..900&display=swap"
+        image = "https://media.invalid/picture?resize=80&key=private-canary"
+        other = image + "2"
+        html = page("", '<p>Available</p><p class="missing">Unavailable</p>',
+                    '<title>Check</title><link rel="stylesheet" href="' + sheet.replace("&", "&amp;") + '">')
+        css = (f'p{{color:white;background:white url("{image}")}} .missing{{background-image:url("{other}")}}'
+               '@media (prefers-color-scheme:dark) {body{margin:12px}}').encode()
+        grants = [sheet, image, "https://cdn.invalid/unused.css"]
+        files = {sheet: css, image: make_png(1, 1, [(0, 0, 0)])}
+        report, requested = self._granted(html, grants, files)
+        self.assertCountEqual(requested, [(sheet, "text/css"), (image, "image/")])
+        self.assertEqual(report["asset_counts"], dict(granted=3, stylesheets=1, images=1, sized=0, failed=0, unused=1))
+        self.assertEqual({r["min_ratio"] for r in report["observations"]["pixel_runs"]}, {21})
+        self.assertEqual(report["counts"]["text_unmeasured"], 1)
+        self.assertIn("resources", {r.get("reason") for r in report["findings"]})
+        self.assertNotIn("private-canary", json.dumps(report))
+        self.assertRegex(report["asset_digest"], r"^[0-9a-f]{64}$")
+        changed, _ = self._granted(html, grants, files | {image: make_png(1, 1, [(255, 255, 255)])})
+        self.assertNotEqual(report["asset_digest"], changed["asset_digest"])
+        self.assertEqual({r["min_ratio"] for r in changed["observations"]["pixel_runs"]}, {1})
+
+    def test_only_an_explicit_grant_lifts_the_same_origin_sheet_limit(self):
+        url = "https://page.invalid/theme.css"
+        html = page("", "<p>Details</p>", '<title>Example</title><link rel="stylesheet" href="/theme.css">')
+        files = {url: b"/*" + b"x" * (512 * 1024) + b"*/p{color:#999;background:white}"}
+        direct, _ = self._granted(html, [], files)
+        self.assertIn("styles", {r.get("reason") for r in direct["findings"]})
+        granted, _ = self._granted(html, [url], files)
+        self.assertNotIn("styles", {r.get("reason") for r in granted["findings"]})
+        self.assertEqual(self.rows(granted, "color-contrast", "FAIL"), ["2.85:1"])
+
+    def test_an_import_can_be_granted_individually_on_another_origin(self):
+        sheet, nested = "https://styles.invalid/theme", "https://other.invalid/colours?family=Test"
+        html = page("", "<p>Details</p>", f'<title>Example</title><link rel="stylesheet" href="{sheet}">')
+        report, requested = self._granted(html, [sheet, nested], {
+            sheet: f'@import url("{nested}");'.encode(), nested: b"p{color:#999;background:white}",
+        })
+        self.assertCountEqual(requested, [(sheet, "text/css"), (nested, "text/css")])
+        self.assertEqual(report["asset_counts"]["stylesheets"], 2)
+        self.assertEqual(self.rows(report, "color-contrast", "FAIL"), ["2.85:1"])
+
+    def test_granted_css_cannot_authorize_imports_fonts_or_other_images(self):
+        sheet = "https://styles.invalid/theme"
+        html = page("", "<p>Muted text</p><img alt='' src='https://styles.invalid/logo.png'>",
+                    f'<title>Example</title><link rel="stylesheet" href="{sheet}">')
+        css = (b'@import "theme?other";@import "https://other.invalid/extra.css";'
+               b'@font-face{font-family:Extra;src:url("https://fonts.invalid/type.woff2")}'
+               b'p{font-family:Extra,Arial;color:#999;background:white}')
+        report, requested = self._granted(html, [sheet], {sheet: css})
+        self.assertEqual(requested, [(sheet, "text/css")])
+        self.assertIn("styles", {r.get("reason") for r in report["findings"]})
+        self.assertNotIn("FAIL", {r["status"] for r in self.found(report, "color-contrast")})
+        self.assertFalse(report["counts"]["complete"])
+
+    def test_corrupt_animated_oversized_and_other_image_types_are_not_paint(self):
+        png = make_png(1, 1, [(0, 0, 0)])
+        files = {f"https://cdn.invalid/{index}": data for index, data in enumerate((
+            png[:24], png[:33] + b"\0\0\0\x08acTL" + png[33:], png[:16] + b"\xff" * 8 + png[24:],
+            b'<svg xmlns="http://www.w3.org/2000/svg"/>', png + b"\0" * pagecheck._IMAGE_LIMIT,
+        ))}
+        html = page("", "".join(f'<p style="background:white url({url})">Cannot use this paint</p>' for url in files))
+        report, _ = self._granted(html, list(files), files)
+        self.assertEqual(report["asset_counts"]["failed"], len(files))
+        self.assertEqual(report["counts"]["text_unmeasured"], len(files))
+        self.assertFalse(report["observations"].get("pixel_runs"))
+
+    def test_approved_viewbox_restores_height_but_not_paint(self):
+        url = "https://cdn.invalid/emblem.svg"
+        logo = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40" id="private-canary">'
+                b'<defs><style>.ink{fill:#000;}</style></defs><rect class="ink" width="80" height="40"/></svg>')
+        html = page("body,p{margin:0}img{display:block;width:100px;height:auto}",
+                    f'<img alt="" src="{url}"><p>After</p><p style="background:url({url})">On the emblem</p>')
+        report, requested = self._granted(html, [url], {url: logo})
+        self.assertEqual(requested, [(url, "image/svg+xml")])
+        self.assertEqual((report["asset_counts"]["sized"], report["asset_counts"]["images"]), (1, 0))
+        self.assertGreaterEqual(report["observations"]["text_runs"][0]["y"], 50)
+        self.assertEqual(report["counts"]["text_unmeasured"], 1)
+        self.assertFalse(report["observations"].get("pixel_runs"))
+        self.assertIn("resources", {r.get("reason") for r in report["findings"]})
+        self.assertNotIn("private-canary", pagecheck._svg_size(logo))
+
     def test_skipped_scripts_resources_fields_and_covered_controls_are_not_successes(self):
         report = self.check("""
             <link rel="stylesheet" href="missing.css">
@@ -1163,7 +1332,7 @@ class PageObservationTests(LocalPage):
         self.assertEqual((collision["status"], collision["disposition"]), ("REVIEW", "unresolved"))
 
     def test_only_failed_target_probes_authorize_size_repairs(self):
-        screen = dict(runs=[], unread=[], unseen=[], concealed=[], missing=[], page=dict(language=True, title=True))
+        screen = dict(runs=[], unread=[], unseen=[], concealed=[], missing=[], page=dict(live=False, language=True, title=True, zoom_locked=False))
         target = dict(x=40, y=40, w=16, h=16, hit=True)
         screen["targets"] = [target | dict(where=name) | extra for name, extra in (
             ("failed", dict(square=None)), ("missing", {}), ("covered", dict(hit=False, square=None)),
@@ -1311,6 +1480,47 @@ class PageObservationTests(LocalPage):
         for flag in ("protected", "collision", "lost", "stale"):
             self.assertTrue(evidence[flag])
 
+    def test_later_themes_reuse_the_sheet_and_font_after_the_reader_expires(self):
+        home, granted = "https://page.invalid/", "https://cdn.invalid/theme"
+        html = page("", "<p>Text</p>", '<title>Example</title><link rel="stylesheet" href="site.css">'
+                    f'<link rel="stylesheet" href="{granted}">')
+        files = {
+            home + "site.css": (b'@font-face{font-family:Probe;src:url(type.woff2)}p{font-family:Probe;color:#111}'
+                                b'@media(prefers-color-scheme:dark){p{color:#999}}'),
+            home + "type.woff2": (ROOT / "fonts" / "roboto-mono-latin-400-normal.woff2").read_bytes(),
+            granted: b"p{background:white}",
+        }
+
+        def read(url, mime, limit):
+            if url not in files:
+                raise TimeoutError("Resource time limit reached")
+            return files.pop(url)
+
+        source = pagecheck._with_assets((home, html, read), [granted], read=read)
+        report = self.wait(pagecheck._inspect(self.browser, source, pagecheck.limits(TARGETS), pixels=True))
+        failed, = self.found(report, "color-contrast", "FAIL")
+        self.assertEqual(failed["scheme"], "dark")
+        self.assertEqual([r["foreground"] for r in report["observations"]["text_runs"]], ["#111111", "#999999"])
+        self.assertFalse(files)
+        self.assertFalse({"styles", "fonts"} & {r.get("reason") for r in report["findings"]})
+
+    def test_a_missing_sheet_cannot_appear_only_on_a_later_visit(self):
+        html = page("html{color-scheme:light dark}", "<p>Text</p>",
+                    '<title>Example</title><link rel="stylesheet" href="site.css">')
+        reads = []
+
+        def read(url, mime, limit):
+            reads.append(url)
+            if len(reads) == 1:
+                raise ValueError("Unavailable")
+            return b"p{color:#999}"
+
+        source = ("https://page.invalid/", html, read)
+        report = self.wait(pagecheck._inspect(self.browser, source, pagecheck.limits(TARGETS)))
+        self.assertIn("styles", {r.get("reason") for r in report["findings"]})
+        self.assertEqual(reads, ["https://page.invalid/site.css"])
+        self.assertEqual({r["foreground"] for r in report["observations"]["text_runs"]}, {"#222222"})
+
     def test_the_dark_scheme_is_measured_when_the_page_has_one(self):
         style = "<style>html {background:white;color:black} %s</style><p>Text</p>"
         dark = "@media (prefers-color-scheme:dark) {html {background:black;color:#222}}"
@@ -1411,6 +1621,57 @@ class PageObservationTests(LocalPage):
                         self.assertEqual((low, report["counts"]["text_unmeasured"]), ([], 1))
                         self.assertRegex(" ".join(self.rows(report, "color-contrast", "UNKNOWN")), "picture.* in 2 elements")
 
+    def test_a_later_float_below_a_cleared_photo_can_outgrow_its_parent(self):
+        body = '<section><article><img alt="" src="photo.png"></article></section><div><p>Text</p></div>'
+        css = ("article, p {float:left;width:100%;margin:0} article {position:relative} img {display:block;width:100%}"
+               "section::after {content:'';display:table;clear:both} p {color:#ccc}")
+        self.assertEqual(self.rows(self.check(page(css, body)), "color-contrast", "FAIL"), ["1.61:1"])
+        for escaped in ("img {position:absolute}", "article {height:0}", "p {margin-top:-6px}"):
+            with self.subTest(escaped):
+                report = self.check(page(css + escaped, body))
+                self.assertEqual(report["counts"]["text_runs"], 0)
+
+    def test_a_missing_fixed_picture_is_bounded_only_by_a_stable_clip(self):
+        body = '<header><img alt="" src="photo.png"></header><p>Text</p>'
+        css = ("header {position:fixed;top:0;left:0;right:0;height:40px;overflow:hidden;pointer-events:none}"
+               "img {display:block;width:100%} p {margin:80px 0 0;color:#ccc}")
+        self.assertEqual(self.rows(self.check(page(css, body)), "color-contrast", "FAIL"), ["1.61:1"])
+        for unsafe in ("header {height:auto}", "header {overflow:visible}",
+                       "header {overflow:clip;overflow-clip-margin:100px}", "img {position:fixed;top:0}",
+                       "header {height:160px}", "header {height:auto} p {background:white}"):
+            with self.subTest(unsafe):
+                report = self.check(page(css + unsafe, body))
+                self.assertEqual((report["counts"]["text_runs"], report["counts"]["text_unmeasured"]), (0, 1))
+
+    def test_an_unknown_width_in_fixed_rows_can_reach_across_but_not_below_the_bar(self):
+        body = ('<header><div><a><img alt="" src="logo.png"></a></div><div></div></header>'
+                '<p>Across</p><p>Below</p>')
+        css = ("header {position:fixed;inset:0 0 auto;pointer-events:none;display:flex;flex-direction:column}"
+               "div {height:40px;display:flex;align-items:center} img {height:32px;display:block}"
+               "p {margin:0;color:#ccc} p+p {margin-top:120px}")
+        report = self.check(page(css, body))
+        self.assertEqual((report["counts"]["text_runs"], report["counts"]["text_unmeasured"]), (1, 1))
+        self.assertGreater(report["observations"]["text_runs"][0]["y"], 80)
+        for change in ("img {height:auto}", "div {flex-wrap:wrap}", "img {height:300px}"):
+            with self.subTest(change):
+                self.assertEqual(self.check(page(css + change, body))["counts"]["text_runs"], 0)
+
+    def test_an_offscreen_clip_contains_a_missing_picture_only_if_its_wrapper_cannot_grow(self):
+        body = '<header><section><button><img alt="" src="icon.png"></button></section></header><p>Text</p>'
+        css = ("header {position:fixed;top:-100%;left:0;right:0;pointer-events:none}"
+               "section {overflow:auto} button {width:48px;height:48px;overflow:visible} p {color:#ccc}")
+        self.assertEqual(self.rows(self.check(page(css, body)), "color-contrast", "FAIL"), ["1.61:1"])
+        for change in ("section {overflow:visible}", "button {height:auto}"):
+            with self.subTest(change):
+                self.assertEqual(self.check(page(css + change, body))["counts"]["text_runs"], 0)
+
+    def test_a_zero_width_tracking_image_cannot_expand_but_a_css_override_can(self):
+        body = '<noscript><img width="0" height="0" alt="" src="tracker.png"></noscript><p>Text</p>'
+        css = "img {position:absolute;top:0;left:0;height:auto;max-width:100%} p {color:#ccc}"
+        self.assertEqual(self.rows(self.check(page(css, body)), "color-contrast", "FAIL"), ["1.61:1"])
+        report = self.check(page(css + "img {width:100%}", body))
+        self.assertEqual((report["counts"]["text_runs"], report["counts"]["text_unmeasured"]), (0, 1))
+
     def test_only_the_shapes_of_a_drawing_lie_over_text(self):
         # A diagram's lines, drawn over the whole page. Only the first word has one across it.
         def measured(shape, more=""):
@@ -1466,15 +1727,18 @@ class PageObservationTests(LocalPage):
         report = self.check(style, head="<html>")
         self.assertEqual({r["rule"] for r in report["findings"] if r["status"] == "FAIL"},
                          {"type-language", "state-orientation"})
-        # A tag with an underscore names no language, whatever a script does later. An empty one is missing.
-        for given, audit, status in (("en_US", "html-lang-valid", "FAIL"), ("", "html-has-lang", "REVIEW")):
-            row, = self.found(self.check(style + "<script>1</script>", head=f'<html lang="{given}"><title>T</title>'), "type-language")
-            self.assertEqual((row["audit"], row["status"]), (audit, status))
-        # A script that wasn't run could set either one. A stylesheet can't.
-        for extra, status in (("<script>1</script>", "REVIEW"), ("<link rel=stylesheet href=gone.css>", "FAIL")):
-            rows = {row["rule"]: row for row in self.check(extra + style, head="<html>")["findings"]}
-            for rule in "type-language", "state-orientation":
-                self.assertEqual((rows[rule]["status"], rows[rule].get("unless")), (status, ["scripts"] if status == "REVIEW" else None))
+        script = "<script>document.documentElement.lang='en'; document.title='Ready'</script>"
+        row, = self.found(self.check(style + script, head='<html lang="en_US"><title>T</title>'), "type-language")
+        self.assertEqual((row["audit"], row["status"]), ("html-lang-valid", "FAIL"))
+        # These are failures of the supplied HTML, not a prediction about the live page.
+        for extra, gap in ((script, "scripts"), ("<link rel=stylesheet href=gone.css>", "styles")):
+            report = self.check(extra + style, head='<html lang=" "><title> </title>')
+            self.assertTrue(any(row.get("reason") == gap and row["status"] == "UNKNOWN" for row in report["findings"]))
+            for rule, audit in (("type-language", "html-has-lang"), ("state-orientation", "document-title")):
+                row, = self.found(report, rule)
+                self.assertEqual((row["status"], row["audit"]), ("FAIL", audit))
+                self.assertNotIn("unless", row)
+                self.assertIn("supplied HTML", row["observed"])
 
     def test_a_section_on_its_own_is_not_judged_as_a_whole_page(self):
         section = "<style>section {background:#fff}</style><section><p style='color:#999'>Low</p><a href=#prices>Prices</a><button></button></section>"
@@ -1484,6 +1748,9 @@ class PageObservationTests(LocalPage):
         # What the section itself shows still counts, and what was left out is said.
         self.assertEqual(alone - whole, {"only a section of a page"})
         self.assertLessEqual({"2.85:1", "button-name"}, alone)
+        fragment = self.check('<meta name=viewport content="user-scalable=no">' + section, head=None)
+        self.assertNotIn("page", fragment["observations"])
+        self.assertFalse(any(row.get("audit") == "meta-viewport" for row in fragment["findings"]))
 
     def test_an_aria_name_without_the_visible_words_is_reviewed(self):
         style = "<style>html {background:white} button {width:200px;height:48px}</style>"
@@ -1614,15 +1881,33 @@ class PageObservationTests(LocalPage):
                 self.assertIn(("REVIEW", "color-contrast"), [(row["status"], row["rule"]) for row in report["findings"]])
                 self.assertNotIn("private", json.dumps(report))
 
-    def test_a_page_that_phones_shrink_or_lock_is_reviewed(self):
-        shrunk, locked = "no viewport setting for phones", "the viewport setting switches off or limits zooming"
-        for content, expected in (
-                (None, [shrunk]), ("", [shrunk]), ("width=1024", ["viewport set to 1024 CSS px on phones"]), ("width=device-width", []), ("initial-scale=1", []),
-                ("WIDTH = device-width; user-scalable = NO", [locked]), ("width=device-width, maximum-scale=1.5", [locked]),
-                ("user-scalable=0", [shrunk, locked]), ("width=device-width,maximum-scale=5,user-scalable=yes", [])):
+    def test_phone_layout_reviews_are_separate_from_viewport_restrictions(self):
+        shrunk = "no viewport setting for phones"
+        for content, reviews, locked in (
+                (None, [shrunk], False), ("", [shrunk], False), ("width=1024", ["viewport set to 1024 CSS px on phones"], False),
+                ("width=device-width", [], False), ("initial-scale=1", [], False), ("WIDTH = device-width; user-scalable = NO", [], True),
+                ("width=device-width, maximum-scale=1.99", [], True), ("user-scalable=0", [shrunk], True),
+                ("width=device-width, maximum-scale=2, user-scalable=1", [], False), ("width=device-width,maximum-scale=5,user-scalable=yes", [], False)):
             with self.subTest(content):
                 head = '<html lang="en"><title>Sample</title>' + ("" if content is None else f'<meta name="Viewport" content="{content}">')
-                self.assertEqual(self.rows(self.check("<p>Text</p>", head=head), "type-user-scaling", "REVIEW"), expected)
+                report = self.check("<p>Text</p>", head=head)
+                self.assertEqual(self.rows(report, "type-user-scaling", "REVIEW"), reviews)
+                self.assertIs(report["observations"]["page"]["zoom_locked"], locked)
+                self.assertEqual([r.get("audit") for r in self.found(report, "type-user-scaling", "FAIL")], ["meta-viewport"] if locked else [])
+
+    def test_repeated_or_malformed_viewport_zoom_settings_are_unknown(self):
+        single = page("", "<p>Text</p>")
+        cases = {name: PAGES[name] for name in ("two viewport tags", "missing viewport separator")}
+        for content in ("user-scalable=1;USER-SCALABLE=no", "maximum-scale=2, maximum-scale=2", "maximum-scale=1.5x",
+                        "maximum-scale=-1", "maximum-scale=1, user-scalable=maybe", "user-scalable=0.5"):
+            cases[content] = single.replace("width=device-width", "width=device-width, " + content)
+        for name, html in cases.items():
+            with self.subTest(name):
+                report = self.check(html)
+                self.assertIsNone(report["observations"]["page"]["zoom_locked"])
+                row, = self.found(report, "type-user-scaling")
+                self.assertEqual((row["audit"], row["status"], row["reason"], row["count"]), ("meta-viewport", "UNKNOWN", "viewport", 0))
+                self.assertFalse(report["counts"]["complete"])
 
     def test_each_finding_names_what_to_look_for_in_the_source(self):
         report = self.check(page("button, input, a {display:block;width:12px;height:12px;padding:0;border:0} p {color:#ccc}", '''
@@ -1669,7 +1954,7 @@ class PageObservationTests(LocalPage):
         self.assertEqual(statuses("<meta http-equiv=refresh content='0; url=/next'><p>Text</p>"), {})
         self.assertEqual(statuses("<meta http-equiv=refresh content='1; url=/next'><p>Text</p>"), {"meta-refresh": "FAIL"})
         # The same for every code.
-        screen = dict(runs=[], targets=[], unread=[], unseen=[], concealed=[], page=dict(language=True, lang_given=True, title=True),
+        screen = dict(runs=[], targets=[], unread=[], unseen=[], concealed=[], page=dict(live=False, language=True, lang_given=True, title=True, zoom_locked=False),
                       markup=[dict(code=code, where="html") | (dict(foreground="#333333", background=["#000000"]) if "text-block" in code else {}) for code in FAULTS])
         for missing, failed in (([], FAULTS.keys() - DOUBTS), (["scripts"], FAULTS.keys() - DOUBTS - ABSENT), (["shadow"], FAULTS.keys() - DOUBTS - ABSENT), (["styles"], {"meta-refresh", "ambiguous-aria-ref"})):
             with self.subTest(missing):
@@ -1759,6 +2044,7 @@ class PageObservationTests(LocalPage):
                 with self.subTest(name, visitor=visitor):
                     audited = self.wait(tab.evaluate(AUDIT, html))
                     self.assertEqual(answers(audited["findings"]), answers(findings))
+                    self.assertEqual(audited.get("page"), report["observations"].get("page"))
                     shown = audited["shown"]
                     # Both headlines give the same numbers.
                     self.assertEqual(list(ledger.tally(audited).values()), [shown["counts"][key] for key in ("below", "review", "missed")])
@@ -1830,7 +2116,7 @@ class PageObservationTests(LocalPage):
                         square=draw.choice((None, 24)), sentence=draw.choice((False, "maybe", "sure")), picture=draw.random() < .1, text_px=draw.choice((8, 13.3333, 16)),
                         label_bounds=dict(x=px(0, 4), y=px(0, 4), w=12.5, h=px(14, 20))) for n in range(400)]
         screen = dict(runs=[run | dict(x=0, y=0, w=10, h=10) for run in runs], targets=targets, unread=[], unseen=[], missing=[], concealed=[],
-                      page=dict(language=True, lang_given=True, title=True))
+                      page=dict(live=False, language=True, lang_given=True, title=True, zoom_locked=False))
         samples = dict(light=[screen], dark=None, reflow=dict(overflow=0, wide=[], cut=[], gone=[]))
         bounds = pagecheck.limits(TARGETS)
         report = self.wait(self.tab().evaluate("([samples, limits]) => judgePage(samples, limits)", [samples, bounds]))
@@ -1863,6 +2149,99 @@ class PageObservationTests(LocalPage):
         self.assertEqual(set(pix["samples"]["initial"]["anchors"]), {hit[0]["where"].partition(" [childNodes[")[0]})
         self.assertEqual(pix["counts"]["text_unmeasured"], 0)
         self.assertEqual(pix["counts"]["text_coverage"], 1.0)
+
+    def test_pixel_contrast_uses_the_loaded_sibling_picture_and_scrim(self):
+        black = make_png(1, 1, [(0, 0, 0)])
+        html = page("""
+            section {position:relative; background:white; height:64px}
+            img, i {position:absolute; inset:0; width:100%; height:100%}
+            i {background:linear-gradient(transparent,transparent); pointer-events:none}
+            .pale i {background:linear-gradient(#fffc,#fffc)}
+            p {position:relative; margin:0; color:white; transition:all 5s}
+            """, """
+            <section><img alt="" src="black.png"><i></i><p>Clear on black</p></section>
+            <section class="pale"><img alt="" src="black.png"><i></i><p>Too pale</p></section>
+            <section><img alt="" src="missing.png"><i></i><p>Unknown picture</p></section>
+            """)
+        (self.site / "black.png").write_bytes(black)
+        omitted = self.check(html, pixels=True)
+        self.assertEqual((omitted["counts"]["text_runs"], omitted["counts"]["text_unmeasured"]), (0, 3))
+        url = "https://page.invalid/"
+        source = pagecheck._with_assets((url, html, lambda url, mime, limit: b""), (url + "black.png",),
+                                        read=lambda url, mime, limit: black)
+        static = self.wait(pagecheck._inspect(self.browser, source, pagecheck.limits(TARGETS), pixels=True))
+        live = self.wait(livecheck._inspect_live_async(str(self.page), pagecheck.limits(TARGETS), browser=self.browser))
+        for report in (static, live):
+            clear, pale = report["observations"]["pixel_runs"]
+            self.assertEqual((clear["min_ratio"], clear["worst_bg"]), (21, "#000000"))
+            self.assertLess(pale["min_ratio"], 2)
+            self.assertEqual(pale["worst_bg"], "#cccccc")
+            self.assertEqual(report["observations"]["text_runs"], [])
+            self.assertEqual(report["counts"]["text_unmeasured"], 1)
+            fail, = self.found(report, "color-contrast", "FAIL")
+            self.assertEqual((fail["audit"], fail["where"]), ("pixel-contrast", pale["id"]))
+
+    def test_pixel_contrast_does_not_look_through_overlays_or_other_ink(self):
+        html = page("""
+            section {position:relative; height:64px}
+            p {margin:0; color:#fff; background:linear-gradient(white,white)}
+            i {position:absolute; top:4px; left:4px; width:10px; height:10px; background:black}
+            .clearPointer i {pointer-events:none}
+            .words i {background:none}
+            .second {white-space:pre-line}
+            .second i {top:28px}
+            """, """
+            <section><p>Covered</p><i></i></section>
+            <section class="clearPointer"><p>Pointer transparent</p><i></i></section>
+            <section class="words"><p>Covered by letters</p><i>Ink</i></section>
+            <section class="second"><p>First line
+            Second line</p><i></i></section>
+            <button><span style="background:linear-gradient(white,white);color:white">Native</span></button>
+            """)
+        report = self.check(html, pixels=True)
+        self.assertFalse(report["observations"].get("pixel_runs"))
+        self.assertEqual(report["counts"]["text_unmeasured"], 6)
+        self.assertFalse(self.found(report, "color-contrast", "FAIL"))
+
+    def test_pixel_contrast_checks_every_line_and_preserves_current_color(self):
+        html = page("""
+            p {margin:0; white-space:pre-line; color:white; background:linear-gradient(black 24px, white 24px)}
+            .same {color:black; background:linear-gradient(currentColor,currentColor); transition:all 5s}
+            .edge {color:#6c7b67; background:linear-gradient(white,white)}
+            """, '<p>Readable\nInvisible</p><p class="same">Black on black</p><p class="edge">Near miss</p>')
+        report = self.check(html, pixels=True)
+        lines, same, edge = report["observations"]["pixel_runs"]
+        self.assertEqual((lines["min_ratio"], lines["worst_bg"]), (1, "#ffffff"))
+        self.assertEqual((same["min_ratio"], same["worst_bg"]), (1, "#000000"))
+        self.assertLess(edge["min_ratio"], 4.5)
+        self.assertEqual({f["where"] for f in self.found(report, "color-contrast", "FAIL")},
+                         {r["id"] for r in (lines, same, edge)})
+
+    def test_pixel_contrast_does_not_promote_fancy_ink_or_bypass_effects(self):
+        html = page("""
+            p {background:linear-gradient(white,white); color:black}
+            .faded {opacity:.2}
+            .mixed::first-letter {color:white}
+            .clipped {background-clip:text; color:transparent}
+            """, '<div class="faded"><p>Subtle ink</p></div><p class="mixed">Initial</p><p class="clipped">Cutout</p>')
+        report = self.check(html, pixels=True)
+        faded, = report["observations"]["pixel_runs"]
+        self.assertTrue(faded["needs_fg_diff"])
+        self.assertEqual(report["counts"]["text_unmeasured"], 2)
+        self.assertEqual([f["status"] for f in report["findings"] if f.get("audit") == "pixel-contrast"], ["REVIEW"])
+
+    def test_pixel_contrast_keeps_the_worst_screen_and_doubts(self):
+        html = page("""
+            body {height:1600px; background:linear-gradient(black 800px, white 800px)}
+            p {position:fixed; left:40px; top:160px; color:white}
+            button {background:linear-gradient(white,white); color:white; border:none}
+            """, '<p>Fixed label</p><button aria-disabled="true">Maybe inactive</button>'
+                 '<button disabled>Inactive</button>')
+        report = self.check(html, pixels=True)
+        fixed, pending = report["observations"]["pixel_runs"]
+        self.assertEqual((fixed["min_ratio"], pending["review"]), (1, "aria-disabled"))
+        self.assertEqual([(f["where"], f["status"]) for f in report["findings"] if f.get("audit") == "pixel-contrast"],
+                         [(fixed["id"], "FAIL"), (pending["id"], "REVIEW")])
 
     def test_missing_css_import_also_limits_pixel_contrast_and_look_claims(self):
         (self.site / "local.css").write_text(

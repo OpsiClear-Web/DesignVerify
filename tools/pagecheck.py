@@ -38,12 +38,19 @@ import policy
 
 HTML_LIMIT = 4 * 1024 * 1024
 _CSS_LIMIT = 512 * 1024
+_GRANTED_CSS_LIMIT = 4 * 1024 * 1024
+_GRANTED_CSS_TOTAL = 8 * 1024 * 1024
 _FONT_LIMIT = 2 * 1024 * 1024
+_IMAGE_LIMIT = 2 * 1024 * 1024
+_SVG_LIMIT = 512 * 1024
+_IMAGE_TYPES = {"image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff"}
+_ASSET_LIMIT = 32
+_REMOTE_SECONDS = 15
 _LIMITS = {"stylesheet": (32, "text/css", _CSS_LIMIT), "font": (32, "font/", _FONT_LIMIT)}
 _FONT_TYPES = ("application/octet-stream", "application/font-woff", "application/font-woff2",
                "application/x-font-ttf", "application/x-font-woff")
 _SUFFIXES = {"text/css": (".css",), "font/": (".woff2", ".woff", ".ttf", ".otf")}
-# Stands in for every picture. Its box keeps the size that the page gives it; for a missing one, Chrome would show the alt text instead.
+# Stands in for omitted pictures. Its box keeps the size that the page gives it; otherwise Chrome would show alt text.
 _NO_PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>'
 _HOST = "https://designverify.invalid/"
 _LOCAL = _HOST + "files/"
@@ -190,23 +197,27 @@ def _https(url):
     return parts._replace(netloc=authority, path=parts.path or "/", fragment="")
 
 
+def _require_public(ip):
+    if (not ip.is_global or ip.is_multicast or ip.is_reserved
+            or ip.version == 6 and (ip.ipv4_mapped or ip.sixtofour or ip.teredo or ip.is_site_local)):
+        raise Refused("That address isn't public, so this doesn't open it.")
+
+
 def _endpoint(host):
     # Reject mixed answers too. The socket below connects to this numeric address,
     # not to a second resolution of the hostname. TLS still verifies the name.
     answers = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
     for _, _, _, _, address in answers:
-        ip = ip_address(address[0])
-        if (not ip.is_global or ip.is_multicast or ip.is_reserved
-                or ip.version == 6 and (ip.ipv4_mapped or ip.sixtofour or ip.teredo or ip.is_site_local)):
-            raise Refused("That address isn't public, so this doesn't open it.")
+        _require_public(ip_address(address[0]))
     family, _, _, _, address = min(answers, key=lambda row: row[0] != socket.AF_INET)
     return family, address
 
 
-def _remote(home):
+def _remote(home, *, deadline=None):
     endpoint = None
     tls = ssl.create_default_context()
-    deadline = monotonic() + 15
+    if deadline is None:
+        deadline = monotonic() + _REMOTE_SECONDS
 
     def read(url, mime, limit):
         dest = _https(url)
@@ -228,7 +239,8 @@ def _remote(home):
                     client.request("GET", path, headers={"Connection": "close"})
                     with client.getresponse() as response:
                         kind = response.headers.get_content_type()
-                        known = kind == mime or mime == "font/" and (kind.startswith(mime) or kind in _FONT_TYPES)
+                        known = (kind in _IMAGE_TYPES if mime == "image/" else
+                                 kind == mime or mime == "font/" and (kind.startswith(mime) or kind in _FONT_TYPES))
                         if 300 <= response.status < 400:
                             raise Refused("That address leads on to another one. Open it in a browser and give the address that shows there.")
                         if response.status != 200:
@@ -237,7 +249,10 @@ def _remote(home):
                             raise Refused("That address gives a file of another kind, not an HTML page.")
                         if response.getheader("Content-Encoding", "identity") != "identity":
                             raise Refused("The site insists on compressing the page, which this can't read. Save the page and give its path.")
-                        return response.read(limit + 1)
+                        data = response.read(limit + 1)
+                        if mime == "image/" and not data.startswith(_IMAGE_TYPES[kind]):
+                            raise Refused("The image does not match its media type.")
+                        return data
 
         # Socket timeouts alone do not bound DNS or a response trickled a byte at a time.
         result = Future()
@@ -254,6 +269,178 @@ def _remote(home):
         return result.result(timeout=deadline - monotonic())
 
     return read
+
+
+def _asset_urls(urls):
+    """Validate explicit grants without resolving any host. Never quote a rejected input."""
+    if not isinstance(urls, (list, tuple)) or len(urls) > _ASSET_LIMIT:
+        raise Refused(f"Supply at most {_ASSET_LIMIT} exact --asset URLs.")
+    allowed = set()
+    for url in urls:
+        try:
+            if not isinstance(url, str) or len(url) > 8192 or "*" in url or "#" in url:
+                raise ValueError
+            dest = _https(url)
+            if dest.geturl() != url or dest.path.startswith("//") or url.startswith(_HOST):
+                raise ValueError
+            try:
+                ip = ip_address(dest.hostname)
+            except ValueError:
+                pass  # DNS names are checked at the pinned connection, never at validation time.
+            else:
+                _require_public(ip)
+        except ValueError:
+            raise Refused("Use an exact public HTTPS --asset URL without a port, credentials, wildcard or fragment.") from None
+        allowed.add(url)
+    return tuple(sorted(allowed))
+
+
+def _asset_reader(deadline, source=None):
+    """Share one deadline across hosts, and one pinned connection address per host."""
+    readers = {urlsplit(source[0]).netloc: source[2]} if source else {}
+
+    def read(url, mime, limit):
+        if monotonic() >= deadline:
+            raise ValueError("Resource time limit reached")
+        dest = _https(url)
+        if dest.netloc not in readers:
+            readers[dest.netloc] = _remote(dest, deadline=deadline)
+        return readers[dest.netloc](url, mime, limit)
+
+    return read
+
+
+def _raster(data):
+    """Bound decoded dimensions before handing compressed bytes to Chrome's decoder."""
+    if data.startswith(_IMAGE_TYPES["image/png"] + b"\0\0\0\rIHDR"):
+        if b"acTL" in data:  # APNG animation control
+            raise ValueError("Animated PNG")
+        width, height = int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+        mime = "image/png"
+    elif data.startswith(_IMAGE_TYPES["image/jpeg"]) and data.endswith(b"\xff\xd9"):
+        # Follow segment lengths, not byte patterns inside EXIF or thumbnail data.
+        pos = 2
+        while pos + 9 <= len(data) and data[pos] == 0xff:
+            marker = data[pos + 1]
+            if marker in (0xc0, 0xc1, 0xc2):
+                height = int.from_bytes(data[pos + 5:pos + 7], "big")
+                width = int.from_bytes(data[pos + 7:pos + 9], "big")
+                break
+            size = int.from_bytes(data[pos + 2:pos + 4], "big")
+            if size < 2 or marker == 0xda:
+                raise ValueError("Invalid JPEG segment")
+            pos += 2 + size
+        else:
+            raise ValueError("Missing JPEG dimensions")
+        mime = "image/jpeg"
+    else:
+        raise ValueError("Expected a PNG or JPEG")
+    if not 0 < width * height <= 16_000_000:
+        raise ValueError("Invalid or oversized raster")
+    return mime, width * height
+
+
+def _svg_size(data):
+    """Preserve only a simple intrinsic ratio. No source markup reaches the browser."""
+    import xml.etree.ElementTree as ET
+
+    text = data.decode("utf-8")
+    if any(token in text for token in ("<!", "<?", "&", "\0")):
+        raise ValueError("Unsupported SVG declarations")
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError:
+        raise ValueError("Invalid SVG") from None
+    ns = "{http://www.w3.org/2000/svg}"
+    if root.tag != ns + "svg" or any(
+        name not in ("viewBox", "id", "class", "role", "version") and not name.startswith(("data-", "aria-"))
+        for name in root.attrib
+    ):
+        raise ValueError("Expected an SVG sized by its viewBox alone")
+    box = root.get("viewBox", "")
+    fields = box.split()
+    if not box.isascii() or len(fields) != 4 or not all(re.fullmatch(r"-?[0-9]{1,6}(?:\.[0-9]{1,6})?", f) for f in fields):
+        raise ValueError("Expected a numeric SVG viewBox")
+    width, height = map(float, fields[2:])
+    if width <= 0 or height <= 0:
+        raise ValueError("Invalid SVG dimensions")
+    # Reject resizing, animation, external references and CSS other than simple class fills.
+    shapes = ("g", "defs", "title", "desc", "path", "rect", "circle", "ellipse", "polygon", "polyline", "line", "style")
+    for node in root.iter():
+        if node is not root and (not node.tag.startswith(ns) or node.tag[len(ns):] not in shapes):
+            raise ValueError("Unsupported SVG content")
+        if any(name.startswith("on") or name.endswith("href") or name == "style" for name in node.attrib):
+            raise ValueError("Unsupported SVG attribute")
+        if node.tag == ns + "style" and (len(node) or not re.fullmatch(
+            r"\s*(?:\.[\w-]+\s*\{\s*fill\s*:\s*#[a-fA-F0-9]{3,8}\s*(?:;\s*)?\}\s*)*", node.text or ""
+        )):
+            raise ValueError("Unsupported SVG style")
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}"/>'
+
+
+class _AssetReader:
+    """Freeze each requested grant, including failures, for every static visit of this source."""
+    def __init__(self, source, urls, read):
+        page, _, self.base = source
+        self.host = _https(page).netloc
+        self.kinds = dict.fromkeys(urls)
+        self.sizes = {url for url in urls if urlsplit(url).path.lower().endswith(".svg")}
+        # An @import can first appear inside a linked sheet. CSP lets those requests
+        # reach the offline route; only the exact grant and matching MIME can supply one.
+        hosts = {urlsplit(url).netloc for url in urls if url not in self.sizes}
+        self.origins = sorted("https://" + host for host in hosts if host != self.host)
+        self.read = read
+        self.cache, self.digests, self.images = {}, {}, {}
+        self.decoded = set()
+        self.remaining = 64_000_000
+        self.css_left = _GRANTED_CSS_TOTAL
+
+    def accepts(self, url, kind):
+        return (url in self.kinds and self.kinds[url] in (None, kind)
+                and (kind == "image" or kind == "stylesheet" and url not in self.sizes))
+
+    def __call__(self, url, mime, limit):
+        if mime == "font/" or mime == "text/css" and url not in self.kinds:
+            if _https(url).netloc != self.host:
+                raise ValueError("Unapproved resource")
+            return self.base(url, mime, limit)
+        kind = "stylesheet" if mime == "text/css" else "image"
+        if not self.accepts(url, kind) or kind == "image" and mime != ("image/svg+xml" if url in self.sizes else "image/"):
+            raise ValueError("Unapproved resource")
+        if url not in self.cache:
+            self.kinds[url] = kind
+            self.cache[url] = None
+            if kind == "stylesheet":
+                limit = min(limit, self.css_left)
+                if not limit:
+                    raise ValueError("Stylesheet budget exhausted")
+            data = self.read(url, mime, limit)
+            if kind == "stylesheet":
+                self.css_left -= min(limit, len(data))
+            if len(data) <= limit:
+                if mime == "image/":
+                    content_type, pixels = _raster(data)
+                    if pixels > self.remaining:
+                        raise ValueError("Image area budget exceeded")
+                    self.remaining -= pixels
+                    self.images[url] = content_type
+                self.digests[url] = sha256(data).hexdigest()
+                self.cache[url] = _svg_size(data) if mime == "image/svg+xml" else data
+        if self.cache[url] is None:
+            raise ValueError("Asset unavailable")
+        return self.cache[url]
+
+
+def _with_assets(source, urls, *, read=None):
+    """Bind exact approvals to a public source; a supplied frozen reader never falls back to the network."""
+    urls = _asset_urls(urls)
+    if not urls:
+        return source
+    if source[0].startswith(_HOST):
+        raise Refused("--asset requires a public HTTPS page.")
+    if read is None:
+        read = _asset_reader(monotonic() + _REMOTE_SECONDS)
+    return source[0], source[1], _AssetReader(source, urls, read)
 
 
 def local_path(path: Path, suffixes: tuple[str, ...], *, new=False) -> Path:
@@ -386,58 +573,51 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
     cands = screen.pop("pixel_candidates", None) or []
     if not cands:
         return []
-    dpr = float(await evaluate("devicePixelRatio || 1"))
-    need_fg = any(c.get("needs_fg_diff") for c in cands)
-    fg_img = None
-    if need_fg:
-        shot = await send("Page.captureScreenshot", {"format": "png", "fromSurface": True})
-        fg_img = pixelcheck.decode_png(base64.b64decode(shot["data"]))
-    selectors = sorted({c["where"] for c in cands})
-    hide_js = f"""(() => {{
-        const saved = [];
-        for (const sel of {json.dumps(selectors)}) {{
-            const el = document.querySelector(sel);
-            if (!el) continue;
-            saved.push([el, el.getAttribute('style')]);
-            const s = getComputedStyle(el);
-            const c = s.color;
-            for (const side of ['Top', 'Right', 'Bottom', 'Left']) {{
-                const prop = 'border' + side + 'Color';
-                if (s[prop] === c) {{
-                    el.style.setProperty('border-' + side.toLowerCase() + '-color', c, 'important');
-                }}
-            }}
-            el.style.setProperty('color', 'transparent', 'important');
-            el.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
-            el.style.setProperty('text-shadow', 'none', 'important');
-        }}
-        globalThis.__dvSavedInk = saved;
-        return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    }})()"""
-    restore_js = """(() => {
-        for (const [el, orig] of (globalThis.__dvSavedInk || [])) {
-            if (orig === null) el.removeAttribute('style');
-            else el.setAttribute('style', orig);
-        }
-        delete globalThis.__dvSavedInk;
-        return new Promise(r => requestAnimationFrame(r));
-    })()"""
-    await evaluate(hide_js)
+
+    async def screenshot():
+        shot = await send("Page.captureScreenshot", {"format": "png", "fromSurface": True, "optimizeForSpeed": True})
+        return base64.b64decode(shot["data"])
+
+    # Real foreground differences are review-only. For known ink, two contrasting
+    # fills locate the actual glyphs even where the original ink was invisible.
     try:
-        shot = await send("Page.captureScreenshot", {"format": "png", "fromSurface": True})
-        bg_img = pixelcheck.decode_png(base64.b64decode(shot["data"]))
+        fg = await screenshot() if any(c["needs_fg_diff"] for c in cands) else None
+        hidden = await evaluate("samplePage.ink('#00000000')")
+        if not hidden["active"]:
+            return []
+        bg = await screenshot()
+        masks = None
+        if hidden["direct"] and (await evaluate("samplePage.ink('#000000')"))["direct"]:
+            black = await screenshot()
+            if (await evaluate("samplePage.ink('#ffffff')"))["direct"]:
+                masks = black, await screenshot()
     finally:
-        await evaluate(restore_js)
+        frame = await evaluate("samplePage.ink(null)")
+    if not any(frame["valid"]):
+        return []
+    dpr = frame["dpr"]
+    bg_img = pixelcheck.decode_png(bg)
+    if bg_img[:2] != (round(frame["width"] * dpr), round(frame["height"] * dpr)):
+        return []
+    fg_img = pixelcheck.decode_png(fg) if fg is not None else None
+    ink_imgs = tuple(map(pixelcheck.decode_png, masks)) if masks else None
     resolved = []
-    for cand in cands:
-        res = pixelcheck.sample_box_contrast(
-            bg_img,
-            cand["foreground"],
-            cand,
-            dpr=dpr,
-            fg_img=fg_img if cand.get("needs_fg_diff") else None,
-        )
-        if not res:
+    for cand, stable in zip(cands, frame["valid"]):
+        if not stable:
+            continue
+        worst = None
+        for rect in cand["fragments"]:
+            res = pixelcheck.sample_box_contrast(
+                bg_img, cand["foreground"], rect, dpr=dpr,
+                fg_img=fg_img if cand["needs_fg_diff"] else None,
+                ink_imgs=None if cand["needs_fg_diff"] else ink_imgs,
+            )
+            if res is None:
+                worst = None
+                break
+            if worst is None or res["min_ratio"] < worst["min_ratio"]:
+                worst = res
+        if worst is None:
             continue
         floor = pixelcheck.contrast_floor(cand["text_px"], cand["weight"], bounds)
         resolved.append({
@@ -449,9 +629,9 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
             "weight": cand["weight"],
             "limit": floor,
             "review": cand.get("review"),
-            "needs_fg_diff": cand.get("needs_fg_diff", False),
+            "needs_fg_diff": cand["needs_fg_diff"],
             "unstyled": unstyled,
-            **res,
+            **worst,
         })
     if resolved:
         screen["pixel_ids"] = [row["id"] for row in resolved]
@@ -462,14 +642,25 @@ def merge_pixel_runs(report, pixel_runs, bounds):
     """Attach resolved pixel-contrast observations and findings after _recheck() has verified flat runs."""
     if not pixel_runs:
         return
+    # A later screen can reveal a worse background. Keep a demonstrated
+    # violation ahead of an estimate, and never let a clear reading erase doubt.
+    def priority(row):
+        relative = row["min_ratio"] / row["limit"]
+        if not _direct_pixel(row):
+            return 1, relative
+        return (0 if row["min_ratio"] < row["limit"] else 2), relative
+
     dedup = {}
     for row in pixel_runs:
-        dedup.setdefault((row["scheme"], row["id"]), row)
+        key = row["scheme"], row["id"]
+        if key not in dedup or priority(row) < priority(dedup[key]):
+            dedup[key] = row
     report["observations"]["pixel_runs"] = list(dedup.values())
     for row in dedup.values():
         if row["min_ratio"] >= row["limit"]:
             continue
         status = "FAIL" if _direct_pixel(row) else "REVIEW"
+        review = "styles" if row["unstyled"] else row["review"] or ("effect" if row["needs_fg_diff"] else None)
         shown = pixelcheck.shown_ratio(row["min_ratio"], bounds)
         med = pixelcheck.shown_ratio(row["median_ratio"], bounds)
         prefix = "dark scheme: " if row["scheme"] == "dark" else ""
@@ -477,6 +668,7 @@ def merge_pixel_runs(report, pixel_runs, bounds):
             "status": status,
             "rule": "color-contrast",
             "audit": "pixel-contrast",
+            **({"review": review} if review else {}),
             "where": row["id"],
             "scheme": row["scheme"],
             "observed": f"{prefix}worst-case pixel {shown} (median {med} over {row['samples_n']} px)",
@@ -492,6 +684,22 @@ def merge_pixel_runs(report, pixel_runs, bounds):
         report["counts"][status] += 1
 
 
+async def _decodes(frame, data, mime):
+    """A successful transfer alone says nothing about a CSS image's decodability. No URL is opened."""
+    from playwright.async_api import Error
+
+    try:
+        return await frame.evaluate("""async ([encoded, type]) => {
+            const binary = atob(encoded), bytes = new Uint8Array(binary.length);
+            for (let n = 0; n < binary.length; ++n) bytes[n] = binary.charCodeAt(n);
+            const image = await createImageBitmap(new Blob([bytes], {type}));
+            image.close();
+            return true;
+        }""", [base64.b64encode(data).decode("ascii"), mime])
+    except Error:
+        return False
+
+
 class _StaticCapture:
     """Serve one bounded, script-free source to either static inspector."""
 
@@ -500,13 +708,66 @@ class _StaticCapture:
     def __init__(self, source):
         _, self.body, self.read = source
         self.sources = [self.body]
+        self.resources = {}
         self.gaps = set()
         self.sent = False
         self.used = {}
+        self.assets = self.read if isinstance(self.read, _AssetReader) else None
+        self.pending = set()
+        self.available_images, self.sized_images = set(), set()
+        self.loaded, self.lost = set(), set()
+
+    def _style_or_font(self, url, mime, limit):
+        # Later themes and preference probes can start after the shared fetch deadline.
+        # Reuse exactly this capture's inputs, including refusals. Never reuse across kinds.
+        key = mime, url
+        if key not in self.resources:
+            self.resources[key] = None
+            data = self.read(url, mime, limit)
+            if len(data) <= limit:
+                if mime == "text/css":
+                    data = data.decode("utf-8")
+                    self.sources.append(data)
+                self.resources[key] = data
+        return self.resources[key]
 
     def begin_visit(self):
         self.sent = False
         self.used.clear()
+        self.available_images.clear()
+        self.sized_images.clear()
+        self.finish_visit()
+
+    def finish_visit(self):
+        while self.pending:
+            self.failed(self.pending.pop())
+
+    def finished(self, request):
+        if request in self.pending:
+            self.pending.remove(request)
+            self.loaded.add(request.url)
+            if request.resource_type == "image" and request.url not in self.lost:
+                if request.url in self.assets.sizes:
+                    self.sized_images.add(request.url)
+                else:
+                    self.available_images.add(request.url)
+
+    def asset_counts(self):
+        if not self.assets:
+            return None
+        loaded = self.loaded - self.lost
+        images = sum(self.assets.kinds[url] == "image" for url in loaded)
+        sized = len(loaded & self.assets.sizes)
+        return dict(granted=len(self.assets.kinds), stylesheets=len(loaded) - images, images=images - sized, sized=sized,
+                    failed=len(self.lost), unused=len(self.assets.kinds) - len(loaded) - len(self.lost))
+
+    def asset_digest(self):
+        if not self.assets:
+            return None
+        # Bind exact permissions, returned bytes and availability, without publishing any URL.
+        rows = [(url, kind, self.assets.digests.get(url), url in self.loaded, url in self.lost)
+                for url, kind in self.assets.kinds.items()]
+        return sha256(json.dumps(rows, separators=(",", ":")).encode("ascii")).hexdigest()
 
     # The page's own policy can stop requests before serve sees them.
     def failed(self, request):
@@ -514,38 +775,61 @@ class _StaticCapture:
         # visible subframes as missing media, not hidden frame navigations.
         if request.resource_type != "document":
             self.gaps.add(self._GAPS.get(request.resource_type, "resources"))
+        if self.assets and self.assets.accepts(request.url, request.resource_type):
+            self.pending.discard(request)
+            self.available_images.discard(request.url)
+            self.sized_images.discard(request.url)
+            self.lost.add(request.url)
 
     async def serve(self, route):
         request = route.request
         if not self.sent and request.resource_type == "document":
             self.sent = True
+            extra = "".join(" " + origin for origin in self.assets.origins) if self.assets else ""
             csp = ("sandbox allow-same-origin; default-src 'none'; base-uri 'none'; "
-                   "form-action 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src http: https:")
+                   f"form-action 'none'; style-src 'self' 'unsafe-inline'{extra}; font-src 'self' data:; img-src http: https:")
             await route.fulfill(body=self.body, content_type="text/html; charset=utf-8",
                                 headers={"Content-Security-Policy": csp, "X-DNS-Prefetch-Control": "off"})
             return
         kind = request.resource_type
-        if kind == "image":
-            self.gaps.add("media")
-            await route.fulfill(body=_NO_PICTURE, content_type="image/svg+xml", headers={"Access-Control-Allow-Origin": "*"})
-            return
-        count, mime, limit = _LIMITS.get(kind, (0, "", 0))
+        approved = self.assets and self.assets.accepts(request.url, kind)
+        if approved and kind == "image":
+            count = _ASSET_LIMIT
+            mime, limit = ("image/svg+xml", _SVG_LIMIT) if request.url in self.assets.sizes else ("image/", _IMAGE_LIMIT)
+        else:
+            count, mime, limit = _LIMITS.get(kind, (0, "", 0))
+            if approved:
+                limit = _GRANTED_CSS_LIMIT
         if request.method == "GET" and self.used.get(kind, 0) < count:
             self.used[kind] = self.used.get(kind, 0) + 1
+            if approved:
+                self.pending.add(request)
             try:
-                data = self.read(request.url, mime, limit)
-                if len(data) > limit:
-                    data = None
-                elif kind == "stylesheet":
-                    data = data.decode("utf-8")
-                    self.sources.append(data)
+                if kind != "image":
+                    data = self._style_or_font(request.url, mime, limit)
+                    content_type = "text/css; charset=utf-8" if kind == "stylesheet" else "font/woff2"
+                elif mime == "image/svg+xml":
+                    data = self.read(request.url, mime, limit)
+                    self.gaps.add("media")  # Geometry only, not the missing paint.
+                    content_type = mime
+                else:
+                    data = self.read(request.url, mime, limit)
+                    content_type = self.assets.images[request.url]
+                    if request.url not in self.assets.decoded:
+                        if await _decodes(request.frame, data, content_type):
+                            self.assets.decoded.add(request.url)
+                        else:
+                            self.assets.cache[request.url] = data = None
             except _READ_ERRORS:
                 data = None
             if data is not None:
-                await route.fulfill(body=data, content_type="text/css; charset=utf-8" if kind == "stylesheet" else "font/woff2")
+                await route.fulfill(body=data, content_type=content_type)
                 return
         self.failed(request)
-        await route.abort()
+        if kind == "image":
+            await route.fulfill(body=_NO_PICTURE, content_type="image/svg+xml", headers={"Access-Control-Allow-Origin": "*"})
+        else:
+            await route.abort()
 
 
 def _text_paths(screens):
@@ -809,6 +1093,17 @@ def _save_anchors(report, state, sites, findings):
         sample["target_sites"] = sorted(controls)
 
 
+# Only installed in the isolated world of a script-free preview. A guarded
+# edit needs its final paint before comparing protected controls, not just
+# before the screenshot. Leave keyframe animations and authored CSS alone.
+_PREVIEW_TRANSITIONS = """const finishPreviewTransitions = () => {
+    void document.documentElement.offsetWidth;
+    for (const animation of Document.prototype.getAnimations.call(document)) {
+        if (animation instanceof CSSTransition) animation.finish();
+    }
+};"""
+
+
 async def _observe(
     context,
     source,
@@ -836,6 +1131,8 @@ async def _observe(
     await context.route("**/*", capture.serve)
     page = await context.new_page()
     page.on("requestfailed", capture.failed)
+    if capture.assets:
+        page.on("requestfinished", capture.finished)
     send = (await context.new_cdp_session(page)).send
 
     # No step has a time limit of its own. inspect_page stops the whole check.
@@ -854,16 +1151,46 @@ async def _observe(
         return result["result"].get("value")
 
     async def sample(**options):
+        if options.get("pixels"):
+            if capture.available_images:
+                options["availableImages"] = sorted(capture.available_images)
+            if capture.sized_images:
+                options["sizedImages"] = sorted(capture.sized_images)
         return await evaluate(f"samplePage(globalThis, {json.dumps(options)})")
 
     # Fonts start loading only once layout needs them.
     async def settle():
         # On a busy computer a font can take a while. One that can't be had fails at once.
         deadline = monotonic() + 20
-        await evaluate("scrollY")
+        if capture.assets and any(kind != "stylesheet" for kind in capture.assets.kinds.values()):
+            # Crossing a lazy-load threshold can schedule a request only on the next layout.
+            await evaluate_await("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        else:
+            await evaluate("scrollY")
         fonts = "Object.getOwnPropertyDescriptor(Document.prototype, 'fonts').get.call(document).status"
-        while await evaluate(fonts) != "loaded" and monotonic() < deadline:
+        while (capture.pending or await evaluate(fonts) != "loaded") and monotonic() < deadline:
             await asyncio.sleep(0.05)
+        if capture.available_images:
+            # Wait for the selected visible IMG, not just the network event. Never assign a URL.
+            urls = sorted(capture.available_images)
+            failed = await evaluate_await("""(async urls => {
+                const current = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'currentSrc').get;
+                const images = Document.prototype.querySelectorAll.call(document, 'img');
+                const waiting = [], failed = new Set();
+                for (const image of images) {
+                    const index = urls.indexOf(current.call(image));
+                    if (index < 0) continue;
+                    const box = Element.prototype.getBoundingClientRect.call(image);
+                    if (box.bottom >= 0 && box.top < innerHeight)
+                        waiting.push(HTMLImageElement.prototype.decode.call(image).catch(() => failed.add(index)));
+                }
+                await Promise.all(waiting);
+                return [...failed];
+            })(""" + json.dumps(urls) + ")")
+            for index in failed:
+                capture.gaps.add("media")
+                capture.available_images.discard(urls[index])
+                capture.lost.add(urls[index])
 
     async def look():
         """Read the whole page as it opens. Call it before anything scrolls."""
@@ -875,6 +1202,9 @@ async def _observe(
         return await evaluate(f"judgeLook({json.dumps(facts)}, {options})")
 
     async def apply_patches():
+        if not (inject_steps or inject_js_patch or inject_css):
+            return
+        await evaluate(_PREVIEW_TRANSITIONS)
         for index, (js_step, css_step) in enumerate(steps):
             if js_step:
                 result = await evaluate(js_step)
@@ -897,6 +1227,9 @@ async def _observe(
                     f" s.textContent = {css_literal};"
                     " (document.head || document.documentElement).appendChild(s); })()"
                 )
+            # Guarded steps settle inside the guard; direct patches have no guard.
+            if css_step or not inject_steps:
+                await evaluate("finishPreviewTransitions()")
 
     async def visit():
         nonlocal world
@@ -917,7 +1250,7 @@ async def _observe(
                 await settle()
                 shot = await sample(floor=bounds["target_px"], pixels=pixels, **options)
             if pixels:
-                pixel_runs.extend(await capture_pixel_runs(send, evaluate, shot, scheme, bounds, "styles" in capture.gaps))
+                pixel_runs.extend(await capture_pixel_runs(send, evaluate_await, shot, scheme, bounds, "styles" in capture.gaps))
             found.append(shot)
             if not await sample(advance=True):
                 break
@@ -996,6 +1329,7 @@ async def _observe(
         night = await look()
         dark, dark_pixels = await screens("dark", captions=False)
         pixel_runs.extend(dark_pixels)
+    capture.finish_visit()
     # judgePage and _recheck use the light screens for shared caveats. A
     # missing import or late stylesheet also affects pixel and look claims.
     unstyled = "styles" in capture.gaps or any(
@@ -1054,6 +1388,8 @@ async def _observe(
     _hold_to_claims(report, faces, looks)
     sites = await _sample_sites(evaluate_await, samples, report, "initial", private=inject_result)
     _save_anchors(report, "initial", sites, report["findings"])
+    if capture.assets:
+        report.update(asset_counts=capture.asset_counts(), asset_digest=capture.asset_digest())
     return report, blueprint, has, dark is not None, ax_data, screenshot_b64, screenshot_size, screenshot_mime
 
 
@@ -1093,12 +1429,25 @@ def _recheck(samples, report, bounds, *, identical_dark=None):
             expected.add(("state-target-size", where, None, "REVIEW"))
         if "label_bounds" in target and not gaps & {"styles", "fonts"} and measure.label_alignment(target)["status"] == "review":
             expected.add(("type-optical-centre", where, None, "REVIEW"))
-    page, status, whole = samples["light"][0]["page"], "REVIEW" if "scripts" in gaps else "FAIL", samples.get("whole", True)
-    if whole and not page["language"]:
-        # A script could add a language, but one that is there and names none is wrong already.
-        expected.add(("type-language", "html", None, "FAIL" if page["lang_given"] else status))
-    if whole and not page["title"]:
-        expected.add(("state-orientation", "document", None, status))
+    whole, document = samples.get("whole", True), {}
+    if whole:
+        page = samples["light"][0]["page"]
+        published = report["observations"].get("page", {})
+        if any(key not in published or published[key] is not page[key] for key in ("language", "title", "zoom_locked")):
+            raise ValueError(_DISAGREE)
+        # Absence in static HTML is observed even when the scripted result is unknown.
+        status = "REVIEW" if page["live"] and "scripts" in gaps else "FAIL"
+        if not page["language"]:
+            if page["lang_given"]:
+                document["html-lang-valid"] = ("type-language", "html", "FAIL")
+            else:
+                document["html-has-lang"] = ("type-language", "html", status)
+        if not page["title"]:
+            document["document-title"] = ("state-orientation", "document", status)
+        if page["zoom_locked"] is not False:
+            document["meta-viewport"] = ("type-user-scaling", "document", "UNKNOWN" if page["zoom_locked"] is None else "FAIL")
+    elif "page" in report["observations"]:
+        raise ValueError(_DISAGREE)
     # Of what the markup shows, only this is a sum.
     links = defaultdict(list)
     for fault in samples["light"][0].get("markup", ()):
@@ -1106,12 +1455,21 @@ def _recheck(samples, report, bounds, *, identical_dark=None):
             links[(fault["foreground"], *fault["background"])].append(fault["where"])
     expected.update(("color-not-alone", places[0], None, "REVIEW" if "styles" in gaps else "FAIL") for places in links.values())
 
-    given = {(row["rule"], row["where"], row.get("scheme"), row["status"]) for row in report["findings"]
-             if row["status"] == "FAIL" and "audit" not in row or row.get("audit") in ("html-has-lang", "html-lang-valid", "document-title")
-             or "ratio" in row or "offset_px" in row or "w" in row and "count" not in row}
+    given = set()
+    for row in report["findings"]:
+        audit = row.get("audit")
+        if audit in ("html-has-lang", "html-lang-valid", "document-title", "meta-viewport"):
+            status = row["status"]
+            if (document.pop(audit, None) != (row["rule"], row["where"], status)
+                    or row.get("unless") != (["scripts"] if status == "REVIEW" else None)
+                    or row.get("reason") != ("viewport" if status == "UNKNOWN" else None)):
+                raise ValueError(_DISAGREE)
+        elif (row["status"] == "FAIL" and "audit" not in row or "ratio" in row
+              or "offset_px" in row or "w" in row and "count" not in row):
+            given.add((row["rule"], row["where"], row.get("scheme"), row["status"]))
     shown = {(row["scheme"], row["where"]): row["ratio"] for row in report["observations"]["text_runs"]}
     named = {row["rule"] for row in report["findings"]}
-    if given != expected or not named <= RULES or shown.keys() != ratios.keys() or not all(
+    if document or given != expected or not named <= RULES or shown.keys() != ratios.keys() or not all(
             isclose(ratio, ratios[key], rel_tol=1e-9) for key, ratio in shown.items()):
         raise ValueError(_DISAGREE)
 
@@ -1121,7 +1479,6 @@ def _recheck(samples, report, bounds, *, identical_dark=None):
         identical_dark.update(where for where in measured if ("dark", where) not in ratios)
     if whole:
         obs = report["observations"]
-        obs["page"] = {key: page[key] for key in ("language", "title", "zoom_locked") if key in page}
         if not gaps & {"styles", "fonts"} and any(screen["runs"] or screen.get("pixel_ids") for screen in samples["light"]):
             obs["layout"] = {
                 mode: {"clipped": len(trial["cut"]), **({"overflow_px": trial["overflow"]} if "overflow" in trial else {})}
@@ -1186,7 +1543,17 @@ async def _inspect(
         await context.close()
     report, blueprint, has, had_dark, ax_data, screenshot_b64, screenshot_size, screenshot_mime = observed
     intent.annotate(report["findings"])
-    pixel_note = " Composited pixel contrast was sampled where possible over gradients and effects. Images were not loaded." if pixels else ""
+    omitted = " or pictures"
+    pixel_note = ""
+    if pixels:
+        pixel_note = " Composited pixel contrast was sampled where possible over gradients and effects."
+        if assets := report.get("asset_counts"):
+            omitted = ""
+            pixel_note += (f" Of {assets['granted']} explicitly allowed assets, {assets['stylesheets']} stylesheets and "
+                           f"{assets['images']} pictures loaded; {assets['sized']} SVGs supplied size only, "
+                           f"{assets['failed']} failed and {assets['unused']} were unused. Other pictures were omitted.")
+        else:
+            pixel_note += " Images were not loaded."
     ax_note = ""
     if ax:
         ax_note = (" CDP accessibility tree was inspected." if axcheck.tree_available(ax_data)
@@ -1196,7 +1563,7 @@ async def _inspect(
         if keyboard
         else "Nothing was clicked or typed."
     )
-    scope = (f"The page without its scripts or pictures, in Chrome at 1280 × 800 ({'light and dark' if had_dark else 'light'}, up to "
+    scope = (f"The page without its scripts{omitted}, in Chrome at 1280 × 800 ({'light and dark' if had_dark else 'light'}, up to "
              f"{_SCREENS} screens), at increased text spacing, at 200% font size and at 320 × 800. Text on flat colours, "
              f"control boxes ({'touch' if touch else 'pointer'}, {bounds['target_px']} CSS px), button captions, ARIA names, "
              "autofill hints, clickable non-controls, fixed or sticky overlay occlusion, forced-colours control boundaries, "
@@ -1214,10 +1581,13 @@ async def _inspect(
 
 
 async def _visit(target, root, bounds, touch, decompose, looks, pixels=False, ax=False, screenshot=False,
-                 full_page=False, max_shot_height=4800, shot_format="png"):
+                 full_page=False, max_shot_height=4800, shot_format="png", assets=()):
     from playwright.async_api import Error, async_playwright
 
+    deadline = monotonic() + _REMOTE_SECONDS
     source = _source(target, root)
+    if assets:
+        source = _with_assets(source, assets, read=_asset_reader(deadline, source))
     playwright = await async_playwright().start()
     try:
         try:
@@ -1282,11 +1652,15 @@ def _work():
 
 
 def inspect_page(target, profile, *, touch=False, decompose=False, root=None, looks=(), pixels=False, ax=False,
-                 screenshot=False, full_page=False, max_shot_height=4800, shot_format="png"):
+                 screenshot=False, full_page=False, max_shot_height=4800, shot_format="png", assets=()):
     request = dict(target=os.fspath(target), root=root and os.fspath(root), touch=touch, decompose=decompose,
                    looks=list(looks), pixels=bool(pixels), ax=bool(ax), screenshot=bool(screenshot),
                    full_page=bool(full_page), max_shot_height=int(max_shot_height), shot_format=str(shot_format),
                    bounds=limits(profile["targets"], touch=touch))
+    if assets:
+        if not pixels or decompose or root is not None or not request["target"].lower().startswith("https://"):
+            raise Refused("--asset requires a static check of a public HTTPS page with --pixels and without --root.")
+        request["assets"] = _asset_urls(assets)
     try:
         if version("playwright") != "1.56.0":
             raise ValueError("Page checks require Playwright 1.56.0.")

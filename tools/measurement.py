@@ -10,13 +10,39 @@ import intent
 _COVERAGE = ("text_runs", "text_unmeasured", "text_skipped", "targets", "targets_unmeasured")
 
 
-def settings(*, live=False, touch=False, pixels=False, ax=False, steps=()):
-    """Record effective page checks, never selectors, typed values or the steps file."""
+def _asset_hash(value):
+    if not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
+        raise ValueError("Invalid --asset identity; expected a SHA-256 digest.")
+    return value
+
+
+def settings(*, live=False, touch=False, pixels=False, ax=False, steps=(), asset_digest=None):
+    """Record effective checks, never selectors, typed values, filenames or asset URLs."""
     mode = dict(live=bool(live), touch=bool(touch), pixels=bool(live or pixels), ax=bool(live or ax))
     if steps:
         encoded = json.dumps(steps, sort_keys=True, separators=(",", ":"), allow_nan=False)
         mode["steps"] = sha256(encoded.encode("utf-8")).hexdigest()
+    if asset_digest is not None:
+        mode["assets"] = _asset_hash(asset_digest)
     return mode
+
+
+def asset_digest(report):
+    """Read comparable input identity from a full, compact or diagnosed report, never permission to fetch."""
+    digest = _asset_hash(report["asset_digest"]) if "asset_digest" in report else None
+    for source in (report, report.get("diagnosis")):
+        if not isinstance(source, dict):
+            continue
+        for row in (source, source.get("measurement")):
+            settings = row.get("settings") if isinstance(row, dict) else None
+            if isinstance(settings, dict) and "assets" in settings:
+                value = _asset_hash(settings["assets"])
+                if digest is not None and value != digest:
+                    raise ValueError("Inconsistent --asset identity in saved report.")
+                digest = value
+    if "asset_counts" in report and digest is None:
+        raise ValueError("Missing --asset identity in saved report.")
+    return digest
 
 
 def ui_settings(*, live=False, touch=False, steps=()):

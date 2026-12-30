@@ -81,6 +81,8 @@ async def _replay(browser, source, steps, scheme="light", *, sqlite_policy=None)
                 raise _Unavailable
             return result["result"].get("value")
 
+        if steps and not sqlite_policy:
+            await evaluate(pagecheck._PREVIEW_TRANSITIONS)
         for script, _ in steps:
             result = await evaluate(script)
             if any(result.get(key) for key in ("lost", "stale", "protected", "collision")):

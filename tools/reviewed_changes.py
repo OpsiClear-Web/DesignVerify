@@ -128,6 +128,8 @@ _GUARD = r"""((apply, css, protectedSites, selector, sites) => {
         style.textContent = css;
         (document.head || document.documentElement).appendChild(style);
     }
+    // Only static preview worlds provide this hook, never scripted replays.
+    if (typeof finishPreviewTransitions === 'function') finishPreviewTransitions();
     for (const [node, html] of markup) {
         if (!node.isConnected || node.outerHTML !== html) return {protected: true};
     }

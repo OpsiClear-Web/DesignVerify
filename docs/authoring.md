@@ -98,7 +98,7 @@ uv run designverify self-verify --with-benchmark
 
 In a checkout with Chrome, run `uv run --locked tools/field_benchmark.py` (or add `--json`). This needs no network. It compares two different kinds of evidence:
 
-- **Field observations:** one static rendering per entry in the [30-site roster](../field/sites.json). Compare the [saved observations](../field/observations.json) with the [blind labels](../field/review.json), including locations that didn't produce a finding. A whole site's count of failures is not the denominator.
+- **Field observations:** two script-free visits per entry in the [30-site roster](../field/sites.json), sharing the same frozen HTML, same-origin CSS and sample locations. The first uses the defaults. The second adds `--pixels` and explicitly authorized resources. Compare the [saved observations](../field/observations.json) with the [blind labels](../field/review.json), including locations that didn't produce a finding. A whole site's count of failures is not the denominator.
 - **Offline regression cases:** render the captured text colours, typography, control contexts and document conditions on small local pages. Compare each outcome with its label and the [reviewed baseline](../field/baseline.json). A new miss, false alarm or lost measurement can't be offset by an improvement elsewhere. The replay checks the detectors, not the current public sites.
 
 These sites are a varied convenience sample, not a random sample or the held-out Gate #4 corpus. The checks cover text contrast, title presence, language markup and zoom restrictions. They don't establish usability, the accuracy of every rule, or the behaviour of scripts that didn't run. An exempt disabled caption is not an ordinary passing contrast sample. A review request or missing observation is not a true negative.
@@ -107,12 +107,32 @@ Two AI reviewers independently labelled the same evidence without seeing detecto
 
 | Snapshot | Labelled faults detected | Missed (REVIEW / UNKNOWN) | False alarms | Confirmed clear |
 | --- | ---: | ---: | ---: | ---: |
-| Original static pages | 9 / 22 | 4 / 9 | 0 | 249 |
-| Isolated offline cases | 19 / 22 | 3 / 0 | 0 | 352 |
+| Previous detector (`293370d`), same static inputs | 9 / 22 | 4 / 9 | 0 | 249 |
+| Current detector, default static | 13 / 22 | 4 / 5 | 0 | 249 |
+| Current detector, pixels and approved resources | 17 / 22 | 0 / 5 | 0 | 294 |
+| Isolated offline cases | 22 / 22 | 0 / 0 | 0 | 352 |
 
-None of the original pages had complete coverage. Of 499 eligible style/context combinations, 291 were sampled. There were 356 clear labels; the difference from confirmed clears is not evidence of correctness. The isolated replay removes real rendering obstacles and **must not** be quoted as field recall.
+We ran both detector versions on the same freshly captured HTML and same-origin CSS. All 381 labels matched the preceding study, even though some page bytes had changed. The default check gained the EFF dates, two missing language declarations and a zoom restriction. With the authorized stylesheet, four low-contrast Mantine samples moved from REVIEW to FAIL. Both native disabled exemptions were retained. The isolated replay removes real rendering obstacles and **must not** be quoted as field recall.
 
-To collect new evidence, run `uv run --locked tools/field_capture.py --collect fresh-observations.json` **only with permission for public HTTPS requests**. Use a new output path. Check the URLs, capture dates, exclusions and missing inputs before replacing observations. Do not drop difficult cases or import old labels by position. Give a separate reviewer the output of `uv run --locked tools/field_benchmark.py --blind` for the new captures, without the checker’s findings or proposed changes. Keep the evidence fingerprints with the decisions. Investigate discrepancies before accepting a new baseline; CI never writes one.
+Neither visit measured any site completely. We sampled 291 of 499 eligible text styles and contexts. Of 356 clear labels, only 294 were confirmed even with the extra inputs. Some previously measurable text now stays unknown near a header whose size depends on a missing picture. Other gaps include generated content, unavailable styles and colours changed by loading the real stylesheets. The assisted pass measured 5,918 of 7,156 text runs and sized 2,847 of 3,297 controls. Those totals include unsampled runs and can change with layout.
+
+**What the misses mean.** The field scores require the same text node, declared colour pair and typography. `--json` includes both the scored outcome and `field_reading` / `assisted_reading`. If the actual backing is a photograph, a reading of it is useful but cannot validate a label for a different flat colour. It stays UNKNOWN in the flat comparison. No image is assumed to be white.
+
+For a separate check of the 19 low-contrast pairs, we compared the original, black, white and transparent text fills on script-free copies at 1,280 × 800 CSS px. The changed pixels in the black and white frames located the glyphs. We checked opaque ink against the declared foreground and took the least contrast on the hidden-ink background under those glyphs. Fourteen pairs were below their minimum. The other five had white text over actual imagery and shading, not the white or near-white ancestor:
+
+| Capture and probe | Least-contrasting background under ink | Contrast | Minimum |
+| --- | --- | ---: | ---: |
+| NASA `t01` | `#676c65` | 5.37:1 | 3:1 |
+| NASA `t02` | `#5d5c5a` | 6.68:1 | 3:1 |
+| NASA `t07` | `#6b6963` | 5.49:1 | 4.5:1 |
+| NASA `t09` | `#0f0e0a` | 19.31:1 | 3:1 |
+| GOV.PL `t01` | `#0151a2` | 7.78:1 | 4.5:1 |
+
+An independent AI reviewer checked the colour arithmetic without the detector's verdicts. This spot check is separate from the scores. Values depend on the decoded image, scroll position and layout; the observations don't archive the public pages or pictures. For the two pale `data-disabled` captions, a styling attribute alone didn't establish a native disabled state. Check actual activation before changing the product.
+
+To collect new evidence, run `uv run --locked tools/field_capture.py --collect fresh-observations.json` **only with permission for public HTTPS requests**. Use a new output path. Without `--assets`, neither visit gets extra resources. To opt in, review the [exact grants](../field/assets.json) and add `--assets field/assets.json`. Each list applies only to its named site; unsuccessful and unused grants earn no coverage. The offline benchmark doesn't fetch these URLs.
+
+Check the URLs, capture dates, exclusions and missing inputs before replacing observations. Do not drop difficult cases or import old labels by position. Give a separate reviewer the output of `uv run --locked tools/field_benchmark.py --blind` for the new captures, without the checker’s findings or proposed changes. Keep the evidence fingerprints with the decisions. Investigate discrepancies before accepting a new baseline; CI never writes one.
 
 After adjudication, use `uv run --locked tools/field_benchmark.py --write-baseline --json` to generate a candidate. Inspect the changed case IDs, outcomes and denominators before committing the new evidence, labels and baseline together. Refresh the table above with that capture.
 

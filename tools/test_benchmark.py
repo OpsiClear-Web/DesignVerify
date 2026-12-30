@@ -12,7 +12,10 @@ from unittest.mock import patch
 import benchmark
 import cli
 import field_benchmark
+import field_capture
 import mcp_server
+import pagecheck
+import policy
 from test_browser import shared_chrome
 
 
@@ -268,10 +271,16 @@ class FieldBenchmarkTests(unittest.TestCase):
                          "px": 16, "weight": 400, "where": "html > :nth-child(2) > :nth-child(1) [childNodes[0]]",
                          "dv": "FAIL", "disposition": "violation"}],
         }
+        reading = dict(method="css", match="exact", foreground="#888888", background=["#ffffff"], text_px=16,
+                       weight=400, ratio=policy.contrast("#888888", "#ffffff"), limit=4.5, reason="below-limit")
+        obs["samples"][0].update(reading=reading, assisted=dict(reading, dv="FAIL", disposition="violation"))
+        obs["assisted"] = {k: obs[k] for k in ("counts", "gaps", "document_dv")}
         site = {"id": "store"}
         blind = field_benchmark._blind_site(site, obs)
         self.assertNotIn("FAIL", json.dumps(blind))
         self.assertNotIn("violation", json.dumps(blind))
+        self.assertNotIn("ratio", json.dumps(blind))
+        self.assertNotIn("assisted", json.dumps(blind))
         labels = {"title": "clear", "lang": "clear", "zoom_locked": "clear", "t01": "fault"}
         review = {"id": "store", "labels": labels, "evidence_sha256": blind["evidence_sha256"]}
         for invalid in (labels | {"t01": "exempt"}, labels | {"t01": "pass"}, labels | {"t02": "clear"}, {}):
@@ -289,9 +298,68 @@ class FieldBenchmarkTests(unittest.TestCase):
             (root / "review.json").write_text(json.dumps([changed]), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "Stale or changed"):
                 field_benchmark._gate(root, {"store": obs}, {"store": blind}, False)
-        obs["samples"][0]["fg"] = "#111111"
-        with self.assertRaisesRegex(ValueError, "stale"):
+        obs["samples"][0]["where"] = "html > :nth-child(2) > :nth-child(1) [childNodes[1]]"
+        with self.assertRaisesRegex(ValueError, "stale review"):
             field_benchmark._labels({"store": field_benchmark._blind_site(site, obs)}, {"store": review})
+        obs["samples"][0]["fg"] = "#111111"
+        with self.assertRaisesRegex(ValueError, "stale flat-pair"):
+            field_benchmark._blind_site(site, obs)
+
+    def test_field_readings_do_not_cross_nodes_schemes_or_labelled_surfaces(self):
+        first = "html > :nth-child(2) > :nth-child(1) [childNodes[0]]"
+        second = first.replace("[0]", "[1]")
+        sample = dict(id="t01", where=first, fg="#ffffff", bg="#ffffff", px=16, weight=400, context="text")
+        pixel = dict(id=first, where=first.split(" [childNodes")[0], scheme="light", foreground="#ffffff", worst_bg="#111111",
+                     mode="bg_sample", text_px=16, weight=400, limit=4.5, min_ratio=policy.contrast("#ffffff", "#111111"),
+                     unstyled=False, review=None, needs_fg_diff=False)
+        gap = dict(rule="color-contrast", scheme="light", where="document", places=["document", second],
+                   status="UNKNOWN", disposition="unresolved", reason="overlap")
+        wrong_theme = dict(rule="color-contrast", scheme="dark", where=first, status="FAIL", disposition="violation",
+                           ratio=1, limit=4.5)
+        report = {"observations": {"text_runs": [], "pixel_runs": [pixel]}, "findings": [wrong_theme, gap]}
+        readings = field_capture._readings(report, {first, second})
+        self.assertEqual((readings[first]["dv"], readings[first]["ratio"]), ("CLEAR", pixel["min_ratio"]))
+        self.assertEqual((readings[second]["dv"], readings[second]["reason"]), ("UNKNOWN", "overlap"))
+        # The observed ratio can be high despite missing styles; it is not a
+        # measured negative, nor does a document-level gap explain every node.
+        unstyled = {"observations": {"text_runs": [dict(where=first, scheme="light", foreground="#000000",
+                       background=["#ffffff"], text_px=16, weight=400, ratio=21, minimum_ratio=None)]},
+                    "findings": [dict(gap, places=["document"], reason="styles")]}
+        missing = field_capture._readings(unstyled, {first, second})
+        self.assertEqual((missing[first]["dv"], missing[first]["reason"], missing[first]["ratio"]), ("UNKNOWN", "styles", 21))
+        self.assertEqual(missing[second]["reason"], "no-measurement")
+        sample["assisted"] = readings[first]
+        obs = {"id": "test", "assisted": {"document_dv": {}}, "samples": [sample]}
+        self.assertEqual(field_benchmark._outcomes(obs, assisted=True), {"test/t01": "UNKNOWN"})
+        for change in ({"foreground": "#222222"}, {"background": ["#111111"]}, {"text_px": 24}, {"weight": 700}):
+            sample["assisted"] = dict(method="css", foreground="#ffffff", background=["#ffffff"], text_px=16,
+                                      weight=400, dv="FAIL", disposition="violation") | change
+            self.assertEqual(field_benchmark._outcomes(obs, assisted=True), {"test/t01": "UNKNOWN"})
+
+    def test_field_grants_only_change_the_assisted_visit_not_sample_selection(self):
+        url, sheet, extra = "https://source.example/", "https://source.example/site.css", "https://cdn.example/extra.css"
+        body = (f'<!doctype html><html lang="en"><title>Orders</title><link rel="stylesheet" href="{sheet}">'
+                f'<link rel="stylesheet" href="{extra}"><body><p id="private-id">Private wording</p></body></html>')
+        inputs = field_capture._Inputs(url, body, None)
+        inputs.css[sheet] = b"body{color:#888;background:#fff}"
+        requests = []
+
+        def read_asset(url, mime, limit):
+            requests.append((url, mime))
+            return b"body{color:#111}"
+
+        wait, browser = shared_chrome()
+        obs = wait(field_capture._observe(browser, "store", inputs, pagecheck.limits(None),
+                                          assets=[extra], read_asset=read_asset))
+        self.assertEqual(requests, [(extra, "text/css")])
+        sample, = obs["samples"]
+        self.assertEqual((sample["fg"], sample["reading"]["reason"], sample["dv"]), ("#888888", "styles", "REVIEW"))
+        self.assertEqual((sample["assisted"]["foreground"], sample["assisted"]["dv"]), ("#111111", "CLEAR"))
+        self.assertEqual(field_benchmark._outcomes(obs, assisted=True)["store/t01"], "UNKNOWN")
+        blind = field_benchmark._blind_site({"id": "store"}, obs)
+        self.assertEqual(blind["samples"][0]["fg"], "#888888")
+        for private in ("private-id", "Private wording", url, extra):
+            self.assertNotIn(private, json.dumps(obs))
 
     def test_offline_specimens_measure_real_semantics_and_document_probes(self):
         obs = {
@@ -304,14 +372,15 @@ class FieldBenchmarkTests(unittest.TestCase):
             ],
         }
         obs["samples"][2].update(tag="span", control="button:disabled")
-        ambiguous = obs | {"id": "duplicate", "document": obs["document"] | {"user_scalable": "1", "zoom_locked": None},
-                           "samples": [obs["samples"][0]]}
+        ambiguous = obs | {"id": "ambiguous", "document": obs["document"] | {
+            "scripts": True, "lang": None, "user_scalable": "1", "zoom_locked": None,
+        }, "samples": [obs["samples"][0]]}
         wait, browser = shared_chrome()
         results = wait(field_benchmark._replay([obs, ambiguous], browser))
         self.assertEqual(results, {
-            "store/title": "FAIL", "store/lang": "CLEAR", "store/zoom_locked": "REVIEW",
+            "store/title": "FAIL", "store/lang": "CLEAR", "store/zoom_locked": "FAIL",
             "store/t01": "FAIL", "store/t02": "CLEAR", "store/t03": "EXEMPT", "store/t04": "REVIEW",
-            "duplicate/title": "FAIL", "duplicate/lang": "CLEAR", "duplicate/zoom_locked": "UNKNOWN", "duplicate/t01": "FAIL",
+            "ambiguous/title": "FAIL", "ambiguous/lang": "FAIL", "ambiguous/zoom_locked": "UNKNOWN", "ambiguous/t01": "FAIL",
         })
 
 

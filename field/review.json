@@ -1,7 +1,7 @@
 [
   {
     "id": "pypi",
-    "evidence_sha256": "797457c17189e330eaaea4a441d7c1ae9ee1e388af4b87b95581f30f5ec5054a",
+    "evidence_sha256": "e703720307cea67017c079234db2df84b46c26174f51ac3863cddf054c9bdcc9",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -23,7 +23,7 @@
   },
   {
     "id": "eff",
-    "evidence_sha256": "a6e806bd3e1608c8bfe5cd0c6fefcec11baab23a7a1c9c7402d8231158f3b9db",
+    "evidence_sha256": "271240c183ab2f9cccdc2cd5ad61045677a57b3ff5d2a68c76f4b99d3c80b690",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -45,7 +45,7 @@
   },
   {
     "id": "jma",
-    "evidence_sha256": "97529ba3e0783be09ff1b860982f6fadc61c59f25b89a0354f94cbbb81f2f240",
+    "evidence_sha256": "c1a912e299eba71da56509b3dbe3938bc391cce82c2642d1df2ba3a91629f52f",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -60,7 +60,7 @@
   },
   {
     "id": "sqlite",
-    "evidence_sha256": "bb93c5628d4c5a4d5dcaf02745029916f963de68f6c228754e55c4e8d7ff2ad2",
+    "evidence_sha256": "27eeda0ff1a35af96943acd0cec44a8abf31038af2e2d0237d5987eb3cf9aa4b",
     "labels": {
       "title": "clear",
       "lang": "fault",
@@ -68,12 +68,11 @@
       "t01": "clear",
       "t02": "clear"
     },
-    "reviewer": "AI, blind static review",
-    "notes": "No root lang was supplied in this snapshot. This is a markup finding, not a judgment of the prose."
+    "reviewer": "AI, blind static review"
   },
   {
     "id": "hacker-news",
-    "evidence_sha256": "c53560085b6ecc1b04d660c3d9dbaf45fb8af087d31160c9cb8f13511bf5985e",
+    "evidence_sha256": "5944daa48b6e6c501fc3494eed6ed9cf59d94ce36312bdb3a9a7d03bdd292204",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -90,7 +89,7 @@
   },
   {
     "id": "gov-uk",
-    "evidence_sha256": "578d347d651bfa57f929a427bb1f964f499e5dff700ffaaf54f7c214e66d1154",
+    "evidence_sha256": "953d2e6ce176062fb39830d287a13319128b1977e27997448fd370a6012ef0bb",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -109,7 +108,7 @@
   },
   {
     "id": "mantine",
-    "evidence_sha256": "c7607bc8c955c822558a5761c40eaa6548f82bf31b7a132ddce87550a710348c",
+    "evidence_sha256": "a4d05a120f6628eb71c946c2592fecd993146fe87c2277b39549f6680888a999",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -127,12 +126,11 @@
       "t11": "exempt",
       "t12": "clear"
     },
-    "reviewer": "AI, blind static review",
-    "notes": "t01 and t11 are captions inside native disabled buttons. t02 (link) and t03 (button) use the same colours as t01 without an established inactive state. user-scalable=no requests a zoom lock; device enforcement was not tested."
+    "reviewer": "AI, blind static review"
   },
   {
     "id": "met-office",
-    "evidence_sha256": "18b0b7b79da29d2e389c4e23cdc3a4850054a24e695c1bea05731e6918088668",
+    "evidence_sha256": "0af5345077830d5f541728cc707da5f9b1ca7a5ecd6f9ec73f62aeff60d48e92",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -153,7 +151,7 @@
   },
   {
     "id": "bootstrap",
-    "evidence_sha256": "2e5998cc584d6ce385d8eef1d9d5e82520d9874657d95c1be32aa154f5af6308",
+    "evidence_sha256": "b3a448e1d8cb75b972a94b13ebad29ab06d5bd49d6b82765369a16fe89460a8e",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -171,12 +169,11 @@
       "t11": "clear",
       "t12": "clear"
     },
-    "reviewer": "AI, blind static review",
-    "notes": "t01, t06 and t08 are button captions without a disabled exception. The same link ink falls below 4.5 on t02 (off-white) but meets it on t11 (white)."
+    "reviewer": "AI, blind static review"
   },
   {
     "id": "w3c",
-    "evidence_sha256": "fa9657ce5f8e9d4bcc167475d31da4e8c3e415b390016781d8384d3a5430d037",
+    "evidence_sha256": "0c9bce5217a347926c2f591372c5212c4b7a615339ce2971be56e806d0ccc814",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -198,7 +195,7 @@
   },
   {
     "id": "nhs",
-    "evidence_sha256": "b52355b0dbb784440f8e3bc53b526ddf1ba5a540cd48afbd892b16a945c7bb25",
+    "evidence_sha256": "9226fe91bf4e060ed4d8d560a5230dfafe1eee4abbf76371070b31bf4d48ea23",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -220,7 +217,7 @@
   },
   {
     "id": "who",
-    "evidence_sha256": "16e1c487eb28418099712789f22159d5dc709767b7cf1f38c4371623ec533ca9",
+    "evidence_sha256": "1ee85a38e0b640ac1587ef3beba427b1b0479a4ef4ed0ffeb2216f0b6b29bf63",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -242,7 +239,7 @@
   },
   {
     "id": "nasa",
-    "evidence_sha256": "0b17ec8aaa62cd22787491367ec8a64dfa261f95ec27adb5bb0c9703727f02c5",
+    "evidence_sha256": "8d576b2a0641b7fe1122ad1e29f00841ca52e0963317dfd67abdf05811fbc59d",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -260,12 +257,11 @@
       "t11": "clear",
       "t12": "clear"
     },
-    "reviewer": "AI, blind static review",
-    "notes": "t01, t02, t07 and t09 fail on the recorded white or near-white fills. An image, overlay or script-applied backdrop could change the contrast; no such alternative was assessed."
+    "reviewer": "AI, blind static review"
   },
   {
     "id": "national-gallery",
-    "evidence_sha256": "c7b6c9ed1414d1d8ed7eb8032c41b94f92b592e801d6a367d72e00522008146e",
+    "evidence_sha256": "584f84f5f370c19d2fd0ba973d0c60caa23819c3b89d3b1733a2c787ba1f2c0f",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -283,12 +279,11 @@
       "t11": "clear",
       "t12": "clear"
     },
-    "reviewer": "AI, blind static review",
-    "notes": "t01 and t06 meet the ordinary text threshold. aria-hidden does not establish that the text is visually incidental."
+    "reviewer": "AI, blind static review"
   },
   {
     "id": "mit",
-    "evidence_sha256": "c0d84c1ec970a261a5d5c8a6f2e7a97ba17ec911f654691264693b46bfccd93f",
+    "evidence_sha256": "1b5caefdc492e61e7284398af995882e2e72964d9373064d7a1f0f57245a3f0b",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -301,7 +296,7 @@
   },
   {
     "id": "tokyo",
-    "evidence_sha256": "3630455b91c712481d72724db373d46ecebf09cbe883419c92789ba86ec12507",
+    "evidence_sha256": "2b1f56b973a3577dd27a2bb3ec86189a2db80043a00b5a14b307c01e71400e91",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -319,12 +314,11 @@
       "t11": "clear",
       "t12": "clear"
     },
-    "reviewer": "AI, blind static review",
-    "notes": "maximum-scale=2 allows the 200% target but caps further enlargement if honoured. Clear only for the markup check at 200%, not a claim of unrestricted zoom."
+    "reviewer": "AI, blind static review"
   },
   {
     "id": "gov-pl",
-    "evidence_sha256": "1176c22c775e19cea24119b164db0c6b853d940306be6d6df627fb9c4e7a265c",
+    "evidence_sha256": "183315e49c06bc2ca6b0a1e69967d93b0507725e525c1c37bceff775fd3841bb",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -342,12 +336,11 @@
       "t11": "clear",
       "t12": "clear"
     },
-    "reviewer": "AI, blind static review",
-    "notes": "t01 is white on white in the recorded button state, without evidence of native disabling. Later styling or other states are not covered."
+    "reviewer": "AI, blind static review"
   },
   {
     "id": "brasil",
-    "evidence_sha256": "bb6473648fd25de733d10accb9e8bcf69e75b39f23e7acbd166d016cb20472a8",
+    "evidence_sha256": "57fe6e2dd73bd896fd27dbce6f2a79fd0bd4bd3af15b61862deacd61e3496fe1",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -366,7 +359,7 @@
   },
   {
     "id": "msf",
-    "evidence_sha256": "054ae8124c7d341f73ff3f5a7046c5cd50c990f9c5f43c03cd9afed07b2e8abe",
+    "evidence_sha256": "485e7205fcab8abd217bd8cbe78c104edbe92af5fa81761912c7f1c9b4cc1de6",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -377,7 +370,7 @@
   },
   {
     "id": "un-ar",
-    "evidence_sha256": "c7bf39395e5eed07555150c6b5209749050301bebf397612f23daac2cb5b4051",
+    "evidence_sha256": "0fed538c715820d0651b5dfbaaa6968df46afd1dc40901a4096c01092a6aba8c",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -399,7 +392,7 @@
   },
   {
     "id": "bbc",
-    "evidence_sha256": "a948163e32fd03e58aa88130b63f85e5dc968957fd9b76eba87c80a094a15614",
+    "evidence_sha256": "546cfd118f1cfa87935e0519ef80c838072aacbd96dd1476a10cdbc03c54afaf",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -414,7 +407,7 @@
   },
   {
     "id": "thriftbooks",
-    "evidence_sha256": "78f636cf1944477bcb938b46b1168d436cbc0f198d1d01f7a9ca476c5be32e89",
+    "evidence_sha256": "b963bc732e51e1ab02b5905d1ee59b58443ba92f134f5c2cb82086f2f0cbe1e3",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -436,7 +429,7 @@
   },
   {
     "id": "rbi",
-    "evidence_sha256": "2277de4a632c98ee3597321cf1d03ec0451a93dd1293412d7ed268f6b35bc216",
+    "evidence_sha256": "8aba11b1387f458afa49db396af373ea7d33441f35adc7c311e04a08a3e49c69",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -458,7 +451,7 @@
   },
   {
     "id": "gob-mx",
-    "evidence_sha256": "a68831bce6ebb0a0a28fdef3d04a911fb997bbe5833a37bbf3814d8bab03f717",
+    "evidence_sha256": "3281d834d16164ce439bbd7454fb38822d708655f50d2b7e046e219ac31334fd",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -479,7 +472,7 @@
   },
   {
     "id": "sncf",
-    "evidence_sha256": "257edbd87da2620cffddd1e908f198fff8cb51d857b7cb0d11d4ad402f16f914",
+    "evidence_sha256": "87500beac3f65e00ab6e95e8017785f2eb8d8776b18968f0094b9cdb3148ac1f",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -497,24 +490,22 @@
       "t11": "clear",
       "t12": "clear"
     },
-    "reviewer": "AI, blind static review",
-    "notes": "t04 and t07 meet the ordinary text threshold without assuming an exception from aria-hidden."
+    "reviewer": "AI, blind static review"
   },
   {
     "id": "iana",
-    "evidence_sha256": "eef339dbfd5dfcfb8c7c8802cbba3c2aa074fb8acba884aec4745a67ecbba065",
+    "evidence_sha256": "11a3317a3e4aeaa4c8b7abe9650ed12a72754096dd992311578403300a8c70fc",
     "labels": {
       "title": "clear",
       "lang": "fault",
       "zoom_locked": "clear",
       "t01": "clear"
     },
-    "reviewer": "AI, blind static review",
-    "notes": "No root lang was supplied in this snapshot. No inference from the site name or content."
+    "reviewer": "AI, blind static review"
   },
   {
     "id": "federal-reserve",
-    "evidence_sha256": "42b1a8fe00f6cf1ce01e2d8e771fd3224a30e66d04afb6e1da8a9426eac606c8",
+    "evidence_sha256": "0ea758875bbe371f6af4a766f0644a8278a854dd7f49494125fa9fecab350284",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -531,12 +522,11 @@
       "t10": "clear",
       "t11": "clear"
     },
-    "reviewer": "AI, blind static review",
-    "notes": "user-scalable=1 with unresolved zoom status: the numeric token is not a confirmed lock or a supported observation of no lock here. Do not infer device behaviour."
+    "reviewer": "AI, blind static review"
   },
   {
     "id": "gutenberg",
-    "evidence_sha256": "a34dd5c891b41aa64aa642cec8465fd902c3647bedfc984b11a98510da562990",
+    "evidence_sha256": "ec8da53325ff065d6b7bef04170f470e739adf089ffa8ff7912757348d1d27d4",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -554,12 +544,11 @@
       "t11": "clear",
       "t12": "clear"
     },
-    "reviewer": "AI, blind static review",
-    "notes": "t01 is 35.2 CSS px and qualifies as large text: its contrast is above 3 but below 4.5."
+    "reviewer": "AI, blind static review"
   },
   {
     "id": "open-library",
-    "evidence_sha256": "3c0c517e5fdde581f8525e6a4cc3b595de7862a52421722401ff0d5e21951036",
+    "evidence_sha256": "59014ed6b4c8f37b27755ebbe88214c0c8f4ef55321de5441d0f6a526ecc959d",
     "labels": {
       "title": "clear",
       "lang": "clear",
@@ -581,7 +570,7 @@
   },
   {
     "id": "mozilla",
-    "evidence_sha256": "8416f45ca3c4557682014994250095a94eae075e63089d3318d041aa54313022",
+    "evidence_sha256": "9d6854036ca6b0161d436a091e5f0c85a953ef51330b66e5f3bd61c7bff430aa",
     "labels": {
       "title": "clear",
       "lang": "clear",

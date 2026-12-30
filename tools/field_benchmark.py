@@ -62,6 +62,51 @@ def _text_status(dv, disposition):
     raise ValueError(f"Conflicting contrast result: {dv!r}, {disposition!r}")
 
 
+def _check_visit(sid, visit):
+    if not isinstance(visit, dict):
+        raise ValueError(f"{sid}: missing field visit")
+    counts, gaps, decisions = visit.get("counts"), visit.get("gaps"), visit.get("document_dv")
+    if (not isinstance(counts, dict) or type(counts.get("complete")) is not bool
+            or any(type(counts.get(k)) is not int or counts[k] < 0 for k in _COUNTS)
+            or counts["complete"] != (not any(counts[k] for k in ("text_unmeasured", "targets_unmeasured", "UNKNOWN")))
+            or not isinstance(gaps, list) or not all(map(nonblank, gaps)) or len(set(gaps)) != len(gaps)
+            or not isinstance(decisions, dict) or decisions.keys() != _DOCUMENT.keys()
+            or any(v not in _STATUSES for v in decisions.values())):
+        raise ValueError(f"{sid}: missing or invalid capture coverage")
+    if "asset_digest" in visit or "asset_counts" in visit:
+        assets = visit.get("asset_counts")
+        outcomes = ("stylesheets", "images", "sized", "failed", "unused")
+        if (not nonblank(visit.get("asset_digest")) or not re.fullmatch("[0-9a-f]{64}", visit["asset_digest"])
+                or not isinstance(assets, dict) or assets.keys() != {"granted", *outcomes}
+                or any(type(v) is not int or v < 0 for v in assets.values())
+                or assets["granted"] != sum(assets[k] for k in outcomes)):
+            raise ValueError(f"{sid}: invalid asset provenance")
+
+
+def _check_reading(case, sample, reading, decision):
+    if not isinstance(reading, dict) or not {"dv", "disposition"} <= decision.keys():
+        raise ValueError(f"{case}: missing contrast evidence")
+    status = _text_status(decision["dv"], decision["disposition"])
+    method, ratio, limit = reading.get("method"), reading.get("ratio"), reading.get("limit")
+    if not nonblank(reading.get("reason")) or method not in ("none", "css", "pixel"):
+        raise ValueError(f"{case}: invalid contrast method or reason")
+    if method == "none":
+        if status in ("FAIL", "CLEAR") or ratio is not None or limit is not None:
+            raise ValueError(f"{case}: decision without a measurement")
+    else:
+        layers = reading.get("background")
+        if (not isinstance(layers, list) or not layers
+                or any(not nonblank(c) or not re.fullmatch("#[a-f0-9]{6}(?:[a-f0-9]{2})?", c)
+                       for c in (reading.get("foreground"), *layers))
+                or not 1 <= number(reading.get("weight"), "weight") <= 1000
+                or number(reading.get("text_px"), "text_px") <= 0 or number(ratio, "ratio") < 1
+                or limit is not None and number(limit, "limit") <= 0
+                or status in ("FAIL", "CLEAR") and (limit is None or (status == "FAIL") != (ratio < limit))):
+            raise ValueError(f"{case}: invalid contrast measurement")
+    if reading.get("match") != field_capture._match(sample, reading):
+        raise ValueError(f"{case}: stale flat-pair comparison")
+
+
 def _blind_site(site, obs):
     sid = site["id"]
     collected = obs.get("collected")
@@ -69,19 +114,13 @@ def _blind_site(site, obs):
             or datetime.fromisoformat(collected.replace("Z", "+00:00")).utcoffset() != timedelta(0)
             or not nonblank(obs.get("browser")) or type(obs.get("css_count")) is not int or obs["css_count"] < 0
             or any(not nonblank(obs.get(k)) or not re.fullmatch("[0-9a-f]{64}", obs[k])
-                   for k in ("source_sha256", "css_sha256"))):
+                   for k in ("source_sha256", "css_sha256"))
+            or type(obs.get("eligible_styles")) is not int or "asset_digest" in obs or "asset_counts" in obs):
         raise ValueError(f"{sid}: invalid capture provenance")
-    counts, gaps = obs.get("counts"), obs.get("gaps")
-    if (not isinstance(counts, dict) or type(counts.get("complete")) is not bool
-            or any(type(counts.get(k)) is not int or counts[k] < 0 for k in _COUNTS)
-            or counts["complete"] != (not any(counts[k] for k in ("text_unmeasured", "targets_unmeasured", "UNKNOWN")))
-            or not isinstance(gaps, list) or not all(map(nonblank, gaps)) or len(set(gaps)) != len(gaps)
-            or type(obs.get("eligible_styles")) is not int):
-        raise ValueError(f"{sid}: missing or invalid capture coverage")
-    doc, decisions = obs.get("document"), obs.get("document_dv")
+    _check_visit(sid, obs)
+    _check_visit(sid, obs.get("assisted"))
+    doc = obs.get("document")
     if (not isinstance(doc, dict) or not doc.keys() >= set(_FACTS)
-            or not isinstance(decisions, dict) or decisions.keys() != _DOCUMENT.keys()
-            or any(v not in _STATUSES for v in decisions.values())
             or any(type(doc[k]) is not bool for k in ("title", "scripts"))
             or not (doc["zoom_locked"] is None or type(doc["zoom_locked"]) is bool)
             or any(doc[k] is not None and (not isinstance(doc[k], str) or not re.fullmatch(pattern, doc[k]))
@@ -105,15 +144,19 @@ def _blind_site(site, obs):
             raise ValueError(f"{sid}/{key}: duplicate location or style")
         paths.add(s["where"])
         styles.add(style)
-        _text_status(s["dv"], s["disposition"])
+        _check_reading(f"{sid}/{key}", s, s.get("reading"), s)
+        _check_reading(f"{sid}/{key}", s, s.get("assisted"), s.get("assisted"))
+        if s["reading"]["method"] == "pixel":
+            raise ValueError(f"{sid}/{key}: pixel measurement in the direct visit")
         specimen = {k: s[k] for k in _STYLE}
         if "control" in s:
             if s["control"] != "button:disabled" or s["context"] != "disabled":
                 raise ValueError(f"{sid}/{key}: conflicting native control evidence")
             specimen["control"] = s["control"]
         clean.append(specimen)
-    if sum(s["dv"] in ("FAIL", "CLEAR") for s in samples.values()) > counts["text_runs"]:
-        raise ValueError(f"{sid}: more direct contrast decisions than measured runs")
+    for key, visit in (("reading", obs), ("assisted", obs["assisted"])):
+        if sum(s[key]["method"] != "none" for s in samples.values()) > visit["counts"]["text_runs"]:
+            raise ValueError(f"{sid}: more contrast measurements than measured runs")
     # Commit to the complete capture (including provenance and results), but never show
     # the reviewer findings, dispositions, coverage, ratios or detector-selected subsets.
     return {"id": sid, "evidence_sha256": _digest([site, obs]),
@@ -174,9 +217,13 @@ def _markup(obs):
     for key in ("user_scalable", "maximum_scale"):
         if doc[key] is not None:
             viewport += f", {key.replace('_', '-')}={escape(doc[key])}"
+    if doc["zoom_locked"] is None:
+        # The capture stores ambiguity, not the original malformed or repeated directive.
+        # Exercise the real parser with ambiguous input; never force its result below.
+        viewport += ", maximum-scale=invalid"
     parts = [f'<!doctype html><html{lang}><head><meta name="viewport" content="{viewport}">',
              "<title>Account</title>" if doc["title"] else "",
-             "<script></script>" if doc["scripts"] else "",  # inert marker for the script caveat
+             "<script>document.title='Generated';document.documentElement.lang='en'</script>" if doc["scripts"] else "",
              "<style>body>*{display:block;appearance:none;margin:4px;padding:4px;border:0;"
              "line-height:1.5;font-family:sans-serif}</style></head><body>"]
     for s in obs["samples"]:
@@ -187,37 +234,39 @@ def _markup(obs):
     return "".join(parts) + "</body></html>"
 
 
-def _outcomes(obs, replay=None):
+def _outcomes(obs, replay=None, *, assisted=False):
     sid = obs["id"]
-    decisions = obs["document_dv"] if replay is None else {
-        key: field_capture.document_status(replay, key) for key in _DOCUMENT
-    }
-    results = {f"{sid}/{key}": value for key, value in decisions.items()}
-    if replay is not None:
-        # Duplicate or unparsed viewport directives cannot be reproduced by one safe
-        # scalar. Keep the real field result, but never infer a clear replay from it.
-        if obs["document"]["zoom_locked"] is None:
-            results[f"{sid}/zoom_locked"] = "UNKNOWN"
-        evidence = replay["observations"]
-        if any(type(evidence.get("page", {}).get(fact)) is not bool for fact in ("title", "language", "zoom_locked")):
+    if replay is None:
+        decisions = (obs["assisted"] if assisted else obs)["document_dv"]
+    else:
+        decisions = {key: field_capture.document_status(replay, key) for key in _DOCUMENT}
+        page = replay["observations"].get("page", {})
+        if (any(type(page.get(k)) is not bool for k in ("title", "language")) or "zoom_locked" not in page
+                or type(page["zoom_locked"]) is not bool and not (
+                    obs["document"]["zoom_locked"] is None and page["zoom_locked"] is None and
+                    any(f.get("audit") == "meta-viewport" and f["status"] == "UNKNOWN" for f in replay["findings"]))):
             raise ValueError(f"{sid}: missing document evidence in offline replay")
-        runs = {r["where"]: r for r in evidence["text_runs"] if r["scheme"] == "light"}
-    for i, s in enumerate(obs["samples"], 1):
+        paths = {}
+        for i, s in enumerate(obs["samples"], 1):
+            child = " > :nth-child(1)" if _nested_caption(s) else ""
+            paths[s["id"]] = f"html > :nth-child(2) > :nth-child({i}){child} [childNodes[0]]"
+        readings = field_capture._readings(replay, set(paths.values()))
+    results = {f"{sid}/{key}": value for key, value in decisions.items()}
+    for s in obs["samples"]:
         case = f'{sid}/{s["id"]}'
         if replay is None:
-            outcome = _text_status(s["dv"], s["disposition"])
+            decision = s["assisted"] if assisted else s
+            reading = s["assisted"] if assisted else s["reading"]
         else:
-            child = " > :nth-child(1)" if _nested_caption(s) else ""
-            where = f"html > :nth-child(2) > :nth-child({i}){child} [childNodes[0]]"
-            outcome = _text_status(*field_capture.contrast_status(replay, where))
-            run = runs.get(where)
-            # A hidden label can still yield REVIEW, just like a measured ambiguous
-            # one. Do not accept that status swap as unchanged paint coverage.
-            if run is None and s["context"] != "disabled":
+            decision = reading = readings[paths[s["id"]]]
+            # A hidden label can yield the same REVIEW as measured ambiguous text.
+            if reading["method"] == "none" and s["context"] != "disabled":
                 raise ValueError(f"{case}: offline specimen lost its text measurement")
-            if run is not None and (run["foreground"] != s["fg"].lower() or run["background"] != [s["bg"].lower()]
-                                    or run["text_px"] != s["px"] or run["weight"] != s["weight"]):
+        outcome = _text_status(decision["dv"], decision["disposition"])
+        if field_capture._match(s, reading) in ("style", "pixel"):
+            if replay is not None:
                 raise ValueError(f"{case}: rendered style does not match the specimen")
+            outcome = "UNKNOWN"
         results[case] = outcome
     return results
 
@@ -296,16 +345,19 @@ def _score(labels, results):
             "per_site": {k: _metrics(v, labels, results) for k, v in by_site.items()}}
 
 
-def _capture_coverage(observations):
-    counts = {k: sum(o["counts"][k] for o in observations.values()) for k in _COUNTS}
+def _capture_coverage(observations, *, assisted=False):
+    visits = {k: o["assisted"] for k, o in observations.items()} if assisted else observations
+    counts = {k: sum(o["counts"][k] for o in visits.values()) for k in _COUNTS}
     return {
-        "counts": counts, "complete_sites": sum(o["counts"]["complete"] for o in observations.values()),
+        "counts": counts, "complete_sites": sum(o["counts"]["complete"] for o in visits.values()),
         "style_selection": _rate(sum(len(o["samples"]) for o in observations.values()),
                                  sum(o["eligible_styles"] for o in observations.values())),
         "text_coverage": _rate(counts["text_runs"], counts["text_runs"] + counts["text_unmeasured"]),
         "target_coverage": _rate(counts["targets"], counts["targets"] + counts["targets_unmeasured"]),
-        "sites_with_gap": dict(Counter(g for o in observations.values() for g in o["gaps"])),
-        "per_site": {k: {f: o[f] for f in ("counts", "gaps", "eligible_styles")} for k, o in observations.items()},
+        "sites_with_gap": dict(Counter(g for o in visits.values() for g in o["gaps"])),
+        "per_site": {k: {"eligible_styles": observations[k]["eligible_styles"],
+                         **{f: o[f] for f in ("counts", "gaps", "asset_digest", "asset_counts") if f in o}}
+                     for k, o in visits.items()},
     }
 
 
@@ -336,17 +388,18 @@ def _gate(root, observations, blind, write_baseline):
         approved_metrics = _score(labels, approved)["aggregate"]
     elif path.exists():
         raise ValueError("Will not overwrite an approved field baseline")
-    original = {}
+    original, assisted = {}, {}
     for obs in observations.values():
         original.update(_outcomes(obs))
-    field = _score(labels, original)
+        assisted.update(_outcomes(obs, assisted=True))
+    field, enhanced = _score(labels, original), _score(labels, assisted)
     with chrome.wait_for_turn():
         actual = asyncio.run(_replay(observations.values()))
     replay = _score(labels, actual)
     if write_baseline:
         approved, approved_metrics = actual, replay["aggregate"]
     errors = []
-    for name, score in (("field", field), ("replay", replay)):
+    for name, score in (("field", field), ("assisted", enhanced), ("replay", replay)):
         contrast = score["per_rule"]["color-contrast"]
         for rule, metrics in score["per_rule"].items():
             if not metrics["rates"]["direct_coverage"]["numerator"]:
@@ -361,16 +414,23 @@ def _gate(root, observations, blind, write_baseline):
         with path.open("x", encoding="utf-8", newline="\n") as output:
             json.dump(_baseline(blind, reviews, actual), output, indent=2, sort_keys=True)
             output.write("\n")
-    return {"schema_version": "field-benchmark/1", "passed": passed, "sites": len(blind),
+    cases = {k: {"field": original[k], "assisted": assisted[k], "replay": actual[k], "label": labels[k]} for k in labels}
+    for sid, obs in observations.items():
+        for s in obs["samples"]:
+            cases[f'{sid}/{s["id"]}'].update(field_reading=dict(s["reading"], dv=s["dv"], disposition=s["disposition"]),
+                                             assisted_reading=s["assisted"])
+    return {"schema_version": "field-benchmark/2", "passed": passed, "sites": len(blind),
             "field": field, "capture_coverage": _capture_coverage(observations), "replay": replay,
+            "assisted": enhanced, "assisted_coverage": _capture_coverage(observations, assisted=True),
             "status_agreement": _rate(sum(actual[k] == original[k] for k in labels), len(labels)),
-            "cases": {k: {"field": original[k], "replay": actual[k], "label": labels[k]} for k in labels},
+            "cases": cases,
             "gate": {"approved": approved_metrics, "regressions": regressions, "errors": errors}}
 
 
 def _summary(report):
     print(f'{report["sites"]} sites; cases are selected static probes, not whole-site verdicts.')
-    for key, title in (("field", "Frozen source pages"), ("replay", "Offline specimens")):
+    for key, title in (("field", "Frozen source pages"), ("assisted", "Assisted pages (same flat pairs only)"),
+                       ("replay", "Offline specimens")):
         section = report[key]
         print(title)
         for name, m in (("all", section["aggregate"]), *section["per_rule"].items()):
@@ -380,8 +440,9 @@ def _summary(report):
             print(f'  {name}: {counts} missed={m["missed"]} {rates}')
         for name, ids in section["ids"].items():
             if ids:
-                print(f'  {name}: {", ".join(ids)}')
+                print(f'  {name}:', ", ".join(ids) if len(ids) <= 10 else f"{len(ids)} cases (see --json)")
     print("Source-page coverage:", report["capture_coverage"]["counts"])
+    print("Assisted coverage:", report["assisted_coverage"]["counts"])
     print("Sites with gaps:", report["capture_coverage"]["sites_with_gap"])
     for error in report["gate"]["errors"]:
         print(error)
