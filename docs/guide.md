@@ -557,5 +557,21 @@ Beyond static checks and manual evidence ledgers, the CLI and MCP server expose 
 
 - **Formal diagnosis (`diagnose`):** combines deductive verdict/conflict/caveat/prerequisite checks, inductive cluster-aware pessimistic bounds, abductive Kraft-valid MDL root-cause hypotheses with VoI tests, and advisory analogical probes. Add `--intents FILE` to evaluate declared user journeys, or `--live --explore --max-states N` for bounded autonomous SPA state exploration (skipping destructive-looking controls unless `--allow-destructive` is passed).
 - **Regression-guarded fix checks (`verify-fix`):** compare a page against a saved report (`--before PREV.json`) or an earlier version (`--before-page OLD.html`). Results are `clean`, `converged`, `progressed`, `unchanged`, `regressed` or `incomplete`. If coverage is lost, restore comparable measurements before claiming a fix. This checks automated fault reduction only, not independent verification.
-- **Framework-agnostic UI models (`ui`) and ontology exports (`ontology`):** inspect extracted DOM/AX trees and dynamic `aria-live` announcements, ingest non-web trees (`--from FILE --adapter auto|flutter|android-xml|swiftui|figma`), or export the rulebook and Target-UI ontologies via `--format json|umlxx-ir|umlxx-overlay|jsonld|turtle|clif|ontopsy-ir|ontopsy-dsl|dot|mermaid`. The strict build also writes open interchange exports (`views/ontology.json`, `views/ontology-ir.json`, `views/ontology.ontopsy.json` and `views/ontology.ontopsy`) for separately installed external engines such as Ontopsy, KernelVerify or umlxx.
+- **Framework-agnostic UI models (`ui`) and ontology exports (`ontology`):** inspect extracted DOM/AX trees and dynamic `aria-live` announcements, ingest non-web trees (`--from FILE --adapter auto|flutter|android-xml|swiftui|figma`), or export the rulebook and Target-UI ontologies via `--format json|umlxx-ir|umlxx-overlay|jsonld|turtle|clif|ontopsy-ir|ontopsy-dsl|on2|dot|mermaid`. See the [standalone exports](research_strategy.md#stage-4--machine-checked-verification--open-ir-exports).
 - **Calibration and self-verification (`benchmark`, `self-verify`):** `benchmark` scores sensitivity, specificity, and Youden's J across synthetic and realistic clean/flawed slices (Gate #4). `self-verify --with-benchmark` runs all five closed-loop checks on DesignVerify itself (formal ontology, public surfaces, live exploration, deterministic repair convergence, and the calibration benchmark) while preserving the A1.1/A7.3 boundary that human comprehension and `REVIEW` items remain human-gated.
+
+### Use an ON2 snapshot
+
+Download [ontology.on2](../views/ontology.on2) or run `uv run designverify ontology --format on2 --output ontology.on2`. The archive’s sole entry (type and name `ontology`) preserves the exact [Ontopsy IR JSON](../views/ontology.ontopsy.json), including the final newline.
+
+Binary stdout requires redirection. In a terminal, use `--output` or `--json`. Both `--json` and MCP `query_ontology` with `format: "on2"` return `format: "on2"`, `encoding: "base64"`, archive `data`, logical root `sha256` and `certified: false`. MCP writes no file.
+
+To compare snapshots, install `ontopsy-on2` separately. Set `OLD_ROOT` to the previous logical SHA-256 from an independently trusted source, such as a reviewed checkout, never the download or its file hash. Give `get` a new output path; `--diff` takes JSON, not ON2.
+
+```sh
+ontopsy-on2 check old.on2 --expect "$OLD_ROOT" &&
+ontopsy-on2 get --expect "$OLD_ROOT" old.on2 ontology old.json &&
+uv run designverify ontology --diff old.json
+```
+
+`check` verifies archive integrity, including the ontology's semantic digest. It doesn't certify a design or establish that the recorded facts are complete.

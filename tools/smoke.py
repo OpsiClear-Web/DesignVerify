@@ -1,4 +1,5 @@
 """Run uv run tools/smoke.py after building the visual guide."""
+import filecmp
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from itertools import groupby, product
@@ -2556,7 +2557,13 @@ def reference_pages(page):
             expect(omap.locator('a[href="ontology.ontopsy"]')).to_be_visible()
             expect(omap.locator('a[href="ontology.ontopsy.json"]')).to_be_visible()
             expect(omap.locator('a[href="ontology-ir.json"]')).to_be_visible()
+            archive = omap.get_by_role("link", name="Download ontology.on2", exact=True)
+            expect(archive).to_be_visible()
             controls_fit(page, "section:has(> #o-map) .intro-links a")
+            with page.expect_download() as download:
+                archive.press("Enter")
+            assert download.value.suggested_filename == "ontology.on2"
+            assert filecmp.cmp(download.value.path(), ROOT / "views/ontology.on2", shallow=False)
     page.set_viewport_size(viewport)
 
 

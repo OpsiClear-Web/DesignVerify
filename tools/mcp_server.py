@@ -204,7 +204,10 @@ TOOLS: list[dict] = [
                 "completeness": {"type": "boolean", "default": False},
                 "diff_path": {"type": "string"},
                 "umlxx_ir": {"type": "boolean", "default": False},
-                "format": {"type": "string", "enum": ["json", "umlxx-ir", "umlxx-overlay", "jsonld", "turtle", "clif", "ontopsy-ir", "ontopsy-dsl", "dot", "mermaid"]},
+                "format": {
+                    "type": "string", "enum": list(cli_analysis.ONTOLOGY_FORMATS),
+                    "description": "Use on2 alone for the full ontology archive as base64 with its logical SHA-256 root.",
+                },
                 "closure": {"type": "boolean", "default": False},
                 "sample_size": {"type": "object"},
                 "pessimistic_coverage": {"type": "object"},
@@ -332,6 +335,8 @@ def _arguments(name, supplied):
             item_type = spec["additionalProperties"]["type"]
             if any(type(item) is not _TYPES[item_type] for item in value.values()):
                 raise ValueError(f"`{key}` values must have JSON type {item_type}.")
+    if name == "query_ontology" and cli_analysis.on2_conflicts(supplied):
+        raise ValueError("Use `format: on2` alone to export the full ontology archive.")
     if not supplied.get("live"):
         for option in ("steps", "explore"):
             if supplied.get(option):

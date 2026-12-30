@@ -21,6 +21,7 @@ An interface is a closed control loop between a bounded human and a stateful mac
 - [Unified Overlay IR (JSON)](https://opsiclear-web.github.io/DesignVerify/views/ontology-ir.json)
 - [Ontopsy IR Export (JSON)](https://opsiclear-web.github.io/DesignVerify/views/ontology.ontopsy.json)
 - [Ontopsy DSL Export](https://opsiclear-web.github.io/DesignVerify/views/ontology.ontopsy)
+- [Ontopsy ON2 Archive (one ontology entry)](https://opsiclear-web.github.io/DesignVerify/views/ontology.on2)
 - [Machine Rule Index (JSON)](https://opsiclear-web.github.io/DesignVerify/views/rules-index.json)
 - [Agent Skill](https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md)
 

@@ -1,10 +1,10 @@
 """Validate the design-rule graph, check a profile against it, and regenerate views/.
 
-    uv run tools/build.py [profile-name] [--strict]      (default profile: default)
+    uv run tools/build.py [profile-name] [--strict [--ontopsy-on2 EXE]]      (default profile: default)
 
 Invalid graph inputs stop the build. Strict mode checks the Lean model before
-writing reports and fails on FAIL, UNKNOWN or unresolved evidence after writing
-them. REVIEW remains manual work.
+writing reports and fails on FAIL, UNKNOWN or unresolved evidence. These
+failures block an ON2 refresh before any writes. REVIEW remains manual work.
 """
 from __future__ import annotations
 
@@ -1676,6 +1676,7 @@ def view_constitution(rules, by_rule, looks, evidence, checks, art_ref=None, com
         "- [ontology.json](ontology.json) — full JSON ontology graph, mechanisms, caveats, and closure",
         "- [ontology.ontopsy](ontology.ontopsy) — Ontopsy DSL export",
         "- [ontology.ontopsy.json](ontology.ontopsy.json) — Ontopsy IR JSON export",
+        "- [Download ontology.on2](ontology.on2) — Ontopsy snapshot of the same IR JSON, not a certificate",
         "- [ontology-ir.json](ontology-ir.json) — merged UML/ontology IR export",
     ])
     return "\n".join(lines) + "\n"
@@ -1735,9 +1736,13 @@ def main():
     parser = argparse.ArgumentParser(description="Validate the rule graph and regenerate views.")
     parser.add_argument("profile", nargs="?", default="default", help="profile name (default: default)")
     parser.add_argument("--strict", action="store_true", help="require Lean and fail on FAIL, UNKNOWN or any verify flag")
+    parser.add_argument("--ontopsy-on2", metavar="EXE",
+                        help="use ontopsy-on2 to refresh the ontology snapshot pin (full --strict build only)")
     parser.add_argument("--check", nargs="?", const="*", metavar="RULE_ID",
                         help="validate graph without writing views; optionally check one rule and its illustrations")
     args = parser.parse_args()
+    if args.ontopsy_on2 is not None and (not args.strict or args.check is not None):
+        parser.error("--ontopsy-on2 requires a full --strict build without --check")
     try:
         (profile, elements, principles, evidence, checks, rules), proof_lines, reference_profile = _cat._catalog(args.profile)
         decisions = load_decisions(GRAPH / "decisions.yaml", rules)
@@ -1754,101 +1759,99 @@ def main():
         if ont_errors:
             raise ValueError("ontology validation failed:\n  " + "\n  ".join(ont_errors))
         import ontology_ir
-        import ui_model as ui_model_mod
 
         art_ref = ontology_ir.load_art_reference()
         comp = ontology_ir.audit_completeness(ont_data, art_ref)
         if not comp["ok"]:
             raise ValueError("art-reference completeness failed:\n  " + "\n  ".join(comp["errors"]))
 
-        if args.check is not None:
-            results = check_profile(profile, rules)
-            counts = Counter(status for status, _, _ in results)
-            pending = [eid for eid, ev in evidence.items() if "verify" in ev]
-            dependencies = None
-            if args.strict:
-                dependencies = {}
-                print(formal.verify(rules, decisions, profile, dependencies=dependencies))
-            if args.check != "*":
-                code = _check_single_rule(args.check, rules, by_rule)
-                if code or not args.strict:
-                    return code
-                rule_results = {rid: status for status, rid, _ in results}
-                rule_status = rule_results.get(args.check)
-                rule_pending = [eid for eid in rules.get(args.check, {}).get("evidence", ()) if "verify" in evidence.get(eid, {})]
-                if rule_status in ("FAIL", "UNKNOWN") or rule_pending:
-                    print(f"  strict failure: status={rule_status}, verify={rule_pending}", file=sys.stderr)
-                    return 1
-                return 0
-            views = view_directories(rules, elements, principles, decisions, evidence, checks, looks=looks,
-                                     reference_profile=reference_profile, proof_lines=proof_lines, dependencies=dependencies,
-                                     strict_universal=True, ont_data=ont_data, art_ref=art_ref, completeness=comp)
-            examples_bytes = len(_light(views["examples.html"]).encode())
-            headroom = _READER_LIMIT - examples_bytes
-            proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")
-            print(f"ok: {len(by_rule)} adopted + {proposed} proposed rules, {len(evidence)} evidence nodes, "
-                  + ", ".join(f"{s} {counts[s]}" for s in STATUSES))
-            print(f"examples.html: {examples_bytes:,} bytes ({headroom:,} bytes headroom below {_READER_LIMIT:,})")
-            return 1 if args.strict and (counts["FAIL"] or counts["UNKNOWN"] or pending) else 0
+        results = check_profile(profile, rules)
+        counts = Counter(status for status, _, _ in results)
+        pending = [eid for eid, ev in evidence.items() if "verify" in ev]
+        strict_failed = args.strict and bool(counts["FAIL"] or counts["UNKNOWN"] or pending)
+        if strict_failed and args.ontopsy_on2 is not None:
+            failures = [f"{status} {rid}: {detail}" for status, rid, detail in results if status in ("FAIL", "UNKNOWN")]
+            failures.extend(f"verify: {eid}" for eid in pending)
+            raise ValueError("cannot refresh ON2: strict checks failed:\n  " + "\n  ".join(failures))
+
         dependencies = None
         if args.strict:
             dependencies = {}
             print(formal.verify(rules, decisions, profile, dependencies=dependencies))
+        if args.check not in (None, "*"):
+            code = _check_single_rule(args.check, rules, by_rule)
+            if code or not strict_failed:
+                return code
+            rule_status = next((status for status, rid, _ in results if rid == args.check), None)
+            rule_pending = [eid for eid in rules[args.check].get("evidence", ()) if eid in pending]
+            if rule_status in ("FAIL", "UNKNOWN") or rule_pending:
+                print(f"  strict failure: status={rule_status}, verify={rule_pending}", file=sys.stderr)
+                return 1
+            return 0
         primaries = {}
         views = view_directories(rules, elements, principles, decisions, evidence, checks, looks=looks,
                                  reference_profile=reference_profile, proof_lines=proof_lines, dependencies=dependencies,
                                  strict_universal=True, ont_data=ont_data, art_ref=art_ref, completeness=comp,
                                  primaries=primaries)
-    except (ImportError, OSError, yaml.YAMLError, ValueError) as exc:
-        print(f"Input error: {exc}", file=sys.stderr)
-        return 1
+        proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")
+        summary = f"{len(by_rule)} adopted + {proposed} proposed rules, {len(evidence)} evidence nodes"
+        statuses = ", ".join(f"{s} {counts[s]}" for s in STATUSES)
+        if args.check is not None:
+            examples_bytes = len(_light(views["examples.html"]).encode())
+            headroom = _READER_LIMIT - examples_bytes
+            print(f"ok: {summary}, {statuses}")
+            print(f"examples.html: {examples_bytes:,} bytes ({headroom:,} bytes headroom below {_READER_LIMIT:,})")
+            return int(strict_failed)
 
-    combined_ir, ontopsy_ir = ontology_ir.build_irs(ont_data, ui_model_mod.load_ui_ontology())
-    ontopsy_dsl = ontology_ir.export_ontopsy_dsl(ontopsy_ir)
-    results = check_profile(profile, rules)
-    evidence_md, unused = view_evidence(rules, evidence, checks, principles, looks)
-    views.update({
-        "rules.md": view_rules(rules, elements, principles, by_rule, evidence, checks, proof_lines, looks=looks,
-                               dependencies=dependencies),
-        "principles.md": view_principles(rules, principles, evidence),
-        "evidence.md": evidence_md,
-        "profile-report.md": view_profile(profile, results, rules, evidence, by_rule),
-        "constitution.md": view_constitution(rules, by_rule, looks, evidence, checks, art_ref=art_ref, completeness=comp),
-        "ontology.json": json.dumps(ont_mod.export_ontology(ont_data), ensure_ascii=False, separators=(",", ":")) + "\n",
-        "ontology-ir.json": json.dumps(combined_ir, ensure_ascii=False, separators=(",", ":")) + "\n",
-        "ontology.ontopsy.json": json.dumps(ontopsy_ir, ensure_ascii=False, separators=(",", ":")) + "\n",
-        "ontology.ontopsy": ontopsy_dsl,
-    })
-    try:
+        import ontology_on2
+        import ui_model as ui_model_mod
+
+        combined_ir, ontopsy_ir = ontology_ir.build_irs(ont_data, ui_model_mod.load_ui_ontology())
+        evidence_md, unused = view_evidence(rules, evidence, checks, principles, looks)
+        views.update({
+            "rules.md": view_rules(rules, elements, principles, by_rule, evidence, checks, proof_lines, looks=looks,
+                                   dependencies=dependencies),
+            "principles.md": view_principles(rules, principles, evidence),
+            "evidence.md": evidence_md,
+            "profile-report.md": view_profile(profile, results, rules, evidence, by_rule),
+            "constitution.md": view_constitution(rules, by_rule, looks, evidence, checks, art_ref=art_ref, completeness=comp),
+            "ontology.json": json.dumps(ont_mod.export_ontology(ont_data), ensure_ascii=False, separators=(",", ":")) + "\n",
+            "ontology-ir.json": json.dumps(combined_ir, ensure_ascii=False, separators=(",", ":")) + "\n",
+            "ontology.ontopsy": ontology_ir.export_ontopsy_dsl(ontopsy_ir),
+        })
         for name, content in views.items():
-            if name not in ("examples.html", "rules-index.json", "rules-search.js", "ontology.json", "ontology-ir.json", "ontology.ontopsy.json", "ontology.ontopsy", "references.html", "lean.html", "constitution.html"):
+            if name not in ("examples.html", "rules-index.json", "rules-search.js", "ontology.json", "ontology-ir.json",
+                            "ontology.ontopsy", "references.html", "lean.html", "constitution.html"):
                 _filled(content, name)
         _light(views["examples.html"])
-    except ValueError as exc:
+        audit_meta = _audit_meta_js(ont_data, primaries)
+
+        payload = ontology_on2.encode(ontopsy_ir)
+        with ontology_on2.build_snapshot(payload, args.ontopsy_on2) as archive:
+            views["ontology.ontopsy.json"] = payload
+            views["ontology.on2"] = archive
+            VIEWS.mkdir(exist_ok=True)
+            for name, content in views.items():
+                (VIEWS / name).write_bytes(content.encode("utf-8") if isinstance(content, str) else content)
+            (ROOT / "examples" / "audit-meta.js").write_text(audit_meta, encoding="utf-8", newline="\n")
+    except (ImportError, yaml.YAMLError, ValueError) as exc:
         print(f"Input error: {exc}", file=sys.stderr)
         return 1
-    VIEWS.mkdir(exist_ok=True)
-    for name, content in views.items():
-        (VIEWS / name).write_text(content, encoding="utf-8", newline="\n")
-    (ROOT / "examples" / "audit-meta.js").write_text(
-        _audit_meta_js(ont_data, primaries), encoding="utf-8", newline="\n")
+    except OSError as exc:
+        print(f"Build error: {exc}", file=sys.stderr)
+        return 1
 
-    live = len(by_rule)
-    proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")
-    pending = [eid for eid, ev in evidence.items() if "verify" in ev]
-    counts = Counter(status for status, _, _ in results)
-    print(f"graph: {len(elements)} elements, {len(principles)} principles, "
-          f"{live} adopted + {proposed} proposed rules, {len(evidence)} evidence nodes")
+    print(f"graph: {len(elements)} elements, {len(principles)} principles, {summary}")
     print(f"unused evidence: {', '.join(unused) or 'none'}")
     print(f"verify: {', '.join(pending) or 'none'}")
-    print(f"profile '{profile['name']}': " + ", ".join(f"{s} {counts[s]}" for s in STATUSES))
+    print(f"profile '{profile['name']}': {statuses}")
     for status, rid, detail in results:
         if status != "PASS":
             rule = rules[rid]
             scope = scope_label(by_rule[rid].get("when"))
             print(f"  {status} {rid} [{rule['level']} · {scope} · {basis(rule, evidence)}]: {detail}")
     print(f"wrote {len(views)} views to {VIEWS.relative_to(ROOT)}/")
-    return 1 if args.strict and (counts["FAIL"] or counts["UNKNOWN"] or pending) else 0
+    return int(strict_failed)
 
 
 if __name__ == "__main__":

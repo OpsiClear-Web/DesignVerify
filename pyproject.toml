@@ -25,11 +25,11 @@ include-package-data = false
 
 [tool.setuptools.package-data]
 designverify = [
-    "index.html", "audit.html", "icon.svg", "*.css", "views/*.html", "views/*.json", "views/*.js", "views/*.ontopsy",
+    "index.html", "audit.html", "icon.svg", "*.css", "views/*.html", "views/*.json", "views/*.js", "views/*.ontopsy", "views/*.on2",
     "fonts/*.woff2", "fonts/*-OFL.txt",
     "examples/*.html", "examples/*.css", "examples/*.js",
     "web-example/*/report.html", "web-example/*/report.json",
-    "graph/*.yaml", "profiles/default.yaml", "EpistemicKernel.lean", "DesignVerify.lean",
+    "graph/*.yaml", "graph/ontology.on2.json", "profiles/default.yaml", "EpistemicKernel.lean", "DesignVerify.lean",
     "tools/*.py", "tools/*.js", "tools/verification/*.py",
 ]
 

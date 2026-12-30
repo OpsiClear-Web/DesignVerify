@@ -58,7 +58,7 @@ These commands describe the current checkout, not an older release. Start each c
 | `diagnose PAGE` | Runs deductive, inductive, abductive and analogical diagnosis (`--intents`, `--explore`, `--no-ui`) |
 | `verify-fix PAGE` | [Compares a change](docs/measurements.md#recheck-a-fix) for fewer automated failures, regressions and lost measurements (`--before PREV.json` or `--before-page OLD.html`) |
 | `ui [PAGE]` | Audits UI logic trees, multi-page folders (`--max-pages N`), state transitions, journeys, backend route links (`--link-code REPO`), or non-web exports (`--explore`, `--from FILE --adapter`, `--export-umlxx`) |
-| `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--completeness`, `--diff OLD_FILE`, `--format jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay\|ontopsy-ir\|ontopsy-dsl\|dot\|mermaid`) |
+| `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--completeness`, `--diff OLD_FILE.json`, `--format json\|jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay\|ontopsy-ir\|ontopsy-dsl\|on2\|dot\|mermaid`) |
 | `benchmark` | Runs held-out Gate #4 calibration and separate [detector regressions](docs/authoring.md#encode-recurring-audit-lessons-in-structure). Add local repros with `--corpus DIR`. Either gate can block the run |
 | `self-verify` | Runs closed-loop self-verification across ontology, public surfaces, live exploration and repair convergence (`--with-benchmark`) |
 | `mcp` | Starts a local Model Context Protocol server exposing DesignVerify checks and lookups to agents |
@@ -66,7 +66,7 @@ These commands describe the current checkout, not an older release. Start each c
 
 Keep the checkout at a reviewed revision for repeatable runs. Changing the rules expires evidence.
 
-DesignVerify runs standalone with no external ontology or verification runtime required. It exports open interchange representations — `views/ontology.json`, `views/ontology-ir.json`, `views/ontology.ontopsy.json` and `views/ontology.ontopsy` — so separately installed external engines (such as Ontopsy, KernelVerify or umlxx) can consume them directly.
+DesignVerify runs standalone. Download the [Ontopsy ON2 archive](views/ontology.on2) or save it with `uv run designverify ontology --format on2 --output ontology.on2`. Its single entry is the [Ontopsy IR JSON](views/ontology.ontopsy.json). [Check or compare a snapshot](docs/guide.md#use-an-on2-snapshot). The [rulebook graph](views/ontology.json), [unified overlay](views/ontology-ir.json) and [Ontopsy DSL](views/ontology.ontopsy) are also available separately.
 
 ## Use the website
 

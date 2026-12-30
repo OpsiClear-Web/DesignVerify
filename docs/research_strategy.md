@@ -68,9 +68,11 @@ Completeness and consistency are checked standalone on every build, with zero ex
 3. **Open interchange IR exports:** [tools/ontology_ir.py](../tools/ontology_ir.py) and `tools/build.py --strict` emit portable representations into `views/`:
    - `views/ontology.json` (rulebook ontology graph),
    - `views/ontology-ir.json` (unified overlay IR, e.g. for separately installed `umlxx`),
-   - `views/ontology.ontopsy.json` (`ontopsy-ir/0.1` JSON export, e.g. for separately installed Ontopsy / KernelVerify),
-   - `views/ontology.ontopsy` (`.ontopsy` DSL export).
-   `designverify ontology --diff OLD_FILE` computes structural diffs against an earlier JSON IR snapshot, and `--format dot|mermaid` exports graph diagrams for inspection. Any external engine is installed and invoked separately outside this repository.
+   - `views/ontology.ontopsy.json` (Ontopsy IR JSON),
+   - `views/ontology.ontopsy` (Ontopsy DSL),
+   - [views/ontology.on2](../views/ontology.on2) (an archive of the exact Ontopsy IR JSON, not a separate model).
+
+   `designverify ontology --diff OLD_FILE.json` compares an earlier JSON IR snapshot. [Extract the JSON first](guide.md#use-an-on2-snapshot) for ON2. Use `--format dot|mermaid` for graph diagrams.
 
 ## Known Open Boundaries
 

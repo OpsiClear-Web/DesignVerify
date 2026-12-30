@@ -27,6 +27,18 @@ COMPARE_EXIT_HELP = (
     "Exit 1: every variant has a FAIL. Exit 2: all variants without FAILs are incomplete "
     "(UNKNOWN findings or unmeasured text or targets)."
 )
+ONTOLOGY_FORMATS = (
+    "json", "umlxx-ir", "umlxx-overlay", "jsonld", "turtle", "clif", "ontopsy-ir", "ontopsy-dsl",
+    "on2", "dot", "mermaid",
+)
+
+
+def on2_conflicts(options):
+    """Only transport options can accompany a full ontology archive."""
+    return options.get("format") == "on2" and any(
+        key not in ("command", "format", "json", "output") and value is not None and value is not False
+        for key, value in options.items()
+    )
 
 
 class Analysis:
@@ -122,10 +134,21 @@ def _report_ontology(args, state):
         return ontology_ir.combined_ir(state.ontology), 0
     if fmt in ("dot", "mermaid"):
         return ontology_ir.export_ontology_graph(fmt, state.ontology, ui_only=args.ui), 0
-    if fmt in ("ontopsy-ir", "ontopsy-dsl"):
+    if fmt in ("ontopsy-ir", "ontopsy-dsl", "on2"):
         ir_doc = ontology_ir.build_ontopsy_ir(state.ontology)
         if fmt == "ontopsy-dsl":
             return {"format": fmt, "text": ontology_ir.export_ontopsy_dsl(ir_doc)}, 0
+        if fmt == "on2":
+            import base64
+            import ontology_on2
+
+            archive, root = ontology_on2.snapshot(ontology_on2.encode(ir_doc))
+            if not args.json:
+                return archive, 0
+            return {
+                "format": fmt, "encoding": "base64", "data": base64.b64encode(archive).decode("ascii"),
+                "sha256": root, "certified": False,
+            }, 0
         return ir_doc, 0
 
     if args.ui:
@@ -558,7 +581,7 @@ def _report_diagnose(args, state):
 
 
 def dispatch_report(args):
-    """Dispatch any CLI report command, delegating core commands to cli_ops._report."""
+    """Return a report and exit code. Binary ON2 reports are bytes rather than mappings."""
     if args.command == "benchmark":
         return _report_benchmark(args)
     if args.command == "compare":

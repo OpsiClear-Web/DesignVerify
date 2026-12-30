@@ -8,7 +8,10 @@ import webbrowser
 
 import yaml
 
-from cli_analysis import COMPARE_EXIT_HELP, LIVE_HELP, dispatch_report
+from cli_analysis import (
+    COMPARE_EXIT_HELP, LIVE_HELP, ONTOLOGY_FORMATS, dispatch_report, on2_conflicts,
+    summarize_check_report, summarize_diagnose_report,
+)
 from cli_format import (
     _benchmark_lines, _compare_lines, _diagnosis_lines, _evidence_recorded, _explanation, _ledger, _listing,
     _looks, _observations, _ontology_lines, _presets, _self_verify_lines, _ui_lines,
@@ -204,10 +207,14 @@ def _arguments(argv):
     ont_cmd.add_argument("--completeness", action="store_true",
                          help="verify the primitive×operator completeness matrix and lineage mappings")
     ont_cmd.add_argument("--diff", metavar="OLD_FILE.json",
-                         help="semantic ontology diff and A1.3 invalidated rules against a prior ontology IR JSON snapshot")
+                         help="compare a prior ontology IR JSON snapshot for A1.3 invalidations; "
+                              "extract JSON from an ON2 archive first with ontopsy-on2 get")
     ont_cmd.add_argument("--umlxx-ir", action="store_true", help="export Unified Ontology IR (umlxx schema_version: 1)")
-    ont_cmd.add_argument("--format", choices=("json", "umlxx-ir", "umlxx-overlay", "jsonld", "turtle", "clif", "ontopsy-ir", "ontopsy-dsl", "dot", "mermaid"),
-                         default=None, help="output format for ontology export")
+    ont_cmd.add_argument("--format", choices=ONTOLOGY_FORMATS,
+                         help="ontology export format; on2 writes the full binary archive to redirected stdout "
+                              "or returns base64 with --json")
+    ont_cmd.add_argument("--output", metavar="FILE.on2",
+                         help="write --format on2 to a new local file instead of stdout (without --json)")
     ont_cmd.add_argument("--closure", action="store_true", help="compute TBox property-chain fixpoint closure with provenance")
     ont_cmd.add_argument("--rule", metavar="RULE", help="inspect full ontological neighborhood for one rule ID")
     ont_cmd.add_argument("--analogies", metavar="RULE", help="find structurally analogous rules via Gentner mapping")
@@ -216,8 +223,8 @@ def _arguments(argv):
     ont_cmd.add_argument("--for", dest="brief", metavar="BRIEF.yaml", help="show deductive scope closure and tensions for a brief")
     ont_cmd.add_argument("--sample-size", type=float, metavar="MIN",
                          help="compute minimum sample size for target minimum pass rate MIN in (0, 1]")
-    ont_cmd.add_argument("--margin", type=float, default=0.0, metavar="M", help="margin below MIN for --sample-size")
-    ont_cmd.add_argument("--max-width", type=float, default=None, metavar="W",
+    ont_cmd.add_argument("--margin", type=float, metavar="M", help="margin below MIN for --sample-size")
+    ont_cmd.add_argument("--max-width", type=float, metavar="W",
                          help="maximum CI width for --sample-size")
     ont_cmd.add_argument("--json", action="store_true", help="write JSON output")
 
@@ -312,10 +319,15 @@ def _arguments(argv):
     cmp_cmd.add_argument("--json", action="store_true", help="write JSON comparison report")
 
     args = parser.parse_args(argv)
-    if args.command == "ontology" and (args.umlxx_ir or args.format in (
-        "json", "jsonld", "umlxx-ir", "umlxx-overlay", "ontopsy-ir",
-    )):
-        args.json = True
+    if args.command == "ontology":
+        if args.output is not None and (args.format != "on2" or args.json):
+            ont_cmd.error("--output requires --format on2 without --json")
+        if on2_conflicts(vars(args)):
+            ont_cmd.error("--format on2 exports the full ontology; use it alone or with --output or --json")
+        if args.margin is None:
+            args.margin = 0.0
+        if args.umlxx_ir or args.format in ("json", "jsonld", "umlxx-ir", "umlxx-overlay", "ontopsy-ir"):
+            args.json = True
     if args.command == "ui":
         if args.steps and not args.live:
             ui_cmd.error("--steps requires --live")
@@ -401,15 +413,33 @@ def _arguments(argv):
     return args
 
 
-
-def _write(text):
+def _write(data):
+    binary = isinstance(data, bytes)
     try:
-        print(text, flush=True)
+        if not binary:
+            print(data, flush=True)
+            return
+        stream = getattr(sys.stdout, "buffer", None)
+        if stream is None or sys.stdout.isatty():
+            raise ValueError("Binary ON2 output needs redirected stdout, --output FILE.on2 or --json.")
+        # Unbuffered stdout may write only part of a large archive.
+        remaining = memoryview(data)
+        while remaining:
+            written = stream.write(remaining)
+            if written is None or written <= 0:
+                raise OSError("Could not write the ON2 archive to stdout.")
+            remaining = remaining[written:]
+        stream.flush()
     except OSError as exc:
         # The reader, such as `head`, stopped early. Windows reports that as EINVAL.
         if exc.errno != errno.EPIPE and not (os.name == "nt" and exc.errno == errno.EINVAL):
             raise
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        # Prevent another flush to the closed pipe at interpreter shutdown.
+        if sys.stdout is sys.__stdout__:
+            with open(os.devnull, "wb") as sink:
+                os.dup2(sink.fileno(), sys.stdout.fileno())
+        if binary:
+            raise ValueError("The output pipe closed before the ON2 archive was written.") from exc
 
 
 def main(argv=None):
@@ -422,6 +452,12 @@ def main(argv=None):
 
             return mcp_server.main()
         report, code = dispatch_report(args)
+        if isinstance(report, bytes):
+            if args.output is not None:
+                _save(_file(args.output, (".on2",), new=True), report)
+            else:
+                _write(report)
+            return code
         screenshot_b64 = report.pop("_screenshot", None)
         screenshot_size = report.pop("_screenshot_size", None)
         screenshot_mime = report.pop("_screenshot_mime", "image/png")
@@ -463,13 +499,9 @@ def main(argv=None):
             if args.command == "check" and args.no_observations:
                 payload.pop("observations", None)
             if args.command == "check" and getattr(args, "summary", False):
-                import cli_analysis as _ca
-
-                payload = _ca.summarize_check_report(payload)
+                payload = summarize_check_report(payload)
             elif args.command == "diagnose" and getattr(args, "summary", False):
-                import cli_analysis as _ca
-
-                payload = _ca.summarize_diagnose_report(payload)
+                payload = summarize_diagnose_report(payload)
             elif args.command == "compare" and getattr(args, "summary", False):
                 import compare as _cmp
 

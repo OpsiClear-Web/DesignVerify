@@ -1223,7 +1223,7 @@ def _ontology_sections(ont_data):
 <section class="const-section" aria-labelledby="o-map">
 <h2 id="o-map">Formal ontology map</h2>
 <p>Deterministic build-time view of all {s["classes"]} classes and {s["relations"]} typed relations generated from <code>graph/ontology.yaml</code>. No external libraries or layout jitter; full text tables follow below.</p>
-<div class="intro-links"><a href="ontology.json">ontology.json</a><a href="ontology.ontopsy">ontology.ontopsy</a><a href="ontology.ontopsy.json">ontology.ontopsy.json</a><a href="ontology-ir.json">ontology-ir.json</a></div>
+<div class="intro-links"><a href="ontology.json">ontology.json</a><a href="ontology.ontopsy">ontology.ontopsy</a><a href="ontology.ontopsy.json">ontology.ontopsy.json</a><a href="ontology.on2" download>Download ontology.on2</a><a href="ontology-ir.json">ontology-ir.json</a></div>
 {_tbox_svg(ont_data)}
 {_prereq_cascade_svg(ont_data)}
 </section>

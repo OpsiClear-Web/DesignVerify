@@ -1,10 +1,18 @@
 """Pure-Python tests for ontology IR exports, 13x8 completeness atlas, diff, and DOT/Mermaid serialization."""
 from __future__ import annotations
 
-from contextlib import redirect_stdout
+from base64 import b64decode
+from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
-from io import StringIO
+from hashlib import sha256
+from io import BytesIO, StringIO, TextIOWrapper
 import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 import catalog
@@ -12,6 +20,7 @@ import cli
 import mcp_server
 import ontology
 import ontology_ir
+import ontology_on2
 
 
 class OntologyIRTests(unittest.TestCase):
@@ -65,6 +74,99 @@ class OntologyIRTests(unittest.TestCase):
             json.dumps(ir, ensure_ascii=False, separators=(",", ":")) + "\n",
         )
         self.assertEqual(dsl_path.read_text(encoding="utf-8"), ontology_ir.export_ontopsy_dsl(ir))
+
+    def test_on2_contains_only_the_exact_published_ontology(self):
+        archive = (catalog.VIEWS / "ontology.on2").read_bytes()
+        payload = (catalog.VIEWS / "ontology.ontopsy.json").read_bytes()
+        self.assertTrue(payload.endswith(b"}\n"))
+        magic, version, flags, count, length, root = struct.unpack_from("<4sHHII32s", archive)
+        self.assertEqual((magic, version, flags), (b"ON2\0", 1, 0))
+        index = archive[-length:]
+        self.assertEqual(root, sha256(b"ontopsy.on2/1\0" + index).digest())
+        blocks, (entry,) = json.loads(index)
+        self.assertEqual(index, json.dumps([blocks, [entry]], separators=(",", ":")).encode())
+        name, kind, size, digest, semantic, dependencies, ids, adjacency = entry
+        self.assertEqual((name, kind, dependencies, adjacency), ("ontology", "ontology", [], []))
+        self.assertEqual((size, digest), (len(payload), sha256(payload).hexdigest()))
+        self.assertRegex(semantic, r"^[0-9a-f]{64}\Z")
+        self.assertNotIn(semantic, (digest, sha256(archive).hexdigest()))
+
+        # Read the raw v1 block table independently of the exporter, in physical order.
+        table = len(archive) - length - 5 * count
+        self.assertEqual(len(blocks), count)
+        chunks = []
+        offset = 48
+        for i, (decoded_size, block_digest) in enumerate(blocks):
+            self.assertEqual(struct.unpack_from("<BI", archive, table + 5 * i), (0, decoded_size))
+            chunk = memoryview(archive)[offset:offset + decoded_size]
+            self.assertEqual(sha256(chunk).hexdigest(), block_digest)
+            chunks.append(chunk)
+            offset += decoded_size
+        self.assertEqual(offset, table)
+        self.assertEqual(list(dict.fromkeys(ids)), list(range(count)))
+        block_size = 256 * 1024
+        for start, block_id in zip(range(0, size, block_size), ids, strict=True):
+            self.assertEqual(chunks[block_id], memoryview(payload)[start:start + block_size])
+
+    def test_on2_rejects_stale_native_binding(self):
+        ir = json.loads((catalog.VIEWS / "ontology.ontopsy.json").read_bytes())
+        ir["meta"]["version"] += "-draft"
+        changed = ontology_on2.encode(ir)
+        with self.assertRaises(ValueError):
+            ontology_on2.snapshot(changed)
+
+    def test_on2_binary_and_json_delivery(self):
+        archive = (catalog.VIEWS / "ontology.on2").read_bytes()
+        argv = ["ontology", "--format", "on2"]
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()):
+            path = Path(directory) / "export.on2"
+            self.assertEqual(cli.main([*argv, "--output", str(path)]), 0)
+            self.assertEqual(path.read_bytes(), archive)
+        with TextIOWrapper(BytesIO(), write_through=True) as stream, redirect_stdout(stream):
+            self.assertEqual(cli.main(argv), 0)
+            self.assertEqual(stream.buffer.getvalue(), archive)
+        with redirect_stdout(StringIO()) as output:
+            self.assertEqual(cli.main([*argv, "--json"]), 0)
+        result = mcp_server.handle_request({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "query_ontology", "arguments": {"format": "on2"}},
+        })["result"]
+        self.assertFalse(result["isError"], result["content"][0]["text"])
+        for envelope in (json.loads(output.getvalue()), json.loads(result["content"][0]["text"])):
+            self.assertEqual(b64decode(envelope.pop("data"), validate=True), archive)
+            self.assertIs(envelope.pop("certified"), False)
+            self.assertEqual(envelope, {"format": "on2", "encoding": "base64", "sha256": archive[16:48].hex()})
+
+    def test_incomplete_on2_pipe_is_not_a_successful_export(self):
+        reader, writer = os.pipe()
+        os.close(reader)
+        with os.fdopen(writer, "wb") as pipe:
+            result = subprocess.run(
+                [sys.executable, "-B", cli.__file__, "ontology", "--format", "on2"],
+                stdout=pipe, stderr=subprocess.PIPE,
+            )
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn(b"ON2", result.stderr)
+        self.assertIn(b"pipe", result.stderr)
+
+    def test_on2_rejects_scoped_or_conflicting_requests(self):
+        prior = str(catalog.VIEWS / "ontology.ontopsy.json")
+        argv = ["ontology", "--format", "on2"]
+        with TemporaryDirectory() as directory, redirect_stderr(StringIO()), redirect_stdout(StringIO()) as output:
+            path = Path(directory) / "forbidden.on2"
+            for flags in (["--ui"], ["--diff", prior], ["--json", "--output", str(path)]):
+                with self.subTest(flags=flags):
+                    with self.assertRaises(SystemExit) as exc:
+                        cli.main([*argv, *flags])
+                    self.assertEqual(exc.exception.code, 2)
+            self.assertEqual(cli.main(argv), 2)  # Text-only stdout cannot carry a binary archive.
+            self.assertEqual(output.getvalue(), "")
+            state = mcp_server.ServerState()
+            for options in ({"ui": True}, {"diff_path": prior}, {"output": str(path)}):
+                report, failed = mcp_server.call_tool("query_ontology", {"format": "on2", **options}, state)
+                self.assertTrue(failed, options)
+                self.assertIn("error", report)
+            self.assertFalse(path.exists())
 
     def test_diff_ontology_ir_detects_breaking_changes(self):
         ont_data = ontology.load_ontology()

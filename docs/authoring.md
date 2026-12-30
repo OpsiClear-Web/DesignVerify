@@ -40,11 +40,21 @@ The build validates the graph and regenerates:
 
 - **HTML:** [Rules](../views/rules.html), the [example reader](../views/examples.html), [Cases](../views/cases.html), and generated pages `views/references.html`, `views/lean.html` and `views/constitution.html` (which includes the formal ontology and inference calculi).
 - **Markdown:** [rules and verification methods](../views/rules.md), [principles](../views/principles.md), [evidence](../views/evidence.md), the [profile report](../views/profile-report.md) and the [constitution summary](../views/constitution.md). Link a rule with `rules.md#rule-ID` and a method with `rules.md#check-ID`, e.g. [visual inspection](../views/rules.md#check-visual).
-- **Data:** generated search index `views/rules-index.json`, ontology graph `views/ontology.json`, unified interchange IR overlay `views/ontology-ir.json`, Ontopsy IR/DSL exports `views/ontology.ontopsy.json` and `views/ontology.ontopsy` (packaged via `views/*.json` and `views/*.ontopsy` in `pyproject.toml` for separately installed external engines), and Audit page metadata `examples/audit-meta.js`.
+- **Data:** generated search index `views/rules-index.json`, ontology graph `views/ontology.json`, unified interchange IR overlay `views/ontology-ir.json`, Ontopsy IR/DSL exports `views/ontology.ontopsy.json` and `views/ontology.ontopsy`, [ON2 snapshot](../views/ontology.on2) and Audit page metadata `examples/audit-meta.js`.
 
 For fast validation without regenerating `views/`, run `uv run tools/build.py --check` or `uv run tools/build.py --check RULE_ID` to inspect one rule's metadata and illustrations.
 
 For local drafting without Lean installed, `uv run tools/build.py` still validates the graph and writes `views/`, but drops Lean proof dependency blocks. Read the [profile report](../views/profile-report.md) even on success. It explains each status.
+
+### Refresh the ON2 snapshot
+
+Ordinary builds use the [ON2 lock](../graph/ontology.on2.json) without Ontopsy. If the Ontopsy IR JSON bytes change, review the change, then run with a trusted `ontopsy-on2` executable:
+
+```sh
+uv run tools/build.py --strict --ontopsy-on2 PATH_TO_EXECUTABLE
+```
+
+The [ON2 exporter](../tools/ontology_on2.py) pins the semantic digest and archive root to the exact JSON bytes. The strict build replaces the lock only after successfully publishing the views. Commit the lock, source and views together. [Check and compare snapshots](guide.md#use-an-on2-snapshot).
 
 ### Check the browser pages
 
