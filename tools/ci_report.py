@@ -484,7 +484,7 @@ def _contrast_ratio(ratio, limit) -> str:
     return escape(pixelcheck.shown_ratio(ratio, {"ui_ratio": limit, "text_ratio": limit}))
 
 
-def _visual_summary(visuals: dict) -> str:
+def _visual_summary(visuals: dict, *, link_shots: bool = True) -> str:
     lines = []
     for scheme, anchor in (("light", "visual-comparison"), ("dark", "dark-comparison")):
         pair = visuals.get(scheme)
@@ -495,17 +495,43 @@ def _visual_summary(visuals: dict) -> str:
         count, total = pair.get("different_pixels"), pair.get("compared_pixels")
         if missing:
             note = f'{" and ".join(missing)} screenshot unavailable'
-        elif _finite_number(count) and _finite_number(total) and total > 0:
-            note = f"{int(count):,} of {int(total):,} shared pixels differ"
+        elif type(count) is int and type(total) is int and total > 0 and 0 <= count <= total:
+            note = f"{count:,} of {total:,} shared pixels differ"
             if pair["before"].get("size") != pair["after"].get("size"):
                 note += "; different sizes, top-left overlap only"
         else:
             note = "pixel comparison unavailable"
         label = scheme.title() + " preference"
-        if len(missing) < 2:
+        if link_shots and len(missing) < 2:
             label = f'<a href="#{anchor}">{label}</a>'
         lines.append(f'<p class="meta"><strong>{label}:</strong> {note}.</p>')
     return "".join(lines)
+
+
+def _step_counts(counts: dict | None) -> tuple | None:
+    if not isinstance(counts, dict):
+        return None
+    values = tuple(counts.get(status) for status in _SARIF_LEVEL)
+    return values if all(type(n) is int and n >= 0 for n in values) else None
+
+
+def _step_verification(check: dict | None) -> str:
+    if not check:
+        return '<p class="meta">Per-change verification unavailable.</p>'
+    before, after = _step_counts(check.get("before")), _step_counts(check.get("after"))
+    counts = "Finding counts unavailable"
+    if before and after:
+        counts = " · ".join(f"{s} {b} → {a}" for s, b, a in zip(_SARIF_LEVEL, before, after))
+    regressions = check.get("regressions")
+    result = "unavailable"
+    if isinstance(regressions, list):
+        result = f"{len(regressions)} observed" if regressions else "none observed in the sample"
+    # Intermediate step images are not the original-to-final screenshots in the curtain.
+    return (
+        f'<p class="meta"><strong>This change · before → after:</strong> {counts}.</p>'
+        f'<p class="meta">Regression check: {result}.</p>'
+        + _visual_summary(check.get("visuals") or {}, link_shots=False)
+    )
 
 
 def _tab_comparison(sides) -> str:
@@ -792,7 +818,7 @@ def render_html_report(
     }
     patch_css = str(patch.get("patch_css") or "").strip()
     no_edits = patch.get("actions") == [] and not patch_css
-    llm = patch.get("author") == "llm"
+    llm = patch.get("author") == "llm" or any(a.get("source") == "llm" for a in actions)
     preview_label = "LLM-proposed patch" if llm else "autofix preview"
     has_images = bool(preview and screenshot_b64 and after_screenshot_b64)
     same_image = has_images and _same_capture(screenshot_b64, after_screenshot_b64)
@@ -1150,6 +1176,8 @@ def render_html_report(
                 if media := a.get("media"):
                     markup += f'<br><code>@media {escape(str(media))}</code>'
                 markup += f'<br><code>{escape(str(declaration))}</code>'
+            if a.get("source") == "llm":
+                markup += _step_verification(a.get("verification"))
             action_rows.append(
                 f'<tr><td><code>{escape(str(a.get("rule") or ""))}</code></td>'
                 f'<td>{escape(str(a.get("action") or "").upper())}</td>'
@@ -1166,11 +1194,17 @@ def render_html_report(
             patch_title = preview_label if llm else "Proposed mechanical autofix patch"
             unit = "operation" if len(actions) == 1 else "operations"
             operations = f" ({len(actions)} {unit})" if actions else ""
+            step_note = (
+                '<p class="meta">Where recorded, per-change checks compare the initial page state before and after that step. '
+                'Pixel differences do not establish better usability. Nonvisual changes may leave pixels unchanged.</p>'
+                if llm else ""
+            )
             patch_html = (
                 '<details class="card">'
                 f'<summary><strong>{patch_title}{operations}</strong></summary>'
                 '<p class="meta">Operations are listed in application order, not as source diffs. A later change '
                 'can start from an earlier edit. Recheck the actual implementation independently.</p>'
+                + step_note
                 + (
                     '<div class="scroll" role="region" tabindex="0" aria-label="Preview operations"><table>'
                     '<thead><tr><th>Rule</th><th>Kind</th><th>Target</th><th>Change</th></tr></thead>'
@@ -1606,11 +1640,17 @@ def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = 
     boundary = str(report.get("epistemic_boundary") or "")
     shots = screenshots if isinstance(screenshots, dict) else {}
 
+    def review_detail(reviews):
+        detail = ", ".join(f"{int(n)} {escape(key)}" for key, n in reviews.items() if n)
+        return f'<br><span class="muted">{detail}</span>' if detail else ""
+
     summary_rows = []
     for v in variants:
         label = str(v.get("label") or "")
         counts = v.get("counts") or {}
         slop_n = int(v.get("ai_slop_findings", 0))
+        adverse = int(v.get("adverse_ai_slop_findings", slop_n))
+        slop_detail = f'<br><span class="muted">{adverse} adverse</span>' if adverse != slop_n else ""
         sample = v.get("measurement") or v
         skipped = sample.get("text_skipped")
         if label not in eligible:
@@ -1623,9 +1663,9 @@ def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = 
             "<tr>"
             f"<td><strong>{escape(label)}</strong><br><code class='path'>{escape(str(v.get('target') or ''))}</code></td>"
             f"<td>{int(counts.get('FAIL', 0))}</td>"
-            f"<td>{int(counts.get('REVIEW', 0))}</td>"
+            f"<td>{int(counts.get('REVIEW', 0))}{review_detail(sample.get('reviews', {}))}</td>"
             f"<td>{int(counts.get('UNKNOWN', 0))}</td>"
-            f"<td>{slop_n}</td>"
+            f"<td>{slop_n}{slop_detail}</td>"
             f'<td>{_coverage(sample, "text_runs", "text_unmeasured")}'
             + (f'<br>Skipped: {int(skipped)}' if skipped is not None else "")
             + '</td>'
@@ -1671,6 +1711,7 @@ def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = 
             differs = bool(row.get("differs"))
             statuses = row.get("statuses") or {}
             rcounts = row.get("counts") or {}
+            reviews = row.get("reviews") or {}
             cells = []
             for v in variants:
                 lbl = str(v.get("label") or "")
@@ -1682,13 +1723,15 @@ def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = 
                     if st not in _SARIF_LEVEL:
                         st = "UNKNOWN"
                     count = f" ({int(rcounts[lbl])})" if rcounts.get(lbl) else ""
-                    cells.append(f'<td><span class="badge b-{st.lower()}">{st}{count}</span></td>')
+                    detail = review_detail(reviews.get(lbl, {}))
+                    cells.append(f'<td><span class="badge b-{st.lower()}">{st}{count}</span>{detail}</td>')
             tr_cls = ' class="diff-row"' if differs else ""
             mrows.append(f'<tr{tr_cls}><td><code>{escape(rid)}</code></td>{"".join(cells)}</tr>')
         matrix_html = (
             '<section class="card">'
             '<h2>Rule comparison matrix</h2>'
-            '<p class="meta">Highlighted rows differ between variants. UNKNOWN without a count means '
+            '<p class="meta">Highlighted rows differ in status or review breakdown. Counts include all findings for the rule. '
+            'UNKNOWN without a count means '
             'there is no comparable measurement for that cell.</p>'
             '<div style="overflow-x:auto" role="region" aria-label="Rule matrix" tabindex="0"><table>'
             f'<thead><tr><th>Rule</th>{head_cells}</tr></thead>'
@@ -1738,7 +1781,7 @@ def render_compare_report(report: dict, *, screenshots: dict[str, str] | None = 
   <header class="card">
     <h1>DesignVerify Variant Comparison</h1>
     {brief_html}
-    <p class="meta">Automated Pareto frontier (FAIL, AI-slop, REVIEW): <strong>{pareto_text}</strong>.
+    <p class="meta">Automated Pareto frontier (FAIL, adverse AI-slop, unresolved REVIEW): <strong>{pareto_text}</strong>.
     Only complete samples without UNKNOWN findings or unmeasured text or controls are eligible.</p>
     <p class="meta">{escape(boundary)}</p>
   </header>

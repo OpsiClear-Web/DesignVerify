@@ -24,7 +24,9 @@ import ui_model
 
 EPISTEMIC_BOUNDARY = (
     "Per Constitution A1.1/A7.3, variant comparison reports automated fault counts, "
-    "AI-slop hits, and the Pareto non-dominated frontier across (FAIL, AI-slop, REVIEW). "
+    "AI-slop hits, and the Pareto frontier across FAIL, adverse AI-slop and unresolved REVIEW. "
+    "Supported intentional and exempt reviews stay in the totals but count against neither "
+    "the REVIEW nor the AI-slop measure. "
     "Only variants with complete automated measurements enter the frontier: no UNKNOWN "
     "findings and no unmeasured text or targets. A cell without findings is UNKNOWN unless "
     "the variant is complete and that rule was sampled. No fault observed is not a PASS. "
@@ -79,7 +81,7 @@ def summarize_compare(report: dict) -> dict[str, Any]:
 
 def _compute_pareto_frontier(variants: list[dict[str, Any]]) -> list[str]:
     points = [
-        (v["label"], (v["counts"]["FAIL"], v["ai_slop_findings"], v["counts"]["REVIEW"]))
+        (v["label"], (v["counts"]["FAIL"], v["adverse_ai_slop_findings"], v["measurement"]["reviews"]["unresolved"]))
         for v in variants if v["complete"]
     ]
     # Equal points tie; a dominator must improve at least one count and worsen none.
@@ -107,9 +109,14 @@ def _build_rule_matrix(variants: list[dict[str, Any]]) -> tuple[list[dict[str, A
                     "rule": rid,
                     "statuses": {},
                     "counts": dict.fromkeys(labels, 0),
+                    "reviews": {},
                 }
             row = rows[rid]
             row["counts"][label] += 1
+            if status == "REVIEW":
+                reviews = row["reviews"].setdefault(label, {})
+                decision = intent.disposition(finding)
+                reviews[decision] = reviews.get(decision, 0) + 1
             statuses = row["statuses"]
             if priority[status] > priority.get(statuses.get(label), 0):
                 statuses[label] = status
@@ -124,7 +131,11 @@ def _build_rule_matrix(variants: list[dict[str, Any]]) -> tuple[list[dict[str, A
                 row["statuses"][label] = "no_fault_observed" if rid in sampled else "UNKNOWN"
     matrix = [rows[rid] for rid in sorted(rows)]
     for row in matrix:
-        row["differs"] = len(set(row["statuses"].values())) > 1
+        statuses, reviews = row["statuses"], row["reviews"]
+        first_status, first_reviews = statuses[labels[0]], reviews.get(labels[0])
+        row["differs"] = any(
+            statuses[label] != first_status or reviews.get(label) != first_reviews for label in labels
+        )
     return matrix, [row["rule"] for row in matrix if row["differs"]]
 
 
@@ -137,6 +148,7 @@ def _variant_row(
 ) -> dict[str, Any]:
     rules: dict[str, set[str]] = {status: set() for status in ("FAIL", "REVIEW", "UNKNOWN")}
     ai_slop_n = 0
+    adverse_ai_slop_n = 0
     findings = []
     seen: set[tuple[str, ...]] = set()
     unknown_reasons: set[str] = set()
@@ -155,6 +167,8 @@ def _variant_row(
         findings.append(self_verify._compact_finding(f))
         if self_verify._is_ai_slop_finding(f):
             ai_slop_n += 1
+            if status == "FAIL" or intent.disposition(f) == "unresolved":
+                adverse_ai_slop_n += 1
         if status in rules and rule:
             rules[status].add(rule)
     summary = measurement.summarize(page, ui, findings=findings)
@@ -166,6 +180,7 @@ def _variant_row(
         "counts": summary["counts"],
         "complete": summary["complete"],
         "ai_slop_findings": ai_slop_n,
+        "adverse_ai_slop_findings": adverse_ai_slop_n,
         "text_runs": summary["text_runs"],
         "text_unmeasured": summary["text_unmeasured"],
         "text_skipped": summary["text_skipped"],

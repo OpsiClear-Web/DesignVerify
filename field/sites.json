@@ -73,5 +73,260 @@
     {"url":"https://www.wikipedia.org/","reason":"HTTP 403"},
     {"url":"https://www.britannica.com/","reason":"HTTP 403"}
   ]},
-  {"id":"mozilla","name":"Mozilla","category":"software","url":"https://www.mozilla.org/en-US/"}
+  {"id":"mozilla","name":"Mozilla","category":"software","url":"https://www.mozilla.org/en-US/"},
+  {"id":"medlineplus","name":"MedlinePlus","category":"health","url":"https://medlineplus.gov/","replaced":[
+    {"url":"https://www.canada.ca/en.html","reason":"Timeout"},
+    {"url":"https://www.waterstones.com/","reason":"HTTP 403"}
+  ]},
+  {"id":"rba","name":"Reserve Bank of Australia","category":"finance","url":"https://www.rba.gov.au/","replaced":[
+    {"url":"https://www.digital.go.jp/","reason":"HTTP 404"},
+    {"url":"https://carbondesignsystem.com/components/button/usage/","reason":"Redirect"},
+    {"url":"https://www.bnf.fr/fr","reason":"No eligible flat text"}
+  ]},
+  {"id":"cambridge","name":"University of Cambridge","category":"education","url":"https://www.cam.ac.uk/"},
+  {"id":"python","name":"Python","category":"software","url":"https://www.python.org/","replaced":[
+    {"url":"https://www.abc.net.au/news","reason":"Redirect"},
+    {"url":"https://www.vam.ac.uk/","reason":"No eligible flat text"}
+  ]},
+  {"id":"unicef","name":"UNICEF","category":"humanitarian","url":"https://www.unicef.org/","replaced":[
+    {"url":"https://www.govt.nz/","reason":"HTTP 403"},
+    {"url":"https://bookshop.org/","reason":"HTTP 403"}
+  ]},
+  {"id":"bank-of-england","name":"Bank of England","category":"finance","url":"https://www.bankofengland.co.uk/"},
+  {"id":"openstreetmap","name":"OpenStreetMap","category":"public-tool","url":"https://www.openstreetmap.org/","replaced":[
+    {"url":"https://www.unam.mx/","reason":"HTTP 403"}
+  ]},
+  {"id":"va-design","name":"VA Design System","category":"design-system","url":"https://design.va.gov/components/button/","replaced":[
+    {"url":"https://www3.nhk.or.jp/news/","reason":"Redirect"},
+    {"url":"https://www.nypl.org/","reason":"No eligible flat text"}
+  ]},
+  {"id":"african-union","name":"African Union","category":"international","url":"https://au.int/en","replaced":[
+    {"url":"https://www.unimelb.edu.au/","reason":"HTTP 403"},
+    {"url":"https://www.cdc.gov/","reason":"HTTP 403"},
+    {"url":"https://www.jreast.co.jp/","reason":"HTTP 403"},
+    {"url":"https://www.rijksoverheid.nl/","reason":"No eligible flat text"},
+    {"url":"https://www.penguin.co.uk/","reason":"HTTP 403"}
+  ]},
+  {"id":"nsw-design","name":"NSW Design System","category":"design-system","url":"https://designsystem.nsw.gov.au/components/button/","replaced":[
+    {"url":"https://www.artic.edu/","reason":"No eligible flat text"},
+    {"url":"https://www.bog.gov.gh/","reason":"HTTP 403"},
+    {"url":"https://www.aljazeera.net/","reason":"No eligible flat text"}
+  ]},
+  {"id":"abebooks","name":"AbeBooks","category":"retail","url":"https://www.abebooks.com/"},
+  {"id":"paho","name":"Pan American Health Organization","category":"health","url":"https://www.paho.org/en","replaced":[
+    {"url":"https://www.icrc.org/en","reason":"HTTP 403"},
+    {"url":"https://nus.edu.sg/","reason":"No eligible flat text"},
+    {"url":"https://www.usa.gov/","reason":"No eligible flat text"},
+    {"url":"https://www.nla.gov.au/","reason":"Redirect"},
+    {"url":"https://duckduckgo.com/","reason":"Meta refresh redirect"},
+    {"url":"https://www.boe.es/","reason":"TLS verification failed"}
+  ]},
+  {"id":"boj","name":"Bank of Japan","category":"finance","url":"https://www.boj.or.jp/","replaced":[
+    {"url":"https://www.ikea.com/us/en/","reason":"No eligible flat text"},
+    {"url":"https://www.uio.no/","reason":"No eligible flat text"},
+    {"url":"https://www.reuters.com/","reason":"HTTP 401"}
+  ]},
+  {"id":"uk-design","name":"GOV.UK Design System","category":"design-system","url":"https://design-system.service.gov.uk/components/button/"},
+  {"id":"india","name":"National Portal of India","category":"government","url":"https://www.india.gov.in/","replaced":[
+    {"url":"https://www.museodelprado.es/","reason":"HTTP 403"}
+  ]},
+  {"id":"weather-canada","name":"Environment Canada Weather","category":"weather","url":"https://weather.gc.ca/","replaced":[
+    {"url":"https://pmc.ncbi.nlm.nih.gov/","reason":"No eligible flat text"}
+  ]},
+  {"id":"go","name":"Go programming language","category":"software","url":"https://go.dev/"},
+  {"id":"cancer","name":"National Cancer Institute","category":"health","url":"https://www.cancer.gov/","replaced":[
+    {"url":"https://www.helsinki.fi/fi","reason":"No eligible flat text"},
+    {"url":"https://www.fairphone.com/en/","reason":"Redirect"},
+    {"url":"https://www.bundesbank.de/de","reason":"TLS verification failed"}
+  ]},
+  {"id":"sfpl","name":"San Francisco Public Library","category":"library","url":"https://sfpl.org/","replaced":[
+    {"url":"https://www.rnz.co.nz/","reason":"No eligible flat text"},
+    {"url":"https://www.service-public.fr/","reason":"Redirect"},
+    {"url":"https://www.unesco.org/en","reason":"Unreachable"}
+  ]},
+  {"id":"uk-rail","name":"National Rail","category":"transport","url":"https://www.nationalrail.co.uk/"},
+  {"id":"london-science","name":"Science Museum London","category":"museum","url":"https://www.sciencemuseum.org.uk/"},
+  {"id":"webaim","name":"WebAIM","category":"accessibility","url":"https://webaim.org/","replaced":[
+    {"url":"https://service-manual.nhs.uk/design-system/components/button","reason":"HTTP 404"}
+  ]},
+  {"id":"gov-kr","name":"Republic of Korea Policy Briefing","category":"government","url":"https://www.korea.kr/","replaced":[
+    {"url":"https://ethz.ch/de.html","reason":"No eligible flat text"}
+  ]},
+  {"id":"hko","name":"Hong Kong Observatory","category":"weather","url":"https://www.hko.gov.hk/en/index.html","replaced":[
+    {"url":"https://www.shopify.com/","reason":"No eligible flat text"}
+  ]},
+  {"id":"ala","name":"American Library Association","category":"library","url":"https://www.ala.org/","replaced":[
+    {"url":"https://www.gallimard.fr/","reason":"Access challenge"},
+    {"url":"https://fred.stlouisfed.org/","reason":"Timeout"},
+    {"url":"https://www.nih.gov/","reason":"HTTP 403"}
+  ]},
+  {"id":"latimes","name":"Los Angeles Times","category":"news","url":"https://www.latimes.com/"},
+  {"id":"berlin","name":"Berlin.de","category":"government","url":"https://www.berlin.de/","replaced":[
+    {"url":"https://www.bsp.gov.ph/","reason":"HTTP 403"},
+    {"url":"https://www.usp.br/","reason":"Redirect"}
+  ]},
+  {"id":"wordpress","name":"WordPress","category":"software","url":"https://wordpress.org/","replaced":[
+    {"url":"https://www.cpsc.gov/","reason":"HTTP 403"}
+  ]},
+  {"id":"pico","name":"Pico CSS buttons","category":"design-system","url":"https://picocss.com/docs/button","replaced":[
+    {"url":"https://blackwells.co.uk/bookshop/home","reason":"HTTP 403"},
+    {"url":"https://www.britishmuseum.org/","reason":"HTTP 403"}
+  ]},
+  {"id":"argentina","name":"Argentina.gob.ar","category":"government","url":"https://www.argentina.gob.ar/"},
+  {"id":"uct","name":"University of Cape Town","category":"education","url":"https://www.uct.ac.za/","replaced":[
+    {"url":"https://www.ifrc.org/","reason":"HTTP 403"},
+    {"url":"https://www.bcb.gov.br/","reason":"No eligible flat text"}
+  ]},
+  {"id":"ubuntu","name":"Ubuntu","category":"software","url":"https://ubuntu.com/","replaced":[
+    {"url":"https://www.healthdirect.gov.au/","reason":"No eligible flat text"},
+    {"url":"https://www.letemps.ch/","reason":"No eligible flat text"},
+    {"url":"https://www.hathitrust.org/","reason":"HTTP 403"},
+    {"url":"https://www.climate.gov/","reason":"HTTP 403"},
+    {"url":"https://www.nyc.gov/","reason":"Redirect"},
+    {"url":"https://www.kobo.com/us/en","reason":"HTTP 403"},
+    {"url":"https://www.metro.taipei/","reason":"Non-HTML response"},
+    {"url":"https://www.khanacademy.org/","reason":"Access challenge"},
+    {"url":"https://www.sydneyoperahouse.com/","reason":"HTTP 403"},
+    {"url":"https://www.mas.gov.sg/","reason":"Maintenance page"}
+  ]},
+  {"id":"uk-archives","name":"The National Archives UK","category":"archives","url":"https://www.nationalarchives.gov.uk/","replaced":[
+    {"url":"https://www.ons.gov.uk/","reason":"HTTP 403"},
+    {"url":"https://www.radiofrance.fr/","reason":"Paired capture timeout (240 s)"},
+    {"url":"https://design.canada.ca/","reason":"No eligible flat text"},
+    {"url":"https://www.mind.org.uk/","reason":"HTTP 403"},
+    {"url":"https://www.snu.ac.kr/","reason":"No eligible flat text"},
+    {"url":"https://www.raspberrypi.com/","reason":"HTTP 403"},
+    {"url":"https://ago.ca/","reason":"HTTP 403"}
+  ]},
+  {"id":"ny-fed","name":"Federal Reserve Bank of New York","category":"finance","url":"https://www.newyorkfed.org/","replaced":[
+    {"url":"https://www.comunidad.madrid/","reason":"HTTP 404"},
+    {"url":"https://www.timeanddate.com/","reason":"HTTP 403"}
+  ]},
+  {"id":"harvard","name":"Harvard University","category":"education","url":"https://www.harvard.edu/","replaced":[
+    {"url":"https://www.costco.com/","reason":"No eligible flat text"},
+    {"url":"https://www.thehindu.com/","reason":"No eligible flat text"},
+    {"url":"https://www.dnb.de/DE/Home/home_node.html","reason":"TLS verification failed"},
+    {"url":"https://africacdc.org/","reason":"TLS verification failed"}
+  ]},
+  {"id":"arxiv","name":"arXiv","category":"research","url":"https://arxiv.org/","replaced":[
+    {"url":"https://www.unhcr.org/","reason":"HTTP 403"},
+    {"url":"https://www.gov.sg/","reason":"HTTP 403"}
+  ]},
+  {"id":"glasgow","name":"Glasgow Life","category":"culture","url":"https://www.glasgowlife.org.uk/"},
+  {"id":"material","name":"Material UI buttons","category":"design-system","url":"https://mui.com/material-ui/react-button/"},
+  {"id":"chile","name":"ChileAtiende","category":"government","url":"https://www.chileatiende.gob.cl/"},
+  {"id":"india-iit","name":"Indian Institute of Technology Bombay","category":"education","url":"https://www.iitb.ac.in/"},
+  {"id":"uk-transport","name":"Transport Scotland","category":"transport","url":"https://www.transport.gov.scot/"},
+  {"id":"sweden-uni","name":"Lund University","category":"education","url":"https://www.lu.se/","replaced":[
+    {"url":"https://www.worldbank.org/en/home","reason":"Redirect"},
+    {"url":"https://wikimediafoundation.org/","reason":"No eligible flat text"},
+    {"url":"https://www.health.gov.au/","reason":"Timeout"},
+    {"url":"https://elpais.com/","reason":"Redirect"},
+    {"url":"https://www.chipublib.org/","reason":"HTTP 403"},
+    {"url":"https://www.powells.com/","reason":"HTTP 403"},
+    {"url":"https://www.imf.org/en/Home","reason":"HTTP 403"},
+    {"url":"https://www.paris.fr/","reason":"No eligible flat text"}
+  ]},
+  {"id":"ch-news","name":"Swissinfo","category":"news","url":"https://www.swissinfo.ch/eng/","replaced":[
+    {"url":"https://www.wikidata.org/wiki/Wikidata:Main_Page","reason":"HTTP 403"},
+    {"url":"https://www.fairtrade.org.uk/","reason":"HTTP 406"},
+    {"url":"https://www.kennedy-center.org/","reason":"HTTP 403"},
+    {"url":"https://www.usb.org/","reason":"No eligible flat text"},
+    {"url":"https://www.tokyometro.jp/","reason":"HTTP 403"},
+    {"url":"https://www.archives.gov/","reason":"HTTP 404"},
+    {"url":"https://www.tsinghua.edu.cn/","reason":"No eligible flat text"},
+    {"url":"https://www.mayoclinic.org/","reason":"HTTP 403"}
+  ]},
+  {"id":"brooklyn","name":"Brooklyn Public Library","category":"library","url":"https://www.bklynlibrary.org/","replaced":[
+    {"url":"https://denmark.dk/","reason":"No eligible flat text"},
+    {"url":"https://www.djangoproject.com/","reason":"No eligible flat text"},
+    {"url":"https://bulma.io/documentation/elements/button/","reason":"No eligible flat text"},
+    {"url":"https://www.centralbank.go.ke/","reason":"Redirect"}
+  ]},
+  {"id":"purdue","name":"Purdue University","category":"education","url":"https://www.purdue.edu/","replaced":[
+    {"url":"https://www.booktopia.com.au/","reason":"HTTP 403"}
+  ]},
+  {"id":"peru","name":"Gobierno del Perú","category":"government","url":"https://www.gob.pe/"},
+  {"id":"ireland","name":"Central Bank of Ireland","category":"finance","url":"https://www.centralbank.ie/"},
+  {"id":"save-children","name":"Save the Children UK","category":"humanitarian","url":"https://www.savethechildren.org.uk/","replaced":[
+    {"url":"https://www.publico.pt/","reason":"HTTP 403"}
+  ]},
+  {"id":"portland","name":"Portland.gov","category":"government","url":"https://www.portland.gov/"},
+  {"id":"museum-rijks","name":"Rijksmuseum","category":"museum","url":"https://www.rijksmuseum.nl/en","replaced":[
+    {"url":"https://www.utoronto.ca/","reason":"No eligible flat text"},
+    {"url":"https://cancer.ca/en/","reason":"No eligible flat text"}
+  ]},
+  {"id":"fedora","name":"Fedora Project","category":"software","url":"https://fedoraproject.org/","replaced":[
+    {"url":"https://www.trenitalia.com/it.html","reason":"No eligible flat text"}
+  ]},
+  {"id":"scot","name":"Scottish Government","category":"government","url":"https://www.gov.scot/","replaced":[
+    {"url":"https://corp.oup.com/","reason":"HTTP 403"},
+    {"url":"https://natlib.govt.nz/","reason":"No eligible flat text"},
+    {"url":"https://www.tcd.ie/","reason":"HTTP 403"},
+    {"url":"https://www.barnesandnoble.com/","reason":"HTML size limit"},
+    {"url":"https://www.mhlw.go.jp/","reason":"Redirect"},
+    {"url":"https://www.fca.org.uk/","reason":"HTTP 403"}
+  ]},
+  {"id":"open-source","name":"Apache Software Foundation","category":"software","url":"https://www.apache.org/","replaced":[
+    {"url":"https://www.tagesschau.de/","reason":"No eligible flat text"}
+  ]},
+  {"id":"state-ca","name":"State of California","category":"government","url":"https://www.ca.gov/","replaced":[
+    {"url":"https://www.esa.int/","reason":"No eligible flat text"}
+  ]},
+  {"id":"tate","name":"Tate","category":"museum","url":"https://www.tate.org.uk/","replaced":[
+    {"url":"https://www.hku.hk/","reason":"No eligible flat text"},
+    {"url":"https://www.dnb.nl/","reason":"HTTP 403"}
+  ]},
+  {"id":"ruby","name":"Ruby","category":"software","url":"https://www.ruby-lang.org/en/","replaced":[
+    {"url":"https://www.nlb.gov.sg/main/home","reason":"HTTP 202"},
+    {"url":"https://www.koreaherald.com/","reason":"No eligible flat text"},
+    {"url":"https://www.coop.co.uk/","reason":"HTTP 403"},
+    {"url":"https://archive.org/","reason":"No eligible flat text"},
+    {"url":"https://world.openfoodfacts.org/","reason":"No eligible flat text"},
+    {"url":"https://www.food.gov.uk/","reason":"Redirect"}
+  ]},
+  {"id":"usa-education","name":"Stanford University","category":"education","url":"https://www.stanford.edu/"},
+  {"id":"uk-ticket","name":"Transport for Wales","category":"transport","url":"https://tfw.wales/"},
+  {"id":"freebsd","name":"FreeBSD","category":"software","url":"https://www.freebsd.org/","replaced":[
+    {"url":"https://www.citizensinformation.ie/en/","reason":"HTTP 403"},
+    {"url":"https://www.getty.edu/","reason":"No eligible flat text"},
+    {"url":"https://www.parliament.uk/","reason":"HTTP 403"},
+    {"url":"https://www.foyles.co.uk/","reason":"HTTP 403"},
+    {"url":"https://www.rbnz.govt.nz/","reason":"HTTP 403"},
+    {"url":"https://apnews.com/","reason":"HTTP 403"},
+    {"url":"https://www.heart.org/","reason":"Redirect"}
+  ]},
+  {"id":"newberry","name":"Newberry Library","category":"library","url":"https://www.newberry.org/","replaced":[
+    {"url":"https://www.sydney.edu.au/","reason":"No eligible flat text"},
+    {"url":"https://ourworldindata.org/","reason":"No eligible flat text"}
+  ]},
+  {"id":"safety-food-us","name":"US Food and Drug Administration","category":"health","url":"https://www.fda.gov/","replaced":[
+    {"url":"https://www.ecmwf.int/","reason":"No eligible flat text"},
+    {"url":"https://www.gov.ie/en/","reason":"HTTP 403"},
+    {"url":"https://get.foundation/sites/docs/button.html","reason":"No eligible flat text"}
+  ]},
+  {"id":"india-uni","name":"University of Delhi","category":"education","url":"https://www.du.ac.in/","replaced":[
+    {"url":"https://www.pbs.org/newshour/","reason":"No eligible flat text"},
+    {"url":"https://www.indigo.ca/en-ca/","reason":"HTTP 403"}
+  ]},
+  {"id":"data-europe","name":"Eurostat","category":"statistics","url":"https://ec.europa.eu/eurostat","replaced":[
+    {"url":"https://philamuseum.org/","reason":"Redirect"}
+  ]},
+  {"id":"linux","name":"Linux Kernel Archives","category":"software","url":"https://www.kernel.org/","replaced":[
+    {"url":"https://www.ssa.gov/","reason":"HTTP 403"},
+    {"url":"https://www.bis.org/","reason":"No eligible flat text"},
+    {"url":"https://okfn.org/","reason":"Redirect"}
+  ]},
+  {"id":"emergency","name":"American Red Cross","category":"humanitarian","url":"https://www.redcross.org/"},
+  {"id":"norway","name":"University of Bergen","category":"education","url":"https://www.uib.no/"},
+  {"id":"ku-kyoto","name":"Kyoto University","category":"education","url":"https://www.kyoto-u.ac.jp/ja"},
+  {"id":"latam-news","name":"La Nación Argentina","category":"news","url":"https://www.lanacion.com.ar/","replaced":[
+    {"url":"https://www.consumerfinance.gov/","reason":"No eligible flat text"},
+    {"url":"https://about.readthedocs.com/","reason":"No eligible flat text"},
+    {"url":"https://www.indonesia.go.id/","reason":"DNS lookup failed"},
+    {"url":"https://www.torontopubliclibrary.ca/","reason":"HTTP 403"},
+    {"url":"https://www.tewhatuora.govt.nz/","reason":"Redirect"}
+  ]},
+  {"id":"tienda","name":"Casa del Libro","category":"retail","url":"https://www.casadellibro.com/"},
+  {"id":"open-hardware","name":"Adafruit","category":"retail","url":"https://www.adafruit.com/"}
 ]

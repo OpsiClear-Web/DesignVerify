@@ -25,6 +25,7 @@ import measurement  # noqa: E402
 import ontology  # noqa: E402
 import pagecheck  # noqa: E402
 import preview_capture  # noqa: E402
+import repair_visual  # noqa: E402
 
 
 ROOT = TOOLS_DIR.parent
@@ -42,6 +43,27 @@ TARGETS: tuple[tuple[str, str, str], ...] = (
 )
 
 
+def _require_verification(authored: list[dict], before: dict, after: dict, capture: dict | None) -> None:
+    """Fail publication, not historical report rendering, if a reviewed step lacks evidence."""
+    if not authored:
+        return
+    themes = {
+        scheme for page in (before, after)
+        for scheme in page.get("samples", {}).get("initial", {}).get("text", ())
+    }
+    visuals = (capture or {}).get("visuals")
+    if not repair_visual.complete({"initial": visuals}) or not themes.issubset(visuals):
+        raise ValueError("Incomplete original-to-preview screenshot comparison")
+    themes.update(visuals)
+    for action in authored:
+        check = action.get("verification")
+        if (not isinstance(check, dict) or check.get("regressions") != []
+                or any(ci_report._step_counts(check.get(side)) is None for side in ("before", "after"))
+                or not repair_visual.complete({"initial": check.get("visuals")})
+                or not themes.issubset(check["visuals"])):
+            raise ValueError(f"Missing or unsuccessful verification for reviewed change: {action['rule']}")
+
+
 def _compact_report(report: dict, diag: dict, af_res: dict, target_url: str, *, site_name: str) -> dict:
     strip = {"observations", "_screenshot", "_screenshot_size", "_screenshot_mime"}
     out = {k: v for k, v in report.items() if k not in strip}
@@ -54,6 +76,8 @@ def _compact_report(report: dict, diag: dict, af_res: dict, target_url: str, *, 
     out["diagnosis"] = diag
     out["measurement"] = report.get("measurement") or measurement.summarize(report)
     after = af_res["after_report"]
+    authored = [a for a in af_res["actions"] if a.get("source") == "llm"]
+    _require_verification(authored, report, after, af_res.get("capture"))
     saved_after = {k: after[k] for k in ("scope", "counts", "findings", "names", "settings", "samples") if k in after}
     saved_after["measurement"] = after.get("measurement") or measurement.summarize(after)
     preview = {
@@ -61,7 +85,7 @@ def _compact_report(report: dict, diag: dict, af_res: dict, target_url: str, *, 
         "after_report": saved_after,
         "remeasured": af_res.get("remeasured", []),
         "action_count": len(af_res["actions"]),
-        "authored_changes": [a for a in af_res["actions"] if a.get("source") == "llm"],
+        "authored_changes": authored,
         "mechanical_changes": [a for a in af_res["actions"] if a.get("source") != "llm"],
         "rejected_changes": af_res.get("rejected", []),
         "screenshot_size": af_res["before_size"],
@@ -128,7 +152,7 @@ async def _generate_one(
         shot_format="webp",
         keyboard=True,
         proposals=proposals,
-        archive=partial(preview_capture.collect, slug=slug, collected=collected, max_height=_MAX_SHOT_HEIGHT),
+        archive=partial(preview_capture.collect, slug=slug, collected=collected),
     )
     before = af_res["before_report"]
     after = af_res["after_report"]

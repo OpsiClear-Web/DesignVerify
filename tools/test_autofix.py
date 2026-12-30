@@ -1,11 +1,14 @@
 """Unit and headless Chrome tests for deterministic mechanical autofix previews."""
 from __future__ import annotations
 
+from base64 import b64decode
 from functools import partial
+from hashlib import sha256
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import yaml
 
@@ -214,6 +217,9 @@ class AutofixMathTests(unittest.TestCase):
         baseline = autofix._risks({"findings": [review, fail, gap, overlap]}, {})
         for changed in (
             dict(review, status="FAIL"),
+            dict(review, where=second),
+            dict(review, audit="autocomplete-valid"),
+            dict(review, state="other"),
             dict(fail, audit="select-name"),
             dict(fail, places=[second, third]),
             dict(gap, reason="covered"),
@@ -284,6 +290,17 @@ class AutofixMathTests(unittest.TestCase):
         ):
             with self.subTest(changed=changed, capture=capture):
                 self.assertTrue(autofix._coverage_lost(before, before | changed, baseline, capture))
+
+    def test_preserved_review_cannot_change_scope_or_earn_progress(self):
+        for disposition in ("intentional", "exempt"):
+            row = dict(status="REVIEW", rule="color-contrast", review="inactive", audit="caption",
+                       state="initial", where="control", scheme="dark",
+                       disposition=disposition, disposition_reason="Native disabled control.")
+            report = dict(counts={"REVIEW": 1}, findings=[row])
+            capture = {"sampled_text": set()}
+            self.assertFalse(autofix._rule_sites(report, row["rule"], ()))
+            for changes in ([], [dict(row, state="other")], [dict(row, scheme="light")], [dict(row, audit="other")]):
+                self.assertTrue(autofix._coverage_lost(report, dict(report, findings=changes), capture, capture))
 
     def test_demotion_does_not_claim_a_rule_resolved(self):
         for status in ("REVIEW", "UNKNOWN"):
@@ -385,6 +402,28 @@ class AutofixBrowserTests(unittest.TestCase):
         self.assertEqual([a["detail"] for a in result["actions"]], ["LLM: Both readable"])
         self.assertTrue(any(run["scheme"] == "dark" for run in result["after_report"]["observations"]["text_runs"]))
 
+    def test_reviewed_byline_rechecks_its_symbol_as_well_as_the_text(self):
+        group = dict(rule="color-contrast", selector=".byline")
+        result = self._preview(
+            '<p class="byline">Published <span>|</span> Yesterday</p>',
+            styles="html {color-scheme:light dark} .byline {color:#aaa}",
+            proposals=[
+                dict(group, detail="Lose the separator", css=".byline {color:#555} span {display:none}"),
+                dict(group, detail="Only meet the symbol floor",
+                     css=".byline {color:#555} span {font-size:26px; color:#888}"),
+                dict(group, detail="Darken the byline", css=".byline {color:#555}"),
+            ],
+        )
+        lost, weak = result["rejected"]
+        self.assertIn("coverage", lost["reason"])
+        self.assertIn("direct", weak["reason"])
+        self.assertEqual([a["detail"] for a in result["actions"]], ["LLM: Darken the byline"])
+        symbol, = [r for r in result["before_report"]["findings"] if r.get("review") == "symbol"]
+        after, = [r for r in result["after_report"]["observations"]["text_runs"] if r["where"] == symbol["where"]]
+        self.assertGreaterEqual(after["ratio"], self.bounds["text_ratio"])
+        self.assertIsNone(after["minimum_ratio"])
+        self.assertNotIn(symbol["where"], {r["where"] for r in result["remeasured"]})
+
     def test_preview_measures_and_photographs_the_end_of_ink_transitions(self):
         html = """<!doctype html><html lang="en"><title>Links</title>
             <style>body {font:16px/1.5 Arial; background:white; color:#111}
@@ -397,16 +436,19 @@ class AutofixBrowserTests(unittest.TestCase):
         result = self._run(
             html, pixels=True, full_page=False,
             proposals=[dict(rule="color-contrast", selector="#note", detail="Dark backing", css=css)],
-            archive=partial(preview_capture.collect, slug="fixture", collected="2026-02-01T00:00:00Z", max_height=800),
+            archive=partial(preview_capture.collect, slug="fixture", collected="2026-02-01T00:00:00Z"),
         )
         self.assertEqual([a["detail"] for a in result["actions"]], ["LLM: Dark backing"])
         readings = {r["scheme"]: r["ratio"] for r in result["remeasured"]}
         for scheme, ink in (("light", 221), ("dark", 238)):
             self.assertAlmostEqual(readings[scheme], autofix.contrast_ratio((ink,) * 3, (42, 33, 29)))
-        # The archived dark screenshot uses a separate replay, not the measurement tab.
-        final = self._source(html.replace("</style>", css + "</style>"))
-        expected, _ = self.wait(preview_capture._dark(self.browser, final, (), 800))
-        self.assertTrue(expected and result["dark_screenshots"]["after"] == expected)
+        # The archive must carry the exact files that verified this edit.
+        dark = result["actions"][0]["verification"]["visuals"]["dark"]
+        self.assertEqual(dark, result["capture"]["visuals"]["dark"])
+        for side in ("before", "after"):
+            image = b64decode(result["dark_screenshots"][side])
+            self.assertEqual(sha256(image).hexdigest(), dark[side]["sha256"])
+        self.assertGreater(dark["different_pixels"], 0)
 
     def test_hide_in_dark_is_rejected_but_a_measured_match_to_light_is_accepted(self):
         group = dict(rule="color-contrast", selector="#note")
@@ -474,6 +516,147 @@ class AutofixBrowserTests(unittest.TestCase):
             dict(where=shaded["id"], scheme="light", method="flat", ratio=now_flat["ratio"], limit=now_flat["minimum_ratio"]),
         ])
 
+    def test_semantic_repair_requires_real_name_and_no_new_review_even_with_fewer_failures(self):
+        group = dict(rule="state-accessible-names", selector="#save")
+        result = self._preview(
+            '<button id="save" type="button"></button><span id="empty"></span>',
+            styles="#save {width:48px}",
+            proposals=[dict(group, detail=detail, edits=[dict(selector="#save", set=attrs)]) for detail, attrs in (
+                ("Empty reference", {"aria-labelledby": "empty"}),
+                ("Reorder focus", {"aria-label": "Save", "tabindex": "2"}),
+                ("Name button", {"aria-label": "Save"}),
+            )],
+        )
+        empty, adverse = result["rejected"]
+        self.assertIn("name", empty["reason"])
+        self.assertIn("New REVIEW: state-focus-order", adverse["reason"])
+        action, = result["actions"]
+        self.assertEqual(action["detail"], "LLM: Name button")
+        check = action["verification"]
+        for side in ("before", "after"):
+            counts = result[side + "_report"]["counts"]
+            self.assertEqual(check[side], {s: counts[s] for s in ("FAIL", "REVIEW", "UNKNOWN")})
+        self.assertLess(check["after"]["FAIL"], check["before"]["FAIL"])
+        self.assertEqual(check["regressions"], [])
+        self.assertEqual(check["visuals"], result["visuals"]["initial"])
+        self.assertEqual(check["visuals"]["light"]["different_pixels"], 0)
+        self.assertEqual(check["visuals"]["light"]["compared_pixels"], 1280 * 800)
+        self.assertEqual(result["dark_screenshots"], {})
+
+    def test_reviewed_image_alternatives_require_the_surviving_images_including_decoration(self):
+        group = dict(rule="shape-text-alternatives", selector="img")
+        chart = dict(selector=".chart", set={"alt": "Private diagram description"})
+        decoration = dict(selector=".ornament", set={"alt": ""})
+        result = self._preview(
+            '<img class="chart" src="chart.png" width="64" height="48">'
+            '<img class="ornament" src="rule.png" width="48" height="12">',
+            proposals=[
+                dict(group, detail="Stale image", edits=[dict(chart, selector=".missing")]),
+                dict(group, detail="Hide an unlabelled image", edits=[chart], css=".ornament {display:none}"),
+                dict(group, detail="Describe and mark decoration", edits=[chart, decoration]),
+            ],
+        )
+        self.assertEqual([r["detail"] for r in result["rejected"]], ["Stale image", "Hide an unlabelled image"])
+        self.assertEqual([a["detail"] for a in result["actions"]], ["LLM: Describe and mark decoration"])
+        self.assertIn(group["rule"], result["delta"]["resolved_rules"])
+        self.assertNotIn("Private diagram description", json.dumps(result["after_report"]["samples"]))
+
+    def test_image_only_link_needs_a_visible_nonempty_child_name_on_replay(self):
+        group = dict(rule="state-accessible-names", selector=".home")
+        name = dict(selector=".home img", set={"alt": "News home"})
+        result = self._preview(
+            '<a class="home" href="news.html"><img src="logo.png" width="32" height="32"></a>'
+            '<button type="button"></button>',
+            styles=".home {display:inline-grid; width:40px; height:40px} button {width:48px}",
+            proposals=[
+                dict(group, detail="Drop the link", edits=[dict(selector=".home", remove=["href"])]),
+                dict(group, detail="Empty alternative", edits=[dict(name, set={"alt": ""})]),
+                dict(group, detail="Hidden name", edits=[name], css="img {visibility:hidden}"),
+                dict(group, detail="Name the link", edits=[name]),
+                dict(group, selector="button", detail="Lose the name later", css="img {visibility:hidden}",
+                     edits=[dict(selector="button", set={"aria-label": "Save"})]),
+            ],
+        )
+        self.assertEqual([r["detail"] for r in result["rejected"]],
+                         ["Drop the link", "Empty alternative", "Hidden name", "Lose the name later"])
+        self.assertEqual([a["detail"] for a in result["actions"]], ["LLM: Name the link"])
+        names = [r["audit"] for r in result["after_report"]["findings"] if r["rule"] == group["rule"]]
+        self.assertEqual(names, ["button-name"])
+
+    def test_missing_or_undecodable_dark_candidate_rejects_even_a_semantic_repair(self):
+        inspect = pagecheck._inspect
+
+        async def damage_candidate(*args, **kwargs):
+            report = await inspect(*args, **kwargs)
+            if kwargs.get("inject_steps"):
+                frames = kwargs["visuals"]["initial"]
+                frames["dark"] = (damaged, frames["dark"][1])
+            return report
+
+        for damaged in (None, "UklGRgAAAABXRUJQ"):
+            with self.subTest(damaged=damaged), patch.object(pagecheck, "_inspect", damage_candidate):
+                result = self._preview(
+                    '<button id="save" type="button"></button>',
+                    styles="html {color-scheme:light dark} #save {width:48px}",
+                    proposals=[dict(rule="state-accessible-names", selector="#save", detail="Name button",
+                                    edits=[dict(selector="#save", set={"aria-label": "Save"})])],
+                )
+                self.assertIn("visual comparison", result["rejected"][0]["reason"])
+                self.assertEqual(result["actions"], [])
+                self.assertIn("state-accessible-names", result["delta"]["remaining_rules"])
+                self.assertGreater(result["visuals"]["initial"]["dark"]["compared_pixels"], 0)
+
+    def test_reviewed_preview_never_fetches_an_asset_added_by_a_proposal(self):
+        url, body, _ = self._source(
+            '<!doctype html><html lang="en"><title>Search</title><style>button {width:48px;height:36px}</style>'
+            '<h1>Search</h1><button id="search"></button></html>'
+        )
+        reads = []
+
+        def read(url, mime, limit):
+            reads.append(mime)
+            return b"button {color:black}"
+
+        proposal = dict(rule="state-accessible-names", selector="#search", detail="Change inputs",
+                        css="@import 'later.css';", edits=[dict(selector="#search", set={"aria-label": "Find"})])
+        result = self.wait(autofix.run_before_after_async(
+            self.browser, (url, body, read), self.bounds, proposals=[proposal], pixels=False, full_page=False,
+        ))
+        self.assertEqual(reads, [])
+        self.assertIn("resource", result["rejected"][0]["reason"])
+        self.assertNotIn("later.css", result["patch_css"])
+
+    def test_removing_the_direct_dark_reading_is_not_a_contrast_repair(self):
+        dark = "@media (prefers-color-scheme:dark)"
+        note = dict(rule="color-contrast", selector="#note")
+        result = self._preview(
+            '<p id="note">Instructions</p>',
+            styles=dark + " {#note {color:#aaa}}",
+            proposals=[
+                dict(note, detail="Suppress the reading", css=dark + " {#note {font-family:Icon, Arial;color:#111}}"),
+                dict(note, detail="Fix the ink", css=dark + " {#note {color:#111}}"),
+            ],
+        )
+        rejected, = result["rejected"]
+        self.assertEqual(rejected["detail"], "Suppress the reading")
+        self.assertIn("direct", rejected["reason"])
+        accepted, = result["actions"]
+        self.assertEqual(accepted["detail"], "LLM: Fix the ink")
+        self.assertEqual(accepted["verification"]["visuals"]["light"]["different_pixels"], 0)
+        self.assertGreater(accepted["verification"]["visuals"]["dark"]["different_pixels"], 0)
+
+    def test_mechanical_followup_cannot_turn_verified_text_into_unclassified_ink(self):
+        result = self._preview(
+            '<a href="#note">Details <button type="button">Copy</button></a><p id="note">Instructions</p>',
+            styles="a {display:inline-flex;gap:12px;align-items:center} #note {color:#bbb} "
+                   "a + button ~ #note {font-family:Icon, Arial}",
+            proposals=[dict(rule="color-contrast", selector="#note", detail="Readable ink", css="#note {color:#333}")],
+        )
+        self.assertEqual([a["detail"] for a in result["actions"]], ["LLM: Readable ink"])
+        self.assertIn("state-semantic-structure", result["delta"]["remaining_rules"])
+        reading, = result["remeasured"]
+        self.assertGreaterEqual(reading["ratio"], reading["limit"])
+
     def test_grouped_names_require_progress_at_each_reviewed_button(self):
         rule = "state-accessible-names"
 
@@ -492,6 +675,10 @@ class AutofixBrowserTests(unittest.TestCase):
         )
         self.assertEqual([r["detail"] for r in result["rejected"]], ["Cosmetic", "Wrong button"])
         self.assertEqual([a["selector"] for a in result["actions"] if a["rule"] == rule], ["#back", "#next"])
+        first, last = [a["verification"] for a in result["actions"] if a["rule"] == rule]
+        self.assertEqual(first["before"], first["after"])  # A grouped row is still open.
+        self.assertEqual(first["after"], last["before"])
+        self.assertLess(last["after"]["FAIL"], last["before"]["FAIL"])
         self.assertIn(rule, result["delta"]["resolved_rules"])
 
     def test_failed_inspection_closes_only_its_own_context(self):
@@ -689,7 +876,8 @@ class AutofixBrowserTests(unittest.TestCase):
         self.assertNotIn("#instructions", result["patch_css"])
         self.assertNotIn("border-radius", result["patch_css"])
         rejected = {entry["detail"]: entry["reason"].lower() for entry in result["rejected"]}
-        self.assertEqual(set(rejected), {label["detail"], "Stale selector.", "Cosmetic."})
+        self.assertEqual(set(rejected), {label["detail"], "No longer flagged.", "Stale selector.", "Cosmetic."})
+        self.assertIn("no applicable", rejected["No longer flagged."])
         self.assertIn("coverage", rejected[label["detail"]])
         self.assertIn("lost", rejected["Stale selector."])
         self.assertIn("no progress", rejected["Cosmetic."])
@@ -697,6 +885,7 @@ class AutofixBrowserTests(unittest.TestCase):
     def test_reviewed_link_uses_the_final_destination_in_its_group(self):
         def link(fragment):
             return dict(rule="state-keyboard", selector=".jump", detail="Link to " + fragment,
+                        css=".jump {display:inline-block; min-height:24px}",
                         edits=[dict(selector=".jump", tag="a", set={"href": fragment}),
                                dict(selector="p", set={"id": "details"})])
 
@@ -770,7 +959,7 @@ class AutofixBrowserTests(unittest.TestCase):
             <input id="private-identifier" aria-label="Name" value="private-value">
             <button type="button">Open</button></html>""",
             pixels=False, full_page=False, proposals=[],
-            archive=partial(preview_capture.collect, slug="fixture", collected="2026-02-01T00:00:00Z", max_height=800),
+            archive=partial(preview_capture.collect, slug="fixture", collected="2026-02-01T00:00:00Z"),
         )
         self.assertEqual(result["actions"], [])
         self.assertIsNot(result["before_report"], result["after_report"])
@@ -795,13 +984,18 @@ class AutofixBrowserTests(unittest.TestCase):
             pixels=False, full_page=False,
             proposals=[dict(rule="state-dead-controls", selector=selector, detail="Link to the details",
                             edits=[dict(selector=selector, set={"href": "#sla-details"})])],
-            archive=partial(preview_capture.collect, slug="ai-slop-demo", collected="2026-02-01T00:00:00Z", max_height=800),
+            archive=partial(preview_capture.collect, slug="ai-slop-demo", collected="2026-02-01T00:00:00Z"),
         )
         capture = result["capture"]
         before, after = (capture["behavior"][key]["anchor"] for key in ("before", "after"))
         self.assertFalse(before["targeted"])
         self.assertEqual(after, dict(fragment="#sla-details", targeted=True, in_view=True))
         dark = capture["visuals"]["dark"]
+        reviewed, = [a for a in result["actions"] if a.get("source") == "llm"]
+        first = reviewed["verification"]["visuals"]["dark"]
+        self.assertEqual(first["different_pixels"], 0)
+        self.assertEqual(first["before"], dark["before"])
+        self.assertNotEqual(first["after"], dark["after"])
         self.assertGreater(dark["different_pixels"], 0)
         self.assertEqual(dark["compared_pixels"], 1280 * 800)
         self.assertNotEqual(dark["before"]["sha256"], dark["after"]["sha256"])

@@ -273,6 +273,7 @@ window.AuditFindings = (() => {
   // Facts about the whole page, without a number.
   const facts = {
     resources: 'Linked files not loaded, such as images',
+    unsettled: 'The content or controls didn’t settle in time to measure the full view',
     fonts: 'Web fonts not loaded, so text may wrap differently',
     shadow: 'Content in a shadow root left out',
     length: 'The page is too long to measure all of it. Paste one section at a time.',
@@ -379,19 +380,26 @@ window.AuditFindings = (() => {
   // Every total is the sum of the rows below it. A row about the whole page adds one.
   const total = rows => rows.reduce((sum, {count}) => sum + (count || 1), 0);
 
-  // Older reports have no evidence of an exception. A default explanation restates
-  // the measurement, which the page already puts into words; keep it for exports.
+  // As in tools/intent.py, only a reasoned REVIEW can justify preservation.
+  // Never reuse a rationale for a disposition the measurement doesn't support.
   function assessment({rule, status, observed, expected, next, unless, disposition, disposition_reason}) {
-    return {
-      rule, status, next,
-      disposition: disposition || (status === 'FAIL' ? 'violation' : 'unresolved'),
-      disposition_reason: disposition_reason || (status === 'FAIL' ? 'The reported result fails this check.' : 'The report leaves this check open.'),
-      translated: !!unless || !!(observed && disposition_reason) && disposition_reason === defaultDispositionReason(status, observed, expected)
-    };
+    const reason = typeof disposition_reason === 'string' && disposition_reason.trim() && disposition_reason;
+    const preserve = status === 'REVIEW' && reason && (disposition === 'exempt' || disposition === 'intentional');
+    const decision = status === 'FAIL' ? 'violation' : preserve ? disposition : 'unresolved';
+    const measured = !preserve && observed && (status !== 'FAIL' || expected) && defaultDispositionReason(status, observed, expected);
+    let explanation = disposition === decision && reason || measured;
+    if (!explanation) {
+      if (status === 'FAIL') explanation = observed ? `Observed ${observed}` : 'The reported failure has no recorded observation';
+      else explanation = status === 'REVIEW' ? 'Needs verification' : 'Insufficient evidence';
+      if (!explanation.endsWith('.')) explanation += '.';
+    }
+    // The page already translates default measurements. Keep independent evidence visible and separate.
+    return {rule, status, next, disposition: decision, disposition_reason: explanation,
+            translated: !preserve && (!!unless || explanation === measured)};
   }
 
   // What was missing and could still put a fault right.
-  const causes = {scripts: 'script', styles: 'stylesheet', shadow: 'component'};
+  const causes = {scripts: 'script', styles: 'stylesheet', shadow: 'component', unsettled: 'pending page update'};
   function collect(findings) {
     const failed = new Map(), review = new Map();
     for (const finding of findings) {
@@ -421,9 +429,10 @@ window.AuditFindings = (() => {
       const night = scheme === 'dark' ? ', in the dark theme' : '';
       if (reason in facts) note(facts[reason] + night, finding);
       else if (reason in reasons && at.length) {
-        const label = reason !== 'skipped' ? reasons[reason] : disposition === 'exempt' ? 'Text in disabled controls'
-          : disposition ? reasons.skipped : 'Text not judged in this state';
-        add(missed, reason + night, {...assessment(finding), reason: label + night, code: reason, dark: Boolean(night)}, at);
+        const row = assessment(finding);
+        const label = reason !== 'skipped' ? reasons[reason] : row.disposition === 'exempt' ? 'Text in disabled controls'
+          : disposition === 'unresolved' ? reasons.skipped : 'Text not judged in this state';
+        add(missed, reason + night, {...row, reason: label + night, code: reason, dark: Boolean(night)}, at);
       } else if (reason === 'scripts') note(`${plural(left.scripts, 'script')} not run`, finding);
       else if (reason === 'styles' && rule === 'type-user-scaling') {
         narrow = false;

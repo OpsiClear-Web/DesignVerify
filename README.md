@@ -56,7 +56,7 @@ These commands describe the current checkout, not an older release. Start each c
 | `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) (`compose --preset` adds opt-in scale, composition and palette targets) |
 | `compare A.html B.html` | [Compares prototypes](docs/measurements.md#compare-prototypes) under the same checks (`--for BRIEF.yaml`, `--report OUT.html`, `--json --summary`); only fully measured variants can reach the Pareto frontier |
 | `diagnose PAGE` | Runs deductive, inductive, abductive and analogical diagnosis (`--intents`, `--explore`, `--no-ui`) |
-| `verify-fix PAGE` | [Compares a change](docs/measurements.md#recheck-a-fix) for fewer automated failures, regressions and lost measurements (`--before PREV.json` or `--before-page OLD.html`) |
+| `verify-fix PAGE --before-page OLD.html` | [Rechecks a fix](docs/measurements.md#recheck-a-fix) with matched measurements, visual comparisons and regression checks. `--before PREV.json` is diagnostic only |
 | `ui [PAGE]` | Audits UI logic trees, multi-page folders (`--max-pages N`), state transitions, journeys, backend route links (`--link-code REPO`), or non-web exports (`--explore`, `--from FILE --adapter`, `--export-umlxx`) |
 | `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--completeness`, `--diff OLD_FILE.json`, `--format json\|jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay\|ontopsy-ir\|ontopsy-dsl\|on2\|dot\|mermaid`) |
 | `benchmark` | Runs held-out Gate #4 calibration and separate [detector regressions](docs/authoring.md#encode-recurring-audit-lessons-in-structure). Add local repros with `--corpus DIR`. Either gate can block the run |
@@ -66,7 +66,7 @@ These commands describe the current checkout, not an older release. Start each c
 
 Keep the checkout at a reviewed revision for repeatable runs. Changing the rules expires evidence.
 
-DesignVerify runs standalone. Download the [Ontopsy ON2 archive](views/ontology.on2) or save it with `uv run designverify ontology --format on2 --output ontology.on2`. Its single entry is the [Ontopsy IR JSON](views/ontology.ontopsy.json). [Check or compare a snapshot](docs/guide.md#use-an-on2-snapshot). The [rulebook graph](views/ontology.json), [unified overlay](views/ontology-ir.json) and [Ontopsy DSL](views/ontology.ontopsy) are also available separately.
+DesignVerify runs standalone. Download the [Ontopsy ON2 archive](views/ontology.on2) or save it with `uv run designverify ontology --format on2 --output ontology.on2`. It pairs the exact [Ontopsy IR JSON](views/ontology.ontopsy.json) with a native graph of rules, citations, prerequisites and failure mechanisms. [Check the root and extract both entries](docs/guide.md#use-an-on2-snapshot). Separate exports: [rulebook JSON](views/ontology.json), [unified overlay](views/ontology-ir.json) and [Ontopsy DSL](views/ontology.ontopsy).
 
 ## Use the website
 
@@ -82,7 +82,9 @@ To use it offline, clone the repository and open `index.html`.
 - **REVIEW:** a person needs to judge it.
 - **UNKNOWN:** it couldn't be measured. This is never a pass.
 
-**A page can fail and still be incompletely measured.** In `check --json`, read `measurement` for the full run, including coverage gaps. With `--baseline`, the findings, status counts and exit code show only new problems. Zero new failures doesn’t mean zero failures. Keep an unfiltered report for rechecking.
+**Intent doesn't waive accessibility.** A genuinely inactive button can keep its muted caption. An active button's text or a label shared with an enabled field still needs contrast. [Read the evidence for each choice](docs/measurements.md#decide-what-to-change).
+
+**A page can fail and still be incompletely measured.** In `check --json`, read `measurement` for the full run, including coverage gaps. With `--baseline`, the findings, status counts and exit code show only new problems. Zero new failures doesn’t mean zero failures. Keep the original page and its files for rechecking.
 
 By default, `check` and `audit` measure one static page without running scripts. `uv run designverify rules` shows which rules they partly measure. No result certifies a design or shows that it meets a standard. [Inputs, limits and exit codes](docs/measurements.md#inspect-one-page).
 
@@ -105,7 +107,7 @@ This is interface practice, not clinical advice.
 - [Review a design](docs/guide.md): briefs, trade-offs, studies and what the Lean proofs cover
 - [Measurements](docs/measurements.md): page checks, layouts and observations
 - [Public site reports](web-example/README.md): isolated before/after measurements, screenshots and keyboard checks, including [what changed on Git](web-example/README.md#why-git-looks-similar)
-- [30-site field benchmark](docs/authoring.md#check-the-field-benchmark): compare observed faults and misses with blind labels, then replay the measured cases offline
+- [100-site field benchmark](docs/authoring.md#check-the-field-benchmark): compare paired, script-free checks on frozen inputs with blind labels for text contrast, title, language and zoom. Results are per sampled observation, not whole-site verdicts.
 - **Formal diagnosis & ontology:** run `uv run designverify diagnose page.html` for deductive (verdict, conflicts, caveats, prerequisite chains), inductive (cluster-aware pessimistic coverage bounds), abductive (Kraft-valid MDL root-cause hypotheses & VoI tests), and analogical (advisory structure-mapping probes) reasoning, or `uv run designverify ontology` to inspect the ontology schema, rule neighborhoods, analogies, mechanisms, and sample-size feasibility (`views/constitution.html` in the browser)
 - [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths
 - [AI-generated UI and anti-slop profile](docs/ai-slop.md): reputable 2024–2026 empirical sources, measurable user-harm checks and Tier 3 excluded aesthetic clichés

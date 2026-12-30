@@ -68,6 +68,7 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
     // Why something wasn't measured, by the code its sampler gave.
     const reasons = {
         scripts: 'page scripts were not run',
+        unsettled: 'rendered content or controls did not settle within the observation window',
         styles: 'stylesheet unavailable',
         fonts: 'fonts not settled or unavailable',
         resources: 'resource blocked or unavailable',
@@ -136,13 +137,13 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
             'Determine whether the glyph is language, an essential symbol or decoration. ' +
             'Check essential symbols against adjacent colours.'],
         'aria-disabled': ['aria-disabled, operability untested', () => 'the inactive-component exception requires actual inactivity',
-            'Test keyboard and pointer operation. If active, check its text and essential non-text cues.',
+            'Test keyboard and pointer activation. Check text and essential non-text cues in every operable state.',
             'aria-disabled alone does not show that keyboard and pointer activation are blocked.'],
-        inactive: ['label of a disabled field or one marked unavailable', floor => `at least ${floor}:1 whenever the field can be used`,
-            'Check whether the label is needed independently and test the field when enabled.',
+        inactive: ['label of a disabled field or one marked unavailable', floor => `at least ${floor}:1 if needed independently or when enabled`,
+            'Check whether anyone needs the label now. Test the field with keyboard and pointer and remeasure when enabled.',
             'The linked field may be inactive, but its label may still convey necessary information.'],
         decoration: ['hidden from assistive technology', floor => `at least ${floor}:1, unless it is pure decoration`,
-            'Decide whether anyone needs to read it. If so, raise its contrast and stop hiding it from assistive technology.',
+            'Check whether anyone needs to read it. If so, raise its contrast and provide an accessible equivalent.',
             'aria-hidden does not establish that visible text is purely decorative.'],
         noscript: ['shown only without scripts', floor => `at least ${floor}:1 for people without scripts`,
             'Check it in a browser with scripts turned off.']
@@ -260,7 +261,8 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
     // Faults in the markup, by Lighthouse's name for each: the rule, what is there, what is needed and what to do.
     // A script could still add what is `absent`, and a stylesheet could hide it or what is `wrong`. Nothing undoes what is
     // `fixed`, and a person has to settle a `doubt`.
-    const undoes = {absent: ['scripts', 'styles', 'shadow'], template: ['scripts', 'styles'], wrong: ['styles'], fixed: [], doubt: []};
+    const undoes = {absent: ['scripts', 'unsettled', 'styles', 'shadow'], template: ['scripts', 'unsettled', 'styles'],
+                    wrong: ['styles'], fixed: [], doubt: []};
     const missing = codes => codes.filter(code => day.missing.has(code));
     const [names, forms, pictures, structure] = ['state-accessible-names', 'state-forms', 'shape-text-alternatives', 'state-semantic-structure'];
     const does = 'a name that says what it does', label = 'a visible label, linked to the field', text = 'a text alternative, or a mark that it is decoration';
@@ -368,7 +370,7 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
             if (outside.includes(code)) continue;
             const ratio = foreground && contrastOf(foreground, background);
             if (ratio >= limits.ui_ratio) continue;
-            const pending = templateOnly && day.missing.has('scripts');
+            const pending = templateOnly && (day.missing.has('scripts') || day.missing.has('unsettled'));
             const key = [code, unsure, pending || '', foreground, background].join();
             if (!alike.has(key)) alike.set(key, {code, unsure, pending, places: [], ...ratio && {ratio, limit: limits.ui_ratio, foreground, background}});
             alike.get(key).places.push(where);
@@ -603,9 +605,10 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         const {language, lang_given, title, live} = day.page;
         observations.page = {language, title, zoom_locked};
         // An omitted script cannot change the supplied markup. A failed dependency can leave the live DOM incomplete.
-        const scripts = day.missing.has('scripts'), status = live && scripts ? 'REVIEW' : 'FAIL';
-        const open = live && scripts && {unless: ['scripts']};
-        const scope = live ? 'the sampled live DOM' : 'the supplied HTML' + (scripts ? '. The live page may differ' : '');
+        const pending = missing(['scripts', 'unsettled']);
+        const status = live && pending.length ? 'REVIEW' : 'FAIL';
+        const open = live && pending.length && {unless: pending};
+        const scope = live ? 'the sampled live DOM' : 'the supplied HTML' + (pending.length ? '. The live page may differ' : '');
         if (!language)
             add(lang_given ? 'FAIL' : status, 'type-language', 'html',
                 lang_given ? 'a lang attribute that names no language' : `The root lang attribute is missing or blank in ${scope}`,
@@ -617,7 +620,7 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
                 'Add a title element that names this page.', {audit: 'document-title', ...open});
     }
     if (day.concealed.size) {
-        const places = [...day.concealed], unless = missing(['scripts', 'styles']);
+        const places = [...day.concealed], unless = missing(['scripts', 'unsettled', 'styles']);
         add('REVIEW', 'state-focus-order', places[0], `${some(places.length, 'focusable control')} out of sight, without a style that shows ` +
             `${places.length === 1 ? 'it' : 'them'} on focus`,
             'every focus stop is visible; hidden and departed views take no focus',

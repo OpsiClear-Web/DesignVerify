@@ -46,6 +46,86 @@ _PAINT_JS = """(async () => {
 })()"""
 
 
+# Only for entry to a live state, not each scroll, resize or theme. Compare
+# successive *renderings*: a same-length replacement or a CSS reveal matters,
+# a data counter, hidden timer or decorative spinner need not. No text, URLs,
+# element handles or field values leave the document.
+_RENDER_READY_JS = r"""async ({budget, explicit}) => {
+    const end = performance.now() + budget;
+    const visible = {checkVisibilityCSS: true, checkOpacity: true, contentVisibilityAuto: true};
+    const privateText = 'textarea,input,select,script,style,template,noscript,[contenteditable],' +
+        '[role=textbox i],[role=searchbox i],[role=combobox i],[role=spinbutton i]';
+    const attrs = ['role','aria-label','aria-labelledby','aria-expanded','aria-pressed','aria-checked',
+        'aria-selected','aria-current','aria-invalid','aria-disabled','aria-hidden','aria-busy'];
+    const controls = 'button,a[href],input,select,textarea,summary,details,dialog,img,video,canvas,progress,' +
+        '[popover],[tabindex],[contenteditable],[role]:not([role=none i],[role=presentation i],[aria-hidden=true i]),' +
+        '[aria-label],[aria-labelledby],[aria-expanded],[aria-pressed],[aria-checked],[aria-selected],[aria-busy]';
+    const previous = [];
+    let quietSince = performance.now();
+    while (performance.now() < end) {
+        const now = performance.now();
+        let used = 0, visited = 0, content = false, busy = false;
+        const see = signal => {
+            if (previous[used] !== signal) {
+                previous[used] = signal;
+                quietSince = now;
+            }
+            used++;
+        };
+        see(location.href);
+        see(document.title);
+        see(document.documentElement.lang);
+        const roots = [document.body || document.documentElement];
+        const painted = new Set();
+        for (const root of roots) {
+            const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+            for (let node = root; node; node = walk.nextNode()) {
+                if (++visited % 256 === 0 && performance.now() >= end) return false;
+                const text = node.nodeType === Node.TEXT_NODE;
+                const el = text ? node.parentElement || node.parentNode.host : node;
+                if (text) {
+                    if (document.designMode === 'on' || el.closest(privateText) || !/\S/.test(node.data)) continue;
+                } else {
+                    if (node.shadowRoot) roots.push(node.shadowRoot);
+                    if (node.nodeType !== Node.ELEMENT_NODE || !el.matches(controls)) continue;
+                }
+                if (!el.checkVisibility(visible)) continue;
+                see(el);
+                if (text) {
+                    see(node.data);
+                } else {
+                    for (const key of attrs) see(el.getAttribute(key));
+                    see(el.matches(':disabled')); see(el.matches(':checked')); see(el.matches('[open],:popover-open'));
+                    if (el.localName === 'img') see(el.currentSrc);
+                    if (el.matches('[aria-busy=true i],progress:not([value]),[role=progressbar i]')) busy = true;
+                }
+                content = true;
+                // Ancestors can fade or repaint without a mutation on the text itself.
+                for (let p = el; p && !painted.has(p); p = p.assignedSlot || p.parentElement || p.getRootNode().host) {
+                    painted.add(p);
+                    see(p.inert); see(p.getAttribute('aria-hidden'));
+                    const style = getComputedStyle(p), r = p.getBoundingClientRect();
+                    see(Math.round(r.x)); see(Math.round(r.y)); see(Math.round(r.width)); see(Math.round(r.height));
+                    see(style.opacity); see(style.color); see(style.backgroundColor); see(style.backgroundImage);
+                }
+            }
+        }
+        if (used !== previous.length) {
+            previous.length = used;
+            quietSince = now;
+        }
+        // An explicit target can intentionally describe a loading state. A busy
+        // indicator alone neither proves nor disproves that rendering finished.
+        const quiet = explicit ? 80 : busy ? 1000 : 450;
+        const emptyShell = !content && document.scripts.length && !explicit;
+        if (!emptyShell && now - quietSince >= quiet && document.readyState !== 'loading' && document.fonts.status !== 'loading')
+            return true;
+        await new Promise(done => setTimeout(() => requestAnimationFrame(done), 60));
+    }
+    return false;
+}"""
+
+
 async def _settle(page, evaluate=None, *, capture):
     await capture.wait_document()
     await capture.wait_inputs()
@@ -637,133 +717,265 @@ async def _probe_modal_focus(page, evaluate, modal_sel):
     return findings
 
 
-_STATE_CONTRAST_MEASURE_JS = """sel => {
-    const el = document.querySelector(sel);
-    if (!el || el.matches(':disabled')) return null;
-    const parseColor = str => {
-        const m = (str || '').match(/rgba?\\(\\s*([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,\\s/]+([\\d.]+))?\\s*\\)/i);
-        if (!m) return null;
-        return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
-    };
-    const lin = c => {
-        const v = c / 255;
-        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-    };
-    const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-    const ratio = (c1, c2) => {
-        const l1 = lum(c1), l2 = lum(c2);
-        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-    };
-    const s = getComputedStyle(el);
-    if (s.backgroundImage && s.backgroundImage !== 'none') return null;
-    const fg = parseColor(s.color);
-    if (!fg || fg[3] < 0.99) return null;
-    let bg = null;
-    for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
-        const cs = getComputedStyle(cur);
-        if (cs.backgroundImage && cs.backgroundImage !== 'none') return null;
-        const c = parseColor(cs.backgroundColor);
-        if (c && c[3] >= 0.99) { bg = c; break; }
-        if (c && c[3] > 0) return null;
-    }
-    if (!bg) bg = [255, 255, 255, 1];
-    const px = parseFloat(s.fontSize) || 16;
-    const wt = parseFloat(s.fontWeight) || 400;
-    const limit = (px >= 24 || (px >= 18.66 && wt >= 700)) ? 3.0 : 4.5;
-    return {
-        fg: s.color,
-        bg: bg.slice(0, 3).join(','),
-        ariaDisabled: !!el.closest('[aria-disabled="true" i]'),
-        ratio: Number(ratio(fg, bg).toFixed(4)),
-        limit,
-    };
-}"""
-
-
-async def _probe_state_contrast(page, evaluate):
-    """Measure hover and focus contrast drops on up to 12 interactive controls with solid opaque backgrounds."""
-    controls = await evaluate(_js_with_sel("""(() => {
-        /*SEL_OF*/
-        const q = 'a[href],button,[role="button"]';
-        const out = [];
-        for (const el of document.querySelectorAll(q)) {
-            if (el.matches(':disabled') || el.closest('[inert],[aria-hidden="true"]')) continue;
+# Keep the actual controls and text nodes in the isolated world. A selector can
+# still resolve after an event handler replaces its target or changes its label.
+_CONTROL_PAINT_JS = _js_with_sel("""press => {
+    /*SEL_OF*/
+    const controls = new Map();
+    const selector = press ? 'button,[role=button]:not([aria-disabled=true i])' : 'a[href],button,[role=button]';
+    const available = el => el.isConnected && !el.isContentEditable && el.matches(selector) && !el.matches(':disabled') &&
+        !el.closest('[inert],[aria-hidden=true i],[contenteditable]') &&
+        el.checkVisibility({checkOpacity: true, checkVisibilityCSS: true, contentVisibilityAuto: true});
+    const inside = r => r.width >= 12 && r.height >= 12 && r.top >= 0 && r.left >= 0 &&
+        r.bottom <= innerHeight && r.right <= innerWidth;
+    for (const el of document.querySelectorAll(selector)) {
+        if (!available(el)) continue;
+        const r = el.getBoundingClientRect();
+        if (press) {
             const s = getComputedStyle(el);
-            if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
-            const r = el.getBoundingClientRect();
-            if (r.width <= 1 || r.height <= 1) continue;
-            if (!(el.innerText || '').trim()) continue;
-            out.push(selOf(el));
-            if (out.length >= 12) break;
+            if (!inside(r) || s.pointerEvents === 'none') continue;
+            const border = ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(s['border' + side + 'Width']) > 0);
+            if (s.appearance !== 'none' && s.backgroundImage === 'none' && s.backgroundColor === 'rgba(0, 0, 0, 0)' && !border) continue;
+        } else if (r.width <= 1 || r.height <= 1 || !(el.innerText || '').trim()) continue;
+        controls.set(selOf(el), el);
+        if (controls.size >= (press ? 6 : 12)) break;
+    }
+    if (!controls.size) return [];
+    const control = sel => {
+        const el = controls.get(sel);
+        return available(el) && document.querySelector(sel) === el ? el : null;
+    };
+    let point;
+    function aim(sel) {
+        const el = control(sel), r = el?.getBoundingClientRect();
+        if (!r || !inside(r)) return null;
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return el.contains(document.elementFromPoint(x, y)) ? point = {x, y} : null;
+    }
+    function observed(sel, state) {
+        const el = control(sel);
+        if (!el || press && !el.contains(document.elementFromPoint(point.x, point.y))) return false;
+        if (state === 'active') return el.matches(':hover:active');
+        if (el.matches(':active') || el.matches(':hover') !== (state === 'hover')) return false;
+        return state === 'focus' ? document.activeElement === el && el.matches(':focus') : !el.matches(':focus-within');
+    }
+    function moving(el) {
+        // A transitioning ancestor or label can change the pair even if the button itself is static.
+        for (let up = el; up; up = up.parentElement) {
+            const animation = up.getAnimations({subtree: up === el}).find(a => a.pending || a.playState === 'running');
+            if (animation) return animation;
         }
-        return out;
-    })()"""))
+    }
+    async function ready(sel, state) {
+        const end = performance.now() + 500;
+        while (observed(sel, state)) {
+            const animation = moving(controls.get(sel));
+            if (!animation) return true;
+            if (performance.now() >= end || animation.effect?.getComputedTiming().endTime === Infinity) break;
+            await new Promise(requestAnimationFrame);
+        }
+        return false;
+    }
+    const rest = new Map();
+    let stable;
+    function sample(sel, state, missingImages) {
+        const el = controls.get(sel);
+        if (!observed(sel, state) || moving(el)) return null;
+        const layers = new Set(), nodes = new Map();
+        const include = el => {
+            for (let up = el; up && !layers.has(up); up = up.parentElement) layers.add(up);
+        };
+        include(el);
+        // Compare the actual ink/backing, not this signature. It only rejects
+        // movement or repaint during the successive screenshot exposures.
+        const paint = () => {
+            const values = [scrollX, scrollY];
+            for (const layer of layers) {
+                const s = getComputedStyle(layer), r = layer.getBoundingClientRect();
+                values.push(r.x, r.y, r.width, r.height, s.visibility, s.color, s.background, s.opacity,
+                    s.filter, s.backdropFilter, s.mixBlendMode, s.maskImage, s.clipPath, s.boxShadow);
+            }
+            return values.join('|');
+        };
+        let before;
+        stable = () => {
+            if (!observed(sel, state) || moving(el) || paint() !== before) return false;
+            for (const {node, el: parent, text} of nodes.values()) {
+                if (!el.contains(node) || node.parentElement !== parent || node.data !== text) return false;
+            }
+            return true;
+        };
+        if (press) {
+            const r = el.getBoundingClientRect();
+            if (!inside(r)) return null;
+            const x = Math.max(0, Math.floor(r.left) - 6), y = Math.max(0, Math.floor(r.top) - 6);
+            before = paint();
+            return {x: scrollX + x, y: scrollY + y, scale: 1,
+                width: Math.min(innerWidth, Math.ceil(r.right) + 6) - x,
+                height: Math.min(innerHeight, Math.ceil(r.bottom) + 6) - y};
+        }
+        const shot = samplePage(globalThis, {live: true, pixels: true, captions: false, missingImages,
+            contrastOnly: {control: el, nodes, stable}});
+        if (state === 'rest') rest.clear();
+        shot.same = [];
+        for (const [id, run] of nodes) {
+            include(run.el);
+            if (state === 'rest') rest.set(id, run);
+            else {
+                const old = rest.get(id);
+                if (old?.node === run.node && old.el === run.el && old.text === run.text) shot.same.push(id);
+            }
+        }
+        before = paint();
+        return shot;
+    }
+    const block = event => {
+        event.preventDefault();
+        if (press) event.stopImmediatePropagation();
+    };
+    if (press) window.addEventListener('click', block, true);
+    window.addEventListener('submit', block, true);
+    globalThis.__dvPaint = {control, aim, ready, sample, stable: () => stable(), close() {
+        if (press) window.removeEventListener('click', block, true);
+        window.removeEventListener('submit', block, true);
+        delete globalThis.__dvPaint;
+    }};
+    return [...controls.keys()];
+}""")
+
+
+async def _control_paint(page, evaluate, capture, sel, state):
+    await _settle(page, evaluate, capture=capture)
+    args = f"{json.dumps(sel)}, {json.dumps(state)}"
+    if capture.paint_blocked() or not await evaluate(f"__dvPaint.ready({args})"):
+        return None
+    # A hover rule or the end of a transition can start an image request.
+    if await capture.wait_inputs():
+        await _settle(page, evaluate, capture=capture)
+    if capture.paint_blocked():
+        return None
+    return await evaluate(f"__dvPaint.sample({args}, {json.dumps(capture.missing_images())})")
+
+
+def _state_contrast_findings(sel, state, rest, current, same, unread, bounds):
+    findings = []
+    for where, reason in unread:
+        if where in rest and where not in current and reason not in ("hidden", "disabled"):
+            findings.append({
+                "status": "UNKNOWN", "rule": "color-contrast", "audit": "state-contrast-unmeasured",
+                "state": state, "where": where, "control": sel, "reason": reason,
+                "observed": f"{state} text could not be measured on a stable, unobstructed backing ({reason})",
+                "expected": "visible text on a known background",
+                "next": "Load all paint resources and check the unobscured label in this state.",
+            })
+    for where, run in current.items():
+        ratio, limit = run["ratio"], run["limit"]
+        if ratio >= limit:
+            continue
+        prior = rest.get(where) if where in same else None
+        # A replacement or a foreground estimate cannot establish a measured
+        # decrease. Nor does a doubtful baseline excuse a direct state failure.
+        if prior == run:
+            continue
+        drop = prior and not prior.get("estimated") and not run.get("estimated") and ratio < prior["ratio"]
+        review = run.get("review")
+        shown = pixelcheck.shown_ratio(ratio, bounds)
+        observed = f"{state} contrast " + (
+            f"dropped from {pixelcheck.shown_ratio(prior['ratio'], bounds)} to {shown}" if drop
+            else f"{'estimated at' if run.get('estimated') else 'is'} {shown}"
+        )
+        finding = {
+            "status": "REVIEW" if review else "FAIL", "rule": "color-contrast",
+            "audit": "state-contrast-drop" if drop else "state-contrast",
+            "where": where, "control": sel, "state": state, "scheme": "light", **run,
+            "observed": observed, "expected": f"at least {limit:g}:1 in the {state} state",
+            "next": f"Adjust the label or backing colour for :{state} and measure the same text again.",
+        }
+        if drop:
+            finding["rest_ratio"] = prior["ratio"]
+        if review == "aria-disabled":
+            finding["observed"] += "; aria-disabled, operability untested"
+            finding["next"] = "Test keyboard and pointer operation. If active, check contrast in each state."
+        elif review:
+            finding["observed"] += f"; verify the label and its paint ({review})"
+        findings.append(finding)
+    return findings
+
+
+async def _probe_state_contrast(page, send, evaluate, *, capture, bounds, record_names, capture_pixel_runs):
+    """Compare the same rendered label at rest and in observed local focus and hover states."""
+    from itertools import chain
+
+    from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+
+    from measure import item_contrast
+
+    async def measure(sel, state):
+        shot = await _control_paint(page, evaluate, capture, sel, state)
+        if not shot:
+            return None
+
+        async def clipped(method, options):
+            return await send(method, options | {"clip": shot["clip"]})
+
+        gaps = capture.gaps()
+        pixels = await capture_pixel_runs(clipped, evaluate, shot, "light", bounds, "styles" in gaps)
+        if not await evaluate("__dvPaint.stable()"):
+            return None
+        gaps.update(capture.gaps())
+        runs = {}
+        for run in chain(shot["runs"], pixels):
+            if "background" in run:
+                pair = dict(ratio=item_contrast(run), background=run["background"])
+            else:
+                pair = dict(ratio=run["min_ratio"], worst_bg=run["worst_bg"], samples_n=run["samples_n"])
+                if run["needs_fg_diff"]:
+                    pair["estimated"] = True
+            pair.update(foreground=run["foreground"], limit=pixelcheck.contrast_floor(run["text_px"], run["weight"], bounds))
+            review = "styles" if "styles" in gaps else run.get("review") or ("effect" if pair.get("estimated") else None)
+            if review:
+                pair["review"] = review
+            runs[run["id"]] = pair
+        return runs, set(shot["same"]), shot["unread"]
+
+    controls = await evaluate(f"({_CONTROL_PAINT_JS})(false)")
     if not controls:
         return []
     findings = []
-    seen = set()
-    await evaluate("""(() => {
-        window.__dvContrastSubmitGuard = e => { e.preventDefault(); };
-        document.addEventListener('submit', window.__dvContrastSubmitGuard, true);
-    })()""")
     try:
         for sel in controls:
-            rest = await evaluate(f"({_STATE_CONTRAST_MEASURE_JS})({json.dumps(sel)})")
-            if not rest:
-                continue
-            for state_name in ("focus", "hover"):
-                if state_name == "focus":
-                    try:
-                        await evaluate(f"(() => {{ const el = document.querySelector({json.dumps(sel)}); if (el) el.focus({{preventScroll: true}}); }})()")
-                        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
-                    except Exception:
-                        continue
-                else:
+            key = json.dumps(sel)
+            await page.mouse.move(-1, -1)
+            for state in ("focus", "hover"):
+                # Focus handlers can persistently change the paint. Never
+                # attribute that change to the subsequent hover.
+                await evaluate(f"__dvPaint.control({key})?.scrollIntoView({{block:'nearest', inline:'nearest', behavior:'instant'}})")
+                baseline = await measure(sel, "rest")
+                if baseline is None:
+                    break
+                if state == "focus":
+                    await evaluate(f"__dvPaint.control({key})?.focus({{preventScroll:true}})")
+                elif await evaluate(f"!!__dvPaint.control({key})"):
                     try:
                         await page.locator(sel).first.hover(timeout=1_000)
-                        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
-                    except Exception:
+                    except PlaywrightTimeoutError:
                         continue
-                cur = await evaluate(f"({_STATE_CONTRAST_MEASURE_JS})({json.dumps(sel)})")
-                if state_name == "focus":
-                    try:
-                        await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur();")
-                    except Exception:
-                        pass
-                if not cur:
+                else:
                     continue
-                if cur["fg"] == rest["fg"] and cur["bg"] == rest["bg"]:
-                    continue
-                if cur["ratio"] < cur["limit"] and (sel, state_name) not in seen:
-                    seen.add((sel, state_name))
-                    aria_disabled = cur["ariaDisabled"]
-                    finding = {
-                        "status": "REVIEW" if aria_disabled else "FAIL",
-                        "rule": "color-contrast",
-                        "audit": "state-contrast-drop",
-                        "where": sel,
-                        "state": state_name,
-                        "observed": f"{state_name} contrast dropped from {rest['ratio']:.2f}:1 to {cur['ratio']:.2f}:1 (limit {cur['limit']:.1f}:1)",
-                        "expected": f"contrast stays at least {cur['limit']:.1f}:1 in {state_name} state",
-                        "next": f"Adjust foreground or background colours for :{state_name} so contrast remains >= {cur['limit']:.1f}:1.",
-                    }
-                    if aria_disabled:
-                        finding["review"] = "aria-disabled"
-                        finding["observed"] += "; aria-disabled, operability untested"
-                        finding["next"] = "Test keyboard and pointer operation. If active, check contrast in each state."
-                    findings.append(finding)
+                try:
+                    shot = await measure(sel, state)
+                    if shot is None:
+                        continue
+                    rows = _state_contrast_findings(sel, state, baseline[0], *shot, bounds)
+                    if rows:
+                        await record_names(row["where"] for row in rows)
+                        findings.extend(rows)
+                finally:
+                    if state == "focus":
+                        await evaluate(f"__dvPaint.control({key})?.blur()")
     finally:
-        try:
-            await evaluate("""(() => {
-                if (window.__dvContrastSubmitGuard) {
-                    document.removeEventListener('submit', window.__dvContrastSubmitGuard, true);
-                    delete window.__dvContrastSubmitGuard;
-                }
-                document.activeElement && document.activeElement !== document.body && document.activeElement.blur();
-            })()""")
-            await page.mouse.move(0, 0)
-        except Exception:
-            pass
+        await evaluate("__dvPaint.close()")
+        await page.mouse.move(0, 0)
     return findings
 
 
@@ -1422,155 +1634,234 @@ async def _probe_svg_interpolation(evaluate):
     }]
 
 
-_EPHEMERAL_OBSERVER_JS = """(() => {
-    if (globalThis.__dvEphemeral) return;
-    const state = { records: new Map(), seq: 0, lastInputAt: -Infinity };
-    globalThis.__dvEphemeral = state;
-    const onInput = () => { if (!globalThis.__dvSyntheticInput) state.lastInputAt = performance.now(); };
-    document.addEventListener('pointerdown', onInput, true);
-    document.addEventListener('keydown', onInput, true);
-    const sel = '[role="status"],[role="alert"],[aria-live],.toast,.snackbar,[data-toast]';
-    const shown = el => {
-        if (!el || !el.isConnected || el.hidden) return false;
-        const s = getComputedStyle(el);
-        if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) return false;
+# Observe rendered frames, not individual mutations. A click can both create
+# and remove a node before it ever paints. CSS can hide one without a mutation.
+_EPHEMERAL_OBSERVER_JS = _js_with_sel(r"""(() => {
+    if (window !== window.top) return;
+    /*SEL_OF*/
+    const notice = '[role=status i],[role=alert i],[aria-live]:not([aria-live=off i]),.toast,.snackbar,[data-toast]';
+    const dialog = 'dialog[open],[role=dialog i],[role=alertdialog i],[aria-modal=true i]';
+    const controls = 'a[href],button,input,select,textarea,summary,[role=button i],[role=link i],[role=checkbox i],' +
+        '[role=switch i],[role=radio i],[role=tab i],[role=menuitem i],[role=slider i],[contenteditable=true i],[tabindex]';
+    const notices = new Map(), layers = new Map(), done = [];
+    let frame = 0, paused = false, origin, serial = 0, sawNotice = false;
+    const visible = el => el.checkVisibility({checkOpacity:true, checkVisibilityCSS:true, contentVisibilityAuto:true});
+    const onscreen = (el, r) => r.width > 1 && r.height > 1 && r.right > 0 && r.bottom > 0 &&
+        r.left < innerWidth && r.top < innerHeight && visible(el);
+    const text = el => el.isConnected && onscreen(el, el.getBoundingClientRect()) &&
+        !el.closest('input,textarea,[contenteditable]') && !el.querySelector('[contenteditable]') &&
+        (el.innerText || '').trim();
+    function close(rec, now) {
+        // Keep only structural paths and measurements, never nodes or page strings.
+        if (rec.dismissed || rec.disturbed || done.length >= 64) return;
+        const {target, started, ...row} = rec;
+        done.push({...row, dwell: Math.ceil(now - started)});
+    }
+    function dismiss(event) {
+        if (paused || !event.isTrusted) return;
+        const escape = event.key === 'Escape';
+        if (event.type === 'keydown' && !escape) return;
+        const button = event.target.closest('[aria-controls],[popovertarget]');
+        const related = el => el.contains(event.target) || button?.popoverTargetElement === el ||
+            (el.id && button?.getAttribute('aria-controls')?.split(/\s+/).includes(el.id));
+        for (const [el, rec] of notices) if (related(el)) rec.dismissed = true;
+        for (const [el, rec] of layers) {
+            // A separate backdrop can be a sibling, not an ancestor of the close button.
+            if (escape || related(el) || event.target.closest(dialog)) rec.dismissed = true;
+        }
+    }
+    window.addEventListener('click', dismiss, true);
+    window.addEventListener('keydown', dismiss, true);
+
+    const reaches = (hit, el) => hit && (el.contains(hit) || hit.closest('label')?.control === el);
+    function intercept(el, now) {
         const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && (el.innerText || '').trim().length > 0;
-    };
-    const pathOf = el => {
-        if (!el || el.nodeType !== 1) return 'document';
-        if (el.id) return '#' + el.id;
-        return el.tagName.toLowerCase() + (el.classList.length ? '.' + el.classList[0] : '');
-    };
-    const check = el => {
-        if (!el || el.nodeType !== 1) return;
+        if (!onscreen(el, r) || el.matches(':disabled') || el.closest('[inert],[aria-disabled=true i],[aria-hidden=true i]') ||
+            getComputedStyle(el).pointerEvents === 'none') return;
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || reaches(hit, el)) return;
+        // One witness per layer. A native dialog's backdrop hits the dialog,
+        // even when the point lies outside the dialog's own bounding box.
+        for (let layer = hit; layer && !layer.contains(el); layer = layer.parentElement) {
+            if (layers.has(layer)) break;
+            const kind = layer.matches(dialog) ? 'dialog' : layer.matches(':popover-open') ? 'popover' :
+                getComputedStyle(layer).position;
+            if (!['dialog','popover','fixed','absolute','sticky'].includes(kind)) continue;
+            layers.set(layer, {id: ++serial, kind, started: now, target: el, sel: selOf(el),
+                blocker: selOf(layer), x, y, focused: document.activeElement === el});
+            break;
+        }
+    }
+    function scan(finishing = false) {
         const now = performance.now();
-        const rec = state.records.get(el);
-        if (shown(el)) {
-            if (!rec) {
-                const txt = (el.innerText || '').trim();
-                const role = (el.getAttribute('role') || '').toLowerCase();
-                state.records.set(el, {
-                    id: ++state.seq,
-                    sel: pathOf(el),
-                    shownAt: now,
-                    hiddenAt: null,
-                    words: txt ? txt.split(/\\s+/).length : 0,
-                    isAlert: role === 'alert' || (el.getAttribute('aria-live') || '').toLowerCase() === 'assertive',
-                    hasUndo: /\\bundo\\b/i.test(txt),
-                    dismissedByUser: false,
-                });
-            }
-        } else if (rec && rec.hiddenAt === null) {
-            rec.hiddenAt = now;
-            rec.dismissedByUser = (now - state.lastInputAt) <= 200;
+        for (const [el, rec] of notices) {
+            if (text(el)) continue;
+            notices.delete(el);
+            close(rec, now);
         }
-    };
-    const scanAll = () => {
-        for (const el of document.querySelectorAll(sel)) check(el);
-        for (const el of state.records.keys()) {
-            if (!el.isConnected) {
-                const rec = state.records.get(el);
-                if (rec && rec.hiddenAt === null) {
-                    const now = performance.now();
-                    rec.hiddenAt = now;
-                    rec.dismissedByUser = (now - state.lastInputAt) <= 200;
-                }
-            } else {
-                check(el);
-            }
+        for (const [layer, rec] of layers) {
+            const {target, x, y} = rec;
+            const hit = document.elementFromPoint(x, y);
+            if (layer.contains(hit) && target.isConnected) continue;
+            layers.delete(layer);
+            // Require positive recovery at the very same point on the same
+            // node. A change of screen, clipping or another layer isn't proof.
+            if (target.isConnected && reaches(hit, target) && visible(target)) close(rec, now);
         }
+        if (finishing || done.length >= 64) return;
+        for (const el of document.querySelectorAll(notice)) {
+            if (notices.size >= 64) break;
+            // A live-region host wrapping a toast is not a second notice.
+            if (notices.has(el) || el.querySelector(notice)) continue;
+            const msg = text(el);
+            if (!msg) continue;
+            sawNotice = true;
+            notices.set(el, {id: ++serial, started: now, sel: selOf(el), words: msg.split(/\s+/).length,
+                isAlert: !!el.closest('[role=alert i],[aria-live=assertive i]'), hasUndo: /\bundo\b/i.test(msg)});
+        }
+        // Prefer a focused witness even when it is late in a long document.
+        const focus = document.activeElement;
+        if (focus?.matches(controls) && layers.size < 64) intercept(focus, now);
+        let checked = 0;
+        for (const el of document.querySelectorAll(controls)) {
+            if (layers.size >= 64 || ++checked > 512) break;
+            if (el !== focus) intercept(el, now);
+        }
+    }
+    const schedule = () => {
+        if (paused || frame) return;
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            // The isolated sampler temporarily substitutes glyph fills and
+            // disables transitions. Don't measure its intermediate frames.
+            if (typeof samplePage === 'function' && samplePage.ink) return schedule();
+            scan();
+            if (document.getAnimations().some(a => a.playState === 'running')) schedule();
+        });
     };
-    const obs = new MutationObserver(scanAll);
-    const start = () => {
-        if (!document.documentElement) return;
-        obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'role', 'aria-live'], characterData: true });
-        scanAll();
+    const mutations = {subtree:true, childList:true, characterData:true, attributes:true};
+    const observer = new MutationObserver(schedule);
+    function resume() {
+        paused = false;
+        observer.observe(document, mutations);
+        schedule();
+    }
+    for (const type of ['load','toggle','animationstart','animationend','transitionrun','transitionend']) {
+        window.addEventListener(type, schedule, true);
+    }
+    // A site's resize/scroll handler may actually remove a notice or close a
+    // panel. Don't call a DOM change in that projection frame a timed expiry.
+    const disturbed = new MutationObserver(changes => {
+        const affected = el => !el.isConnected || changes.some(m => el.contains(m.target) ||
+            (m.type === 'attributes' && m.target.contains(el)));
+        for (const [el, rec] of notices) if (affected(el)) rec.disturbed = true;
+        for (const [el, rec] of layers) if (affected(el) || affected(rec.target)) rec.disturbed = true;
+    });
+    const changeView = () => {
+        if (!paused) return schedule();
+        if (!notices.size && !layers.size) return;
+        disturbed.observe(document, mutations);
+        requestAnimationFrame(() => disturbed.disconnect());
     };
-    if (document.documentElement) start();
-    else document.addEventListener('DOMContentLoaded', start, { once: true });
-    globalThis.__dvEphemeralScan = scanAll;
-})();"""
+    window.addEventListener('scroll', changeView, true);
+    window.addEventListener('resize', changeView, true);
+    function young(active) {
+        const cutoff = performance.now() - 1500;
+        for (const rec of active.values()) {
+            if (rec.step === undefined && rec.started > cutoff && !rec.dismissed) return true;
+        }
+        return false;
+    }
+    async function pause() {
+        if (paused) return;
+        scan();
+        // Give newly observed candidates a short natural window before
+        // scrolling or resizing. Never add a sleep for an ordinary page or
+        // keep waiting on the same persistent notice/dialog in later states.
+        const deadline = performance.now() + 600;
+        while (performance.now() < deadline && (young(notices) || young(layers))) {
+            await new Promise(resolve => setTimeout(resolve, 50));
+            scan();
+        }
+        paused = true;
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+        frame = 0;
+        origin = [scrollX, scrollY, innerWidth, innerHeight];
+    }
+    function drain(step) {
+        // Recheck only existing episodes after the original view returns.
+        // A timer may have expired during capture. Dwell is an upper bound.
+        const [x, y, w, h] = origin;
+        if (x === scrollX && y === scrollY && w === innerWidth && h === innerHeight) scan(true);
+        else { notices.clear(); layers.clear(); }
+        for (const active of [notices, layers]) for (const rec of active.values()) {
+            rec.step ??= step;
+            delete rec.disturbed;
+        }
+        const records = done.splice(0);
+        const sampled = sawNotice;
+        sawNotice = false;
+        return {records, sampled};
+    }
+    globalThis.__dvEphemeral = {resume, pause, drain};
+    resume();
+})()""")
 
 
-async def _probe_component_states(page, evaluate, sampled):
-    """Flag custom-styled buttons whose :active visual signature equals :hover."""
-    candidates = await evaluate(_js_with_sel("""(() => {
-        /*SEL_OF*/
-        const out = [];
-        for (const el of document.querySelectorAll('button:not(:disabled),[role="button"]:not(:disabled):not([aria-disabled="true" i])')) {
-            if (out.length >= 6) break;
-            if (el.closest('[inert],[aria-hidden="true"]')) continue;
-            const s = getComputedStyle(el);
-            if (s.display === 'none' || s.visibility === 'hidden' || s.pointerEvents === 'none') continue;
-            const r = el.getBoundingClientRect();
-            if (r.width < 12 || r.height < 12 || r.top < 0 || r.left < 0 || r.bottom > window.innerHeight || r.right > window.innerWidth) continue;
-            const hasBg = s.backgroundColor && s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent';
-            const hasBorder = ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(s['border' + side + 'Width']) > 0);
-            const authorStyled = s.appearance === 'none' || s.webkitAppearance === 'none' || hasBg || hasBorder;
-            if (!authorStyled) continue;
-            out.push({ sel: selOf(el), cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2) });
-        }
-        return out;
-    })()"""))
+async def _probe_component_states(page, send, evaluate, sampled, *, capture):
+    """Compare actual control pixels, including gradients, descendants and generated feedback."""
+    candidates = await evaluate(f"({_CONTROL_PAINT_JS})(true)")
     if not candidates:
         return []
-    sig_js = """sel => {
-        const el = document.querySelector(sel);
-        if (!el) return null;
-        const s = getComputedStyle(el);
-        return [s.backgroundColor, s.borderColor, s.color, s.boxShadow, s.transform, s.outlineColor, s.opacity, s.filter].join('|');
-    }"""
+
+    async def painted(clip):
+        shot = await send("Page.captureScreenshot", {
+            "format": "png", "fromSurface": True, "optimizeForSpeed": True, "clip": clip,
+        })
+        return shot["data"] if await evaluate("__dvPaint.stable()") else None
+
     same_hits = []
-    await page.evaluate("globalThis.__dvSyntheticInput = true")
-    await evaluate("""(() => {
-        const block = e => { e.preventDefault(); e.stopImmediatePropagation(); };
-        globalThis.__dvBlockClick = block;
-        window.addEventListener('click', block, true);
-        window.addEventListener('submit', block, true);
-    })()""")
     try:
-        for item in candidates:
-            sel = item["sel"]
-            await page.mouse.move(item["cx"], item["cy"])
-            await page.wait_for_timeout(30)
-            hover_sig = await evaluate(f"({sig_js})({json.dumps(sel)})")
-            if hover_sig is None:
+        for sel in candidates:
+            point = await evaluate(f"__dvPaint.aim({json.dumps(sel)})")
+            if not point:
+                continue
+            await page.mouse.move(point["x"], point["y"])
+            clip = await _control_paint(page, evaluate, capture, sel, "hover")
+            if not clip or "styles" in capture.gaps():
+                continue
+            hover = await painted(clip)
+            if hover is None:
                 continue
             await page.mouse.down()
             try:
-                await page.wait_for_timeout(30)
-                active_sig = await evaluate(f"({sig_js})({json.dumps(sel)})")
+                if not await _control_paint(page, evaluate, capture, sel, "active"):
+                    continue
+                active = await painted(clip)
             finally:
                 try:
-                    await page.mouse.move(0, 0)
-                except Exception:
-                    pass
-                await page.mouse.up()
-            if active_sig is None:
+                    await page.mouse.move(-1, -1)
+                finally:
+                    await page.mouse.up()
+            if active is None or "styles" in capture.gaps():
                 continue
+            # Chrome can dither a stationary gradient by one channel level
+            # between exposures. That alone isn't evidence of press feedback.
+            same = active == hover
+            if not same:
+                hover = pixelcheck.decode_png(base64.b64decode(hover))
+                active = pixelcheck.decode_png(base64.b64decode(active))
+                if active[:2] != hover[:2]:
+                    continue
+                same = all(abs(a - b) <= 1 for a, b in zip(active[2], hover[2]))
             sampled.add("state-component-states")
-            if active_sig == hover_sig:
+            if same:
                 same_hits.append(sel)
     finally:
-        try:
-            await page.mouse.move(0, 0)
-        except Exception:
-            pass
-        try:
-            await page.evaluate("globalThis.__dvSyntheticInput = false")
-        except Exception:
-            pass
-        try:
-            await evaluate("""(() => {
-                if (globalThis.__dvBlockClick) {
-                    window.removeEventListener('click', globalThis.__dvBlockClick, true);
-                    window.removeEventListener('submit', globalThis.__dvBlockClick, true);
-                    delete globalThis.__dvBlockClick;
-                }
-            })()""")
-        except Exception:
-            pass
+        await evaluate("__dvPaint.close()")
+        await page.mouse.move(0, 0)
     if not same_hits:
         return []
     return [{
@@ -1579,67 +1870,45 @@ async def _probe_component_states(page, evaluate, sampled):
         "audit": "active-same-as-hover",
         "where": same_hits[0],
         "places": same_hits,
-        "observed": f"{len(same_hits)} custom-styled button(s) look identical in :hover and :active states",
+        "observed": f"{len(same_hits)} custom-styled button(s) showed at most a 1/255 change per RGB channel from :hover to :active in the sampled area",
         "expected": "pressed (:active) buttons look distinct from hovered-only buttons",
         "next": "Add a distinct :active style (e.g. background shift, border weight, inset shadow or transform) on interactive buttons.",
     }]
 
 
-async def _probe_ephemeral_dwell(page, sampled, *, wait_budget_ms: int = 600):
-    """Flag auto-dismissed alerts or ephemeral notices vanishing faster than 1500 + 250*words ms (4000 ms for Undo)."""
-    info = await page.evaluate("""(() => {
-        if (!globalThis.__dvEphemeral) return null;
-        globalThis.__dvEphemeralScan?.();
-        const now = performance.now();
-        let youngActive = false;
-        for (const rec of globalThis.__dvEphemeral.records.values()) {
-            if (rec.hiddenAt === null && (now - rec.shownAt) < 1500) {
-                youngActive = true;
-                break;
-            }
-        }
-        return { youngActive, count: globalThis.__dvEphemeral.records.size };
-    })()""")
-    if not info or info["count"] == 0:
-        return []
-    sampled.add("time-ephemeral-dwell")
-    if info["youngActive"] and wait_budget_ms > 0:
-        waited = 0
-        while waited < wait_budget_ms:
-            await page.wait_for_timeout(100)
-            waited += 100
-            still_young = await page.evaluate("""(() => {
-                globalThis.__dvEphemeralScan?.();
-                for (const rec of globalThis.__dvEphemeral.records.values()) {
-                    if (rec.hiddenAt === null) return true;
-                }
-                return false;
-            })()""")
-            if not still_young:
-                break
-    records = await page.evaluate("""(() => {
-        if (!globalThis.__dvEphemeral) return [];
-        globalThis.__dvEphemeralScan?.();
-        const out = [];
-        for (const rec of globalThis.__dvEphemeral.records.values()) {
-            if (rec.reported || rec.hiddenAt === null || rec.dismissedByUser) continue;
-            const dwell = rec.hiddenAt - rec.shownAt;
-            if (dwell < 50) continue;
-            rec.reported = true;
-            out.push({ sel: rec.sel, dwell: Math.round(dwell), words: rec.words, isAlert: rec.isAlert, hasUndo: rec.hasUndo });
-        }
-        return out;
-    })()""")
+async def _probe_ephemeral_dwell(evaluate, sampled, states):
+    """Drain completed episodes once, attributed to the state where each began."""
+    info = await evaluate(f"globalThis.__dvEphemeral.drain({len(states) - 1})")
+    if info["sampled"]:
+        sampled.add("time-ephemeral-dwell")
     findings = []
-    for rec in records or ():
+    for rec in info["records"]:
+        site = {"where": rec["sel"], "state": states[rec.get("step", -1)], "episode": rec["id"]}
+        if "kind" in rec:
+            sampled.add("state-focus-order")
+            control = "focused" if rec["focused"] else "visible"
+            findings.append({
+                **site,
+                "status": "REVIEW",
+                "rule": "state-focus-order",
+                "audit": "transient-target-obscured",
+                "layer": rec["kind"],
+                "blocker": rec["blocker"],
+                "hit_point": [rec["x"], rec["y"]],
+                "observed": (f"{rec['kind']} layer intercepted the centre hit of a {control} control; "
+                             f"the same point hit that control again within {rec['dwell']} ms"),
+                "expected": "controls needed in the current state stay reachable and focused controls remain visible",
+                "next": "Check focus and hit areas while the layer is open. Confirm whether background exclusion is intentional.",
+            })
+            continue
         floor_ms = max(4000 if rec["hasUndo"] else 0, 1500 + 250 * int(rec["words"]))
         if rec["isAlert"]:
             findings.append({
                 "status": "REVIEW",
                 "rule": "time-ephemeral-dwell",
                 "audit": "auto-dismissed-error",
-                "where": rec["sel"],
-                "observed": f"alert/assertive notice auto-dismissed after {rec['dwell']} ms without user dismissal",
+                **site,
+                "observed": f"alert/assertive notice disappeared within {rec['dwell']} ms; no dismissal observed",
                 "expected": "errors and recovery instructions remain visible until dismissed or resolved",
                 "next": "Keep error and assertive alert notices open until the user explicitly dismisses or fixes them.",
             })
@@ -1648,8 +1917,8 @@ async def _probe_ephemeral_dwell(page, sampled, *, wait_budget_ms: int = 600):
                 "status": "REVIEW",
                 "rule": "time-ephemeral-dwell",
                 "audit": "ephemeral-dwell-too-short",
-                "where": rec["sel"],
-                "observed": f"ephemeral notice ({rec['words']} words) vanished after {rec['dwell']} ms (floor {floor_ms} ms)",
+                **site,
+                "observed": f"ephemeral notice ({rec['words']} words) vanished within {rec['dwell']} ms (floor {floor_ms} ms)",
                 "expected": f"at least {floor_ms} ms dwell (1500 ms + 250 ms/word; 4000 ms for Undo) and pause on hover/focus",
                 "next": "Increase toast auto-dismiss duration and pause the timer on pointer hover and keyboard focus.",
             })

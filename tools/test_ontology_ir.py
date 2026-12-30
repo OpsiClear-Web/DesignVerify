@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from base64 import b64decode
+from collections import defaultdict
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from hashlib import sha256
@@ -75,45 +76,146 @@ class OntologyIRTests(unittest.TestCase):
         )
         self.assertEqual(dsl_path.read_text(encoding="utf-8"), ontology_ir.export_ontopsy_dsl(ir))
 
-    def test_on2_contains_only_the_exact_published_ontology(self):
+    def test_on2_contains_the_published_ontology_and_its_rule_graph(self):
         archive = (catalog.VIEWS / "ontology.on2").read_bytes()
-        payload = (catalog.VIEWS / "ontology.ontopsy.json").read_bytes()
-        self.assertTrue(payload.endswith(b"}\n"))
+        binding = json.loads((catalog.GRAPH / "ontology.on2.json").read_bytes())
         magic, version, flags, count, length, root = struct.unpack_from("<4sHHII32s", archive)
         self.assertEqual((magic, version, flags), (b"ON2\0", 1, 0))
         index = archive[-length:]
         self.assertEqual(root, sha256(b"ontopsy.on2/1\0" + index).digest())
-        blocks, (entry,) = json.loads(index)
-        self.assertEqual(index, json.dumps([blocks, [entry]], separators=(",", ":")).encode())
-        name, kind, size, digest, semantic, dependencies, ids, adjacency = entry
-        self.assertEqual((name, kind, dependencies, adjacency), ("ontology", "ontology", [], []))
-        self.assertEqual((size, digest), (len(payload), sha256(payload).hexdigest()))
-        self.assertRegex(semantic, r"^[0-9a-f]{64}\Z")
-        self.assertNotIn(semantic, (digest, sha256(archive).hexdigest()))
+        self.assertEqual(root.hex(), binding["sha256"])
+        blocks, entries = json.loads(index)
+        self.assertEqual(index, json.dumps([blocks, entries], separators=(",", ":")).encode())
+        graph_entry, model_entry = entries
 
         # Read the raw v1 block table independently of the exporter, in physical order.
         table = len(archive) - length - 5 * count
         self.assertEqual(len(blocks), count)
+        self.assertEqual(len({digest for _, digest in blocks}), count)
         chunks = []
         offset = 48
+        block_size = 256 * 1024
         for i, (decoded_size, block_digest) in enumerate(blocks):
+            self.assertTrue(0 < decoded_size <= block_size)
             self.assertEqual(struct.unpack_from("<BI", archive, table + 5 * i), (0, decoded_size))
             chunk = memoryview(archive)[offset:offset + decoded_size]
             self.assertEqual(sha256(chunk).hexdigest(), block_digest)
             chunks.append(chunk)
             offset += decoded_size
         self.assertEqual(offset, table)
-        self.assertEqual(list(dict.fromkeys(ids)), list(range(count)))
-        block_size = 256 * 1024
-        for start, block_id in zip(range(0, size, block_size), ids, strict=True):
-            self.assertEqual(chunks[block_id], memoryview(payload)[start:start + block_size])
+        order = []
+        file_digest = sha256(archive).hexdigest()
+
+        def stream(ids):
+            order.extend(ids)
+            for block_id in ids[:-1]:
+                self.assertEqual(len(chunks[block_id]), block_size)
+            return b"".join(chunks[i] for i in ids)
+
+        def read_entry(entry, expected, dependencies, pinned):
+            name, kind, size, digest, semantic, deps, ids, adjacency = entry
+            self.assertEqual((name, kind, deps), (expected, expected, dependencies))
+            payload = stream(ids)
+            self.assertEqual((size, digest), (len(payload), sha256(payload).hexdigest()))
+            self.assertRegex(semantic, r"^[0-9a-f]{64}\Z")
+            self.assertNotIn(semantic, (digest, file_digest))
+            self.assertEqual(semantic, pinned)
+            self.assertTrue(payload.endswith(b"}\n"))
+            return payload, stream(adjacency)
+
+        raw, adjacency = read_entry(graph_entry, "graph", ["ontology"], binding["graph_semantic_sha256"])
+        model, empty = read_entry(model_entry, "ontology", [], binding["semantic_sha256"])
+        self.assertEqual(empty, b"")
+        self.assertEqual(list(dict.fromkeys(order)), list(range(count)))
+        self.assertEqual(model, (catalog.VIEWS / "ontology.ontopsy.json").read_bytes())
+        graph = json.loads(raw)
+        self.assertEqual(graph["graph_id"], "designverify.rulebook")
+        self.assertEqual(graph["ontology_sha256"], binding["semantic_sha256"])
+        self.assertNotEqual(graph["ontology_sha256"], binding["graph_semantic_sha256"])
+        for name in ("nodes", "edges", "evidences"):
+            ids = [item["id"] for item in graph[name]]
+            self.assertEqual(ids, sorted(set(ids)), name)
+        self._assert_adjacency(adjacency, graph["edges"])
+        self._assert_rule_graph(graph, json.loads(model))
+
+    def _assert_adjacency(self, data, edges):
+        # Resolve every endpoint's outgoing and incoming ordinals from the ON2 query index.
+        links = defaultdict(lambda: ([], []))
+        for ordinal, edge in enumerate(edges):
+            links[edge["src"]][0].append(ordinal)
+            links[edge["dst"]][1].append(ordinal)
+        e, n = struct.unpack_from("<II", data)
+        self.assertEqual((e, n), (len(edges), len(links)))
+        fields = e + 3 * n
+        offsets = struct.unpack_from(f"<{fields + 1}I", data, 8)
+        self.assertEqual((offsets[0], offsets[-1]), (4 * (fields + 3), len(data)))
+
+        def field(i):
+            self.assertLessEqual(offsets[i], offsets[i + 1])
+            return data[offsets[i]:offsets[i + 1]]
+
+        for i, edge in enumerate(edges):
+            self.assertEqual(field(i), edge["id"].encode())
+        for i, node in enumerate(sorted(links)):
+            self.assertEqual(field(e + i), node.encode())
+            for direction, expected in enumerate(links[node]):
+                raw = field(e + n + 2 * i + direction)
+                self.assertEqual([v for v, in struct.iter_unpack("<I", raw)], expected, node)
+
+    def _assert_rule_graph(self, graph, model):
+        book = ontology.load_ontology()
+        nodes = {node["id"]: node for node in graph["nodes"]}
+        self.assertEqual({key for key, node in nodes.items() if node["kind"] == "Rule"},
+                         set(book["entities"]["rules"]))
+        records = {record["id"]: record for record in graph["evidences"]}
+        sources = book["entities"]["evidence_sources"]
+        self.assertEqual(set(records), {f"evidence:{key}" for key in sources})
+        for source_id, source in sources.items():
+            node = nodes[f"EvidenceSource:{source_id}"]
+            self.assertEqual(node["kind"], "EvidenceSource")
+            for attr in ("kind", "claim", "cite", "scope", "verify"):
+                self.assertEqual(node["attrs"].get(attr), source.get(attr), source_id)
+            self.assertEqual(node["evidence_ids"], [f"evidence:{source_id}"])
+            record = records[node["evidence_ids"][0]]
+            self.assertEqual(record["record_id"], source_id)
+            self.assertEqual(record["locator"]["file"], "graph/evidence.yaml")
+            self.assertEqual((record["origin"], record["authority"]), ("declared", "hypothesis"))
+
+        # Use the published relation signatures to recover the complete asserted graph, not closure.
+        edges = {(edge["src"], edge["kind"], edge["dst"]): edge for edge in graph["edges"]}
+        triples = set(book["triples"])
+        self.assertEqual(len(graph["edges"]), len(triples))
+        self.assertIn(("state-keyboard", "entails_prerequisite", "state-focus-visible"), edges)
+        for source, kind, target in triples:
+            relation = model["tbox"]["relations"][kind]
+            domain, = relation["from"]
+            codomain, = relation["to"]
+            src = source if domain == "Rule" else f"{domain}:{source}"
+            dst = target if codomain == "Rule" else f"{codomain}:{target}"
+            edge = edges[src, kind, dst]
+            self.assertEqual((nodes[src]["kind"], nodes[dst]["kind"]), (domain, codomain))
+            if kind == "cited_by":
+                self.assertEqual(edge["evidence_ids"], nodes[dst]["evidence_ids"])
+            elif kind == "entails_prerequisite":
+                self.assertEqual(edge["attrs"]["reason"], book["prerequisites"]["reasons"][source, target])
+            elif kind == "manifests_as":
+                mechanism = book["mechanisms"][source]
+                role = next(role for role in ("necessary", "primary", "secondary") if target in mechanism[role])
+                self.assertEqual(edge["attrs"]["role"], role)
 
     def test_on2_rejects_stale_native_binding(self):
-        ir = json.loads((catalog.VIEWS / "ontology.ontopsy.json").read_bytes())
+        book = ontology.load_ontology()
+        payload = (catalog.VIEWS / "ontology.ontopsy.json").read_bytes()
+        ir = json.loads(payload)
         ir["meta"]["version"] += "-draft"
-        changed = ontology_on2.encode(ir)
         with self.assertRaises(ValueError):
-            ontology_on2.snapshot(changed)
+            ontology_on2.snapshot(ontology_on2.encode(ir), book)
+
+        # A changed citation must invalidate the snapshot even with byte-identical schema.
+        cited = next(dst for _, kind, dst in book["triples"] if kind == "cited_by")
+        book["entities"]["evidence_sources"][cited]["cite"] += " (revised)"
+        with self.assertRaises(ValueError):
+            ontology_on2.snapshot(payload, book)
 
     def test_on2_binary_and_json_delivery(self):
         archive = (catalog.VIEWS / "ontology.on2").read_bytes()

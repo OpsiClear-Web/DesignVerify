@@ -16,37 +16,58 @@ import measurement
 import self_verify
 
 
+# A complete comparison for unit tests of finding identity, independent of rendering.
+_FRAME = {"size": [1, 1], "sha256": "a" * 64}
+_PAIR = {"before": _FRAME, "after": _FRAME, "different_pixels": 0, "compared_pixels": 1}
+_VISUALS = {"initial": {"light": _PAIR}}
+
+
 class SelfVerifyTests(unittest.TestCase):
     def test_specimen_waiver_is_strictly_bounded(self):
-        sample_fail = {
-            "status": "FAIL",
-            "rule": "color-contrast",
-            "observed": "2.85:1",
-            "foreground": "#999999",
-            "where": "html > body > section > figure > p",
-            "next": "Adjust contrast.",
-        }
-        other_rule = {
-            "status": "FAIL",
-            "rule": "shape-signifiers",
-            "observed": "fake control",
-            "where": "div.fake",
-            "next": "Use a button.",
-        }
-        # Exactly one matching index.html specimen is waived; a second matching failure is NOT waived.
-        unwaived, waived = self_verify.partition_waived_fails(
-            "index.html", [sample_fail, dict(sample_fail), other_rule]
-        )
-        self.assertEqual(len(waived), 1)
-        self.assertEqual(len(unwaived), 2)
-        self.assertEqual({f["rule"] for f in unwaived}, {"color-contrast", "shape-signifiers"})
+        def path(*steps):
+            return "html" + "".join(f" > :nth-child({i})" for i in steps)
 
-        # The exact same finding on any other page is never waived.
-        unwaived_other, waived_other = self_verify.partition_waived_fails(
-            "audit.html", [sample_fail]
-        )
-        self.assertEqual(len(waived_other), 0)
-        self.assertEqual(len(unwaived_other), 1)
+        record = path(2, 3, 2, 2, 2, 2, 1, 2, 3, 2, 1)
+        button = path(2, 3, 1, 1, 2)
+        anchor = self_verify._HOME_SAMPLE_ANCHOR
+        samples = {"initial": {"anchors": {button: "b" * 64, record: anchor}}}
+        sample = dict(status="FAIL", rule="color-contrast", where=record + " [childNodes[0]]",
+                      scheme="light", observed="2.85:1", foreground="#999999", background=["#ffffff"],
+                      limit=4.5, expected="at least 4.5:1", next="Adjust contrast.")
+        # An enabled control of exactly the same colour appears first. Its claim cannot
+        # hide the failure, nor can the lesson excuse a later state or a different theme.
+        active = dict(sample, where=button + " [childNodes[0]]", disposition="intentional",
+                      disposition_reason="Just a demo")
+        changed = dict(sample, state="after-adjustment")
+        dark = dict(sample, scheme="dark")
+        checks = {state: [] for state, _ in self_verify.SELF_PAGES}
+        checks["state:home"] = [active, sample, changed, dark]
+        report = self_verify._surface_report(checks, [], False, samples)
+        home = next(row for row in report["pages"] if row["page"] == "index.html")
+        self.assertFalse(report["passed"])
+        self.assertEqual((home["unwaived_fails"], home["waived_specimens"]), (3, 1))
+        self.assertEqual([f["where"] for f in home["details"]], [active["where"], changed["where"], dark["where"]])
+        self.assertEqual(home["details"][0]["disposition"], "violation")
+        self.assertNotIn("Just a demo", home["details"][0]["disposition_reason"])
+        waived, = home["waived"]
+        self.assertEqual((waived["where"], waived["status"], waived["disposition"]), (sample["where"], "FAIL", "violation"))
+        self.assertIn("#sample", waived["waiver_reason"])
+
+        for page, rows, evidence in (
+            ("audit.html", [sample], samples),
+            ("index.html", [active], samples),
+            ("index.html", [sample], None),
+            ("index.html", [sample], {"later": samples["initial"]}),
+            ("index.html", [sample], {"initial": {"anchors": {record: "b" * 64}}}),
+            ("index.html", [sample], {"initial": {"anchors": {record: anchor, button: anchor}}}),
+            ("index.html", [sample, dict(sample)], samples),
+            ("index.html", [dict(sample, places=[sample["where"], active["where"]])], samples),
+            ("index.html", [dict(sample, where=record + " [childNodes[1]]")], samples),
+            ("index.html", [dict(sample, background=["#fffffe"])], samples),
+            ("index.html", [dict(sample, rule="shape-signifiers")], samples),
+        ):
+            with self.subTest(page=page, rows=rows, evidence=evidence):
+                self.assertEqual(self_verify.partition_waived_fails(page, rows, evidence), (rows, []))
 
     def test_declared_error_step_blocks_the_surface_gate(self):
         spec = self_verify.ui_model.load_json_or_yaml(self_verify.ROOT / "graph" / "self_intents.yaml")
@@ -81,6 +102,14 @@ class SelfVerifyTests(unittest.TestCase):
         self.assertIn("color-contrast", res["same_site_repairs"])
         self.assertIn("state-accessible-names", res["same_site_repairs"])
         self.assertEqual(res["rewritten_specimen"], "incomplete")
+        self.assertTrue(res["no_regressions"])
+        self.assertTrue(res["before_measurement"]["complete"] and res["after_measurement"]["complete"])
+        self.assertGreater(res["before_measurement"]["counts"]["FAIL"], 0)
+        self.assertEqual(res["after_measurement"]["counts"]["FAIL"], 0)
+        self.assertTrue(res["visuals_complete"])
+        self.assertTrue(res["rewritten_visuals_complete"])
+        self.assertGreater(res["visuals"]["initial"]["light"]["different_pixels"], 0)
+        self.assertGreater(res["rewritten_visuals"]["initial"]["light"]["different_pixels"], 0)
 
     def test_cli_self_verify_json_passes_all_loops(self):
         # Test the 7 fast public surfaces + audit.html live/explore here; the full unpatched
@@ -119,7 +148,9 @@ class SelfVerifyTests(unittest.TestCase):
     def test_verify_fix_matches_each_occurrence_in_context(self):
         f = dict(status="FAIL", rule="state-forms", audit="label", where="#a", state="edit", scheme="dark", entity_id="a")
         grouped = dict(f, places=["#a", "#b", "#b"])
-        diff = self_verify.compare_fix_findings([grouped], [dict(f, where="#b"), f])
+        diff = self_verify.compare_fix_findings(
+            [grouped], [dict(f, where="#b"), f], visuals={"edit": {"light": _PAIR, "dark": _PAIR}},
+        )
         self.assertEqual((diff["before_fail_count"], diff["after_fail_count"]), (3, 2))
         self.assertEqual(diff["verdict"], "progressed")
         self.assertEqual([r["where"] for r in diff["fixed_fails"]], ["#b"])
@@ -129,17 +160,56 @@ class SelfVerifyTests(unittest.TestCase):
             self.assertEqual(moved["verdict"], "regressed")
             self.assertEqual([r[field] for r in moved["regressions"]], [value])
 
+    def test_every_visual_pair_is_required_even_when_no_fail_remains(self):
+        fail = dict(rule="color-contrast", status="FAIL", where="#amount")
+        undecoded = dict(_PAIR, different_pixels=None, compared_pixels=None)
+        for visuals in (
+            None, {}, {"initial": {"light": _PAIR, "dark": undecoded}},
+            {**_VISUALS, "details": {"light": dict(undecoded, before=None)}},
+        ):
+            for before in ([], [fail]):
+                result = self_verify.compare_fix_findings(before, [], visuals=visuals)
+                self.assertEqual(result["verdict"], "incomplete")
+                self.assertFalse(result["converged"] or result["no_regressions"])
+                self.assertFalse(result["fixed_fails"] or result["fixed_rules"])
+                self.assertEqual(len(result["unverified_fails"]), len(before))
+                self.assertTrue(any("Visual" in reason for reason in result["incomplete_reasons"]))
+
+    def test_preserved_reviews_never_offset_new_unresolved_occurrences(self):
+        fail = dict(rule="color-contrast", status="FAIL", where="#amount")
+        pending = dict(rule="state-target-size", status="REVIEW", where="#pay", audit="target")
+        for decision in ("exempt", "intentional"):
+            preserved = dict(pending, disposition=decision, disposition_reason="Measured exception.")
+            removed = self_verify.compare_fix_findings([preserved], [], visuals=_VISUALS)
+            self.assertFalse(removed["fixed_reviews"])
+            self.assertFalse(self_verify.compare_fix_findings([], [preserved], visuals=_VISUALS)["review_regressions"])
+            unsupported = dict(preserved, disposition_reason=" ")
+            self.assertTrue(self_verify.compare_fix_findings([], [unsupported], visuals=_VISUALS)["review_regressions"])
+            result = self_verify.compare_fix_findings(
+                [fail, preserved, pending], [pending, pending], visuals=_VISUALS, attempt=2,
+            )
+            self.assertEqual(result["verdict"], "regressed")
+            self.assertEqual(result["after_fail_count"], 0)
+            self.assertFalse(result["no_regressions"] or result["converged"] or result["fixed_reviews"])
+            self.assertEqual([r["where"] for r in result["review_regressions"]], ["#pay"])
+            self.assertEqual(result["premise_check"]["stuck_rules"], ["state-target-size"])
+            unknown = dict(preserved, status="UNKNOWN")
+            for before, after in (([fail], [unknown]), ([fail, unknown], [])):
+                gap = self_verify.compare_fix_findings(before, after, visuals=_VISUALS)
+                self.assertEqual(gap["verdict"], "incomplete")
+                self.assertFalse(gap["fixed_fails"] or gap["no_regressions"])
+
     def test_unmeasured_or_downgraded_fault_is_not_fixed(self):
         fail = dict(rule="color-contrast", status="FAIL", where="#amount")
         gap = dict(fail, status="UNKNOWN", reason="gradient")
         for after in (None, [gap], [dict(fail, status="REVIEW", reason="skipped")]):
-            result = self_verify.compare_fix_findings([fail], after)
+            result = self_verify.compare_fix_findings([fail], after, visuals=_VISUALS)
             self.assertEqual(result["verdict"], "incomplete")
             self.assertFalse(result["converged"])
             self.assertEqual(result["fixed_fails"], [])
             self.assertEqual([f["where"] for f in result["unverified_fails"]], ["#amount"])
-        self.assertEqual(self_verify.compare_fix_findings([], [gap])["verdict"], "incomplete")
-        worse = self_verify.compare_fix_findings([fail], [gap, dict(fail, where="#fee")])
+        self.assertEqual(self_verify.compare_fix_findings([], [gap], visuals=_VISUALS)["verdict"], "incomplete")
+        worse = self_verify.compare_fix_findings([fail], [gap, dict(fail, where="#fee")], visuals=_VISUALS)
         self.assertEqual(worse["verdict"], "regressed")
         self.assertEqual([f["where"] for f in worse["regressions"]], ["#fee"])
         self.assertFalse(worse["fixed_rules"])
@@ -162,7 +232,9 @@ class SelfVerifyTests(unittest.TestCase):
             dict(rule="color-contrast", status="FAIL", where="fee", scheme="light", state="edited"),
         ]
         replay = self_verify._site_replay(old, new, None, {})
-        result = self_verify.compare_fix_findings(fails, [], replay=replay)
+        result = self_verify.compare_fix_findings(
+            fails, [], replay=replay, visuals={"initial": {"light": _PAIR, "dark": _PAIR}, "edited": {"light": _PAIR}},
+        )
         self.assertEqual(result["verdict"], "incomplete")
         self.assertEqual([r["where"] for r in result["fixed_fails"]], ["fee"])
         self.assertCountEqual([r["where"] for r in result["unverified_fails"]], ["a", "save"])
@@ -177,14 +249,18 @@ class SelfVerifyTests(unittest.TestCase):
         old = self_verify._saved_sites(report, {})
         new = {"edit": {"sampled_text": {("light", "title")}, "targets": {"other"}, "anchors": {"title": "a" * 64}}}
         fail = dict(rule="state-accessible-names", status="FAIL", where="save", state="edit")
-        result = self_verify.compare_fix_findings([fail], [], replay=self_verify._site_replay(old, new, None, {}))
+        result = self_verify.compare_fix_findings(
+            [fail], [], replay=self_verify._site_replay(old, new, None, {}), visuals={"edit": {"light": _PAIR}},
+        )
         self.assertEqual(result["verdict"], "incomplete")
         self.assertFalse(result["fixed_fails"])
 
         # An invalid anchor must not silently downgrade to a positional match.
         sample["anchors"]["save"] = None
         old = self_verify._saved_sites(report, {})
-        result = self_verify.compare_fix_findings([fail], [], replay=self_verify._site_replay(old, old, None, {}))
+        result = self_verify.compare_fix_findings(
+            [fail], [], replay=self_verify._site_replay(old, old, None, {}), visuals={"edit": {"light": _PAIR}},
+        )
         self.assertEqual(result["verdict"], "incomplete")
         self.assertTrue(any("--before-page" in r for r in result["incomplete_reasons"]))
 
@@ -199,7 +275,9 @@ class SelfVerifyTests(unittest.TestCase):
             "#new": "e" * 64, "#legacy": "d" * 64, "#duplicate": "b" * 64,
             "#ambiguous": "c" * 64, "#other": "c" * 64,
         }, "unnamed": {"#new": "a" * 64}}}
-        diff = self_verify.compare_fix_findings([fail], [], replay=self_verify._site_replay(old, after, None, {}))
+        diff = self_verify.compare_fix_findings(
+            [fail], [], replay=self_verify._site_replay(old, after, None, {}), visuals=_VISUALS,
+        )
         self.assertEqual([f["where"] for f in diff["fixed_fails"]], ["#moved"])
         self.assertCountEqual([f["where"] for f in diff["unverified_fails"]], controls[1:])
         self.assertFalse(diff["fixed_rules"])
@@ -245,7 +323,7 @@ class SelfVerifyTests(unittest.TestCase):
         ]
         ui = {"_anchors": {"state:edit::node:3": "a" * 64, "state:review::node:2": "b" * 64}}
         replay = self_verify._site_replay({}, {}, {"findings": rows}, ui)
-        diff = self_verify.compare_fix_findings([*rows, *actions], [], replay=replay)
+        diff = self_verify.compare_fix_findings([*rows, *actions], [], replay=replay, visuals=_VISUALS)
         self.assertCountEqual([f["rule"] for f in diff["fixed_fails"]], [rows[0]["rule"], *(a["rule"] for a in actions)])
         self.assertCountEqual([f["rule"] for f in diff["unverified_fails"]], [r["rule"] for r in rows[1:]])
         self.assertEqual(diff["verdict"], "incomplete")
@@ -327,6 +405,12 @@ class SelfVerifyTests(unittest.TestCase):
                 current=measurement.summarize(None, reduced), steps_hash=None,
             )
             self.assertTrue(any("UI" in reason for reason in reasons), key)
+        lost_task = dict(ui, reachability={**ui["reachability"], "reachable_outcomes": ["outcome:paid"]})
+        reasons = self_verify._coverage_gaps(
+            None, lost_task, {}, ui, previous=measurement.summarize(None, lost_task),
+            current=measurement.summarize(None, ui), steps_hash=None,
+        )
+        self.assertTrue(any("task outcome" in reason for reason in reasons))
 
     def test_dark_only_loss_and_id_replacement_are_not_repairs_but_measured_reordering_is(self):
         body = '<p id="private-amount">Amount due</p><p>Due tomorrow</p>'
@@ -370,6 +454,12 @@ class SelfVerifyTests(unittest.TestCase):
             reordered = verify(fixed.replace(body, moved))
             self.assertEqual(reordered["verdict"], "converged", reordered)
             self.assertEqual(reordered["fixed_rules"], ["color-contrast"])
+            self.assertEqual(set(reordered["visuals"]["initial"]), {"light", "dark"})
+            self.assertGreater(reordered["visuals"]["initial"]["dark"]["different_pixels"], 0)
+            no_dark = verify(fixed.replace("prefers-color-scheme: dark", "min-width: 1px"))
+            self.assertEqual(no_dark["verdict"], "incomplete", no_dark)
+            self.assertIsNone(no_dark["visuals"]["initial"]["dark"]["after"])
+            self.assertFalse(no_dark["visuals_complete"] or no_dark["fixed_fails"])
 
     def _json_cli(self, expected, *args):
         out = StringIO()
@@ -427,9 +517,52 @@ class SelfVerifyTests(unittest.TestCase):
                     unresolved = self._json_cli(1, *verify)
                     self.assertNotIn("state-accessible-names", unresolved["fixed_rules"])
                     page.write_text(genuine, encoding="utf-8")
-                    repaired = self._json_cli(0, *verify)
-                    self.assertEqual(repaired["verdict"], "converged", repaired)
-                    self.assertEqual(repaired["fixed_rules"], ["color-contrast", "state-accessible-names"])
+                    diagnostic = self._json_cli(1, *verify)
+                    self.assertEqual(diagnostic["verdict"], "incomplete", diagnostic)
+                    self.assertEqual(diagnostic["after_fail_count"], 0)
+                    self.assertEqual(len(diagnostic["unverified_fails"]), 3)
+                    self.assertFalse(diagnostic["fixed_rules"] or diagnostic["fixed_fails"])
+                    self.assertTrue(any("--before-page" in r for r in diagnostic["incomplete_reasons"]))
+                    self.assertIsNone(diagnostic["visuals"]["initial"]["light"]["before"])
+
+            original = Path(tmp) / "original.html"
+            original.write_text(old, encoding="utf-8")
+            repaired = self._json_cli(0, "verify-fix", str(page), "--before-page", str(original), "--no-ui")
+            self.assertEqual(repaired["verdict"], "converged", repaired)
+            self.assertEqual(repaired["fixed_rules"], ["color-contrast", "state-accessible-names"])
+
+    def test_nonvisual_name_repair_compares_equal_pixels(self):
+        before = self_verify._REPLAY_CONVERGENCE_HTML.replace(' style="color:#999"', "")
+        after = before.replace('id="save-changes"', 'id="save-changes" aria-label="Save changes"')
+        with TemporaryDirectory() as tmp:
+            original, repaired = Path(tmp) / "before.html", Path(tmp) / "after.html"
+            original.write_text(before, encoding="utf-8")
+            repaired.write_text(after, encoding="utf-8")
+            result = self_verify.run_verify_fix(str(repaired), before_target=str(original))
+        self.assertEqual(result["verdict"], "converged", result)
+        self.assertEqual(result["fixed_rules"], ["state-accessible-names"])
+        pair = result["visuals"]["initial"]["light"]
+        self.assertEqual(pair["different_pixels"], 0)
+        self.assertGreater(pair["compared_pixels"], 0)
+        self.assertEqual(pair["before"], pair["after"])
+        self.assertIn(f"0/{pair['compared_pixels']} pixels changed", "\n".join(cli._verify_fix_lines(result)))
+
+    def test_new_target_review_blocks_a_measured_contrast_repair(self):
+        original = self_verify._REPAIRED_CONVERGENCE_HTML
+        with TemporaryDirectory() as tmp:
+            before, after = Path(tmp) / "before.html", Path(tmp) / "after.html"
+            before.write_text(original.replace('id="security-notice"', 'id="security-notice" style="color:#999"'),
+                              encoding="utf-8")
+            after.write_text(original.replace('id="manage-tokens"',
+                                              'id="manage-tokens" style="font:8px/1 Arial;min-height:0;padding:0"'),
+                             encoding="utf-8")
+            result = self_verify.run_verify_fix(str(after), before_target=str(before), include_ui=False)
+        self.assertTrue(result["visuals_complete"])
+        self.assertEqual(result["before_fail_count"], 1)
+        self.assertEqual(result["after_fail_count"], 0)
+        self.assertEqual(result["verdict"], "regressed", result)
+        self.assertIn("state-target-size", {f["rule"] for f in result["review_regressions"]})
+        self.assertFalse(result["converged"] or result["no_regressions"])
 
     def test_an_exempt_button_and_an_extra_action_do_not_repair_active_contrast(self):
         html = """<!doctype html><html lang="en"><head><title>Orders</title>
@@ -494,7 +627,8 @@ class SelfVerifyTests(unittest.TestCase):
     def test_saved_live_step_must_still_change_the_visible_result(self):
         html = """<!doctype html><html lang="en"><head><title>Invoice</title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <style>body,button{background:white;color:#222}button{padding:12px}.notice{color:#999}</style></head>
+        <style>body,button{background:white;color:#222}button{padding:12px}.notice{color:#999}
+        @media (prefers-color-scheme: dark){body{background:#fff}}</style></head>
         <body><main><h1>Invoice</h1><p class="notice">Amount due</p>
         <button type="button">Show details</button><p id="result">Summary</p></main>
         <script>document.querySelector('button').addEventListener('click', () => {
@@ -506,15 +640,33 @@ class SelfVerifyTests(unittest.TestCase):
             steps.write_text("- name: details\n  click: button\n", encoding="utf-8")
             page.write_text(html, encoding="utf-8")
             report = self._json_cli(1, "check", str(page), "--live", "--steps", str(steps), "--summary")
+            original = Path(tmp) / "original.html"
+            original.write_text(html, encoding="utf-8")
             fixed = html.replace("#999", "#222")
             page.write_text(fixed.replace("Order details", "Summary"), encoding="utf-8")
-            rejected = self_verify.run_verify_fix(str(page), before_report=report, live=True, steps_path=str(steps))
-            self.assertFalse(rejected["converged"], rejected)
-            self.assertTrue(any("outcome" in r for r in rejected["incomplete_reasons"]), rejected)
-            self.assertFalse(rejected["fixed_fails"])
+            for source in (dict(before_report=report), dict(before_target=str(original))):
+                rejected = self_verify.run_verify_fix(
+                    str(page), **source, include_ui=False, live=True, steps_path=str(steps),
+                )
+                self.assertEqual(rejected["visuals_complete"], "before_target" in source)
+                self.assertFalse(rejected["converged"] or rejected["no_regressions"], rejected)
+                self.assertTrue(any("outcome" in r for r in rejected["incomplete_reasons"]), rejected)
+                self.assertFalse(rejected["fixed_fails"])
             page.write_text(fixed, encoding="utf-8")
-            repaired = self_verify.run_verify_fix(str(page), before_report=report, live=True, steps_path=str(steps))
+            diagnostic = self_verify.run_verify_fix(str(page), before_report=report, live=True, steps_path=str(steps))
+            self.assertEqual(diagnostic["verdict"], "incomplete", diagnostic)
+            self.assertFalse(diagnostic["fixed_fails"])
+            self.assertFalse(any("outcome" in r for r in diagnostic["incomplete_reasons"]))
+            repaired = self_verify.run_verify_fix(
+                str(page), before_target=str(original), include_ui=False, live=True, steps_path=str(steps),
+            )
             self.assertEqual(repaired["verdict"], "converged", repaired)
+            self.assertEqual(set(repaired["visuals"]), {"initial", "details"})
+            for themes in repaired["visuals"].values():
+                self.assertEqual(set(themes), {"light", "dark"})
+                for pair in themes.values():
+                    self.assertGreater(pair["different_pixels"], 0)
+            self.assertNotIn("Order details", json.dumps(repaired["visuals"]))
 
     def test_saved_ui_rejects_reuse_of_a_failed_node_number(self):
         old = """<!doctype html><html lang="en"><head><title>Invoice</title></head>
@@ -543,8 +695,12 @@ class SelfVerifyTests(unittest.TestCase):
                 self.assertEqual(result["verdict"], "incomplete", result)
                 self.assertFalse(result["fixed_rules"])
             page.write_text(moved, encoding="utf-8")
-            fixed = self._json_cli(0, "verify-fix", str(page), "--before", str(before))
-            self.assertEqual(fixed["fixed_rules"], ["state-accessible-names"])
+            diagnostic = self._json_cli(1, "verify-fix", str(page), "--before", str(before))
+            self.assertEqual(diagnostic["verdict"], "incomplete")
+            self.assertEqual(diagnostic["after_fail_count"], 0)
+            self.assertFalse(diagnostic["visuals"] or diagnostic["fixed_rules"])
+            self.assertEqual(len(diagnostic["unverified_fails"]), 2)
+            self.assertTrue(any("--before-page" in r for r in diagnostic["incomplete_reasons"]))
 
     def test_compact_check_replays_touch_and_ax_but_not_implicit_pixel_or_live_checks(self):
         html = self_verify._REPAIRED_CONVERGENCE_HTML
@@ -636,7 +792,7 @@ class SelfVerifyTests(unittest.TestCase):
         self.assertTrue(reg["premise_check"]["triggered"])
         self.assertIn("regressions", reg["premise_check"]["reason"])
 
-        conv = self_verify.compare_fix_findings([f_a], [], attempt=2)
+        conv = self_verify.compare_fix_findings([f_a], [], attempt=2, visuals=_VISUALS)
         self.assertFalse(conv["premise_check"]["triggered"])
 
         with self.assertRaises(ValueError):
@@ -649,8 +805,8 @@ class SelfVerifyTests(unittest.TestCase):
         f_b = {"status": "FAIL", "rule": "shape-signifiers", "audit": "fake-control", "where": "#b", "observed": "div", "next": "Fix"}
         f_c = {"status": "FAIL", "rule": "state-forms", "audit": "unlabelled-input", "where": "#c", "observed": "no label", "next": "Fix"}
 
-        self.assertEqual(self_verify.compare_fix_findings([f_a], [])["verdict"], "converged")
-        self.assertEqual(self_verify.compare_fix_findings([f_a, f_b], [f_b])["verdict"], "progressed")
+        self.assertEqual(self_verify.compare_fix_findings([f_a], [], visuals=_VISUALS)["verdict"], "converged")
+        self.assertEqual(self_verify.compare_fix_findings([f_a, f_b], [f_b], visuals=_VISUALS)["verdict"], "progressed")
         reg = self_verify.compare_fix_findings([f_a], [f_c])
         self.assertEqual(reg["verdict"], "regressed")
         self.assertFalse(reg["no_regressions"])
@@ -677,6 +833,53 @@ class SelfVerifyTests(unittest.TestCase):
             self.assertTrue(data["after_measurement"]["ui"])
             self.assertFalse(data["premise_check"]["triggered"])
             self.assertIn("A1.1/A7.3", data["epistemic_boundary"])
+            self.assertTrue(data["visuals_complete"])
+            pair = data["visuals"]["initial"]["light"]
+            self.assertGreater(pair["different_pixels"], 0)
+            self.assertEqual(pair["compared_pixels"], 1280 * 800)
+            self.assertEqual(set(pair), {"before", "after", "different_pixels", "compared_pixels"})
+            for side in ("before", "after"):
+                self.assertEqual(set(pair[side]), {"size", "sha256"})
+                self.assertEqual(pair[side]["size"], [1280, 800])
+                self.assertRegex(pair[side]["sha256"], r"^[0-9a-f]{64}$")
+            text = "\n".join(cli._verify_fix_lines(data))
+            self.assertIn("initial/light", text)
+            self.assertIn(data["visual_scope"], text)
+            self.assertIn("independent blind verification", text)
+
+            state = mcp_server.ServerState()
+            paired, error = mcp_server.call_tool(
+                "verify_fix", {"target": str(new_p), "before_target": str(old_p)}, state,
+            )
+            self.assertFalse(error, paired)
+            self.assertEqual(paired["exit_code"], 0)
+            for key in ("verdict", "visuals", "visuals_complete", "visual_scope", "fixed_rules"):
+                self.assertEqual(paired[key], data[key])
+
+            # Even genuine metadata copied into a check report cannot substitute for paired renders.
+            saved = self._json_cli(1, "check", str(old_p))
+            saved["visuals"] = data["visuals"]
+            path = tdir / "saved.json"
+            path.write_text(json.dumps(saved), encoding="utf-8")
+            diagnostic = self._json_cli(1, "verify-fix", str(new_p), "--before", str(path))
+            inline, error = mcp_server.call_tool(
+                "verify_fix", {"target": str(new_p), "before_report": saved}, state,
+            )
+            self.assertFalse(error, inline)
+            self.assertEqual(inline["exit_code"], 1)
+            self.assertEqual(inline["verdict"], "incomplete")
+            self.assertFalse(inline["fixed_fails"] or inline["converged"] or inline["no_regressions"])
+            self.assertIn("not compared", "\n".join(cli._verify_fix_lines(diagnostic)))
+            for key in ("verdict", "incomplete_reasons", "visuals", "unverified_fails"):
+                self.assertEqual(inline[key], diagnostic[key])
+            for sources in (
+                {}, {"before_path": str(path), "before_report": saved},
+                {"before_target": str(old_p), "before_report": {}},
+                {"before_target": str(old_p), "before_path": str(path)},
+            ):
+                bad, error = mcp_server.call_tool("verify_fix", {"target": str(new_p), **sources}, state)
+                self.assertTrue(error)
+                self.assertIn("exactly one", bad["error"])
 
             invalid = tdir / "invalid.json"
             invalid.write_text("{}", encoding="utf-8")
@@ -693,7 +896,6 @@ class SelfVerifyTests(unittest.TestCase):
             self.assertEqual(data2["verdict"], "unchanged")
             self.assertTrue(data2["premise_check"]["triggered"])
 
-            state = mcp_server.ServerState()
             resp = mcp_server.handle_request({
                 "jsonrpc": "2.0", "id": 1, "method": "tools/call",
                 "params": {"name": "verify_fix", "arguments": {

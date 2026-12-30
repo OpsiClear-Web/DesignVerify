@@ -14,7 +14,8 @@
 //   sizedImages  static picture URLs with an intrinsic ratio only, not available paint
 //   idCounts  original document IDs when the inert preview omits elements
 //   names     only say what the author would look for in the source to find each of these places
-function samplePage(win, {floor, captions = true, advance = false, reflow = false, spacing = false, zoom = false, pixels = false, live = false, missingImages, availableImages = [], sizedImages = [], idCounts, names} = {}) {
+//   contrastOnly  isolated live probe: measure just one control's text; keep node witnesses in the browser
+function samplePage(win, {floor, captions = true, advance = false, reflow = false, spacing = false, zoom = false, pixels = false, live = false, missingImages, availableImages = [], sizedImages = [], idCounts, names, contrastOnly} = {}) {
     const {Document, Element, HTMLElement, HTMLInputElement, Node, NodeFilter} = win;
     const {innerWidth, innerHeight, scrollX, scrollY} = win;
     const getComputedStyle = win.getComputedStyle.bind(win);
@@ -82,7 +83,6 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     const wordy = text => /[\p{L}\p{N}]/u.test(text);
     const sides = ['Top', 'Right', 'Bottom', 'Left'];
     const stops = el => (el instanceof HTMLElement ? tabIndex(el) : el.tabIndex) >= 0;
-    const iconFont = s => /icon|symbol|font ?awesome|icomoon/i.test(s.fontFamily.split(',')[0]);
 
     // Everything Chrome finds at one point in the visible part of a box, from the top down.
     function stackAt(rect, share = .5) {
@@ -1905,7 +1905,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 Array.prototype.some.call(nodesOf(el), n => n !== child &&
                     (n.nodeType === Node.ELEMENT_NODE || n.nodeType === Node.TEXT_NODE && /\S/.test(n.data)))) return;
             if (child === node) {
-                if (clear(s.webkitTextFillColor) || iconFont(s)) return;
+                if (clear(s.webkitTextFillColor) || samplePage.iconFont(s)) return;
                 size = parseFloat(s.fontSize);
                 if (!(size > 0)) return;
             }
@@ -2232,16 +2232,16 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         return upper >= 0 && stack.indexOf(box.el) > upper;
     }
 
-    // A linked label may serve other purposes. Neither a reference nor ARIA establishes an exemption.
-    const inactive = new Set();
-    for (const field of page('querySelectorAll')(':disabled,[aria-disabled=true i]')) {
-        for (const label of field.labels || []) inactive.add(label);
-        for (const id of (attribute(field, 'aria-labelledby') || '').split(/\s+/)) inactive.add(id && elementById(id));
-    }
-    const labelsInactive = once(el => inactive.has(el) || labelsInactive(parentOf(el)));
+    const contrastUse = samplePage.contrastUse(win.document, parentOf, matches, attribute);
 
-    // Remember what is painted where, as far as it can show on this screen.
+    // Keep intersecting paint from outside the control, including ink and pointer-transparent overlays.
+    let interest;
+    if (contrastOnly) {
+        range.selectNodeContents(contrastOnly.control);
+        interest = common(plain(range.getBoundingClientRect()), screen);
+    }
     function note(el, rect, region, kind) {
+        if (interest && !intersects(rect, interest)) return;
         const seen = common(common(rect, region || everywhere), screen);
         if (seen.width > 0 && seen.height > 0) boxes.push({el, rect: seen, ...kind});
     }
@@ -2306,7 +2306,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     }
 
     // The first screen accounts for the whole page. Later ones look only at what has come into view, or nearly.
-    const first = !scrollY && !panels, near = r => r.right >= -innerWidth && r.left <= 2 * innerWidth && r.bottom >= -innerHeight && r.top <= 2 * innerHeight;
+    const first = !contrastOnly && !scrollY && !panels, near = r => r.right >= -innerWidth && r.left <= 2 * innerWidth && r.bottom >= -innerHeight && r.top <= 2 * innerHeight;
     // Pictures often aren't loaded here. One that takes its size from its file then has no height, but in use it can lie
     // behind text that looks clear of it now. For each box around such a picture: the child that holds it, and how far
     // that child reaches over its neighbours.
@@ -2351,7 +2351,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 if (er.width > 1 && er.height > 1 && (er.top > 2 * innerHeight || er.bottom < -4 * innerHeight)) continue;
             }
             const lines = linesOf(node, el), rect = lines.find(onscreen);
-            if (!rect && !first || closest(el, wordless)) continue;
+            if (!rect && !first || interest && !lines.some(line => intersects(line, interest)) || closest(el, wordless)) continue;
             // Record every other piece of text that isn't sampled, and why.
             const skip = code => unread.push([textId(el, node), code]);
             const closed = matches(el, 'details:not([open])');
@@ -2372,7 +2372,11 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             // Use the nearest control, never an arbitrary disabled ancestor. Native :disabled
             // includes fieldset inheritance except for controls in its first legend.
             const control = closest(el, controls);
-            if (control && matches(control, 'button:disabled')) {
+            if (contrastOnly && control !== contrastOnly.control) continue;
+            if (contrastOnly && lines.some(line => line.width > 0 && line.height > 0 &&
+                (!covers(screen, line) || !covers(frame(el), line)))) { skip('outside'); continue; }
+            const use = contrastUse(el, control);
+            if (use === 'disabled') {
                 skip(hidden(el, rect) ? 'hidden' : 'disabled');
                 continue;
             }
@@ -2381,16 +2385,16 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             // its accessible name. A word split across spans isn't a set of icons.
             const lexical = wordy(node.data);
             if (control && lexical) labelParts.set(control, (labelParts.get(control) || 0) + 1);
-            const single = lexical && /^[^\p{L}\p{N}]*\p{L}[^\p{L}\p{N}]*$/u.test(node.data);
+            const single = lexical && samplePage.singleLetter.test(node.data);
             const caption = control && lexical && !single && lines.length === 1 && buttons.get(control);
-            samples.push({node, el, rect, lines, control, lexical, single, caption});
+            samples.push({node, el, rect, lines, control, use, lexical, single, caption});
             continue;
         }
         if (!live && first && tagOf(node) === 'script' && samplePage.scriptType.test((attribute(node, 'type') || '').trim())) gap('scripts');
         if (first && matches(node, 'link[rel~=stylesheet i]:not([disabled])') && !node.sheet) gap('styles');
         const r = rectOf(node);
         if (!first && !near(r)) continue;
-        const control = matches(node, controls) && !matches(node, ':disabled') && !closest(node, '[inert]');
+        const control = !contrastOnly && matches(node, controls) && !matches(node, ':disabled') && !closest(node, '[inert]');
         const stop = control && stops(node);
         if (!visible(node)) {
             // Keyboard focus still reaches a control that is only transparent.
@@ -2420,6 +2424,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         else if (field || embedded) note(node, r, frame(holder(node)));
         else if (painted(style)) for (const rect of Array.from(fragmentsOf(node), plain))
             for (const part of parts(style, rect, pictureOf(node, style, rect))) note(node, part, frame(holder(node)));
+        if (contrastOnly) continue;
         if (embedded && (tagOf(node) !== 'img' || shadowOf(node) || !loadedPhoto(node))) gap('media', node);
         else if (field && matches(node, ':is(input,select,textarea):disabled')) unread.push([where(node), 'disabled']);
         else if (field) gap('field', node);
@@ -2494,8 +2499,9 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         finally { sheets.pop(); }
     }
     const ink = [];
-    for (const {node, el, rect, lines, control, lexical, single, caption} of samples) {
+    for (const {node, el, rect, lines, control, use, lexical, single, caption} of samples) {
         const id = textId(el, node);
+        if (contrastOnly) contrastOnly.nodes.set(id, {node, el, text: node.data});
         const s = getComputedStyle(el), foreground = hex(s.color), text_px = parseFloat(s.fontSize), weight = Number(s.fontWeight);
         const readable = foreground && text_px > 0 && weight >= 1 && weight <= 1000 && !parseFloat(s.webkitTextStrokeWidth) &&
             s.fontSizeAdjust === 'none' && !s.fontVariationSettings.includes('"wght"');
@@ -2548,18 +2554,28 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         // if its element has no letter or digit, or if it is a control's only letter. Punctuation beside words in the
         // same element belongs to them.
         const doubt = closest(el, 'noscript') ? 'noscript'
-            : control && closest(control, '[aria-disabled=true i]') ? 'aria-disabled'
-            : labelsInactive(el) ? 'inactive'
-            : iconFont(s) || (lexical ? control && single && labelParts.get(control) === 1
+            : use === 'aria-disabled' || use === 'inactive' ? use
+            : samplePage.iconFont(s) || (lexical ? control && single && labelParts.get(control) === 1
                 : !Array.prototype.some.call(nodesOf(el), n => n.nodeType === Node.TEXT_NODE && wordy(n.data))) ? 'symbol'
-            : closest(el, '[aria-hidden=true i]') ? 'decoration' : null;
+            : use !== 'active' && closest(el, '[aria-hidden=true i]') ? 'decoration' : null;
         if (reason) {
             const fragments = lines.filter(r => r.width > 0 && r.height > 0).map(r => ({x: r.x, y: r.y, w: r.width, h: r.height}));
             pixelCandidates.push({id, where: where(el), fragments, foreground, text_px, weight, review: doubt, needs_fg_diff: needsDiff});
             ink.push({node, el, lines, text: node.data});
         } else runs.push({id, ...placed(rect), foreground, background, text_px, weight, ...doubt && {review: doubt}});
     }
+    let clip;
     if (ink.length) {
+        if (contrastOnly) {
+            // CDP clips in page coordinates. The mask reader indexes pixels relative to that clip.
+            const x = Math.floor(interest.left), y = Math.floor(interest.top);
+            clip = {x: scrollX + x, y: scrollY + y, width: Math.ceil(interest.right) - x,
+                    height: Math.ceil(interest.bottom) - y, scale: 1};
+            for (const candidate of pixelCandidates) for (const rect of candidate.fragments) {
+                rect.x -= x;
+                rect.y -= y;
+            }
+        }
         // Retain node identity only in the isolated world, until the screenshots.
         // Change glyph fill, not color: currentColor can paint the backdrop itself.
         const sheets = page('adoptedStyleSheets')(), sheet = new win.CSSStyleSheet();
@@ -2569,7 +2585,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const valid = ink.map(() => true);
         function checkFrame(fill) {
             if (innerWidth !== win.innerWidth || innerHeight !== win.innerHeight || scrollX !== win.scrollX ||
-                scrollY !== win.scrollY || dpr !== win.devicePixelRatio) return valid.fill(false);
+                scrollY !== win.scrollY || dpr !== win.devicePixelRatio || contrastOnly && !contrastOnly.stable()) return valid.fill(false);
             for (let i = 0; i < ink.length; i++) {
                 if (!valid[i]) continue;
                 const {node, el, lines, text} = ink[i], cand = pixelCandidates[i];
@@ -2604,9 +2620,10 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 delete samplePage.ink;
                 await paintedFrame();
             }
-            return {valid, dpr, width: innerWidth, height: innerHeight};
+            return {valid, dpr, width: clip?.width ?? innerWidth, height: clip?.height ?? innerHeight};
         };
     }
+    if (contrastOnly) return {runs, unread, pixel_candidates: pixelCandidates, clip};
     if (fonts.status !== 'loaded' || Array.from(fonts).some(font => font.status === 'error')) gap('fonts');
     // Phone layout is an estimate. A zoom restriction needs a single, unambiguous declaration.
     const phone = {}, viewports = page('querySelectorAll')('meta[name=viewport i]');
@@ -2638,6 +2655,44 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     return out;
 }
 samplePage.panels = new WeakMap();
+samplePage.iconFont = s => /icon|symbol|font ?awesome|icomoon/i.test(s.fontFamily.split(',')[0]);
+samplePage.singleLetter = /^[^\p{L}\p{N}]*\p{L}[^\p{L}\p{N}]*$/u;
+
+// Shared by flat, pixel and glass readings. An enabled control can use the very same
+// words as an inactive one. Descriptions and errors may explain how to enable it.
+samplePage.contrastUse = (doc, parentOf, matches, attribute) => {
+    const active = new Set(), inactive = new Set();
+    const unavailable = el => matches(el, ':is(button,input,select,textarea):disabled,[aria-disabled=true i]');
+    const labels = el => unavailable(el) ? inactive : active;
+    const references = ['aria-labelledby', 'aria-describedby', 'aria-errormessage'];
+    const owners = Document.prototype.querySelectorAll.call(doc, 'label,[aria-labelledby],[aria-describedby],[aria-errormessage]');
+    for (const owner of owners) {
+        const field = matches(owner, 'label') && owner.control;
+        if (field) labels(field).add(owner);
+        for (const key of references) {
+            const ids = attribute(owner, key);
+            if (!ids) continue;
+            const used = key === 'aria-labelledby' ? labels(owner) : active;
+            for (const id of ids.split(/\s+/)) {
+                const target = id && Document.prototype.getElementById.call(doc, id);
+                if (target) used.add(target);
+            }
+        }
+    }
+    return (el, control) => {
+        // A link inside an inactive label is still a link. In the other direction,
+        // a surrounding label doesn't make a nested disabled button operable.
+        if (control && !unavailable(control)) return 'active';
+        let linked = false;
+        if (active.size || inactive.size) for (let up = el; up; up = parentOf(up)) {
+            if (active.has(up)) return 'active';
+            if (up === control) break;
+            linked ||= inactive.has(up);
+        }
+        if (control) return matches(control, ':disabled') ? 'disabled' : 'aria-disabled';
+        if (linked) return 'inactive';
+    };
+};
 // Recognize only known stubs. A quoted "return false" isn't cancellation and expressions
 // passed to a logger may have side effects. Never execute the action to classify it.
 samplePage.scriptEffect = handler => {

@@ -2,8 +2,8 @@
 //
 // `sampleLook` reads one rendered state. It changes nothing and returns geometry, paint and counts, never text,
 // form values, URLs, IDs or class names. `judgeLook` is arithmetic on those facts, so it can be repeated without a
-// browser. Load colour.js and then this file, as scripts or in an isolated world, and call
-// `judgeLook(sampleLook(globalThis), {claims: ['glass']})`. tools/pagecheck.py and the Audit page both do.
+// browser. Load colour.js, pagecheck.js and then this file, as scripts or in an isolated world, and call
+// `judgeLook(sampleLook(globalThis), {claims: ['glass']})`.
 //
 // The research behind the limits counted pixels in screenshots. This reads computed styles and repaints the page on
 // a grid of 4 px cells. So fills and borders are measured; the areas of text, icons, gradients and shadows are
@@ -324,8 +324,10 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
         const chars = lengthOf(data), box = lines.reduce(join), emoji = data.match(EMOJI)?.length || 0;
         // Emoji bring their own colours. Lone symbols and private-use letters are icons, not language.
         const worded = /[\p{L}\p{N}]/u.test(data.replace(EMOJI, ''));
+        if (worded && node.control) node.control.parts = (node.control.parts || 0) + 1;
         node.host.flow.push({
             node, index, lines, chars, emoji, px: parseFloat(s.fontSize), weight: +s.fontWeight,
+            single: worded && !!node.control && samplePage.singleLetter.test(data),
             kind: worded ? 'text' : emoji ? 'emoji' : chars < 3 ? 'icon' : 'text'
         });
         node.chars += chars;
@@ -879,9 +881,15 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
     for (const entry of listed.slice(500)) area.unsure += entry.px;
 
     const pairs = new Map(), reads = new Map(), layers = new Map(), idle = new Set(), letters = {pictures: 0, unsure: 0};
-    function contrastDoubt(node) {
-        if (node.control && closest(node.control.el, '[aria-disabled=true i]')) return 'aria-disabled';
-        if (closest(node.el, '[aria-hidden=true i]')) return 'decoration';
+    let contrastUse;
+    function contrastDoubt({node, kind, single}) {
+        contrastUse ||= samplePage.contrastUse(document, parentOf, matches, attribute);
+        const use = contrastUse(node.el, node.control?.el);
+        if (use && use !== 'active') return use;
+        // A hidden symbol alongside a visible caption can still be decorative.
+        if (closest(node.el, '[aria-hidden=true i]') &&
+            (use !== 'active' || kind === 'icon' || single && node.control.parts === 1 || samplePage.iconFont(node.s)))
+            return 'decoration';
     }
     function holds(made, kind) {
         const {free, behind, unsure} = onto(made);
@@ -912,8 +920,9 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
         if (!on.behind?.layer || on.unsure || kind === 'icon' && item.inks?.length > 1) continue;
         // Disabled ink is still part of the look, but outside the active contrast test.
         // Don't group uncertain cues with active ones just because their colours match.
-        if (node.control && matches(node.control.el, ':is(button,input,select,textarea):disabled')) continue;
-        const read = {kind, ink: fact(made.ink), on: fact(on), px, weight, review: contrastDoubt(node)}, key = JSON.stringify(read);
+        const review = contrastDoubt(item);
+        if (review === 'disabled') continue;
+        const read = {kind, ink: fact(made.ink), on: fact(on), px, weight, review}, key = JSON.stringify(read);
         if (reads.has(key)) reads.get(key).n++;
         else reads.set(key, {...read, n: 1, where: where(node, index), layer: where(on.behind.layer)});
     }
@@ -945,7 +954,8 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
         const label = kind === 'button' && view && region === 'main' ? (value || textOf(el).slice(0, 2000)).trim() : '';
         if (label && !labels.has(label)) labels.set(label, labels.size + 1);
         return {
-            ...box, native: about.plain, off: matches(el, ':disabled'), review: contrastDoubt(node), hint,
+            ...box, native: about.plain, off: matches(el, ':disabled'), hint,
+            review: matches(el, '[aria-disabled=true i]') ? 'aria-disabled' : undefined,
             unread: !!(about.unread || node.generated) || node.pictures > about.icons.length,
             texts: [...about.texts.flatMap(inside).slice(0, 4), ...shown],
             icons: about.icons.flatMap(inside).slice(0, 4), label: labels.get(label) || 0, key: /^(?:.|\d\d)$/u.test(label)
@@ -1551,7 +1561,10 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
     for (const row of findings) {
         const {status, look, observed, review} = row;
         row.disposition = status === 'FAIL' ? 'violation' : 'unresolved';
-        if (review === 'aria-disabled' || review === 'decoration') {
+        if (review === 'inactive') {
+            row.disposition_reason = 'The linked control may be inactive, but its label may still convey necessary information.';
+            row.next = 'Check whether the label is needed independently and test the enabled state. If needed: ' + row.next;
+        } else if (review === 'aria-disabled' || review === 'decoration') {
             row.disposition_reason = review === 'aria-disabled' ?
                 'aria-disabled alone does not show that keyboard and pointer activation are blocked.' :
                 'aria-hidden alone does not establish that the cue is purely decorative.';

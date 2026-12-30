@@ -4,7 +4,7 @@ Open the saved reports offline to compare **historical snapshots** of six public
 
 **Every preview still has gaps.** Zero measured failures isn't a [pass](../docs/constitution.md). The static check ran without page scripts or pictures, with `--pixels` to sample composited text contrast where possible.
 
-The separate [30-site field study](../docs/authoring.md#check-the-field-benchmark) compared two script-free visits to the same snapshots: the default check and an optical check with `--pixels` and [explicit grants for exact asset URLs](../field/assets.json). It didn't test these previews.
+The separate [100-site field study](../docs/authoring.md#check-the-field-benchmark) compared two script-free visits to each frozen page: the default check and an optical check with `--pixels` and [explicit grants for exact asset URLs](../field/assets.json). It didn't test these previews.
 
 ## Summary
 
@@ -16,8 +16,8 @@ The separate [30-site field study](../docs/authoring.md#check-the-field-benchmar
 | [PyPI](https://pypi.org/) | 13/25/7 | 0/3/7 | 3 + 0 | 63/88 | 53/54 | [Compare](pypi/report.html) · [JSON](pypi/report.json) · [PyPI fixes](pypi/fixes.yaml) |
 | [EFF](https://www.eff.org/) | 16/50/12 | 0/6/12 | 5 + 1 | 147/156 | 121/122 | [Compare](eff/report.html) · [JSON](eff/report.json) · [EFF fixes](eff/fixes.yaml) |
 | [Git](https://git-scm.com/) | 6/2/6 | 0/0/6 | 6 + 0 | 29/64 | 20/20 | [Compare](git-scm/report.html) · [JSON](git-scm/report.json) · [Git fixes](git-scm/fixes.yaml) |
-| [SQLite](https://sqlite.org/) | 1/32/3 | 0/4/3 | 4 + 0 | 66/66 | 47/47 → 48/48 | [Compare](sqlite/report.html) · [JSON](sqlite/report.json) · [SQLite fixes](sqlite/fixes.yaml) |
-| [Hacker News](https://news.ycombinator.com/) | 240/181/4 | 0/0/4 | 7 + 0 | 362/362 | 200/200 | [Compare](hacker-news/report.html) · [JSON](hacker-news/report.json) · [Hacker News fixes](hacker-news/fixes.yaml) |
+| [SQLite](https://sqlite.org/) | 1/32/3 | 0/5/3 | 3 + 0 | 66/66 | 47/47 → 48/48 | [Compare](sqlite/report.html) · [JSON](sqlite/report.json) · [SQLite fixes](sqlite/fixes.yaml) |
+| [Hacker News](https://news.ycombinator.com/) | 239/178/4 | 0/0/4 | 7 + 0 | 359/359 | 199/199 | [Compare](hacker-news/report.html) · [JSON](hacker-news/report.json) · [Hacker News fixes](hacker-news/fixes.yaml) |
 | [GOV.UK](https://www.gov.uk/) | 0/44/5 | 0/1/5 | 2 + 0 | 120/121 | 82/82 | [Annotations](gov-uk/report.html) · [JSON](gov-uk/report.json) · [GOV.UK fixes](gov-uk/fixes.yaml) |
 
 ## What changed on screen
@@ -26,12 +26,12 @@ The reports compare decoded WebP pixels in the **shared area** of each pair, 1,2
 
 | Copy | Different / compared pixels (light) | Measured light text contrast, original → preview |
 | --- | ---: | --- |
-| NovaPulse AI | 427,399 / 2,433,280 | Introductory text 2.31:1 → 6.83:1 (wording also changed) |
-| PyPI | 153,662 / 2,087,680 | Visionary sponsor 3.17:1 → 6.09:1 |
-| EFF | 231,932 / 6,144,000 | Dates in The Latest 3.54:1 → 5.02:1 |
+| NovaPulse AI | 428,396 / 2,433,280 | Introductory text 2.31:1 → 6.83:1 (wording also changed) |
+| PyPI | 146,839 / 2,087,680 | Visionary sponsor 3.17:1 → 6.09:1 |
+| EFF | 232,396 / 6,144,000 | Dates in The Latest 3.54:1 → 5.02:1 |
 | Git | 132,967 / 1,352,960 | Release Notes 3.39:1 → 5.76:1 |
 | SQLite | 253,788 / 1,024,000 | Navigation text unchanged at 9.68:1 |
-| Hacker News | 644,946 / 1,598,720 | First story rank 3.54:1 → 6.35:1 |
+| Hacker News | 656,732 / 1,598,720 | First story rank 3.54:1 → 6.35:1 |
 | GOV.UK | 0 / 5,954,560 | Sample unchanged at 5.17:1 |
 
 These are separate text measurements, not readings from the WebPs. The minimum for these samples is **4.5:1**. Ratios are rounded for display only; never round up to a pass. Only Git and GOV.UK have dark image pairs. **GOV.UK** also had 0 / 5,954,560 different pixels in dark mode. Its preview set a 24 CSS px minimum height for 43 links measured at 23 px, without a visible change in either capture.
@@ -53,11 +53,13 @@ Separate, authorized offline replays sampled the first 12 Tab presses on each co
 
 ## Read the evidence
 
-Compare `findings` with `autofix.after_report.findings` in each JSON file. Check `counts.text_coverage`, `counts.target_coverage` and `counts.complete` together. Under `autofix`, `remeasured` records comparable final contrast measurements; `capture` holds the visual comparisons, contrast samples and behaviour probes. Missing evidence isn't a pass.
+Compare `findings` with `autofix.after_report.findings` in each JSON file. Check `counts.text_coverage`, `counts.target_coverage` and `counts.complete` together.
+
+Each accepted `autofix.authored_changes` entry has a `verification` record for that step: measured counts on both sides, a decoded image comparison for each captured theme and the regression check. A missing comparison blocks acceptance. Identical pixels can still accompany a change to an accessible name. The final `autofix.capture` compares the original with the combined preview, including mechanical changes; `remeasured` lists comparable final contrast readings. Neither comparison establishes usability.
 
 - **NovaPulse:** the active **See metrics** link darkened (2.56:1 → 7.58:1). The disabled **Export metrics** caption stayed grey. Its REVIEW has `disposition: exempt` for this state. Compare the [delivery options lesson](../views/examples.html#shop-color-contrast--inactive).
 - **EFF:** `authored_changes` includes darkening ten dates in The Latest. Charity Navigator also changed from 3.77:1 to 6.16:1. The only proposal in `rejected_changes` enlarged the Issues links and introduced a new target-size UNKNOWN.
-- **SQLite:** the missing or blank page language was a **FAIL** in the supplied HTML. The preview set `lang="en"` on the root element.
+- **SQLite:** the missing or blank page language was a **FAIL** in the supplied HTML. The preview set `lang="en"` on the root element. The checker rejected a proposal to remove `href` from unnamed links: removing a stop doesn't demonstrate that the same control gained an accessible name.
 
 ## Regenerate the reports
 

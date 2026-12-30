@@ -718,6 +718,8 @@ class CIReportTests(unittest.TestCase):
             self.assertIn(text, visible)
         self.assertIn("#666355 on sampled worst background #262626", html)
         self.assertIn("Change #6b685b to #97948b", html)
+        self.assertIn("Per-change verification unavailable", html)
+        self.assertNotIn("Regression check: none observed", html)
         self.assertIn("Preview-only selectors", html)
         self.assertNotIn("Highlight differences", html)
         self.assertNotIn("Resolved", html)
@@ -1078,6 +1080,77 @@ class CIReportTests(unittest.TestCase):
             finally:
                 browser.close()
 
+    @staticmethod
+    def _reviewed_step():
+        image = {"size": [20, 10], "sha256": "a" * 64}
+        light = dict(before=image, after=image, different_pixels=0, compared_pixels=200)
+        dark = dict(light, after={"size": [20, 12], "sha256": "b" * 64}, different_pixels=3)
+        return dict(before=dict(FAIL=2, REVIEW=1, UNKNOWN=1), after=dict(FAIL=1, REVIEW=1, UNKNOWN=1),
+                    visuals=dict(light=light, dark=dark), regressions=[])
+
+    def test_reviewed_step_evidence_is_not_the_overall_preview_or_a_usability_claim(self):
+        step = self._reviewed_step()
+        action = dict(source="llm", rule="color-contrast", detail="Adjust dark ink", verification=step)
+        second = dict(step, before=step["after"], after=dict(FAIL=1, REVIEW=0, UNKNOWN=1),
+                      visuals={"light": step["visuals"]["light"]})
+        html = ci_report.render_html_report(
+            self._sample_report(), "page", after_report={"findings": []},
+            autofix_meta={"actions": [action, dict(action, detail="Name the control", verification=second)]},
+        )
+        first, last = html.split("Adjust dark ink", 1)[1].split("Name the control", 1)
+        self.assertIn("FAIL 2 → 1 · REVIEW 1 → 1 · UNKNOWN 1 → 1", first)
+        self.assertIn("Regression check: none observed in the sample", first)
+        self.assertIn("3 of 200 shared pixels differ; different sizes, top-left overlap only", first)
+        self.assertIn("FAIL 1 → 1 · REVIEW 1 → 0 · UNKNOWN 1 → 1", last)
+        self.assertIn("0 of 200 shared pixels differ", last)
+        self.assertIn("Dark preference not sampled", last)
+        self.assertNotIn('href="#visual-comparison"', html)
+        self.assertNotIn('href="#dark-comparison"', html)
+        self.assertIn("Pixel differences do not establish better usability", html)
+
+    def test_unobserved_step_checks_are_not_zero_differences_or_no_regressions(self):
+        step = self._reviewed_step()
+        light, dark = step["visuals"].values()
+        step["visuals"] = dict(light=dict(light, different_pixels=None, compared_pixels=None), dark=dict(dark, after=None))
+        del step["regressions"], step["after"]["UNKNOWN"]
+        html = ci_report.render_html_report(
+            self._sample_report(), "page", after_report={"findings": []},
+            autofix_meta={"actions": [dict(source="llm", rule="color-contrast", verification=step)]},
+        )
+        self.assertIn("Finding counts unavailable", html)
+        self.assertIn("Regression check: unavailable", html)
+        self.assertIn("pixel comparison unavailable", html)
+        self.assertIn("after screenshot unavailable", html)
+        self.assertNotIn("shared pixels differ", html)
+
+    def test_new_web_examples_require_complete_step_and_final_comparisons(self):
+        step = self._reviewed_step()
+        report = self._sample_report()
+        report["samples"] = {"initial": {"text": {"light": {}, "dark": {}}}}
+        light, dark = step["visuals"].values()
+
+        def publish(verification, visuals=step["visuals"]):
+            result = dict(after_report=report, actions=[dict(source="llm", rule="color-contrast", verification=verification)],
+                          capture={"visuals": visuals}, delta={}, before_size=None, after_size=None, screenshot_mime="image/webp")
+            return generate_web_examples._compact_report(report, {}, result, "page", site_name="Specimen")
+
+        for incomplete in (
+            None, dict(step, before={}), dict(step, after=dict(step["after"], UNKNOWN=False)),
+            dict(step, regressions=None), dict(step, regressions=["new review"]),
+            dict(step, visuals={}), dict(step, visuals={"light": light}),
+            dict(step, visuals=dict(light=light, dark=dict(dark, before=None))),
+            dict(step, visuals=dict(light=dict(light, compared_pixels=0), dark=dark)),
+            dict(step, visuals=dict(light=dict(light, after={"size": [20, 10]}), dark=dark)),
+        ):
+            with self.subTest(verification=incomplete), self.assertRaisesRegex(ValueError, "verification"):
+                publish(incomplete)
+        with self.assertRaisesRegex(ValueError, "original-to-preview"):
+            publish(step, None)
+        with self.assertRaisesRegex(ValueError, "original-to-preview"):
+            publish(step, {"light": light})
+        with self.assertRaisesRegex(ValueError, "original-to-preview"):
+            publish(step, dict(light=light, dark=dict(dark, different_pixels=None, compared_pixels=None)))
+
     def test_web_example_json_keeps_after_evidence_without_capture_data(self):
         finding = {"status": "FAIL", "rule": "state-focus-order", "observed": "Hidden stop", "next": "Move it."}
         where = "p [childNodes[1]]"
@@ -1087,13 +1160,15 @@ class CIReportTests(unittest.TestCase):
                   "observations": {"text_runs": []}, "_screenshot": "AAAA"}
         after = before | {"counts": {"FAIL": 1}, "findings": [finding]}
         measured = {"where": where, "scheme": "dark", "method": "pixel", "ratio": 4.506, "limit": 4.5}
-        reviewed = {"rule": "color-contrast", "source": "llm", "action": "CSS", "css": "p { color: #eee }"}
+        reviewed = {"rule": "color-contrast", "source": "llm", "action": "CSS", "css": "p { color: #eee }",
+                    "verification": self._reviewed_step()}
         mechanical = {"rule": "color-contrast", "action": "css", "selector": "p", "detail": "Adjust dark ink.",
                       "declaration": "color: white !important;", "media": "(prefers-color-scheme: dark)"}
         result = {
             "after_report": after, "delta": {"fail_after": 1}, "actions": [reviewed, mechanical],
-            "remeasured": [measured], "patch_css": reviewed["css"], "before_screenshot": "AAAA",
-            "before_size": (800, 600), "after_size": None, "screenshot_mime": "image/webp",
+            "remeasured": [measured], "patch_css": reviewed["css"], "capture": {"visuals": reviewed["verification"]["visuals"]},
+            "before_screenshot": "AAAA", "after_screenshot": "AAAA",
+            "before_size": (20, 10), "after_size": (20, 10), "screenshot_mime": "image/webp",
         }
         compact = generate_web_examples._compact_report(before, {}, result, "specimen.html", site_name="Specimen")
         compact["rules"] = {}
@@ -1109,12 +1184,30 @@ class CIReportTests(unittest.TestCase):
             self.assertEqual(side["measurement"]["settings"], settings)
             self.assertNotIn("observations", side)
             self.assertNotIn("_screenshot", side)
-        self.assertNotIn("screenshots_differ", preview)  # No after image.
+        self.assertEqual(preview["capture"]["visuals"], reviewed["verification"]["visuals"])
+        self.assertFalse(preview["screenshots_differ"])  # Identical light images, not a verdict on dark.
         self.assertNotIn("visual_change", preview)
         self.assertNotIn("patch_css_rules", preview)
+        # A legacy archive can still be compacted without manufacturing per-step observations.
+        del preview["authored_changes"][0]["verification"]
+        legacy = generate_web_examples._compact_snapshot(saved)
+        self.assertNotIn("verification", legacy["autofix"]["authored_changes"][0])
+
+    def test_unavailable_archive_comparison_keeps_rejection_and_null_measurements(self):
+        before = self._sample_report()
+        light = self._reviewed_step()["visuals"]["light"]
+        missing = dict(light, after=None, compared_pixels=None, different_pixels=None)
+        rejected = dict(rule="color-contrast", detail="Darken text", reason="After screenshot unavailable")
+        result = dict(after_report=before, actions=[], rejected=[rejected], delta={}, capture={"visuals": {"light": missing}},
+                      before_screenshot="AAAA", before_size=(20, 10), after_size=None, screenshot_mime="image/webp")
+        preview = generate_web_examples._compact_report(before, {}, result, "page", site_name="Specimen")["autofix"]
+        self.assertEqual(preview["rejected_changes"], [rejected])
+        self.assertEqual(preview["authored_changes"], [])
+        self.assertNotIn("screenshots_differ", preview)
+        self.assertEqual(preview["capture"]["visuals"]["light"], missing)
         for image, differs in (("AA AA", False), ("AAAB", True)):
             compact = generate_web_examples._compact_report(
-                before, {}, result | {"after_screenshot": image, "after_size": (800, 600)},
+                before, {}, result | {"after_screenshot": image, "after_size": (20, 10), "capture": None},
                 "specimen.html", site_name="Specimen",
             )
             self.assertIs(compact["autofix"]["screenshots_differ"], differs)

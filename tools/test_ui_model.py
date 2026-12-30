@@ -293,6 +293,32 @@ class DeductiveProverTests(unittest.TestCase):
         self.assertEqual(statuses["state:s0", "label-name-mismatch"], "FAIL")
         self.assertEqual(statuses["state:other", "missing-accessible-name"], "FAIL")
 
+    def test_unsettled_state_cannot_prove_absence_but_keeps_observed_contradictions(self):
+        pending, ready = _clean_snapshot(), _clean_snapshot(state_id="state:s1")
+        pending["caveats"] = ["unsettled"]
+        for snap in (pending, ready):
+            snap["nodes"][1]["semantics"]["role"] = "group"
+            snap["nodes"][2]["semantics"]["role"] = "text"
+            snap["nodes"][-2]["semantics"]["name"] = ""
+            snap["nodes"][-1]["semantics"]["name"] = "Cancel order"
+            snap["nodes"][-1]["visual"].update(looks_like_control=False, pointer_affordance=False)
+            snap["edges"] = []
+        behavior = _clean_behavior()
+        behavior["transitions"] = []
+        behavior["probed_controls"] = ["state:s0::n6", "state:s1::n6"]
+        report = ui_model.audit_ui_model([pending, ready], behavior, adopted_rules=ui_model.UI_MODEL_RULES)
+        ui_model.require_valid_audit(report)
+        self.assertFalse(report["counts"]["complete"])
+        self.assertEqual([(f["state"], f["reason"]) for f in report["findings"] if f["status"] == "UNKNOWN"],
+                         [("state:s0", "unsettled")])
+        rows = {(f["state"], f["audit"]): f for f in report["findings"]}
+        for audit in ("landmark-orphan", "visual-heading-mismatch", "missing-accessible-name",
+                      "unlabelled-input", "missing-signifier", "dead-control"):
+            self.assertEqual(rows["state:s0", audit]["status"], "REVIEW")
+            self.assertEqual(rows["state:s0", audit]["unless"], ["unsettled"])
+            self.assertEqual(rows["state:s1", audit]["status"], "FAIL")
+        self.assertEqual(rows["state:s0", "label-name-mismatch"]["status"], "FAIL")
+
     def test_incomplete_tree_does_not_prove_absence_or_enter_comparison_frontier(self):
         partial = _clean_snapshot()
         partial["caveats"] = ["limit"]
@@ -504,10 +530,23 @@ class DeductiveProverTests(unittest.TestCase):
         ui_model.require_valid_audit(report)
         self.assertEqual(report["findings"], [])
 
-        inactive["semantics"]["states"]["disabled"] = False
+        inactive["semantics"]["states"].update(disabled=False, aria_disabled=True)
+        report = ui_model.audit_ui_model([snap], behavior, adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertEqual(report["findings"], [])
+
+        inactive["semantics"]["states"]["aria_disabled"] = False
         report = ui_model.audit_ui_model([snap], behavior, adopted_rules=ui_model.UI_MODEL_RULES)
         dead = [f["where"] for f in report["findings"] if f["audit"] == "dead-control"]
         self.assertEqual(dead, ["state:s0::n6"])
+
+    def test_platform_disabled_does_not_require_web_state_fields(self):
+        snap = _clean_snapshot(framework="flutter")
+        button = snap["nodes"][-1]
+        button["semantics"].update(name="", states={"disabled": True})
+        button["visual"].update(looks_like_control=False, pointer_affordance=False)
+        report = ui_model.audit_ui_model([snap], adopted_rules=ui_model.UI_MODEL_RULES)
+        ui_model.require_valid_audit(report)
+        self.assertEqual(report["findings"], [])
 
     def test_inferred_provenance_enforces_axiom_a11(self):
         snap = _clean_snapshot(provenance="inferred", framework="custom-wasm-dsl")
@@ -808,6 +847,52 @@ class CaptureIntegrityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "main document"):
             self.capture(html, live=True, explore=True, steps=[{"name": "data", "click": "#api"}])
 
+    def test_declared_unavailability_keeps_focus_and_label_checks_without_probing(self):
+        snaps, graph = self.capture("""<main><fieldset disabled>
+            <legend><button id="preview" onclick="this.disabled=true; this.closest('fieldset').disabled=false;
+              document.getElementById('save').focus()">Preview</button></legend>
+            <div role="dialog" aria-modal="true">
+              <button id="save" aria-disabled="true" aria-label="Confirm"
+                      style="border:0;background:none;cursor:default">Save</button>
+            </div>
+            <div aria-disabled="TRUE">
+              <input id="field">
+              <button>Inspect</button><button>Inspect</button>
+            </div>
+            <div inert><button id="inert"></button></div>
+            </fieldset></main>""", live=True, explore=True, max_states=3)
+        before, after = snaps
+        preview = next(n["id"] for n in before["nodes"] if n["selector"] == "#preview")
+        self.assertEqual(graph["probed_controls"], [f"{before['state_id']}::{preview}"])
+        self.assertTrue(graph["states"][after["state_id"]]["unexpanded"])
+        controls = {n["selector"]: n for n in after["nodes"] if n["kind"] == "UIControl"}
+        save, field = controls["#save"], controls["#field"]
+        self.assertEqual(graph["transitions"][0]["observed_delta"]["focus_after"], save["id"])
+        for node in (save, field):
+            self.assertFalse(node["semantics"]["states"]["disabled"])
+            self.assertTrue(node["semantics"]["states"]["aria_disabled"])
+            self.assertTrue(node["affordance"]["focusable"])
+            self.assertIsNone(node["affordance"]["keyboard_activatable"])
+            self.assertIsNone(node["affordance"]["pointer_activatable"])
+        self.assertFalse(controls["#inert"]["affordance"]["focusable"])
+        self.assertIn({"rel": "focus_next", "src": save["id"], "dst": field["id"]}, after["edges"])
+        self.assertFalse(ui_model._node_anchors([after]))
+
+        report = ui_model.audit_ui_model(snaps, graph, adopted_rules=ui_model.UI_MODEL_RULES)
+        ui_model.require_valid_audit(report)
+        findings = report["findings"]
+        self.assertCountEqual(
+            [(f["state"], f["audit"], f["status"]) for f in findings],
+            [(after["state_id"], audit, "FAIL") for audit in (
+                "missing-accessible-name", "unlabelled-input", "label-name-mismatch",
+                "ambiguous-sibling-controls", "modal-focus-escape",
+            )] + [(after["state_id"], "missing-signifier", "REVIEW")],
+        )
+        signifier = next(f for f in findings if f["audit"] == "missing-signifier")
+        self.assertEqual(signifier["disposition"], "unresolved")
+        self.assertIn("aria-disabled", signifier["observed"])
+        self.assertFalse(any("anchor" in f for f in findings))
+
     def test_exploration_replays_independent_presses_and_keeps_real_noops(self):
         snaps, graph = self.capture("""<main>
             <button class="command" onclick="this.dataset.testid='moved'">No operation</button>
@@ -835,6 +920,73 @@ class CaptureIntegrityTests(unittest.TestCase):
             [f["where"] for f in report["findings"] if f["audit"] == "dead-control"],
             [f"{start}::{noop}", f"{end}::{noop}"],
         )
+
+    def test_exploration_distinguishes_private_fragment_routes_but_not_a_bare_hash(self):
+        snaps, graph = self.capture("""<main>
+            <a id="link" href="#/private-first">First</a>
+            <button id="route" onclick="history.pushState(null, '', location.hash ? location.pathname : '#/private-second')">Switch</button>
+            <a id="blank" href="#">Placeholder</a>
+            </main>""", live=True, explore=True, max_states=4)
+        home, first, second = [s["state_id"] for s in snaps]
+        ids = {n["selector"]: n["id"] for n in snaps[0]["nodes"]}
+        by_control = {(t["from_state"], t["control_id"]): t["to_state"] for t in graph["transitions"]}
+        for source in (home, first, second):
+            self.assertEqual(by_control[source, ids["#link"]], first)
+            self.assertEqual(by_control[source, ids["#route"]], second if source == home else home)
+            self.assertEqual(by_control[source, ids["#blank"]], home)
+        for tr in graph["transitions"]:
+            delta = tr["observed_delta"]
+            self.assertEqual(delta["route_changed"], tr["from_state"] != tr["to_state"])
+            self.assertFalse(delta["dom_changed"] or delta["aria_changed"] or delta["document_changed"])
+        report = ui_model.audit_ui_model(snaps, graph, adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertEqual([f["where"] for f in report["findings"] if f["audit"] == "dead-control"],
+                         [f"{home}::{ids['#blank']}"])
+        self.assertNotIn("private-", json.dumps([snaps, graph, report]))
+
+    def test_exploration_checks_intermediate_sources_before_replaying_clicks(self):
+        # The same selector becomes destructive on reload. Clicking it again
+        # would remove the evidence and reproduce the expected child tree.
+        snaps, graph = self.capture("""<main>
+            <button id="go" onclick="sessionStorage.used='yes'; this.remove(); more.hidden=false">Open</button>
+            <button id="other">Other choice</button>
+            <button id="more" hidden>Continue</button>
+            <script>if (sessionStorage.used) go.textContent = 'Delete account';</script>
+            </main>""", live=True, explore=True, max_states=4)
+        home, child = snaps
+        go = next(n["id"] for n in home["nodes"] if n["selector"] == "#go")
+        self.assertEqual(graph["probed_controls"], [f"{home['state_id']}::{go}"])
+        self.assertEqual([(t["from_state"], t["to_state"]) for t in graph["transitions"]],
+                         [(home["state_id"], child["state_id"])])
+        self.assertTrue(all(state["unexpanded"] for state in graph["states"].values()))
+        report = ui_model.audit_ui_model(snaps, graph, adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertFalse(any(f["audit"] in {"dead-control", "journey-dead-end"} for f in report["findings"]))
+
+    def test_exploration_abandons_a_replay_that_lands_on_another_fragment(self):
+        snaps, graph = self.capture("""<main>
+            <button id="go" onclick="location.hash = sessionStorage.used ? '/other' : '/first'; sessionStorage.used='yes'">Open</button>
+            <button id="next" onclick="if (location.hash) this.remove()">Continue</button>
+            </main>""", live=True, explore=True, max_states=4)
+        home, first = [s["state_id"] for s in snaps]
+        self.assertEqual([(t["from_state"], t["to_state"]) for t in graph["transitions"]],
+                         [(home, first), (home, home)])
+        self.assertTrue(graph["states"][first]["unexpanded"])
+        self.assertFalse(any(key.startswith(first + "::") for key in graph["probed_controls"]))
+
+    def test_exploration_rejects_a_changed_action_under_the_same_label(self):
+        snaps, graph = self.capture("""<main>
+            <button id="start" onclick="this.remove(); choices.hidden=false;
+                if (sessionStorage.used) preview.setAttribute('onclick', 'this.remove()');
+                sessionStorage.used='yes'">Start</button>
+            <section id="choices" hidden>
+              <button id="first" onclick="this.remove()">One</button>
+              <button id="preview">Preview</button>
+            </section></main>""", live=True, steps=[{"name": "ready", "click": "#start"}],
+            explore=True, max_states=4)
+        home, ready, child = [s["state_id"] for s in snaps]
+        self.assertEqual([(t["from_state"], t["to_state"]) for t in graph["transitions"]],
+                         [(home, ready), (ready, child)])
+        self.assertTrue(graph["states"][ready]["unexpanded"])
+        self.assertTrue(graph["states"][child]["unexpanded"])
 
     def test_exploration_separates_document_replacement_from_spa_focus_loss(self):
         self.page.with_name("next.html").write_text("<main><h1>Next</h1></main>", encoding="utf-8")
@@ -933,11 +1085,11 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
       <button type="button" style="border:0;background:none;cursor:default">Apply changes</button>
     </fieldset>
     <button type="button" aria-disabled="true">Awaiting payment</button>
-    <div id="host"></div>
+    <div id="host"><button tabindex="-1" id="slotted">Edit amount</button></div>
   </main>
   <script>
     const sr = document.getElementById('host').attachShadow({mode: 'open'});
-    sr.innerHTML = '<button>Shadow Action</button>';
+    sr.innerHTML = '<button>Shadow Action</button><div aria-disabled="true"><slot></slot></div>';
   </script>
 </body></html>""", encoding="utf-8")
             snaps, beh = ui_extract.extract_ui(str(clean), live=True)
@@ -955,6 +1107,10 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
             self.assertIn(controls["Edit details"]["id"], probe_ids)
             self.assertNotIn(inherited["id"], probe_ids)
             self.assertNotIn(controls["Awaiting payment"]["id"], probe_ids)
+            slotted = controls["Edit amount"]
+            self.assertTrue(slotted["semantics"]["states"]["aria_disabled"])
+            self.assertNotIn(slotted["id"], probe_ids)
+            self.assertFalse(any(e["rel"] == "focus_next" and slotted["id"] in (e["src"], e["dst"]) for e in snaps[0]["edges"]))
             report = ui_model.audit_ui_model(snaps, beh)
             self.assertEqual(report["counts"]["FAIL"], 0, report["findings"])
 
@@ -1432,7 +1588,7 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
 <html lang="en"><head><meta charset="utf-8"><title>Settings</title></head>
 <body><main><h1>Settings</h1><nav aria-label="Primary">
   <a href="index.html">Home</a>
-</nav></main></body></html>""", encoding="utf-8")
+</nav><a href="sub/help.html" aria-disabled="true">Help</a></main></body></html>""", encoding="utf-8")
             (site / "sub" / "help.html").write_text("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Help</title></head>
 <body><main><h1>Help</h1><nav aria-label="Primary">
@@ -1457,6 +1613,7 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
             self.assertIn(("transitionsTo", "page:index.html", "page:settings.html"), edges)
             self.assertIn(("transitionsTo", "page:index.html", "page:sub/help.html"), edges)
             self.assertIn(("transitionsTo", "page:sub/help.html", "page:index.html"), edges)
+            self.assertNotIn(("transitionsTo", "page:settings.html", "page:sub/help.html"), edges)
 
     def test_accessible_canvas_mirror_and_backend_code_traceability(self):
         with TemporaryDirectory() as tmp:

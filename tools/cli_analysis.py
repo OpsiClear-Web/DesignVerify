@@ -142,7 +142,7 @@ def _report_ontology(args, state):
             import base64
             import ontology_on2
 
-            archive, root = ontology_on2.snapshot(ontology_on2.encode(ir_doc))
+            archive, root = ontology_on2.snapshot(ontology_on2.encode(ir_doc), state.ontology)
             if not args.json:
                 return archive, 0
             return {

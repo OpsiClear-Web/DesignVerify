@@ -39,18 +39,6 @@ def _digest(value):
     return sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
 
-def _index(rows, source):
-    if not isinstance(rows, list):
-        raise ValueError(f"{source}: expected a list")
-    result = {}
-    for row in rows:
-        key = row.get("id") if isinstance(row, dict) else None
-        if not nonblank(key) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key) or key in result:
-            raise ValueError(f"{source}: invalid or duplicate id {key!r}")
-        result[key] = row
-    return result
-
-
 def _text_status(dv, disposition):
     # An exemption is positive evidence from a particular REVIEW, not a measured negative.
     if dv == "REVIEW" and disposition == "exempt":
@@ -127,7 +115,7 @@ def _blind_site(site, obs):
                    for k, pattern in (("lang", r"[A-Za-z0-9_-]{0,35}|!"), ("user_scalable", r"yes|no|-?[0-9]{1,5}"),
                                       ("maximum_scale", r"[0-9]{1,5}(?:\.[0-9]{1,5})?")))):
         raise ValueError(f"{sid}: invalid document probes")
-    samples = _index(obs.get("samples"), sid)
+    samples = field_capture._index(obs.get("samples"), sid)
     if not samples or len(samples) != min(obs["eligible_styles"], 12):
         raise ValueError(f"{sid}: incomplete style selection")
     paths, styles, clean = set(), set(), []
@@ -135,7 +123,7 @@ def _blind_site(site, obs):
         if (key != f"t{i:02d}" or not s.keys() >= {*_STYLE, "dv", "disposition"}
                 or not nonblank(s["where"]) or not re.fullmatch(r"html(?: > :nth-child\([1-9]\d*\))+ \[childNodes\[\d+\]\]", s["where"])
                 or not policy.colour(s["fg"]) or not policy.colour(s["bg"])
-                or not nonblank(s["tag"]) or not re.fullmatch(r"[a-z][a-z0-9]*", s["tag"])
+                or not nonblank(s["tag"]) or not re.fullmatch(field_capture._TAGS, s["tag"])
                 or not nonblank(s["context"]) or s["context"] not in _ELEMENTS
                 or not 1 <= number(s["weight"], "weight") <= 1000 or number(s["px"], "px") <= 0):
             raise ValueError(f"{sid}/{key}: invalid contrast sample")
@@ -149,8 +137,8 @@ def _blind_site(site, obs):
         if s["reading"]["method"] == "pixel":
             raise ValueError(f"{sid}/{key}: pixel measurement in the direct visit")
         specimen = {k: s[k] for k in _STYLE}
-        if "control" in s:
-            if s["control"] != "button:disabled" or s["context"] != "disabled":
+        if "control" in s or s["context"] == "disabled":
+            if s.get("control") != "button:disabled" or s["context"] != "disabled":
                 raise ValueError(f"{sid}/{key}: conflicting native control evidence")
             specimen["control"] = s["control"]
         clean.append(specimen)
@@ -164,24 +152,12 @@ def _blind_site(site, obs):
 
 
 def _inputs(root):
-    sites = _index(parse_json((root / "sites.json").read_bytes()), "sites.json")
-    observations = _index(parse_json((root / "observations.json").read_bytes()), "observations.json")
-    if len(sites) != 30 or sites.keys() != observations.keys():
-        raise ValueError("Expected exactly 30 sites with one observation each")
-    hosts, sources, blind = set(), set(), {}
-    for sid, site in sites.items():
-        if not all(nonblank(site.get(k)) for k in ("name", "category", "url")):
-            raise ValueError(f"{sid}: missing site name, category or URL")
-        url = pagecheck._https(site["url"])
-        if url.query or url.geturl() != site["url"]:
-            raise ValueError(f"{sid}: expected a canonical public URL without a query or fragment")
-        host = url.hostname.rstrip(".").removeprefix("www.")
-        blind[sid] = _blind_site(site, observations[sid])
-        source = observations[sid]["source_sha256"]
-        if host in hosts or source in sources:
-            raise ValueError(f"{sid}: duplicate host or source document")
-        hosts.add(host)
-        sources.add(source)
+    sites = field_capture._roster(root)
+    observations = field_capture._index(parse_json((root / "observations.json").read_bytes()), "observations.json")
+    if sites.keys() != observations.keys():
+        raise ValueError("Expected one observation per roster site")
+    blind = {sid: _blind_site(site, observations[sid]) for sid, site in sites.items()}
+    field_capture._distinct_sources(observations.values())
     return observations, blind
 
 
@@ -296,26 +272,37 @@ def _rate(n, total):
     return {"numerator": n, "denominator": total, "value": n / total if total else None}
 
 
-def _metrics(ids, labels, results):
-    pairs = Counter((labels[k], results[k]) for k in ids)
-    support = Counter(labels[k] for k in ids)
+def _metrics(ids, labels, results, sites):
+    pairs, support, outcomes = Counter(), Counter(), Counter()
+    for case in ids:
+        label, result = labels[case], results[case]
+        pairs[label, result] += 1
+        support[label] += 1
+        outcomes[result] += 1
     tp, tn = pairs["fault", "FAIL"], pairs["clear", "CLEAR"]
     fp = pairs["clear", "FAIL"] + pairs["exempt", "FAIL"]
     # A fault left to REVIEW or UNKNOWN is still a miss, never a clean bill of health.
     fn = support["fault"] - tp
+    # Only binary reference labels support a direct comparison. A wrong
+    # exemption is neither a direct decision nor an abstention.
+    binary = support["fault"] + support["clear"]
     direct = tp + tn + pairs["fault", "CLEAR"] + pairs["clear", "FAIL"]
+    abstentions = sum(pairs[label, result] for label in ("fault", "clear") for result in ("REVIEW", "UNKNOWN"))
+    confirmed = pairs["exempt", "EXEMPT"]
     return {
-        "count": len(ids), "labels": dict(support), "outcomes": dict(Counter(results[k] for k in ids)),
+        "sites": sites, "count": len(ids), "labels": dict(support), "outcomes": dict(outcomes),
         "tp": tp, "fp": fp, "fn": fn, "tn": tn,
-        "missed": {"CLEAR": pairs["fault", "CLEAR"], "REVIEW": pairs["fault", "REVIEW"] + pairs["fault", "EXEMPT"],
-                   "UNKNOWN": pairs["fault", "UNKNOWN"]},
+        "direct": direct, "abstentions": abstentions, "unscored": support["review"] + support["unknown"],
+        "exemptions": {"labelled": support["exempt"], "confirmed": confirmed,
+                       "missed": support["exempt"] - confirmed, "wrong": outcomes["EXEMPT"] - confirmed},
+        "missed": {outcome: pairs["fault", outcome] for outcome in ("CLEAR", "REVIEW", "UNKNOWN", "EXEMPT")},
         "rates": {
             "recall": _rate(tp, support["fault"]), "miss_rate": _rate(fn, support["fault"]),
             "precision": _rate(tp, tp + fp),
             "false_positive_rate": _rate(fp, fp + tn),
             "false_alarm_exposure": _rate(fp, support["clear"] + support["exempt"]),
-            "direct_coverage": _rate(direct, support["fault"] + support["clear"]),
-            "exemptions": _rate(pairs["exempt", "EXEMPT"], support["exempt"]),
+            "direct_coverage": _rate(direct, binary), "abstention_rate": _rate(abstentions, binary),
+            "exemptions": _rate(confirmed, support["exempt"]),
         },
     }
 
@@ -324,11 +311,14 @@ def _score(labels, results):
     if results.keys() != labels.keys() or any(v not in (*_STATUSES, "EXEMPT") for v in results.values()):
         raise ValueError("Missing, unexpected or unsupported benchmark outcomes")
     by_site, by_rule = defaultdict(list), defaultdict(list)
+    rule_sites = defaultdict(set)
     ids = {k: [] for k in ("fp", "fn", "review", "unknown", "unscored", "missed_exemption", "wrong_exemption")}
     for case, label in labels.items():
         sid, key = case.split("/")
         by_site[sid].append(case)
-        by_rule[_DOCUMENT.get(key, "color-contrast")].append(case)
+        rule = _DOCUMENT.get(key, "color-contrast")
+        by_rule[rule].append(case)
+        rule_sites[rule].add(sid)
         result = results[case]
         if label == "fault" and result != "FAIL":
             ids["fn"].append(case)
@@ -340,9 +330,9 @@ def _score(labels, results):
             ids[result.lower()].append(case)
         if (label == "exempt") != (result == "EXEMPT"):
             ids["missed_exemption" if label == "exempt" else "wrong_exemption"].append(case)
-    return {"aggregate": _metrics(labels, labels, results), "ids": ids,
-            "per_rule": {k: _metrics(v, labels, results) for k, v in by_rule.items()},
-            "per_site": {k: _metrics(v, labels, results) for k, v in by_site.items()}}
+    return {"aggregate": _metrics(labels, labels, results, len(by_site)), "ids": ids,
+            "per_rule": {k: _metrics(v, labels, results, len(rule_sites[k])) for k, v in by_rule.items()},
+            "per_site": {k: _metrics(v, labels, results, 1) for k, v in by_site.items()}}
 
 
 def _capture_coverage(observations, *, assisted=False):
@@ -377,7 +367,7 @@ def _regressions(labels, approved, actual):
 
 
 def _gate(root, observations, blind, write_baseline):
-    reviews = _index(parse_json((root / "review.json").read_bytes()), "review.json")
+    reviews = field_capture._index(parse_json((root / "review.json").read_bytes()), "review.json")
     labels = _labels(blind, reviews)
     path = root / "baseline.json"
     if not write_baseline:
@@ -437,7 +427,10 @@ def _summary(report):
             counts = " ".join(f"{k.upper()}={m[k]}" for k in ("tp", "fp", "fn", "tn"))
             rates = " ".join(f'{k}={r["numerator"]}/{r["denominator"]}' if r["denominator"] else f"{k}=n/a"
                              for k, r in m["rates"].items())
-            print(f'  {name}: {counts} missed={m["missed"]} {rates}')
+            print(f'  {name}: sites={m["sites"]} probes={m["count"]} direct={m["direct"]} '
+                  f'abstentions={m["abstentions"]} unscored={m["unscored"]} {counts}')
+            print(f'    missed={m["missed"]} exemptions={m["exemptions"]}')
+            print(f'    {rates}')
         for name, ids in section["ids"].items():
             if ids:
                 print(f'  {name}:', ", ".join(ids) if len(ids) <= 10 else f"{len(ids)} cases (see --json)")
@@ -454,18 +447,23 @@ def _summary(report):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--blind", action="store_true", help="emit sanitized JSON for review before scoring")
+    mode.add_argument("--blind", action="store_true", help="emit pseudonymous JSON for review before scoring")
     mode.add_argument("--write-baseline", action="store_true", help="create field/baseline.json once for explicit review")
     parser.add_argument("--json", action="store_true", help="emit metrics, errors and per-site denominators as JSON")
     args = parser.parse_args(argv)
     try:
         observations, blind = _inputs(_FIELD)
         if args.blind:
-            print(json.dumps(list(blind.values())))
+            # Don't disclose the roster order either. Join decisions back to
+            # the original IDs by full evidence digest, not position or alias.
+            rows = sorted(blind.values(), key=lambda row: row["evidence_sha256"])
+            print(json.dumps([dict(row, id="case-" + row["evidence_sha256"][:16]) for row in rows]))
             return 0
         report = _gate(_FIELD, observations, blind, args.write_baseline)
     except (ValueError, OSError, asyncio.TimeoutError, Error) as exc:
         message = str(exc) or "Offline specimen measurement timed out"
+        if args.blind:
+            message = "Invalid field evidence; inspect inputs outside blind review"
         print(json.dumps({"passed": False, "error": message}) if args.json or args.blind else message)
         return 2
     if args.json:

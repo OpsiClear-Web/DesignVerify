@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable
+from itertools import chain
 import json
 import re
 from typing import Any
@@ -17,6 +18,7 @@ from typing import Any
 import intent
 import pagecheck
 import policy
+import repair_visual
 import reviewed_changes
 
 
@@ -699,11 +701,25 @@ def _occurrences(row, identical_dark):
         yield "dark", row["where"]
 
 
-def _score(report: dict[str, Any], *, per_site=None) -> tuple[int, int, int]:
+def _score(report: dict[str, Any]) -> tuple[int, int, int]:
     counts = report.get("counts") or {}
-    if per_site is not None:
-        counts = Counter(row["status"] for row in report["findings"] for _ in _occurrences(row, per_site["identical_dark"]))
     return int(counts.get("FAIL", 0)), int(counts.get("REVIEW", 0)), int(counts.get("UNKNOWN", 0))
+
+
+def _actionable(row):
+    """A missing observation or a preserved exception is not a repair target."""
+    return row["status"] == "FAIL" or (
+        row["status"] == "REVIEW" and intent.disposition(row) == "unresolved"
+        and row.get("reason") != "skipped"
+        and row.get("observed") != "keyboard interaction not exercised"
+    )
+
+
+def _issue(row, scheme):
+    cause = row.get("audit") or row.get("reason") or row.get("review")
+    if not cause and row["rule"] == "type-user-scaling":
+        cause = next((key for key in ("zoom_overflow", "overflow_px", "out_of_reach", "phone_px") if key in row), "clipped")
+    return row["status"], row["rule"], cause, scheme, row.get("state", "initial"), row.get("review")
 
 
 def _measurements(report: dict[str, Any], targets: bool) -> set[str]:
@@ -732,18 +748,13 @@ def _risks(report: dict[str, Any], moved: dict[str, str], overlap_pairs=(), iden
         for place in peers:
             risks[peers, place] += 1
     for row in report.get("findings") or ():
-        if not (
-            row.get("status") in ("FAIL", "UNKNOWN")
-            or row.get("rule") == "space-no-overlap"
-            or row.get("reason") in ("covered", "overlap")
-            or row.get("audit") == "focus-obscured"
-        ):
+        if row["status"] != "UNKNOWN" and not _actionable(row):
             continue
         for scheme, place in _occurrences(row, identical_dark):
-            kind = (row.get("status"), row.get("rule"), row.get("audit"), row.get("reason"), scheme)
+            kind = _issue(row, scheme)
             risks[kind, moved.get(place, place)] += 1
         # Multiple overlapping pairs can involve the same set of controls.
-        if row.get("count"):
+        if row["rule"] == "space-no-overlap" and row.get("count"):
             risks[kind, None] += row["count"]
     return risks
 
@@ -756,36 +767,52 @@ def _coverage_lost(before: dict[str, Any], after: dict[str, Any], baseline: dict
         return True
 
     moved = changes.get("moved", {})
-    allowed = {
-        moved.get(place, place)
-        for row in before.get("findings") or () if row.get("reason") == "skipped"
-        for place in row.get("places") or [row["where"]]
-    }
-    for row in after.get("findings") or ():
-        if row.get("reason") == "skipped":
-            for place in row.get("places") or [row["where"]]:
-                if place not in allowed:
-                    return True
 
-    # An unrelated layout change can remove an intentional overlap without
-    # touching either element's styles, e.g. by changing their parent to flex.
-    def preserved(report, paths):
-        return {
-            (row["rule"], decision, paths.get(place, place))
-            for row in report.get("findings") or ()
-            if (decision := intent.disposition(row)) in ("intentional", "exempt")
-            for place in row.get("places") or [row["where"]]
-        }
+    # An unrelated layout edit can remove an intentional overlap or hide
+    # previously sampled text. Keep the scheme, state, audit and disposition.
+    def exceptions(report, paths):
+        preserved, skipped = Counter(), Counter()
+        for row in report.get("findings", ()):
+            if intent.disposition(row) in ("intentional", "exempt"):
+                bucket = preserved
+            elif row.get("reason") == "skipped":
+                bucket = skipped
+            else:
+                continue
+            for place in row.get("places") or (row["where"],):
+                bucket[intent.finding_key(row, where=paths.get(place, place))] += 1
+        return preserved, skipped
 
-    if not preserved(before, moved) <= preserved(after, {}):
+    keep, allowed = exceptions(before, moved)
+    kept, skipped = exceptions(after, {})
+    if not keep <= kept or not skipped <= allowed:
+        return True
+
+    for state, sample in before.get("samples", {}).items():
+        current = after.get("samples", {}).get(state, {})
+        if current.get("targets", -1) < sample["targets"] or any(
+            current.get("text", {}).get(scheme, -1) < n for scheme, n in sample["text"].items()
+        ):
+            return True
+    if len(changes.get("controls", ())) < len(baseline.get("controls", ())):
+        return True
+    if any(moved.get(p, p) not in changes["unnamed"] for p in baseline.get("unnamed", ())):
         return True
 
     # The public report merges equal light/dark runs and counts paths once.
     # A hidden dark run can therefore disappear without changing any total.
-    if any((scheme, moved.get(p, p)) not in changes["sampled_text"] for scheme, p in baseline["sampled_text"]):
-        return True
-    targets = _measurements(after, True)
-    if any(moved.get(p, p) not in targets for p in _measurements(before, True)):
+    direct = baseline.get("ink", {})
+    for scheme, p in baseline["sampled_text"]:
+        key = scheme, moved.get(p, p)
+        if key not in changes["sampled_text"]:
+            return True
+        # An unclassified run still counts towards coverage, but can no
+        # longer establish whether active text meets its applicable floor.
+        if (scheme, p) in direct and key not in changes["ink"]:
+            return True
+    targets = changes["targets"] if "targets" in changes else _measurements(after, True)
+    previous = baseline["targets"] if "targets" in baseline else _measurements(before, True)
+    if any(moved.get(p, p) not in targets for p in previous):
         return True
     for count, ratio in (("text_runs", "text_coverage"), ("targets", "target_coverage")):
         if new.get(count, 0) < old.get(count, 0):
@@ -877,13 +904,70 @@ def _screenshots(before, after):
                 before_size=original[1], after_size=current[1], screenshot_mime=original[2] or current[2])
 
 
-def _rule_sites(report: dict[str, Any], rule: str, identical_dark) -> Counter:
-    """Count findings at each actual site, including members of grouped rows."""
-    return Counter(
-        _base_selector(place) or "document" for row in report["findings"]
-        if row["rule"] == rule and intent.disposition(row) not in ("intentional", "exempt")
-        for _, place in _occurrences(row, identical_dark)
-    )
+def _rule_sites(report, rule, identical_dark):
+    """Bind the reviewed selector to actual occurrences, not a grouped row."""
+    return {
+        (_issue(row, scheme), place): row for row in report["findings"]
+        if row["rule"] == rule and _actionable(row) and row.get("state", "initial") == "initial"
+        for scheme, place in _occurrences(row, identical_dark)
+    }
+
+
+def _verified_site(row, scheme, place, report, capture, via_image):
+    """Require the corresponding measurement, not just a missing warning."""
+    rule, audit = row["rule"], row.get("audit")
+    obs = report["observations"]
+    if via_image:
+        return place in capture["alternatives"] and (audit == "image-alt" or place in capture["boxes"])
+    if rule in ("color-contrast", "color-protan-contrast"):
+        key = scheme, place
+        if not capture["ink"].get(key):
+            # Only a previously ambiguous flat glyph can use this witness.
+            # Never turn a lost direct reading into a successful repair.
+            return (rule == "color-contrast" and row["status"] == "REVIEW" and row.get("review") == "symbol"
+                    and "text_limit" in row and key in capture["sampled_text"] and key in capture["symbol_ink"])
+        if rule == "color-contrast":
+            return True
+        # Losing the red-dominance trigger is not a measurement of the
+        # projected contrast. Use the observed pair, never the CSS proposal.
+        source = "light" if scheme == "dark" and place in capture["identical_dark"] else scheme
+        for run in obs["text_runs"]:
+            if run["scheme"] == source and run["where"] == place and run["minimum_ratio"] is not None:
+                bg = composite_background(run["background"])
+                fg = _composite(_parse_hex(run["foreground"]), bg)
+                return protan_contrast_ratio(fg, bg) >= row["limit"]
+        return False
+    if rule == "state-target-size":
+        target = capture["boxes"].get(place)
+        return (target is not None and target["hit"] and target["minimum_px"] is not None
+                and max(min(target["w"], target["h"]), target.get("sampled_square") or 0) >= target["minimum_px"])
+    if rule == "type-optical-centre":
+        return capture["boxes"].get(place, {}).get("label_alignment", {}).get("status") == "within"
+    if rule == "type-language":
+        return obs.get("page", {}).get("language") is True
+    if audit == "document-title":
+        return obs.get("page", {}).get("title") is True
+    if audit == "meta-viewport":
+        return obs.get("page", {}).get("zoom_locked") is False
+    if rule == "type-user-scaling":
+        return {"reflow", "zoom"} <= obs.get("layout", {}).keys()
+    if rule == "type-spacing-override":
+        return "spacing" in obs.get("layout", {})
+    # The same markup probe ran against the guarded site. For controls,
+    # require an observed target too, so suppressing the control cannot win.
+    if rule in ("state-accessible-names", "state-forms", "state-keyboard", "state-dead-controls",
+                "state-link-purpose", "state-label-in-name"):
+        return place in capture["boxes"]
+    if place == "document":
+        return bool(audit and obs.get("page"))
+    if _NODE_SUFFIX.search(place):
+        return (scheme, place) in capture["sampled_text"]
+    # Containers (e.g. a numeric column) can own several measured runs
+    # without having text of their own. Don't credit a vanished subtree.
+    if place in capture["anchors"] or place in capture["boxes"] or place in obs["element_boxes"]:
+        return True
+    prefix = place + " "
+    return any(theme == scheme and path.startswith(prefix) for theme, path in capture["sampled_text"])
 
 
 def _split_selectors(places: list[str], affected: set[str]) -> list[list[str]]:
@@ -920,27 +1004,44 @@ async def run_before_after_async(
     The optional archive collector receives only previously read assets and
     accepted steps, after both sides have been measured independently.
     """
+    verify = proposals is not None or archive is not None
+    groups = [(group, reviewed_changes.compile_group(group)) for group in proposals] if proposals is not None else ()
+    # If a proposal introduces a theme, visit it on the original page too.
+    force_dark = any(pagecheck._DARK.search(patch[0]) for _, patch in groups)
     url, body, read = source
-    asset_cache: dict[tuple[str, str], bytes] = {}
+    asset_cache: dict[tuple[str, str], bytes | None] = {}
+    new_resource = False
 
     def cached_read(req_url: str, mime: str, limit: int) -> bytes:
         key = (req_url, mime)
         if key not in asset_cache:
+            asset_cache[key] = None  # A refusal is part of the baseline too.
             asset_cache[key] = read(req_url, mime, limit)
-        return asset_cache[key]
+        data = asset_cache[key]
+        if data is None:
+            raise ValueError("Resource unavailable in the original capture")
+        return data
 
     def replay_read(req_url: str, mime: str, limit: int) -> bytes:
-        data = asset_cache.get((req_url, mime))
-        if data is None:
+        nonlocal new_resource
+        if (req_url, mime) not in asset_cache:
+            new_resource = True
             raise ValueError("Resource not in the original capture")
-        return data
+        return cached_read(req_url, mime, limit)
 
     cached_source = (url, body, cached_read)
 
     async def measure(
         steps: list[tuple[str | None, str | None]] | None = None,
+        *, pictures=(),
     ) -> tuple[dict[str, Any], dict[str, Any]]:
+        nonlocal new_resource
+        new_resource = False
         changes: dict[str, Any] = {"identical_dark": set()}
+        if verify:
+            changes.update(shots={}, anchors={})
+            if steps:
+                changes.update(symbol_ink=set(), review_pictures=pictures)
         report = await pagecheck._inspect(
             browser,
             cached_source,
@@ -948,6 +1049,8 @@ async def run_before_after_async(
             pixels=pixels,
             ax=ax,
             screenshot=True,
+            visuals=changes.get("shots"),
+            force_dark=force_dark,
             full_page=full_page,
             max_shot_height=max_shot_height,
             shot_format=shot_format,
@@ -955,16 +1058,37 @@ async def run_before_after_async(
             inject_result=changes,
             keyboard=keyboard or archive is not None,
         )
+        if verify:
+            frames = changes["shots"].setdefault("initial", {})
+            for scheme in report["samples"]["initial"]["text"]:
+                frames.setdefault(scheme, (None, None))
+            if not report.get("_screenshot_mime") or frames.get("light") != (
+                report.get("_screenshot"), report.get("_screenshot_size")
+            ):
+                frames["light"] = (None, None)
+            changes["boxes"] = {t["where"]: t for t in report["observations"]["targets"]}
+            ink = changes["ink"] = {}
+            for scheme, path, ratio, limit, _ in _contrast_readings(report, changes):
+                key = scheme, path
+                if key in changes["sampled_text"] and key not in changes["indirect"]:
+                    ink[key] = ink.get(key, True) and ratio >= limit
         return report, changes
 
     before, baseline = await measure()
+    initial = baseline
+    visuals = None
+    if verify:
+        cached_source = (url, body, replay_read)
+
+    async def compare(start, finish):
+        return await repair_visual.compare(browser, start["shots"], finish["shots"], mime=before.get("_screenshot_mime"))
+
     contrast_paths = {
         (scheme, path): path for row in before["findings"]
         if row["status"] == "FAIL" and row["rule"] == "color-contrast" and ("ratio" in row or "min_ratio" in row)
         for scheme, path in _occurrences(row, baseline["identical_dark"])
     }
     if archive is not None:
-        cached_source = (url, body, replay_read)
         samples = _contrast_samples(before, baseline)
         faults = set(contrast_paths)
         for scheme, sample in samples.items():
@@ -975,23 +1099,29 @@ async def run_before_after_async(
     applied_css: list[str] = []
     accepted_actions: list[dict[str, Any]] = []
     rejected: list[dict[str, str]] = []
+    verified_sites = []
 
     async def try_patch(
         css: str, js: str, actions: list[dict[str, Any]], *, affected: set[str] | None = None,
     ) -> str | None:
         """Replay accepted work plus one atomic candidate; commit only on strict progress."""
-        nonlocal current, baseline
+        nonlocal current, baseline, visuals
         authored = actions[0].get("source") == "llm"
         rule = actions[0]["rule"]
         prior_dark = baseline["identical_dark"]
         sites = _rule_sites(current, rule, prior_dark) if authored else {}
         if authored and not sites:
-            return "No applicable finding remains; preserve the intentional or exempt design."
+            return "No applicable measured finding remains; missing evidence or an intentional or exempt design is not a fault."
         guarded = reviewed_changes.guarded_step(
             css, js, _protected_sites(current),
-            selector=actions[0]["selector"] if authored else None, sites=list(sites),
+            selector=actions[0]["selector"] if authored else None,
+            sites=sorted({_base_selector(place) or "document" for _, place in sites}),
         )
-        cand, changes = await measure([*applied_steps, (guarded, None)])
+        pictures = [path for _, _, path, via_image in verified_sites if via_image]
+        pictures.extend(path for (_, path), row in sites.items() if row.get("audit") in ("image-alt", "link-name"))
+        cand, changes = await measure([*applied_steps, (guarded, None)], pictures=pictures)
+        if new_resource:
+            return "Change requested a resource outside the frozen original capture."
         if changes.get("protected"):
             return "Change would alter an inactive, uncertain, exempt or intentional element."
         if changes.get("stale"):
@@ -1003,9 +1133,9 @@ async def run_before_after_async(
 
         moved = changes.get("moved", {})
         final_dark = changes["identical_dark"]
-        new_risks = _risks(cand, {}, changes["overlap_pairs"], final_dark) - _risks(
-            current, moved, baseline["overlap_pairs"], prior_dark
-        )
+        existing = _risks(current, moved, baseline["overlap_pairs"], prior_dark)
+        remaining = _risks(cand, {}, changes["overlap_pairs"], final_dark)
+        new_risks = remaining - existing
         if new_risks:
             if affected is not None:
                 original = {new: old for old, new in moved.items()}
@@ -1013,20 +1143,60 @@ async def run_before_after_async(
             kind, place = next(iter(new_risks))
             if len(kind) == 2:
                 return f"New overlap between {kind[0]} and {kind[1]}."
-            status, rule, audit, reason, scheme = kind
-            fault = audit or reason or rule
-            return f"New {status}: {rule} ({fault}, {scheme}) at {place or 'group'}."
+            status, rule, cause, scheme, *_ = kind
+            return f"New {status}: {rule} ({cause or rule}, {scheme}) at {place or 'group'}."
         if _coverage_lost(current, cand, baseline, changes):
-            return "Lost measurement coverage for text or targets."
-        # Fixing one member can leave a group open. Merely merging groups
-        # must not earn credit, nor may the reported severity totals worsen.
-        if _score(cand) > _score(current) or _score(cand, per_site=changes) >= _score(current, per_site=baseline):
-            return "No progress in FAIL, REVIEW or UNKNOWN counts."
+            return "Lost direct measurement coverage for text, controls or protected sites."
+        # Grouping can leave row counts equal. Require a real occurrence to
+        # clear, without buying a new review with a reduction in failures.
+        if any(n > old for n, old in zip(_score(cand), _score(current))) or not any(
+            place and len(kind) > 2 and kind[0] in ("FAIL", "REVIEW") and (kind, place) not in remaining
+            for kind, place in existing
+        ):
+            return "No progress without worsening FAIL, REVIEW or UNKNOWN counts."
 
-        if authored:
-            remaining = _rule_sites(cand, rule, final_dark)
-            if not any(remaining[site] < sites[site] for site in changes["matched"]):
-                return "No progress on the proposed rule at the reviewed selector."
+        if verify:
+            cleared = []
+            if authored:
+                matched = set(changes["matched"])
+                for (kind, place), row in sites.items():
+                    if (kind, place) in remaining or (_base_selector(place) or "document") not in matched:
+                        continue
+                    # A reference to an empty label can silence a markup
+                    # warning. Check the control's actual new name witness.
+                    via_image = row.get("audit") == "image-alt"
+                    if (row.get("audit") in ("button-name", "aria-command-name", "link-name", "label",
+                                             "select-name", "placeholder-only", "aria-input-field-name",
+                                             "aria-toggle-field-name", "input-button-name", "input-image-alt")
+                            and place not in (changes["unnamed"] if place in baseline["anchors"] else changes["anchors"])):
+                        if row["audit"] != "link-name" or place not in changes["alternatives"]:
+                            return "No measured name for the reviewed control."
+                        via_image = True
+                    cleared.append((row, kind[3], place, via_image))
+                if not cleared:
+                    return "No progress on the proposed rule at the reviewed selector."
+            # A later edit can move a repaired node or turn its reading into
+            # an exception without introducing a new finding.
+            for row, scheme, path, via_image in chain(verified_sites, cleared):
+                if not _verified_site(row, scheme, moved.get(path, path), cand, changes, via_image):
+                    return f"Missing direct {scheme} measurement for the repaired {row['rule']} site."
+
+            # Authored evidence compares adjacent steps. Mechanical passes
+            # need only the original-to-preview comparison, not another replay.
+            start = baseline if authored else initial
+            compared = await compare(start, changes)
+            if not repair_visual.complete(compared):
+                return "Incomplete visual comparison: missing or undecodable before/after frame."
+            visuals = compared if start is initial else None
+            if authored:
+                actions[0]["verification"] = {
+                    "before": {s: current["counts"][s] for s in ("FAIL", "REVIEW", "UNKNOWN")},
+                    "after": {s: cand["counts"][s] for s in ("FAIL", "REVIEW", "UNKNOWN")},
+                    "visuals": compared["initial"], "regressions": [],
+                }
+                verified_sites.extend(cleared)
+            if moved:
+                verified_sites[:] = [(row, scheme, moved.get(p, p), via) for row, scheme, p, via in verified_sites]
 
         # A later proposal may introduce another theme. Check the earlier
         # guards there too, not just the last edit on the resulting DOM.
@@ -1043,17 +1213,10 @@ async def run_before_after_async(
         current, baseline = cand, changes
         return None
 
-    if proposals is not None:
-        for group in proposals:
-            patch = reviewed_changes.compile_group(group)
-            if not any(
-                row.get("rule") == group["rule"] and row.get("status") in ("FAIL", "REVIEW", "UNKNOWN")
-                for row in current["findings"]
-            ):
-                continue
-            reason = await try_patch(*patch)
-            if reason:
-                rejected.append({"rule": group["rule"], "detail": group["detail"], "reason": reason})
+    for group, patch in groups:
+        reason = await try_patch(*patch)
+        if reason:
+            rejected.append({"rule": group["rule"], "detail": group["detail"], "reason": reason})
 
     def mechanical(rule: str | None = None, selectors: set[str] | None = None):
         return build_patch(
@@ -1115,8 +1278,20 @@ async def run_before_after_async(
             break
 
     after = current
-    if archive is not None and after is before:
+    if verify and after is not before and visuals is None:
+        # Several authored steps, no mechanical follow-up. Adjacent pairs
+        # cannot be added together to describe the original-to-final image.
+        visuals = await compare(initial, baseline)
+        if not repair_visual.complete(visuals):
+            rejected.extend(dict(rule=a["rule"], detail=a["detail"].removeprefix("LLM: "),
+                                 reason="Incomplete original-to-final visual comparison.") for a in accepted_actions)
+            accepted_actions.clear()
+            applied_steps.clear()
+            applied_css.clear()
+            after = before
+    if verify and after is before:
         after, baseline = await measure()
+        visuals = await compare(initial, baseline)
     readings = _remeasured(contrast_paths, after, baseline) if after is not before else []
     result = {
         "before_report": before,
@@ -1128,6 +1303,13 @@ async def run_before_after_async(
         "rejected": rejected,
         "delta": _delta_summary(before, after),
     }
+    if verify:
+        result["visuals"] = visuals
+        dark = visuals["initial"].get("dark")
+        result["dark_screenshots"] = {
+            side: capture["shots"]["initial"]["dark"][0]
+            for side, capture in (("before", initial), ("after", baseline))
+        } if dark and dark["compared_pixels"] else {}
     if archive is not None:
         for row in readings:
             scheme, where = row["scheme"], row["where"]
@@ -1135,7 +1317,7 @@ async def run_before_after_async(
                 samples[scheme]["after"] = {key: row[key] for key in ("ratio", "limit", "method")}
                 samples[scheme]["after_where"] = contrast_paths[scheme, where]
         result["remeasured"] = [r for r in readings if (r["scheme"], r["where"]) in faults]
-        capture, result["dark_screenshots"] = await archive(browser, cached_source, applied_steps, result)
+        capture, _ = await archive(browser, cached_source, applied_steps, result)
         capture["contrast_samples"] = list(samples.values())
         result["capture"] = capture
     return result

@@ -1676,7 +1676,7 @@ def view_constitution(rules, by_rule, looks, evidence, checks, art_ref=None, com
         "- [ontology.json](ontology.json) — full JSON ontology graph, mechanisms, caveats, and closure",
         "- [ontology.ontopsy](ontology.ontopsy) — Ontopsy DSL export",
         "- [ontology.ontopsy.json](ontology.ontopsy.json) — Ontopsy IR JSON export",
-        "- [Download ontology.on2](ontology.on2) — Ontopsy snapshot of the same IR JSON, not a certificate",
+        "- [Download ontology.on2](ontology.on2) — native ON2 v1 archive of the same Ontopsy IR JSON and its dependent rulebook graph, not a certificate",
         "- [ontology-ir.json](ontology-ir.json) — merged UML/ontology IR export",
     ])
     return "\n".join(lines) + "\n"
@@ -1827,7 +1827,7 @@ def main():
         audit_meta = _audit_meta_js(ont_data, primaries)
 
         payload = ontology_on2.encode(ontopsy_ir)
-        with ontology_on2.build_snapshot(payload, args.ontopsy_on2) as archive:
+        with ontology_on2.build_snapshot(payload, ont_data, args.ontopsy_on2) as archive:
             views["ontology.ontopsy.json"] = payload
             views["ontology.on2"] = archive
             VIEWS.mkdir(exist_ok=True)

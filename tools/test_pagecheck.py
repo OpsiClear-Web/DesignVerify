@@ -621,6 +621,20 @@ PAGES = {
         '<button disabled>Inactive</button><button>Active</button><button aria-disabled="true">Pending</button>'
         '<p hidden>Hidden</p><a href="javascript:void(0)" onclick="toggle_search()">Search</a>'
         '<a href="javascript:open_help()">Help</a>'),
+    "labels with more than one purpose": page(
+        "button {appearance:none;display:block;font:inherit;background:none;border:0;padding:0}"
+        ".ink {display:block;color:#aaa;background:white;padding:4px}",
+        '<div aria-hidden=true><button class=ink id=save>Save changes</button></div>'
+        '<button aria-label="Pay now"><span class=ink id=pay aria-hidden=true>Pay now</span></button>'
+        '<label for=locked aria-disabled=true><span class=ink id=old>Old address</span>'
+        '<a class=ink id=edit href="/edit">Change address</a></label>'
+        '<input id=locked disabled aria-labelledby="shared street" aria-describedby="help">'
+        '<span id=shared aria-hidden=true><span class=ink id=city>City</span></span>'
+        '<label class=ink id=street for=current>Street</label><input id=current aria-labelledby=shared>'
+        '<span class=ink id=help aria-hidden=true>Verify your address first</span>'
+        '<button class=ink id=pending aria-disabled=true aria-labelledby=shared>Confirm</button>'
+        '<span class=ink id=mark aria-hidden=true>Watermark</span>'
+        '<button aria-label=Next><span class=ink id=arrow aria-hidden=true>&gt;</span></button>'),
     "inset search submit": page(
         "form {position:relative;width:300px} input {width:100%;height:44px;box-sizing:border-box;padding-right:44px}"
         "button {position:absolute;right:0;top:0;width:44px;height:44px}",
@@ -967,6 +981,23 @@ class PageObservationTests(LocalPage):
                          [run["where"] for run in (label, first, last, mixed, paragraph)])
         self.assertEqual(report["counts"]["targets"], 5)
         self.assertNotIn("private", json.dumps(report, allow_nan=False))
+
+    def test_active_captions_shared_labels_and_instructions_keep_their_contrast_floor(self):
+        solid = PAGES["labels with more than one purpose"]
+        for pixels in (False, True):
+            with self.subTest(pixels=pixels):
+                html = solid.replace("background:white", "background:linear-gradient(white,#eee)") if pixels else solid
+                report = self.check(html, pixels=pixels)
+                rows = {self.names[r["where"]].split(" ")[0].split("#")[-1]: r
+                        for r in self.found(report, "color-contrast") if "limit" in r}
+                self.assertEqual({key for key, row in rows.items() if row["status"] == "FAIL"},
+                                 {"save", "pay", "edit", "city", "street", "help"})
+                self.assertEqual({key: row.get("review") for key, row in rows.items() if row["status"] == "REVIEW"},
+                                 {"old": "inactive", "pending": "aria-disabled", "mark": "decoration", "arrow": "symbol"})
+                self.assertTrue(all((r.get("audit") == "pixel-contrast") == pixels for r in rows.values()))
+                self.assertIn("keyboard and pointer", rows["pending"]["next"])
+                self.assertIn("decoration", rows["arrow"]["next"])
+                self.assertTrue(any(r.get("audit") == "aria-hidden-focus" for r in report["findings"]))
 
     def test_single_line_button_captions_are_reviewed_against_their_scrolled_target(self):
         report = self.check("""

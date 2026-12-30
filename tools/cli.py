@@ -282,14 +282,16 @@ def _arguments(argv):
 
     vf_cmd = commands.add_parser(
         "verify-fix", allow_abbrev=False,
-        help="verify that a fixed page reduces automated FAILs without introducing regressions",
+        help="compare measurements and screenshots before and after a repair; check for regressions",
     )
     vf_cmd.add_argument("target", metavar="PAGE.html", help="fixed local .html/.htm page or public HTTPS URL")
     vf_src = vf_cmd.add_mutually_exclusive_group(required=True)
-    vf_src.add_argument("--before", metavar="PREV.json", help="prior JSON report from check, diagnose, ui, or audit")
-    vf_src.add_argument("--before-page", metavar="OLD.html", help="previous version of the page to measure and compare")
+    vf_src.add_argument("--before", metavar="PREV.json",
+                        help="diagnostics only: check, diagnose, ui or audit JSON lacks comparable screenshots")
+    vf_src.add_argument("--before-page", metavar="OLD.html",
+                        help="measure the original page and compare screenshots (required for convergence)")
     vf_cmd.add_argument("--root", metavar="DIR", help=_ROOT)
-    vf_cmd.add_argument("--pixels", action="store_true", help="sample rendered screenshot pixels")
+    vf_cmd.add_argument("--pixels", action="store_true", help="also sample composited text contrast")
     vf_cmd.add_argument("--live", action="store_true", help=LIVE_HELP)
     vf_cmd.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps (requires --live)")
     vf_cmd.add_argument("--explore", action="store_true", help=_EXPLORE_HELP)

@@ -20,6 +20,8 @@ Edit the source, not [generated views](../views/). The published pages also open
 | Public commands | [Project dependencies and entry point](../pyproject.toml), [primitives](../tools/primitives.py), [Lean term emitters](../tools/lean_emit.py), [TBox engine](../tools/tbox.py), [catalogue loader](../tools/catalog.py), [HTML views](../tools/views_html.py), [CLI operations](../tools/cli_ops.py), [CLI formatters](../tools/cli_format.py), [CLI analysis](../tools/cli_analysis.py), [command line](../tools/cli.py), [decisions & brief questions](../tools/decisions.py), [ontology engine](../tools/ontology.py), [ontology IR & completeness](../tools/ontology_ir.py), [Target-UI model](../tools/ui_model.py), [UI bridge](../tools/ui_bridge.py), [UI adapters](../tools/ui_adapters.py), [UI tree extractor](../tools/ui_extract.py), [live probes](../tools/live_probes.py), [reasoning calculi](../tools/calculus.py), [calibration benchmark](../tools/benchmark.py), [variant comparison](../tools/compare.py), [closed-loop self-verification](../tools/self_verify.py), [MCP server](../tools/mcp_server.py), [page checker](../tools/pagecheck.py), [Chrome launcher](../tools/chrome.py), [pixel contrast](../tools/pixelcheck.py), [accessibility tree](../tools/axcheck.py), [CI & visual reports](../tools/ci_report.py), [live & keyboard checks](../tools/livecheck.py), [layout blueprint](../tools/blueprint.py), [utility presets](../tools/presets.py), [search core](../tools/search-core.js), [rules search UI](../tools/rules-search-ui.js) and [examples reader](../tools/examples-reader.js). |
 | What the command line and the Audit page measure | [Sampler](../tools/pagecheck.js) and [engine](../tools/findings.js), shared by both. List each rule the engine reports in `RULES` in [pagecheck.py](../tools/pagecheck.py): `designverify rules` reads it to mark what `check` measures. [Looks](../tools/lookcheck.js) have their own engine. Its Python half, [lookcheck.py](../tools/lookcheck.py), lists the rules it tests and repeats its arithmetic. The [Audit page's wording](../examples/audit-findings.js) needs an entry for each rule and reason, and the generated `examples/audit-meta.js` supplies rule metadata. |
 | Evidence ledger | [Ledger](../tools/ledger.py): what counts as evidence, what expires it and the verdict. Its gate follows `missing_blocks`, `must_pass` and `mandatory_pass` in [DesignVerify.lean](../DesignVerify.lean); keep them in step. |
+| Snapshot and repair evidence | [Asserted graph](../tools/ontology_graph.py) and [ON2 exporter](../tools/ontology_on2.py) for the two-entry [snapshot](#refresh-the-on2-snapshot); [visual repair comparison](../tools/repair_visual.py) for frame sizes, hashes and changed pixel counts. |
+| Field evidence | [Capture](../tools/field_capture.py), [scoring and replay](../tools/field_benchmark.py) and [reviewed inputs and baseline](../field/). See [Check the field benchmark](#check-the-field-benchmark). |
 | Instructions for agents | [The skill](../skills/designverify/SKILL.md) for auditing or constraining another design, and [AGENTS.md](../AGENTS.md) for this repository. Link to rules; don't copy them. |
 | Constitution and first principles | [Constitution](constitution.md) and generated [summary](../views/constitution.md) / `views/constitution.html`: axiom families, admission gates, epistemic tiers, practical heuristics and excluded myths. |
 | Source tools (optional & legacy release verifier) | [Brief](../tools/design.py), [guidance](../tools/guidance.py), [measurement](../tools/measure.py), [composition](../tools/composition.py), [layout metrics](../tools/layout_metrics.py), [canvas metrics](../tools/canvas_metrics.py), [shared browser fixture](../tools/test_browser.py), [capture](../tools/capture.py), [designer study](../tools/review.py), [release](../tools/release.py) and [verification](../tools/verification/) |
@@ -48,13 +50,15 @@ For local drafting without Lean installed, `uv run tools/build.py` still validat
 
 ### Refresh the ON2 snapshot
 
-Ordinary builds use the [ON2 lock](../graph/ontology.on2.json) without Ontopsy. If the Ontopsy IR JSON bytes change, review the change, then run with a trusted `ontopsy-on2` executable:
+The [snapshot](../views/ontology.on2) has two entries: `ontology` (the exact `views/ontology.ontopsy.json` bytes) and `graph` (the [asserted rulebook graph](../tools/ontology_graph.py)). The graph declares a dependency on `ontology` and records that exact ontology's semantic digest in `ontology_sha256`. This is a dependency declaration, not proof that the assertions follow from the ontology.
+
+The [ON2 lock](../graph/ontology.on2.json) pins the ontology and graph semantic digests (`semantic_sha256` and `graph_semantic_sha256`). Its `sha256` is the logical archive root, not a file hash. It binds both digests, both entries' exact bytes and the graph index. Ordinary builds use the lock without Ontopsy. **If either entry changes**, review the change and regenerate with a trusted `ontopsy-on2` executable:
 
 ```sh
 uv run tools/build.py --strict --ontopsy-on2 PATH_TO_EXECUTABLE
 ```
 
-The [ON2 exporter](../tools/ontology_on2.py) pins the semantic digest and archive root to the exact JSON bytes. The strict build replaces the lock only after successfully publishing the views. Commit the lock, source and views together. [Check and compare snapshots](guide.md#use-an-on2-snapshot).
+The [exporter](../tools/ontology_on2.py) checks the archive against Ontopsy's raw output. The strict build replaces the lock only after writing the views successfully. Commit the lock, source and views together. [Check and compare snapshots](guide.md#use-an-on2-snapshot).
 
 ### Check the browser pages
 
@@ -106,45 +110,30 @@ uv run designverify self-verify --with-benchmark
 
 ### Check the field benchmark
 
-In a checkout with Chrome, run `uv run --locked tools/field_benchmark.py` (or add `--json`). This needs no network. It compares two different kinds of evidence:
+In a checkout with Chrome, run `uv run --locked tools/field_benchmark.py` offline. It scores [saved observations](../field/observations.json) against [blind labels](../field/review.json), then renders isolated specimens and checks each replay outcome against the [reviewed baseline](../field/baseline.json). A gain elsewhere cannot offset a regression. **Replay tests the detectors, not field recall.**
 
-- **Field observations:** two script-free visits per entry in the [30-site roster](../field/sites.json), sharing the same frozen HTML, same-origin CSS and sample locations. The first uses the defaults. The second adds `--pixels` and explicitly authorized resources. Compare the [saved observations](../field/observations.json) with the [blind labels](../field/review.json), including locations that didn't produce a finding. A whole site's count of failures is not the denominator.
-- **Offline regression cases:** render the captured text colours, typography, control contexts and document conditions on small local pages. Compare each outcome with its label and the [reviewed baseline](../field/baseline.json). A new miss, false alarm or lost measurement can't be offset by an improvement elsewhere. The replay checks the detectors, not the current public sites.
+**2026-12-30 field sample.** We remeasured frozen HTML and same-origin CSS offline in script-free Chrome, at the same sample locations for both visits. The assisted visit added `--pixels` and the 31 [originally approved resource grants](../field/assets.json) for 10 named sites. The [roster](../field/sites.json) covers the original 30 sites plus 70 more: 100 unique host–document pairs across 27 categories, with 171 documented exclusions. This convenience sample is not the held-out Gate #4 corpus. We did not test live deployments or scripted behaviour.
 
-These sites are a varied convenience sample, not a random sample or the held-out Gate #4 corpus. The checks cover text contrast, title presence, language markup and zoom restrictions. They don't establish usability, the accuracy of every rule, or the behaviour of scripts that didn't run. An exempt disabled caption is not an ordinary passing contrast sample. A review request or missing observation is not a true negative.
+Two AI reviewers independently agreed on 1,290 of 1,290 pseudonymous cases without detector information. No humans reviewed them. These were 990 of 1,515 eligible text styles and contexts plus 300 document probes. The labels were:
 
-Two AI reviewers independently labelled the same evidence without seeing detector output. They agreed on 291 text samples and 90 document checks, including two native disabled captions and one unresolved viewport setting. This is a check against separately calculated labels, not independent human review. The text labels apply to the recorded flat colour pairs, not necessarily to final paint over imagery or dynamic content.
+- 1,209 clear and 73 faults: 69 low-contrast flat colour pairs, three missing root `lang` attributes and one zoom restriction. There were no title faults, so title recall is unknown.
+- Four unknown viewport settings, two low-contrast samples with unresolved decorative status and two native disabled exemptions. Both exemptions were retained.
 
-| Snapshot | Labelled faults detected | Missed (REVIEW / UNKNOWN) | False alarms | Confirmed clear |
-| --- | ---: | ---: | ---: | ---: |
-| Previous detector (`293370d`), same static inputs | 9 / 22 | 4 / 9 | 0 | 249 |
-| Current detector, default static | 13 / 22 | 4 / 5 | 0 | 249 |
-| Current detector, pixels and approved resources | 17 / 22 | 0 / 5 | 0 | 294 |
-| Isolated offline cases | 22 / 22 | 0 / 0 | 0 | 352 |
+| Observation | Faults detected | Contrast detected | Missed (REVIEW / UNKNOWN) | False alarms | Confirmed clear |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Field, default | 19 / 73 | 15 / 69 | 27 / 27 | 0 | 663 / 1,209 |
+| Field, pixels and approved resources | 23 / 73 | 19 / 69 | 23 / 27 | 0 | 710 / 1,209 |
+| Isolated offline replay | 73 / 73 | 69 / 69 | 0 / 0 | 0 | 1,207 / 1,209 |
 
-We ran both detector versions on the same freshly captured HTML and same-origin CSS. All 381 labels matched the preceding study, even though some page bytes had changed. The default check gained the EFF dates, two missing language declarations and a zoom restriction. With the authorized stylesheet, four low-contrast Mantine samples moved from REVIEW to FAIL. Both native disabled exemptions were retained. The isolated replay removes real rendering obstacles and **must not** be quoted as field recall.
+Both field visits detected all four document faults. Every miss concerned contrast. In the assisted visit, missing styles left 23 faults at REVIEW. Of the 27 UNKNOWN, 15 lacked media, five involved overlap and seven had pixel readings not comparable to the labelled flat pair. Inspect `field_reading` and `assisted_reading` in `--json`: actual paint over an image cannot validate a different flat background. Neither REVIEW nor UNKNOWN counts as confirmed clear.
 
-Neither visit measured any site completely. We sampled 291 of 499 eligible text styles and contexts. Of 356 clear labels, only 294 were confirmed even with the extra inputs. Some previously measurable text now stays unknown near a header whose size depends on a missing picture. Other gaps include generated content, unavailable styles and colours changed by loading the real stylesheets. The assisted pass measured 5,918 of 7,156 text runs and sized 2,847 of 3,297 controls. Those totals include unsampled runs and can change with layout.
+Assisted coverage, including unsampled runs, was 14,124 of 20,999 text runs and 5,793 of 11,313 controls. No site was measured completely. Of the previous 381 cases, 377 matched by facts and path and had identical replay outcomes. Four contexts changed from hidden hints to active links and were reviewed again. These are not detector gains.
 
-**What the misses mean.** The field scores require the same text node, declared colour pair and typography. `--json` includes both the scored outcome and `field_reading` / `assisted_reading`. If the actual backing is a photograph, a reading of it is useful but cannot validate a label for a different flat colour. It stays UNKNOWN in the flat comparison. No image is assumed to be white.
+**Refresh the evidence.** Work in a separate checkout, retaining the approved baseline for comparison.
 
-For a separate check of the 19 low-contrast pairs, we compared the original, black, white and transparent text fills on script-free copies at 1,280 × 800 CSS px. The changed pixels in the black and white frames located the glyphs. We checked opaque ink against the declared foreground and took the least contrast on the hidden-ink background under those glyphs. Fourteen pairs were below their minimum. The other five had white text over actual imagery and shading, not the white or near-white ancestor:
-
-| Capture and probe | Least-contrasting background under ink | Contrast | Minimum |
-| --- | --- | ---: | ---: |
-| NASA `t01` | `#676c65` | 5.37:1 | 3:1 |
-| NASA `t02` | `#5d5c5a` | 6.68:1 | 3:1 |
-| NASA `t07` | `#6b6963` | 5.49:1 | 4.5:1 |
-| NASA `t09` | `#0f0e0a` | 19.31:1 | 3:1 |
-| GOV.PL `t01` | `#0151a2` | 7.78:1 | 4.5:1 |
-
-An independent AI reviewer checked the colour arithmetic without the detector's verdicts. This spot check is separate from the scores. Values depend on the decoded image, scroll position and layout; the observations don't archive the public pages or pictures. For the two pale `data-disabled` captions, a styling attribute alone didn't establish a native disabled state. Check actual activation before changing the product.
-
-To collect new evidence, run `uv run --locked tools/field_capture.py --collect fresh-observations.json` **only with permission for public HTTPS requests**. Use a new output path. Without `--assets`, neither visit gets extra resources. To opt in, review the [exact grants](../field/assets.json) and add `--assets field/assets.json`. Each list applies only to its named site; unsuccessful and unused grants earn no coverage. The offline benchmark doesn't fetch these URLs.
-
-Check the URLs, capture dates, exclusions and missing inputs before replacing observations. Do not drop difficult cases or import old labels by position. Give a separate reviewer the output of `uv run --locked tools/field_benchmark.py --blind` for the new captures, without the checker’s findings or proposed changes. Keep the evidence fingerprints with the decisions. Investigate discrepancies before accepting a new baseline; CI never writes one.
-
-After adjudication, use `uv run --locked tools/field_benchmark.py --write-baseline --json` to generate a candidate. Inspect the changed case IDs, outcomes and denominators before committing the new evidence, labels and baseline together. Refresh the table above with that capture.
+1. **Only with permission for public HTTPS requests**, run `uv run --locked tools/field_capture.py --collect fresh-observations.json` with a new output path. To allow extra resources on the assisted visit, review the site-specific grants and add `--assets field/assets.json`. Unused or unsuccessful grants earn no coverage. The offline benchmark fetches nothing.
+2. Check URLs, dates, exclusions and missing inputs before placing the new observations in `field/observations.json`. Give independent reviewers only the output of `uv run --locked tools/field_benchmark.py --blind`, without findings or proposed changes. It uses `case-…` pseudonyms. After review, join decisions to true site IDs by the full `evidence_sha256` for each roster entry and observation, never by alias or position. Resolve disagreements and record the labels and fingerprints in `field/review.json`.
+3. With `field/baseline.json` absent **only in the candidate checkout**, run `uv run --locked tools/field_benchmark.py --write-baseline --json`. The command never overwrites an existing baseline. Compare case IDs, evidence, outcomes and denominators with the approved version. Investigate discrepancies before committing the evidence, labels, baseline and updated table together.
 
 ### Encode recurring audit lessons in structure
 

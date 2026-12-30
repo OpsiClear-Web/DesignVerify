@@ -638,6 +638,18 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
     return resolved
 
 
+_PIXEL_NEXT = {
+    None: "Adjust the text or backing colour over the worst-case region of the gradient, image or effect.",
+    "aria-disabled": "Test keyboard and pointer activation. Check contrast over the worst background in every operable state.",
+    "inactive": "Check whether the label is needed independently. Test the field and remeasure when enabled.",
+    "decoration": "Check whether anyone needs to read it. If so, raise its contrast and provide an accessible equivalent.",
+    "symbol": "Determine whether the glyph is language, an essential symbol or decoration. Check essential symbols against adjacent colours.",
+    "styles": "Load the missing stylesheets and repeat the pixel measurement.",
+    "noscript": "Check the rendered contrast in a browser with scripts turned off.",
+    "effect": "Verify the actual composited ink and its worst background before changing colours.",
+}
+
+
 def merge_pixel_runs(report, pixel_runs, bounds):
     """Attach resolved pixel-contrast observations and findings after _recheck() has verified flat runs."""
     if not pixel_runs:
@@ -673,7 +685,7 @@ def merge_pixel_runs(report, pixel_runs, bounds):
             "scheme": row["scheme"],
             "observed": f"{prefix}worst-case pixel {shown} (median {med} over {row['samples_n']} px)",
             "expected": f"at least {row['limit']:g}:1",
-            "next": "Adjust the text or backing colour over the worst-case region of the gradient, image or effect.",
+            "next": _PIXEL_NEXT[review],
             "min_ratio": row["min_ratio"],
             "median_ratio": row["median_ratio"],
             "worst_bg": row["worst_bg"],
@@ -1104,6 +1116,36 @@ _PREVIEW_TRANSITIONS = """const finishPreviewTransitions = () => {
 };"""
 
 
+async def _screenshot(send, evaluate, shots, scheme, *, full_page=False, max_shot_height=4800, shot_format="png"):
+    """Keep the current paint privately, including a failed attempt at a requested theme."""
+    from playwright.async_api import Error
+
+    fmt = "webp" if shot_format == "webp" else "png"
+    params = {"format": fmt, "fromSurface": True}
+    if fmt == "webp":
+        params["quality"] = 82
+    height = 800
+    if full_page:
+        await evaluate("scrollTo({top: 0, behavior: 'instant'})")
+        doc_h = await evaluate(
+            "Math.max(document.documentElement ? document.documentElement.scrollHeight : 0, "
+            "document.body ? document.body.scrollHeight : 0, 800)"
+        )
+        height = max(800, min(int(doc_h + 0.9999), int(max_shot_height)))
+        params["captureBeyondViewport"] = True
+        params["clip"] = {"x": 0, "y": 0, "width": 1280, "height": height, "scale": 1}
+    try:
+        data = (await send("Page.captureScreenshot", params)).get("data")
+    except (Error, asyncio.TimeoutError):
+        if shots is None:
+            raise
+        data = None
+    shot = (data, [1280, height]) if data else (None, None)
+    if shots is not None:
+        shots[scheme] = shot
+    return shot
+
+
 async def _observe(
     context,
     source,
@@ -1114,6 +1156,8 @@ async def _observe(
     pixels=False,
     ax=False,
     screenshot=False,
+    visuals=None,
+    force_dark=False,
     full_page=False,
     max_shot_height=4800,
     shot_format="png",
@@ -1201,12 +1245,18 @@ async def _observe(
         options = json.dumps(options | dict(limits=policy.LIMITS))
         return await evaluate(f"judgeLook({json.dumps(facts)}, {options})")
 
+    # The paths refer to the DOM immediately before the last reviewed step.
+    # Keep the nodes in the isolated world; return only verified paths.
+    pictures = inject_result.get("review_pictures") if inject_result is not None else None
+
     async def apply_patches():
         if not (inject_steps or inject_js_patch or inject_css):
             return
         await evaluate(_PREVIEW_TRANSITIONS)
         for index, (js_step, css_step) in enumerate(steps):
             if js_step:
+                if pictures and index == len(steps) - 1:
+                    await evaluate(f"const reviewedPictures = {json.dumps(pictures)}.map(p => document.querySelector(p))")
                 result = await evaluate(js_step)
                 if inject_result is not None:
                     # Every visit must replay every accepted step successfully.
@@ -1240,6 +1290,31 @@ async def _observe(
         await evaluate("\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in _SCRIPTS))
         await apply_patches()
         await settle()
+        if pictures:
+            moved = inject_result.get("moved", {})
+            paths = [moved.get(p, p) for p in pictures] if moved else pictures
+            # An empty alt marks decoration but cannot name a link. A hidden
+            # image or an overridden name isn't evidence of a child alternative.
+            observed = await evaluate(r"""(paths => {
+                const shown = el => el.checkVisibility({checkVisibilityCSS:true, checkOpacity:true}) &&
+                    !el.closest('[aria-hidden=true i],[inert],noscript');
+                return paths.filter((path, i) => {
+                    const el = reviewedPictures[i];
+                    if (!el || el !== document.querySelector(path) || !shown(el)) return false;
+                    if (el.matches('img')) return el.hasAttribute('alt');
+                    if (!el.matches('a[href]:not([aria-labelledby],[aria-labeledby])')) return false;
+                    for (const img of el.querySelectorAll('img[alt]')) {
+                        if (img.getAttribute('alt').trim() && shown(img) &&
+                            img.closest('a[href],button,[aria-labelledby],[aria-labeledby],[aria-label],[role]') === el)
+                            return true;
+                    }
+                    return false;
+                });
+            })(""" + json.dumps(paths) + ")")
+            if "alternatives" in inject_result:
+                inject_result["alternatives"].intersection_update(observed)
+            else:
+                inject_result["alternatives"] = set(observed)
 
     async def screens(scheme="light", **options):
         found, late, pixel_runs = [], ["document", "fonts"], []
@@ -1260,30 +1335,20 @@ async def _observe(
             await settle()
         return found, pixel_runs
 
+    shots = None
+    if visuals is not None:
+        visuals["initial"] = shots = {}
+
+    async def photograph(scheme):
+        return await _screenshot(send, evaluate, shots, scheme, full_page=full_page,
+                                 max_shot_height=max_shot_height, shot_format=shot_format)
+
     await visit()
     day, night, asked = await look(), None, {}
-    screenshot_b64 = None
-    screenshot_size = None
+    screenshot_b64 = screenshot_size = None
     screenshot_mime = "image/webp" if shot_format == "webp" else "image/png"
-    if screenshot:
-        fmt = "webp" if shot_format == "webp" else "png"
-        params = {"format": fmt, "fromSurface": True}
-        if fmt == "webp":
-            params["quality"] = 82
-        if full_page:
-            await evaluate("scrollTo({top: 0, behavior: 'instant'})")
-            doc_h = await evaluate(
-                "Math.max(document.documentElement ? document.documentElement.scrollHeight : 0, "
-                "document.body ? document.body.scrollHeight : 0, 800)"
-            )
-            cap_h = max(800, min(int(doc_h + 0.9999), int(max_shot_height)))
-            params["captureBeyondViewport"] = True
-            params["clip"] = {"x": 0, "y": 0, "width": 1280, "height": cap_h, "scale": 1}
-            screenshot_size = [1280, cap_h]
-        else:
-            screenshot_size = [1280, 800]
-        shot = await send("Page.captureScreenshot", params)
-        screenshot_b64 = shot.get("data")
+    if screenshot or shots is not None:
+        screenshot_b64, screenshot_size = await photograph("light")
     ax_data = await axcheck.inspect_ax_tree(send) if ax else None
     blueprint = await evaluate("extractBlueprint(globalThis)") if decompose else None
     light, pixel_runs = await screens("light")
@@ -1313,7 +1378,8 @@ async def _observe(
             solid = await look()
             await send("Emulation.setEmulatedMedia", dict(features=[]))
         asked[name] = dict(layers=solid["layers"])
-    has_dark = any(_DARK.search(text) for text in capture.sources)
+    # A proposal can introduce dark CSS. Compare it with a measured dark baseline.
+    has_dark = force_dark or any(_DARK.search(text) for text in capture.sources)
     if not has_dark and (inject_steps or inject_js_patch or inject_css):
         # Guarded proposals install CSS inside a script. Check the parsed styles,
         # not the script's other data, on both the first attempt and replay.
@@ -1327,6 +1393,8 @@ async def _observe(
         await page.emulate_media(color_scheme="dark")
         await visit()
         night = await look()
+        if shots is not None:
+            await photograph("dark")
         dark, dark_pixels = await screens("dark", captions=False)
         pixel_runs.extend(dark_pixels)
     capture.finish_visit()
@@ -1358,7 +1426,12 @@ async def _observe(
                     | {place for row in keyboard_findings for place in row.get("places") or [row["where"]]}
                     | {row["id"] for row in pixel_runs})
     report["names"] = dict(zip(places, await sample(names=places)))
-    _recheck(samples, report, bounds, identical_dark=inject_result.get("identical_dark") if inject_result is not None else None)
+    symbols = inject_result.get("symbol_ink") if inject_result is not None else None
+    _recheck(samples, report, bounds, symbol_ink=symbols,
+             identical_dark=inject_result.get("identical_dark") if inject_result is not None else None)
+    if symbols:
+        # A flat pair alone cannot settle another reading over a different backing.
+        symbols.difference_update((r["scheme"], r["id"]) for r in pixel_runs)
     if inject_result is not None:
         # The report groups overlaps by involved controls. Preserve the actual
         # pairs privately for preview comparisons, even if the totals tie.
@@ -1393,13 +1466,16 @@ async def _observe(
     return report, blueprint, has, dark is not None, ax_data, screenshot_b64, screenshot_size, screenshot_mime
 
 
-def _recheck(samples, report, bounds, *, identical_dark=None):
+def _recheck(samples, report, bounds, *, identical_dark=None, symbol_ink=None):
     """Judge the recorded samples again with exact arithmetic. Stop if findings.js gave any other answer."""
     ratios, expected, measured = {}, set(), {}
     gaps = {code for screen in samples["light"] for _, code in screen["missing"]}
 
     def text(_, run, floor, ratio):
         ratios[scheme, run["id"]] = ratio
+        if (symbol_ink is not None and run.get("review") == "symbol" and "styles" not in gaps
+                and ratio >= max(bounds["text_ratio"], bounds["ui_ratio"])):
+            symbol_ink.add((scheme, run["id"]))
         if ratio < floor:
             expected.add(("color-contrast", run["id"], scheme, "REVIEW" if run.get("review") or "styles" in gaps else "FAIL"))
 
@@ -1436,7 +1512,8 @@ def _recheck(samples, report, bounds, *, identical_dark=None):
         if any(key not in published or published[key] is not page[key] for key in ("language", "title", "zoom_locked")):
             raise ValueError(_DISAGREE)
         # Absence in static HTML is observed even when the scripted result is unknown.
-        status = "REVIEW" if page["live"] and "scripts" in gaps else "FAIL"
+        pending = [code for code in ("scripts", "unsettled") if code in gaps]
+        status = "REVIEW" if page["live"] and pending else "FAIL"
         if not page["language"]:
             if page["lang_given"]:
                 document["html-lang-valid"] = ("type-language", "html", "FAIL")
@@ -1461,7 +1538,7 @@ def _recheck(samples, report, bounds, *, identical_dark=None):
         if audit in ("html-has-lang", "html-lang-valid", "document-title", "meta-viewport"):
             status = row["status"]
             if (document.pop(audit, None) != (row["rule"], row["where"], status)
-                    or row.get("unless") != (["scripts"] if status == "REVIEW" else None)
+                    or row.get("unless") != (pending if status == "REVIEW" else None)
                     or row.get("reason") != ("viewport" if status == "UNKNOWN" else None)):
                 raise ValueError(_DISAGREE)
         elif (row["status"] == "FAIL" and "audit" not in row or "ratio" in row
@@ -1477,6 +1554,8 @@ def _recheck(samples, report, bounds, *, identical_dark=None):
         # measured still holds the raw *dark* flat runs. Only identical
         # criteria let judgeText and the independent check share a ratio.
         identical_dark.update(where for where in measured if ("dark", where) not in ratios)
+        if symbol_ink:
+            symbol_ink.update(("dark", where) for where in identical_dark if ("light", where) in symbol_ink)
     if whole:
         obs = report["observations"]
         if not gaps & {"styles", "fonts"} and any(screen["runs"] or screen.get("pixel_ids") for screen in samples["light"]):
@@ -1520,6 +1599,8 @@ async def _inspect(
     pixels=False,
     ax=False,
     screenshot=False,
+    visuals=None,
+    force_dark=False,
     full_page=False,
     max_shot_height=4800,
     shot_format="png",
@@ -1535,7 +1616,8 @@ async def _inspect(
     try:
         observed = await _observe(
             context, source, bounds, decompose=decompose, looks=looks, pixels=pixels, ax=ax, screenshot=screenshot,
-            full_page=full_page, max_shot_height=max_shot_height, shot_format=shot_format,
+            visuals=visuals, force_dark=force_dark, full_page=full_page, max_shot_height=max_shot_height,
+            shot_format=shot_format,
             inject_css=inject_css, inject_js_patch=inject_js_patch,
             inject_steps=inject_steps, keyboard=keyboard, inject_result=inject_result,
         )
@@ -1573,7 +1655,7 @@ async def _inspect(
              f"faults in the markup, language, title, phone viewport, overflow and looks.{pixel_note}{ax_note} "
              f"{action_note} Not compliance or release approval.")
     out = dict(scope=scope, looks=has, **report) | (dict(blueprint=blueprint) if decompose else {})
-    if screenshot_b64:
+    if screenshot and screenshot_b64:
         out["_screenshot"] = screenshot_b64
         out["_screenshot_size"] = screenshot_size
         out["_screenshot_mime"] = screenshot_mime

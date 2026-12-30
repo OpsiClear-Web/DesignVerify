@@ -12,16 +12,20 @@ from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 
 from playwright.async_api import Error, async_playwright
 
 import catalog
 import chrome
 import pagecheck
-from primitives import parse_json
+from primitives import nonblank, parse_json
 
 
 _FIELD = Path(__file__).resolve().parents[1] / "field"
+_PANEL_SIZE = 100
+_TAGS = ("a|abbr|address|article|aside|b|blockquote|button|caption|cite|dd|div|dt|em|figcaption|footer|h[1-6]|"
+         "header|i|label|legend|li|main|mark|nav|p|q|section|small|span|strong|sub|summary|sup|td|th|time|u")
 _COUNT_KEYS = ("text_runs", "text_unmeasured", "text_skipped", "targets", "targets_unmeasured",
                "FAIL", "REVIEW", "UNKNOWN", "complete")
 
@@ -119,10 +123,13 @@ _READ = r"""(async () => {
     const query = doc('querySelectorAll'), root = doc('documentElement')();
     const parent = own(Node, 'parentElement'), children = own(Element, 'children'), nodes = own(Node, 'childNodes');
     const closest = own(Element, 'closest'), boxes = own(Element, 'getClientRects');
+    const matches = own(Element, 'matches');
     const attr = own(Element, 'getAttribute'), tagOf = own(Element, 'localName');
     const title = doc('title')().trim();
     if (/^(?:access denied|just a moment|permission denied|verify you are human|attention required|request rejected|captcha|robot check)\b/i.test(title)
-        || query('#challenge-form,#cf-challenge-running').length) return null;
+        || query('#challenge-form,#cf-challenge-running').length
+        || (title === 'Vérification en cours' && own(HTMLElement, 'innerText')(doc('body')())
+            .includes('Nous vérifions que cette connexion ne provient pas d’un robot.'))) return null;
     const lang = attr(root, 'lang')?.trim() ?? null;
     const viewport = [...query('meta[name="viewport" i]')];
     const zoom = new Map();
@@ -160,11 +167,14 @@ _READ = r"""(async () => {
         return match && '#' + match.slice(1).map(x => Number(x).toString(16).padStart(2, '0')).join('');
     }
     function context(el) {
-        if (closest(el, 'button:disabled')) return 'disabled';
+        // A nested action is not the caption of an outer disabled button.
+        const owner = closest(el, 'button,a[href],summary,[role=button i],[role=link i],[role=checkbox i],' +
+            '[role=switch i],[role=radio i],[role=tab i],[role=menuitem i],[role=slider i],[tabindex],[onclick]');
+        if (owner && matches(owner, 'button:disabled')) return 'disabled';
         if (closest(el, '[aria-disabled=true i]')) return 'aria-disabled';
-        if (closest(el, '[aria-hidden=true i]')) return 'decorative';
-        if (closest(el, 'button,[role=button i]')) return 'button';
-        if (closest(el, 'a[href],[role=link i]')) return 'link';
+        if (owner && matches(owner, 'button,[role=button i]')) return 'button';
+        if (owner && matches(owner, 'a[href],[role=link i]')) return 'link';
+        if (!owner && closest(el, '[aria-hidden=true i]')) return 'decorative';
         return 'text';
     }
     // No imputed canvas, native paint, alpha, overlays or image-backed samples.
@@ -208,7 +218,7 @@ _READ = r"""(async () => {
     const styles = new Map(), range = doc('createRange')();
     const walker = doc('createTreeWalker')(root, NodeFilter.SHOW_TEXT);
     const excluded = 'head,script,template,style,svg,noscript,code,pre,samp,kbd,textarea,option,select,output,[contenteditable],math';
-    const tags = /^(a|abbr|address|article|aside|b|blockquote|button|caption|cite|dd|div|dt|em|figcaption|footer|h[1-6]|header|i|label|legend|li|main|mark|nav|p|q|section|small|span|strong|sub|summary|sup|td|th|time|u)$/;
+    const tags = /^(""" + _TAGS + r""")$/;
     for (let text; (text = walker.nextNode());) {
         const el = parent(text), tag = tagOf(el);
         if (!tags.test(tag) || closest(el, excluded) || !/\p{L}[\p{M}]*\p{L}|\p{Script=Han}/u.test(text.data)) continue;
@@ -340,18 +350,50 @@ async def _observe(browser, slug, inputs, bounds, *, assets=(), read_asset=None)
                 document=document, eligible_styles=len(styles), samples=samples, assisted=assisted, **direct)
 
 
-def _roster():
-    sites = json.loads((_FIELD / "sites.json").read_text(encoding="utf-8"))
-    urls = [pagecheck._https(site["url"]) for site in sites]
-    if (len(sites) != 30 or len({s["id"] for s in sites}) != 30 or len({u.hostname for u in urls}) != 30
-            or any(u.query or u.geturl() != s["url"] for u, s in zip(urls, sites))):
-        raise ValueError("Expected 30 distinct public HTTPS sites and IDs")
+def _index(rows, source):
+    if not isinstance(rows, list):
+        raise ValueError(f"{source}: expected a list")
+    result = {}
+    for row in rows:
+        key = row.get("id") if isinstance(row, dict) else None
+        if not nonblank(key) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key) or key in result:
+            raise ValueError(f"{source}: invalid or duplicate id {key!r}")
+        result[key] = row
+    return result
+
+
+def _roster(root=None):
+    path = (_FIELD if root is None else root) / "sites.json"
+    sites = _index(parse_json(path.read_bytes()), path.name)
+    if len(sites) != _PANEL_SIZE:
+        raise ValueError(f"Expected exactly {_PANEL_SIZE} sites")
+    hosts = set()
+    for sid, site in sites.items():
+        if not all(nonblank(site.get(k)) for k in ("name", "category", "url")):
+            raise ValueError(f"{sid}: missing site name, category or URL")
+        url = pagecheck._https(site["url"])
+        if url.query or url.geturl() != site["url"]:
+            raise ValueError(f"{sid}: expected a canonical public URL without a query or fragment")
+        host = url.hostname.rstrip(".").removeprefix("www.")
+        if host in hosts:
+            raise ValueError(f"{sid}: duplicate host")
+        hosts.add(host)
     return sites
 
 
+def _distinct_sources(records):
+    sources = set()
+    for record in records:
+        source = record["source_sha256"]
+        if source in sources:
+            raise ValueError(f'{record["id"]}: duplicate source document')
+        sources.add(source)
+
+
 def _publish(records, output):
-    if [r["id"] for r in records] != [s["id"] for s in _roster()] or not all(r["samples"] for r in records):
+    if [r["id"] for r in records] != list(_roster()) or not all(r["samples"] for r in records):
         raise ValueError("Incomplete field panel")
+    _distinct_sources(records)
     if not any(s["context"] == "disabled" for r in records for s in r["samples"]):
         raise ValueError("No native disabled sample")
     text = ",\n".join(json.dumps(row, separators=(",", ":"), allow_nan=False) for row in records)
@@ -371,14 +413,13 @@ def _grants(path, sites):
 
 async def _collect(output, assets):
     sites = _roster()
-    grants = _grants(assets, sites)
+    grants = _grants(assets, sites.values())
     bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"])
     playwright = await async_playwright().start()
     browser, records = None, []
     try:
         browser = await chrome.launch(playwright, offline=True)
-        for site in sites:
-            slug = site["id"]
+        for slug, site in sites.items():
             print(f"Collecting {slug}", flush=True)
             inputs = _Inputs(*pagecheck._source(site["url"]))
             records.append(await asyncio.wait_for(_observe(browser, slug, inputs, bounds, assets=grants.get(slug, ())),
@@ -391,7 +432,7 @@ async def _collect(output, assets):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--collect", type=Path, required=True, metavar="NEW.json",
-                        help="Fetch the public roster and write a new JSON file after all 30 sites complete")
+                        help=f"Fetch the public roster and write a new JSON file after all {_PANEL_SIZE} sites complete")
     parser.add_argument("--assets", type=Path, metavar="LOCAL.json",
                         help="Also allow these exact HTTPS assets for the pixel visit only: {siteID: [URL, ...]}")
     args = parser.parse_args()

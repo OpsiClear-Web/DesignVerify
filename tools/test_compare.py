@@ -127,6 +127,43 @@ class CompareTests(unittest.TestCase):
             [(f["disposition"], f["disposition_reason"]) for f in (finding, fieldset, pending)],
         )
 
+    def test_frontier_preserves_supported_reviews_and_matrix_distinguishes_unresolved_ones(self):
+        caption = {
+            "rule": "color-contrast", "status": "REVIEW", "where": "Submit",
+            "disposition": "exempt", "disposition_reason": "The button is natively disabled.",
+        }
+        icon = {
+            "rule": "shape-false-affordance", "audit": "decorative-control-mimic",
+            "status": "REVIEW", "where": "Search icon", "disposition": "intentional",
+            "disposition_reason": "The icon occupies reserved space inside the search control.",
+        }
+
+        def variant(label, findings):
+            page = {
+                "counts": dict(text_runs=2, text_unmeasured=0, targets=2, targets_unmeasured=0, complete=True),
+                "sampled_rules": {caption["rule"], icon["rule"]},
+                "findings": findings,
+            }
+            return compare._variant_row(label, label, page, None, None)
+
+        supported = variant("supported", [caption, icon])
+        pending = variant("pending", [dict(f, disposition_reason="") for f in (caption, icon)])
+        for row in (supported, pending):
+            self.assertTrue(row["complete"])
+            self.assertEqual(row["counts"]["REVIEW"], 2)
+            self.assertEqual(row["ai_slop_findings"], 1)
+        self.assertEqual(supported["adverse_ai_slop_findings"], 0)
+        self.assertEqual(pending["adverse_ai_slop_findings"], 1)
+        caption_pending = variant("caption pending", [dict(caption, disposition_reason=""), icon])
+        frontier = compare._compute_pareto_frontier([supported, caption_pending, pending, variant("clear", [])])
+        self.assertEqual(frontier, ["supported", "clear"])
+
+        matrix, differing = compare._build_rule_matrix([supported, pending])
+        self.assertCountEqual(differing, [caption["rule"], icon["rule"]])
+        for row, finding in zip(matrix, (caption, icon)):
+            self.assertEqual(row["statuses"], {"supported": "REVIEW", "pending": "REVIEW"})
+            self.assertEqual(row["reviews"], {"supported": {finding["disposition"]: 1}, "pending": {"unresolved": 1}})
+
     def test_matrix_silence_needs_a_complete_variant_and_a_sample_of_that_rule(self):
         counts = dict(text_runs=3, text_skipped=1, text_unmeasured=0, targets=1, targets_unmeasured=0, complete=True)
         page = {"counts": counts, "findings": [], "sampled_rules": {"color-contrast", "state-target-size"}}

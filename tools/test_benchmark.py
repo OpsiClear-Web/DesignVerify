@@ -240,13 +240,30 @@ class FieldBenchmarkTests(unittest.TestCase):
         report = field_benchmark._score(labels, outcomes)
         metrics = report["aggregate"]
         self.assertEqual(tuple(metrics[k] for k in ("tp", "fp", "fn", "tn")), (1, 2, 3, 1))
-        self.assertEqual(metrics["missed"], {"CLEAR": 1, "REVIEW": 1, "UNKNOWN": 1})
+        self.assertEqual(metrics["missed"], {"CLEAR": 1, "REVIEW": 1, "UNKNOWN": 1, "EXEMPT": 0})
         self.assertEqual(metrics["rates"]["recall"]["value"], 1 / 4)
         self.assertEqual(metrics["rates"]["direct_coverage"], {"numerator": 4, "denominator": 8, "value": .5})
         self.assertEqual(report["per_rule"]["type-language"]["fn"], 1)
+        contrast = report["per_rule"]["color-contrast"]
+        self.assertEqual((contrast["sites"], contrast["count"]), (3, 9))
+        self.assertEqual((contrast["direct"], contrast["abstentions"], contrast["unscored"]), (4, 1, 2))
+        self.assertEqual(contrast["rates"]["abstention_rate"], {"numerator": 1, "denominator": 5, "value": .2})
+        self.assertEqual(contrast["exemptions"], {"labelled": 2, "confirmed": 1, "missed": 1, "wrong": 0})
+        title = report["per_rule"]["state-orientation"]
+        self.assertEqual(title["rates"]["direct_coverage"]["value"], 0)
+        for key in ("recall", "miss_rate", "precision", "false_positive_rate", "exemptions"):
+            self.assertEqual(title["rates"][key], {"numerator": 0, "denominator": 0, "value": None})
         self.assertIsNone(report["per_site"]["three"]["rates"]["direct_coverage"]["value"])
         self.assertEqual(report["ids"]["fp"], ["two/t01", "three/t02"])
         self.assertEqual(report["ids"]["missed_exemption"], ["three/t02"])
+
+    def test_wrong_exemption_is_a_miss_not_a_review_or_direct_measurement(self):
+        result = field_benchmark._score({"site/t01": "fault"}, {"site/t01": "EXEMPT"})
+        metrics = result["per_rule"]["color-contrast"]
+        self.assertEqual((metrics["fn"], metrics["direct"], metrics["abstentions"]), (1, 0, 0))
+        self.assertEqual(metrics["missed"], {"CLEAR": 0, "REVIEW": 0, "UNKNOWN": 0, "EXEMPT": 1})
+        self.assertEqual(metrics["exemptions"]["wrong"], 1)
+        self.assertIsNone(metrics["rates"]["exemptions"]["value"])
 
     def test_case_swaps_and_lost_coverage_cannot_buy_each_other_off(self):
         labels = {"a/t01": "fault", "b/t01": "fault", "a/t02": "clear", "b/t02": "clear",
@@ -258,7 +275,8 @@ class FieldBenchmarkTests(unittest.TestCase):
         self.assertEqual(set(field_benchmark._regressions(labels, before, after)),
                          {"a/t01", "b/t02", "a/t03", "b/t03"})
 
-    def test_blind_review_binds_the_exact_sample_and_rejects_conflicting_labels(self):
+    @staticmethod
+    def _observation():
         obs = {
             "id": "store", "collected": "2026-01-01T00:00:00Z", "source_sha256": "a" * 64, "css_sha256": "b" * 64,
             "browser": "130.0.0.0", "css_count": 1, "eligible_styles": 1, "gaps": [],
@@ -275,6 +293,10 @@ class FieldBenchmarkTests(unittest.TestCase):
                        weight=400, ratio=policy.contrast("#888888", "#ffffff"), limit=4.5, reason="below-limit")
         obs["samples"][0].update(reading=reading, assisted=dict(reading, dv="FAIL", disposition="violation"))
         obs["assisted"] = {k: obs[k] for k in ("counts", "gaps", "document_dv")}
+        return obs
+
+    def test_blind_review_binds_the_exact_sample_and_rejects_conflicting_labels(self):
+        obs = self._observation()
         site = {"id": "store"}
         blind = field_benchmark._blind_site(site, obs)
         self.assertNotIn("FAIL", json.dumps(blind))
@@ -287,7 +309,7 @@ class FieldBenchmarkTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 field_benchmark._labels({"store": blind}, {"store": review | {"labels": invalid}})
         with self.assertRaisesRegex(ValueError, "duplicate"):
-            field_benchmark._index([review, review], "review.json")
+            field_capture._index([review, review], "review.json")
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             baseline = field_benchmark._baseline({"store": blind}, {"store": review}, {
@@ -304,6 +326,37 @@ class FieldBenchmarkTests(unittest.TestCase):
         obs["samples"][0]["fg"] = "#111111"
         with self.assertRaisesRegex(ValueError, "stale flat-pair"):
             field_benchmark._blind_site(site, obs)
+
+    def test_blind_panel_hides_site_identity_and_rejects_repeated_sites(self):
+        obs = self._observation()
+        with TemporaryDirectory() as tmp, patch.object(field_benchmark, "_FIELD", Path(tmp)):
+            root = Path(tmp)
+            sites = [dict(id=f"store-{i}", name=f"Private {i}", category="shop", url=f"https://store-{i}.example/")
+                     for i in range(100)]
+            records = [dict(obs, id=site["id"], source_sha256=f"{i:064x}") for i, site in enumerate(sites)]
+            (root / "sites.json").write_text(json.dumps(sites), encoding="utf-8")
+            (root / "observations.json").write_text(json.dumps(records), encoding="utf-8")
+            out = StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(field_benchmark.main(["--blind"]), 0)
+            text = out.getvalue()
+            for private in ("store-", "Private", "https:", "FAIL", "violation", "ratio", "assisted"):
+                self.assertNotIn(private, text)
+            rows = json.loads(text)
+            fingerprints = {field_benchmark._digest([s, r]) for s, r in zip(sites, records)}
+            self.assertEqual([row["evidence_sha256"] for row in rows], sorted(fingerprints))
+            self.assertEqual([row["id"] for row in rows], ["case-" + digest[:16] for digest in sorted(fingerprints)])
+            records[-1]["source_sha256"] = records[0]["source_sha256"]
+            (root / "observations.json").write_text(json.dumps(records), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate source"):
+                field_benchmark._inputs(root)
+            sites[-1]["url"] = "https://www.store-0.example./another"
+            (root / "sites.json").write_text(json.dumps(sites), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate host"):
+                field_benchmark._inputs(root)
+            (root / "sites.json").write_text(json.dumps(sites[:-1]), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "100 sites"):
+                field_capture._roster(root)
 
     def test_field_readings_do_not_cross_nodes_schemes_or_labelled_surfaces(self):
         first = "html > :nth-child(2) > :nth-child(1) [childNodes[0]]"
@@ -360,6 +413,30 @@ class FieldBenchmarkTests(unittest.TestCase):
         self.assertEqual(blind["samples"][0]["fg"], "#888888")
         for private in ("private-id", "Private wording", url, extra):
             self.assertNotIn(private, json.dumps(obs))
+
+    def test_field_challenge_needs_more_than_a_verification_title(self):
+        head = ('<!doctype html><title>Vérification en cours</title>'
+                '<body style="background:white;color:black"><p>')
+        wait, browser = shared_chrome()
+        url = "https://store.example/"
+        challenge = field_capture._Inputs(url, head + "Nous vérifions que cette connexion ne provient pas d’un robot.", None)
+        with self.assertRaisesRegex(ValueError, "Access challenge"):
+            wait(field_capture._frame(browser, challenge))
+        order = field_capture._Inputs(url, head + "Vérifier ma commande", None)
+        _, styles, _ = wait(field_capture._frame(browser, order))
+        self.assertEqual(styles[0]["tag"], "p")
+
+    def test_field_caption_exemption_stops_at_nested_actions(self):
+        body = ('<!doctype html><style>body{background:white}button{appearance:none;background:white;color:#888}'
+                'a{color:#888}</style><body><button disabled><span>Unavailable</span>'
+                '<a href="/help"><span>Open help</span></a></button>'
+                '<div aria-hidden="true"><a href="/more">More help</a></div></body>')
+        inputs = field_capture._Inputs("https://store.example/", body, None)
+        wait, browser = shared_chrome()
+        _, styles, _ = wait(field_capture._frame(browser, inputs))
+        self.assertEqual({(s["context"], s.get("control")) for s in styles},
+                         {("disabled", "button:disabled"), ("link", None)})
+        self.assertTrue(any(s["tag"] == "span" and s["context"] == "link" for s in styles))
 
     def test_offline_specimens_measure_real_semantics_and_document_probes(self):
         obs = {

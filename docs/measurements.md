@@ -48,12 +48,14 @@ For a dynamic page, wait for a **visible element specific to the expected state*
   wait_for: "#details .price"
 ```
 
+After navigation and each step, live checks and UI extraction wait a bounded time for rendering to settle. `unsettled` marks a gap in that state. Even a stable view can change later: keep `wait_for` specific to the result, not a loading shell. Passive observation can catch short-lived notices and overlays that intercept hits during the observation window. An open dialog or a large layer alone doesn't prove obstruction.
+
 An unsuccessful main-document response, including after an interaction, stops the live check. A successful response alone doesn't identify the right screen: check for sign-in prompts or fallback content. Blocked, failed or still-loading styles, scripts, fonts or media can leave **UNKNOWN** even if some text renders. Don't use fallback colours as evidence for an unavailable background. UI extraction also reports missing evidence such as a truncated tree or a visible frame it didn't inspect.
 
 **Live checks can change server data.** Use only trusted builds you're authorized to test. The page's own scripts still run even without interaction steps.
 
 - **Public HTTPS and localhost:** DesignVerify keeps passive checks but skips automatic keyboard, focus, pointer, form, tab and button probes. Unexercised keyboard interaction needs `REVIEW`. Use only explicitly authorized `--steps`.
-- **Sandboxed local HTML files:** use these for automatic interaction probes and exploratory clicks. `--explore` on `ui`, `diagnose` or `verify-fix` rejects HTTP(S) targets, including localhost. Even `ui --allow-destructive` doesn't override that restriction.
+- **Sandboxed local HTML files:** without `--steps`, automatic hover and focus probes sample control text, including nested labels over gradients, in states they can reach. A gradient change can also distinguish pressed feedback. This isn't coverage of every control or state. `--explore` on `ui`, `diagnose` or `verify-fix` is for exploratory clicks, not pixel measurements of each discovered state. It rejects HTTP(S) targets, including localhost. Even `ui --allow-destructive` doesn't override that restriction.
 
 **Steps can run more than once.** With UI extraction enabled, `compare`, `diagnose` and `verify-fix` replay `--live --steps` in separate browser passes. Use isolated, repeatable fixtures. Never replay actions such as charging a card or sending an order against real services.
 
@@ -118,9 +120,11 @@ By default the checker loads same-origin stylesheets and fonts, but no pictures 
 **A FAIL is scoped to the observation.** A missing language or title in a whole static document is a fault in the supplied HTML. A clear viewport instruction disabling zoom or limiting it below 200% is a fault in the declaration. Neither tells you what scripts will add or which limits a particular phone will enforce. Conflicting or unreadable zoom declarations leave UNKNOWN. Where a script could supply a control's name, a missing name remains REVIEW. Low contrast is REVIEW when the text may be exempt or its real colours aren't known:
 
 - A run without a letter or digit, a control's only letter or the name of an icon in an icon font. An essential symbol needs 3:1.
-- The label of a disabled field, or text in a control with `aria-disabled="true"`, which alone doesn’t stop activation.
-- Text hidden from assistive technology, which may be decoration, and text shown only without scripts.
+- A label used only by a disabled field, or text in a control with `aria-disabled="true"`, which alone doesn’t stop activation.
+- Possible decoration hidden from assistive technology, and text shown only without scripts.
 - Any text while a stylesheet is missing, including one on another host. The same goes for faults in the markup that a style could hide, but not for a missing language or title.
+
+**Visible, meaningful text still counts.** `aria-hidden` doesn't exempt an active button's caption. A disabled field referencing the same label as an enabled one doesn't exempt that label. Check the accessible name and keyboard reachability separately, even when a control declares `aria-disabled`.
 
 **Skipped text has no measured ratio.** A REVIEW for text out of sight, such as in closed menus, screen-reader notes or folded details, is separate from skipped text in natively disabled controls. Check hidden content in the state that shows it. For folded details, check a copy with an `open` attribute on each.
 
@@ -173,23 +177,21 @@ Record your decision and evidence **alongside** the raw report. Neither an excep
 
 ### Recheck a fix
 
-Keep an **unfiltered** report from before the edit. A summary is useful for reading, but keep the full evidence for comparison:
+Keep the original page **and its dependencies** separate from the edited build. For a proposed fix, whether human- or AI-written, measure both under the same conditions:
 
 ```sh
-uv run designverify check page.html --pixels --json > before.json
-# Edit the page, then run:
-uv run designverify verify-fix page.html --before before.json --pixels --json
+uv run designverify verify-fix new/page.html --before-page old/page.html --pixels --json
 ```
 
-Compare like with like: use the same inputs, touch, pixel and accessibility-tree settings, UI scope and states. `measurement.settings` records effective options and a fingerprint of any steps, **not permission to run them**. Supply `--live` and authorized `--steps` explicitly.
+Visual comparison is required by default. `--pixels` adds contrast sampling; it doesn't turn on the comparison. Read `visuals` for the initial view and every named step, in light and any detected dark scheme. Each pair of screenshots must decode. The comparison counts changed pixels in the shared top-left region, not unmatched edges or content outside the captures. A zero difference can accompany a repaired accessible name; a large difference doesn't prove improvement.
 
-A lower count alone doesn't prove a repair. `verify-fix` looks for a comparable measurement in the same state and colour scheme. A unique HTML `id` can help follow an element across a reorder, but reusing the ID on different content isn't enough. Without an ID, the checker looks for a unique fingerprint made from evidence such as the text or control name.
+A lower count alone doesn't prove a repair. A successful check needs comparable measurements, no remaining automated failures and no automated regression. Check new failures, unresolved reviews and coverage gaps even if other findings disappeared. `verify-fix` matches the affected element in the same state and scheme. A unique HTML `id` can help across a reorder, but reusing the ID on different content isn't enough. Without an ID, the checker looks for a unique fingerprint from evidence such as text or a control name.
 
 For example, repainting “Amount due” can resolve a contrast fault. Hiding or removing it, substituting a different paragraph or disabling the action doesn't show that the original text became readable. If a working link changes destination or a scripted click stops producing its observed effect, recheck the task before taking credit for a visual fix. Include a specific `wait_for` when a step should reveal a particular result.
 
-If the match is ambiguous or an older report lacks the necessary evidence, the fault stays **unverified**. Remeasure the original with `--before-page` if you have it. `check --json --summary` keeps the affected locations; `diagnose --json --summary` omits them, so save the full diagnosis for a recheck.
+**Saved JSON is diagnostic only.** `--before before.json` can reveal regressions, but even a full, unfiltered report lacks the paired images and cannot establish a fix. MCP `verify_fix` takes exactly one source: use `before_target` to remeasure, or `before_path` or `before_report` for diagnostics. A saved `measurement.settings` or steps fingerprint never authorizes replay. Supply `--live` and authorized `--steps` explicitly for live comparisons on both builds.
 
-Fingerprints compare observable features, not the underlying code or intent. An indistinguishable replacement can still match; a legitimate rewrite may require a new baseline. Check regressions even if coverage also fell. This comparison doesn't replace an independent [audit](guide.md#verify-with-evidence).
+An ambiguous match stays **unverified**. Fingerprints compare observable features, not the underlying code or intent. An indistinguishable replacement can still match; a legitimate rewrite may require a new baseline. Only `clean` and `converged` exit zero. Neither replaces an independent [audit](guide.md#verify-with-evidence).
 
 ### Read the looks
 
@@ -212,7 +214,9 @@ uv run designverify compare a.html b.html --for brief.yaml --report compare.html
 uv run designverify compare a.html b.html --for brief.yaml --json --summary
 ```
 
-The report keeps incomplete variants visible. Only variants with **complete coverage of the selected checks**, including any UI extraction, compete for the Pareto frontier. UNKNOWN, unmeasured text or controls, or an incomplete capture exclude a variant. A variant drops out if another complete one has no more `FAIL`, AI-slop or `REVIEW` findings in any category and fewer in at least one. The frontier can be empty or include failures. This is not a quality score or an audit verdict.
+The report keeps incomplete variants visible. Only variants with **complete coverage of the selected checks**, including any UI extraction, compete for the Pareto frontier. UNKNOWN, unmeasured text or controls, or an incomplete capture exclude a variant. A variant drops out if another complete one has no more `FAIL`, adverse AI-slop or unresolved `REVIEW` findings in any category and fewer in at least one. The frontier can be empty or include failures. This is not a quality score or an audit verdict.
+
+AI-slop counts against a variant only for `FAIL` or unresolved `REVIEW`. The totals still include reviews with evidence of an intentional design or exemption. The rule matrix highlights differences in review breakdown even when both cells say `REVIEW`. An exemption is not a pass.
 
 | Exit | Meaning |
 | --- | --- |

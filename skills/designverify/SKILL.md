@@ -25,13 +25,13 @@ For MCP, launch `uv run designverify mcp` from the same checkout or use the same
 
 With UI extraction enabled, `compare`, `diagnose` and `verify-fix` replay `--live --steps` in separate browser passes. Use isolated, repeatable fixtures. Never run a step that could charge, publish or otherwise commit a change twice against a real service.
 
-For dynamic content, use a uniquely named step with `wait_for: "#results .item"` to wait for a visible element specific to the expected state, with or without an authorized action. `initial` is reserved and measured separately. A successful load alone doesn't show that the intended state rendered. Report missing inputs, truncated UI trees and uninspected frames as gaps, not passes.
+For dynamic content, use a uniquely named step with `wait_for: "#results .item"` to wait for a visible element specific to the expected state, with or without an authorized action. `initial` is reserved and measured separately. Settling is bounded: even a quiet page can change later. Report `unsettled` states, missing inputs, truncated UI trees and uninspected frames as gaps, not passes.
 
 ## Read the evidence
 
 Read `measurement.status`, `complete`, counts and gaps together. A run can fail and be incomplete. Distinguish measured faults from unresolved questions and supported exceptions or intentional choices. `check --baseline` filters findings, status counts and exit code to new problems; `measurement` still covers the full run.
 
-Save unfiltered evidence for `verify-fix`. Match `measurement.settings`, UI scope and states. A saved run never authorizes `--live` or replaying steps. Lost samples, including text in just one theme, aren't proof of repair. Get comparable evidence before claiming progress.
+Keep the original build for `verify-fix PAGE --before-page OLD.html`. Require comparable measurements, decoded screenshot pairs for each state and scheme, and no automated regression. Lost samples, even in one theme, aren't proof of repair. Saved JSON (`--before`) is diagnostic only and never authorizes `--live` or replaying steps.
 
 ## Context-window and delegation guard
 

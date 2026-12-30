@@ -45,12 +45,13 @@ _CAPTURE_GAPS = {
     "limit": "the UI node limit was reached and additional nodes were omitted",
     "media": "content inside a visible frame or other media was not captured",
     "scripts": "page scripts were not run or did not finish loading",
+    "unsettled": "rendered content or controls did not settle within the observation window",
     "styles": "a stylesheet was unavailable",
     "fonts": "fonts were unavailable or had not settled",
     "resources": "a page resource was blocked or unavailable",
     "shadow": "part of the shadow tree was not captured",
 }
-_TREE_GAPS = frozenset({"limit", "media", "scripts", "shadow", "styles"})
+_TREE_GAPS = frozenset({"limit", "media", "scripts", "shadow", "styles", "unsettled"})
 
 UI_MODEL_RULES = frozenset({
     "shape-signifiers",
@@ -789,6 +790,16 @@ def _adopted_rule_ids() -> frozenset[str]:
     return frozenset(r["id"] for r in rules if catalog.adopted(r))
 
 
+def _inactive(states):
+    """Platform-disabled or inert, not merely declared unavailable to assistive technology."""
+    return states.get("disabled") is True or states.get("inert") is True
+
+
+def _unavailable(states):
+    """Neither actual nor declared unavailable controls are candidates for action evidence."""
+    return _inactive(states) or states.get("aria_disabled") is True
+
+
 def _check_snapshots(snapshots: list[dict], emit) -> None:
     """Provers 1-5 & 10: cross-channel contradictions on every UISnapshot."""
     for snap in snapshots:
@@ -812,10 +823,10 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
         # Only weaken claims that depend on an omitted input. A contradiction
         # between two recorded labels, for instance, survives a truncated tree.
         tree_gaps = gaps & _TREE_GAPS
-        rendering_gaps = gaps & {"styles", "scripts"}
-        heading_gaps = gaps & {"limit", "styles", "scripts", "fonts"}
-        label_gaps = gaps & {"limit", "scripts", "shadow"}
-        script_gaps = gaps & {"scripts"}
+        rendering_gaps = gaps & {"styles", "scripts", "unsettled"}
+        heading_gaps = gaps & {"limit", "styles", "scripts", "fonts", "unsettled"}
+        label_gaps = gaps & {"limit", "scripts", "shadow", "unsettled"}
+        name_gaps = gaps & {"scripts", "unsettled"}
         vp = snap.get("viewport") or {}
         vp_area = (vp["w"] * vp["h"]) if (_finite_num(vp.get("w")) and _finite_num(vp.get("h")) and vp["w"] > 0 and vp["h"] > 0) else None
         nodes = snap.get("nodes") or ()
@@ -875,7 +886,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
             name = (sem.get("name") or "").strip()
             vtext = (sem.get("visible_text") or "").strip()
             visible = vis.get("visible") is not False and states.get("hidden") is not True
-            disabled = states.get("disabled") is True
+            inactive = _inactive(states)
             n_prov = node.get("provenance") or prov
             entity_id = f"{sid}::{nid}"
 
@@ -903,18 +914,27 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                         expected="interactive affordances appear on real UIControl elements with semantic role, name, and keyboard access",
                         next_action="Replace the clickable container with a semantic button/link or add proper role, tabindex, and keyboard activation.",
                     )
-                if kind == "UIControl" and not disabled and looks is False and ptr is False:
+                if kind == "UIControl" and not inactive and looks is False and ptr is False:
+                    declared = states.get("aria_disabled") is True
                     emit(
                         rule="shape-signifiers",
                         audit="missing-signifier",
+                        status="REVIEW" if declared else None,
+                        reason="aria-disabled" if declared else None,
                         unless=rendering_gaps,
                         where=entity_id,
                         entity_id=entity_id,
                         state=sid,
                         provenance=n_prov,
-                        observed=f"visible UIControl (role={role or 'control'}, name={name or 'unnamed'!r}) lacks visual control/pointer affordance",
+                        observed=f"visible UIControl (role={role or 'control'}, name={name or 'unnamed'!r}) lacks visual control/pointer affordance"
+                                 + ("; aria-disabled, activation untested" if declared else ""),
                         expected="interactive controls expose a perceivable visual or cursor signifier",
-                        next_action="Style the control with a distinct interactive affordance (underline, border, button chrome, or pointer cursor).",
+                        next_action=(
+                            "Verify keyboard and pointer activation. If active, correct the disabled state and show an action cue; "
+                            "otherwise keep the unavailable state and keyboard focus distinct."
+                            if declared else
+                            "Style the control with a distinct interactive affordance (underline, border, button chrome, or pointer cursor)."
+                        ),
                     )
 
             # Prover 2a: Visual heading styled as non-heading content (state-semantic-structure).
@@ -948,18 +968,18 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
             # Prover 3: Accessible name, label-in-name, and form label (UIControl).
             if visible and kind == "UIControl":
                 visible_controls.append(node)
-                if not disabled:
+                if not inactive:
                     if not name:
                         emit(
                             rule="state-accessible-names",
                             audit="missing-accessible-name",
-                            unless=script_gaps,
+                            unless=name_gaps,
                             where=entity_id,
                             entity_id=entity_id,
                             state=sid,
                             provenance=n_prov,
-                            observed=f"enabled UIControl (role={role or 'control'}) has an empty accessible name",
-                            expected="every enabled interactive control exposes a non-empty accessible name",
+                            observed=f"visible UIControl (role={role or 'control'}) has an empty accessible name",
+                            expected="every visible control exposes a non-empty accessible name",
                             next_action="Add visible label text, an associated <label>, or an explicit aria-label describing the action.",
                         )
                     elif role not in ("combobox", "listbox") and vtext and _norm_text(vtext) not in _norm_text(name):
@@ -1111,7 +1131,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
         for ctrl in visible_controls:
             sem = ctrl.get("semantics") or {}
             states = sem.get("states") or {}
-            if states.get("disabled") is True:
+            if _inactive(states):
                 continue
             cname = _norm_text(sem.get("name"))
             if not cname:
@@ -1432,8 +1452,7 @@ def _check_behavior_and_intents(
                 sem = ctrl.get("semantics") or {}
                 vis = ctrl.get("visual") or {}
                 ctrl_states = sem.get("states") or {}
-                visible = vis.get("visible", ctrl_states.get("hidden") is not True)
-                if visible is False or ctrl_states.get("disabled") is True:
+                if vis.get("visible") is False or ctrl_states.get("hidden") is True or _unavailable(ctrl_states):
                     continue
                 aff = ctrl.get("affordance") or {}
                 role = (sem.get("role") or "").lower()
@@ -1767,7 +1786,7 @@ def _node_anchors(snapshots, failed=None, *, unnamed=None):
             eligible = (
                 node["kind"] in ("UIControl", "UIContent") and node.get("provenance", "observed") == "observed"
                 and (node.get("visual") or {}).get("visible") is True and not node.get("ambiguous_id")
-                and not states.get("hidden") and not states.get("disabled") and _digest(node.get("dom_identity"))
+                and not states.get("hidden") and not _unavailable(states) and _digest(node.get("dom_identity"))
             )
             candidates[key] = node if eligible and key not in candidates else None
         for node in candidates.values():

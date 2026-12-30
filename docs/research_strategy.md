@@ -70,9 +70,9 @@ Completeness and consistency are checked standalone on every build, with zero ex
    - `views/ontology-ir.json` (unified overlay IR, e.g. for separately installed `umlxx`),
    - `views/ontology.ontopsy.json` (Ontopsy IR JSON),
    - `views/ontology.ontopsy` (Ontopsy DSL),
-   - [views/ontology.on2](../views/ontology.on2) (an archive of the exact Ontopsy IR JSON, not a separate model).
+   - [views/ontology.on2](../views/ontology.on2) (native ON2 v1: the exact Ontopsy IR JSON and a dependent `designverify.rulebook` graph of asserted relationships and citation records, not product observations).
 
-   `designverify ontology --diff OLD_FILE.json` compares an earlier JSON IR snapshot. [Extract the JSON first](guide.md#use-an-on2-snapshot) for ON2. Use `--format dot|mermaid` for graph diagrams.
+   For ON2, [check the trusted root and extract both entries](guide.md#use-an-on2-snapshot). `designverify ontology --diff OLD_FILE.json` compares the ontology IR, not graph assertions. Use `--format dot|mermaid` for graph diagrams.
 
 ## Known Open Boundaries
 

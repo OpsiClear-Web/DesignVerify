@@ -20,6 +20,7 @@ import livecheck
 import measurement
 import ontology
 import pagecheck
+import repair_visual
 import ui_extract
 import ui_model
 
@@ -43,16 +44,10 @@ LIVE_EXPLORE_PAGES: tuple[str, ...] = (
     "views/constitution.html",
 )
 
-KNOWN_SPECIMENS: tuple[dict[str, Any], ...] = (
-    {
-        "page": "index.html",
-        "rule": "color-contrast",
-        "observed": "2.85:1",
-        "foreground": "#999999",
-        "max_count": 1,
-        "reason": "Intentional 2.85:1 contrast counterexample specimen (#sample D-1042) for the interactive landing slider.",
-    },
-)
+# pagecheck's DesignVerify/site/v2 witness for <span id="sample">D-1042</span>
+# in #chart-check > #contrast. It binds the caption, role and surrounding context;
+# a duplicate ID yields no anchor. Review any change to the lesson before updating.
+_HOME_SAMPLE_ANCHOR = "41400a639b4afdba2dcdbf551d15c6fb83a96215b185b6f73ae5a89e317e1441"
 
 EPISTEMIC_BOUNDARY = (
     "Per Constitution A1.1/A7.3, closed-loop self-verification checks formal invariants, "
@@ -186,39 +181,46 @@ def _compact_finding(finding: dict, where: str | None = None) -> dict[str, Any]:
     out = {k: finding.get(k) for k in ("status", "rule", "audit", "where", "observed", "next")}
     if where is not None:
         out["where"] = where
-    for key in ("reason", "scheme", "state", "entity_id", "disposition", "disposition_reason"):
+    for key in ("reason", "scheme", "state", "entity_id"):
         if key in finding:
             out[key] = finding[key]
+    out["disposition"] = intent.disposition(finding)
+    out["disposition_reason"] = intent.explain(finding)
     return out
 
 
 def partition_waived_fails(
     page_rel: str,
     findings: Iterable[dict],
-    names: dict[str, str] | None = None,
+    samples: dict | None = None,
 ) -> tuple[list[dict], list[dict]]:
-    """Split FAIL findings into (unwaived, waived) using strictly bounded KNOWN_SPECIMENS."""
-    norm_page = page_rel.replace("\\", "/")
-    used = [0] * len(KNOWN_SPECIMENS)
-    unwaived: list[dict] = []
-    waived: list[dict] = []
-    for f in findings:
-        if f.get("status") != "FAIL":
-            continue
-        for idx, spec in enumerate(KNOWN_SPECIMENS):
-            if used[idx] >= spec["max_count"] or spec["page"] != norm_page or spec["rule"] != f.get("rule"):
-                continue
-            if any(k in spec and spec[k] != f.get(k) for k in ("observed", "foreground")):
-                continue
-            used[idx] += 1
-            entry = f | {"waiver_reason": spec["reason"]}
-            if names and f.get("where") in names:
-                entry["where_label"] = names[f["where"]]
-            waived.append(entry)
-            break
-        else:
-            unwaived.append(f)
-    return unwaived, waived
+    """Set aside only the landing lesson's independently identified initial failure."""
+    failures = [f for f in findings if f.get("status") == "FAIL"]
+    if page_rel != "index.html" or not samples:
+        return failures, []
+    anchors = samples.get("initial", {}).get("anchors", {})
+    sites = [path for path, anchor in anchors.items() if anchor == _HOME_SAMPLE_ANCHOR]
+    if len(sites) != 1:
+        return failures, []
+
+    # Flat runs always carry a scheme; the initial state omits its name.
+    # An identical dark run is deduplicated by the sampler, not a second waiver.
+    where = f"{sites[0]} [childNodes[0]]"
+    matches = [
+        i for i, f in enumerate(failures)
+        if f.get("where") == where and f.get("rule") == "color-contrast"
+        and "audit" not in f and "places" not in f and "entity_id" not in f
+        and f.get("state", "initial") == "initial" and f.get("scheme") == "light"
+        and f.get("foreground") == "#999999" and f.get("background") == ["#ffffff"]
+        and f.get("observed") == "2.85:1" and f.get("limit") == 4.5
+    ]
+    if len(matches) != 1:
+        return failures, []
+    waived = [failures.pop(matches[0]) | {
+        "waiver_reason": "Intentional 2.85:1 contrast counterexample specimen (#sample D-1042) for the interactive landing slider.",
+    }]
+    intent.annotate(waived)
+    return failures, waived
 
 
 @asynccontextmanager
@@ -246,7 +248,7 @@ async def _inspect_page_shared(browser, target, root, bounds, *, timeout_s=120.0
 async def _measure_target_async(
     browser, target, root, bounds, adopted_ids, *, include_page=True, include_ui=True,
     live=False, steps=(), explore=False, max_states=8, intents_doc=None,
-    touch=False, pixels=False, screenshot=False, looks=(), ax=False, evidence=None, collect_rules=False,
+    touch=False, pixels=False, screenshot=False, looks=(), ax=False, evidence=None, collect_rules=False, visuals=None,
 ):
     """Keep the two detectors separate: a saved report may cover just one of them."""
     page, ui = {}, {}
@@ -254,15 +256,22 @@ async def _measure_target_async(
         if live:
             page = await livecheck._inspect_live_async(
                 target, bounds, root=root, touch=touch, steps=steps, browser=browser, looks=looks, evidence=evidence,
+                visuals=visuals,
             )
         else:
             capture = {"anchors": {}} if evidence is not None else None
             page = await _inspect_page_shared(
                 browser, target, root, bounds, touch=touch, pixels=pixels, screenshot=screenshot, looks=looks, ax=ax,
-                inject_result=capture,
+                inject_result=capture, visuals=visuals,
             )
             if capture is not None:
                 evidence["initial"] = capture
+        if visuals is not None:
+            # Even a capture missing on *both* sides must stay in the denominator.
+            for state, sample in page["samples"].items():
+                shots = visuals.setdefault(state, {})
+                for scheme in sample["text"]:
+                    shots.setdefault(scheme, (None, None))
         page["settings"] = measurement.settings(live=live, touch=touch, pixels=pixels, ax=ax, steps=steps)
         if collect_rules:
             page["sampled_rules"] = pagecheck.sampled_rules(page)
@@ -307,9 +316,11 @@ async def _run_repair_convergence_async(
     """Check detector sensitivity, genuine repairs and rejection of a rewritten specimen."""
     async def audit(html):
         path.write_text(html, encoding="utf-8")
-        sites = {}
-        page, ui = await _measure_target_async(browser, str(path), None, bounds, adopted_ids, evidence=sites)
-        return page, ui, sites
+        sites, visuals = {}, {}
+        page, ui = await _measure_target_async(
+            browser, str(path), None, bounds, adopted_ids, evidence=sites, visuals=visuals,
+        )
+        return page, ui, sites, visuals
 
     with TemporaryDirectory(prefix="dv-converge-") as tmp:
         path = Path(tmp) / "specimen.html"
@@ -317,8 +328,8 @@ async def _run_repair_convergence_async(
         comparable = await audit(_REPLAY_CONVERGENCE_HTML)
         repaired = await audit(_REPAIRED_CONVERGENCE_HTML)
 
-    edits, _, _ = _compare_measurements(comparable, repaired)
-    rewritten, _, _ = _compare_measurements(seeded, repaired)
+    edits, before_measurement, after_measurement = await _compare_measurements(browser, comparable, repaired)
+    rewritten, _, _ = await _compare_measurements(browser, seeded, repaired)
     initial_fails = [f for f in _findings(*seeded[:2]) if f["status"] == "FAIL"]
     repaired_fails = [f for f in _findings(*repaired[:2]) if f["status"] == "FAIL"]
     initial_complete = all(map(_complete, seeded[:2]))
@@ -330,7 +341,7 @@ async def _run_repair_convergence_async(
     converged = (
         initial_complete and repaired_complete and not missing_seeded and all_have_next and not repaired_fails
         and edits["verdict"] == "converged" and {"color-contrast", "state-accessible-names"} <= set(edits["fixed_rules"])
-        and rewritten["verdict"] == "incomplete" and bool(rewritten["unverified_fails"])
+        and rewritten["visuals_complete"] and rewritten["verdict"] == "incomplete" and bool(rewritten["unverified_fails"])
     )
     return {
         "passed": converged,
@@ -338,7 +349,17 @@ async def _run_repair_convergence_async(
         "seeded_rules": list(_CONVERGENCE_SEEDED_RULES),
         "missing_seeded_rules": missing_seeded,
         "same_site_repairs": edits["fixed_rules"],
+        "before_measurement": before_measurement,
+        "after_measurement": after_measurement,
+        "no_regressions": edits["no_regressions"],
+        "visuals": edits["visuals"],
+        "visuals_complete": edits["visuals_complete"],
+        "visual_scope": "Same-site repair replay. " + edits["visual_scope"],
+        "incomplete_reasons": edits["incomplete_reasons"],
+        "review_regressions": edits["review_regressions"],
         "rewritten_specimen": rewritten["verdict"],
+        "rewritten_visuals": rewritten["visuals"],
+        "rewritten_visuals_complete": rewritten["visuals_complete"],
         "all_initial_have_next": all_have_next,
         "initial_fail_count": len(initial_fails),
         "initial_failed_rules": initial_rules,
@@ -380,7 +401,7 @@ def _check_formal_ontology(root: Path) -> tuple[dict[str, Any], dict]:
     return out, intents_doc
 
 
-def _surface_report(checks, ui_findings, pixels):
+def _surface_report(checks, ui_findings, pixels, home_samples=None):
     """One UI audit covers both state-scoped page findings and declared journeys."""
     by_page = defaultdict(list)
     journeys, unresolved, slop = [], [], []
@@ -403,7 +424,7 @@ def _surface_report(checks, ui_findings, pixels):
     for state_id, rel in SELF_PAGES:
         page = checks.get(state_id, ())
         ui = by_page.get(state_id, ())
-        unwaived, waived = partition_waived_fails(rel, chain(page, ui))
+        unwaived, waived = partition_waived_fails(rel, chain(page, ui), home_samples)
         start = len(slop)
         slop.extend({"page": rel, **_compact_finding(f)} for f in chain(page, ui) if _is_ai_slop_finding(f))
         row = {
@@ -415,7 +436,7 @@ def _surface_report(checks, ui_findings, pixels):
             "ai_slop_findings": len(slop) - start,
             "pagecheck_reviews": sum(f["status"] == "REVIEW" for f in page),
             "ui_reviews": sum(f["status"] == "REVIEW" for f in ui),
-            "waived": [_compact_finding(f) | {"waiver_reason": f["waiver_reason"]} for f in waived],
+            "waived": waived,
             "details": [_compact_finding(f) for f in unwaived],
         }
         if state_id not in checks:
@@ -440,6 +461,7 @@ def _surface_report(checks, ui_findings, pixels):
 
 async def _audit_surfaces(browser, root, bounds, adopted_ids, intents_doc, pixels):
     checks, snapshots = {}, []
+    home_samples = None
     for state_id, rel in SELF_PAGES:
         target = root / rel
         if not target.is_file():
@@ -449,6 +471,8 @@ async def _audit_surfaces(browser, root, bounds, adopted_ids, intents_doc, pixel
             timeout_s=360.0 if rel == "views/examples.html" else 240.0,
         )
         checks[state_id] = report["findings"]
+        if rel == "index.html":
+            home_samples = report.get("samples")
         del report
         snaps, _ = await ui_extract._extract_async(
             str(target), root=str(root), browser=browser, initial_state_id=state_id,
@@ -457,7 +481,7 @@ async def _audit_surfaces(browser, root, bounds, adopted_ids, intents_doc, pixel
 
     ui = ui_model.audit_ui_model(snapshots, intents=intents_doc, adopted_rules=adopted_ids)
     ui_model.require_valid_audit(ui)
-    return _surface_report(checks, ui["findings"], pixels)
+    return _surface_report(checks, ui["findings"], pixels, home_samples)
 
 
 async def _audit_live(browser, root, bounds, adopted_ids, enabled, max_states):
@@ -466,7 +490,7 @@ async def _audit_live(browser, root, bounds, adopted_ids, enabled, max_states):
         page, ui = await _measure_target_async(
             browser, str(root / rel), str(root), bounds, adopted_ids, live=True, explore=True, max_states=max_states,
         )
-        unwaived, waived = partition_waived_fails(rel, _findings(page, ui))
+        unwaived, waived = partition_waived_fails(rel, _findings(page, ui), page.get("samples"))
         slop = sum(_is_ai_slop_finding(f) for f in _findings(page, ui))
         pages.append({
             "page": rel,
@@ -475,6 +499,7 @@ async def _audit_live(browser, root, bounds, adopted_ids, enabled, max_states):
             "transitions_explored": ui["stats"]["transitions"],
             "unwaived_fails": len(unwaived),
             "waived_specimens": len(waived),
+            "waived": waived,
             "ai_slop_findings": slop,
             "details": [_compact_finding(f) for f in unwaived],
         })
@@ -782,26 +807,35 @@ def _site_replay(previous, current, before_ui, ui):
 
 
 def compare_fix_findings(
-    before_findings, after_findings, *, attempt: int = 1, incomplete_reasons=(), replay=None,
+    before_findings, after_findings, *, attempt: int = 1, incomplete_reasons=(), replay=None, visuals=None,
 ) -> dict[str, Any]:
     """Compare individual occurrences; missing observations are not evidence of a repair."""
     if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 1:
         raise ValueError("attempt must be an integer >= 1")
+    reasons = set(incomplete_reasons)
+    if visuals is None:
+        visuals = {}
+    visuals_complete = repair_visual.complete(visuals)
+    if not visuals_complete:
+        reasons.add("Visual comparison is incomplete: every measured state and colour scheme needs two readable screenshots. "
+                    "Saved reports cannot supply them. Use --before-page ORIGINAL.html (MCP: before_target).")
     before, uncertain = defaultdict(list), defaultdict(list)
     before_rules, after_rules = set(), set()
     for f in _validated_findings(before_findings):
-        if f.get("status") == "FAIL":
+        if f["status"] == "FAIL":
             before_rules.add(f["rule"])
-        elif f.get("status") != "REVIEW" or _is_placeholder_finding(f):
+        elif f["status"] == "UNKNOWN":
+            reasons.add("Some observations on the original page are unknown.")
+            continue
+        elif _is_placeholder_finding(f) or intent.disposition(f) != "unresolved":
+            # Removing an exempt or intentional observation is not a repair.
             continue
         for key in _occurrence_keys(f):
             where = key[2]
             measured = True
-            if replay is not None and f["status"] == "FAIL":
+            if replay is not None:
                 key, measured = replay(key, f)
             (before if measured else uncertain)[key].append((f, where))
-
-    reasons = set(incomplete_reasons)
     if after_findings is None:
         reasons.add("No findings were supplied for the repaired page.")
     remaining, regressions, new_reviews = [], [], []
@@ -811,10 +845,10 @@ def compare_fix_findings(
             reasons.add("Some observations on the repaired page are unknown.")
             continue
         failure = f["status"] == "FAIL"
-        placeholder = not failure and _is_placeholder_finding(f)
+        advisory = not failure and (_is_placeholder_finding(f) or intent.disposition(f) != "unresolved")
         if failure:
             after_rules.add(f["rule"])
-        elif placeholder and f["rule"] not in before_rules:
+        elif advisory and f["rule"] not in before_rules:
             continue
         for key in _occurrence_keys(f):
             (failed if failure else reviewed).add(_site(key))
@@ -826,10 +860,10 @@ def compare_fix_findings(
                     remaining.append(_compact_finding(f, key[2]))
             elif failure:
                 regressions.append(_compact_finding(f, key[2]))
-            elif not placeholder:
+            elif not advisory:
                 new_reviews.append(_compact_finding(f, key[2]))
 
-    unverified = [_compact_finding(f, where) for group in uncertain.values() for f, where in group]
+    unverified = [_compact_finding(f, where) for group in uncertain.values() for f, where in group if f["status"] == "FAIL"]
     missing_sites = bool(unverified)
     fixed, fixed_reviews = [], []
     for key, unmatched in before.items():
@@ -850,10 +884,13 @@ def compare_fix_findings(
 
     before_cnt = len(fixed) + len(unverified) + len(remaining)
     after_cnt = len(remaining) + len(regressions)
+    regressed_rules = {f["rule"] for f in chain(regressions, new_reviews)}
     if regressions:
         verdict = "regressed"
     elif reasons and (not after_cnt or unverified):
         verdict = "incomplete"
+    elif new_reviews:
+        verdict = "regressed"
     elif not after_cnt:
         verdict = "converged" if before_cnt else "clean"
     else:
@@ -863,7 +900,7 @@ def compare_fix_findings(
         premise_check: dict[str, Any] = {
             "triggered": True,
             "attempt": attempt,
-            "stuck_rules": sorted(after_rules),
+            "stuck_rules": sorted(after_rules | regressed_rules),
             "reason": (
                 "Repeated fix attempt introduced regressions."
                 if verdict == "regressed"
@@ -881,16 +918,22 @@ def compare_fix_findings(
     return {
         "verdict": verdict,
         "converged": verdict in ("clean", "converged"),
-        "no_regressions": not (regressions or reasons),
+        "no_regressions": not (regressed_rules or reasons),
         "incomplete_reasons": sorted(reasons),
+        "visuals": visuals,
+        "visuals_complete": visuals_complete,
+        "visual_scope": (
+            "Overlapping viewport pixels per colour scheme, initially and after named steps, not UI exploration. "
+            "Pixel changes do not establish improvement."
+        ),
         "attempt": attempt,
         "premise_check": premise_check,
         "before_fail_count": before_cnt,
         "after_fail_count": after_cnt,
         "before_rules": sorted(before_rules),
         "after_rules": sorted(after_rules),
-        "fixed_rules": sorted(before_rules - after_rules - {f["rule"] for f in unverified}),
-        "regressed_rules": sorted({f["rule"] for f in regressions}),
+        "fixed_rules": sorted(before_rules - after_rules - regressed_rules - {f["rule"] for f in unverified}),
+        "regressed_rules": sorted(regressed_rules),
         "fixed_fails": fixed,
         "unverified_fails": unverified,
         "remaining_fails": remaining,
@@ -940,6 +983,8 @@ def _changed_outcomes(old, new):
 
 def _coverage_gaps(before_page, before_ui, page, ui, *, previous, current, steps_hash, before_sites=None, after_sites=None):
     source = before_page if before_page is not None else before_ui
+    if previous.get("complete") is not True:
+        yield "The original measurements are incomplete."
     if (source.get("baseline") or {}).get("suppressed"):
         yield "The before report is a filtered baseline, not a full record of the previous findings."
     if previous.get("ui") and before_ui is None:
@@ -1024,7 +1069,11 @@ def _coverage_gaps(before_page, before_ui, page, ui, *, previous, current, steps
                     break
         if _changed_outcomes(prior.get("step_outcomes") or {}, ui["stats"].get("step_outcomes") or {}):
             yield "The measured outcome of a UI interaction step changed or is missing."
-        states = previous.get("ui_states") or (before_ui.get("reachability") or {}).get("reachable_states", ())
+        reach = before_ui.get("reachability") or {}
+        if any(not set(reach.get(key, ())).issubset(ui["reachability"].get(key, ()))
+               for key in ("reachable_states", "reachable_outcomes")):
+            yield "A previously reachable UI state or task outcome is no longer reachable."
+        states = previous.get("ui_states") or ()
         if not set(states).issubset(current.get("ui_states") or ui["reachability"]["reachable_states"]) or _reduced(
             prior, ui["stats"], ("snapshots", "transitions", "intents", "journeys")
         ):
@@ -1040,10 +1089,10 @@ def _coverage_gaps(before_page, before_ui, page, ui, *, previous, current, steps
                     break
 
 
-def _compare_measurements(before, after, *, rows=None, previous=None, attempt=1, steps_hash=None, report_gaps=()):
+async def _compare_measurements(browser, before, after, *, rows=None, previous=None, attempt=1, steps_hash=None, report_gaps=()):
     """Use the same guarded replay in self-verification and verify-fix."""
-    old_page, old_ui, before_sites = before
-    page, ui, after_sites = after
+    old_page, old_ui, before_sites, before_visuals = before
+    page, ui, after_sites, after_visuals = after
     if rows is None:
         rows = _findings(old_page, old_ui)
     if previous is None:
@@ -1051,6 +1100,7 @@ def _compare_measurements(before, after, *, rows=None, previous=None, attempt=1,
     current = measurement.summarize(page, ui)
     diff = compare_fix_findings(
         rows, _findings(page or {}, ui), attempt=attempt,
+        visuals=await repair_visual.compare(browser, before_visuals, after_visuals),
         incomplete_reasons=chain(report_gaps, _coverage_gaps(
             old_page, old_ui, page, ui, previous=previous, current=current, steps_hash=steps_hash,
             before_sites=before_sites, after_sites=after_sites,
@@ -1127,32 +1177,33 @@ def run_verify_fix(
             steps = livecheck.load_steps(steps_path) if steps_path else ()
         intents_doc = ui_model.load_json_or_yaml(Path(intents_path)) if intents_path else None
         async with _browser(live=live, targets=(target, before_target)) as browser:
-            async def measure(path, evidence):
-                return await _measure_target_async(
+            async def measure(path):
+                sites, visuals = {}, {}
+                page, ui = await _measure_target_async(
                     browser, path, root, bounds, adopted_ids, include_page=include_page, include_ui=include_ui,
                     live=live, steps=steps, explore=explore, max_states=max_states, intents_doc=intents_doc,
-                    pixels=pixels, looks=looks, ax=settings.get("ax") is True, touch=touch, evidence=evidence,
+                    pixels=pixels, looks=looks, ax=settings.get("ax") is True, touch=touch, evidence=sites, visuals=visuals,
                 )
+                return page if include_page else None, ui if include_ui else None, sites, visuals
 
-            before_sites, after_sites = {}, {}
             if before_target is not None:
-                old_page, old_ui = await measure(before_target, before_sites)
-                before = old_page, old_ui if include_ui else None, before_sites
+                before = await measure(before_target)
                 rows = previous = None
             else:
                 rows, previous = prior, saved
-                before = prior_page, prior_ui, _saved_sites(prior_page, saved) if prior_page else {}
-            page, ui = await measure(target, after_sites)
-            after = page if include_page else None, ui if include_ui else None, after_sites
-            return _compare_measurements(
-                before, after, rows=rows, previous=previous, attempt=attempt, steps_hash=steps_hash, report_gaps=report_gaps,
+                # A report supplies observations, never pixels or authority to reopen its source.
+                before = prior_page, prior_ui, _saved_sites(prior_page, saved) if prior_page else {}, {}
+            return await _compare_measurements(
+                browser, before, await measure(target), rows=rows, previous=previous, attempt=attempt,
+                steps_hash=steps_hash, report_gaps=report_gaps,
             )
 
     if include_page or include_ui:
         with chrome.wait_for_turn():
             diff, previous, current = asyncio.run(run())
     else:
-        diff = compare_fix_findings(prior, None, attempt=attempt, incomplete_reasons=("UI checks were excluded.",))
+        report_gaps.append("UI checks were excluded.")
+        diff = compare_fix_findings(prior, None, attempt=attempt, incomplete_reasons=report_gaps)
         previous, current = saved, measurement.summarize(None, None)
     return {
         "schema_version": "verify-fix/1",
@@ -1162,8 +1213,7 @@ def run_verify_fix(
         "after_measurement": current,
         **diff,
         "epistemic_boundary": (
-            "Per Constitution A1.1/A7.3, verify-fix confirms automated fault reduction and absence of "
-            "automated regressions only. It does not substitute for independent blind verification "
-            "or human comprehension testing."
+            "Per Constitution A1.1/A7.3, verify-fix compares sampled automated findings and coverage only. "
+            "It does not substitute for independent blind verification or human comprehension testing."
         ),
     }

@@ -127,5 +127,5 @@ Accounted for **104/104** cells (100 covered, 3 vacuous, 1 Tier 3 excluded, 25 h
 - [ontology.json](ontology.json) — full JSON ontology graph, mechanisms, caveats, and closure
 - [ontology.ontopsy](ontology.ontopsy) — Ontopsy DSL export
 - [ontology.ontopsy.json](ontology.ontopsy.json) — Ontopsy IR JSON export
-- [Download ontology.on2](ontology.on2) — Ontopsy snapshot of the same IR JSON, not a certificate
+- [Download ontology.on2](ontology.on2) — native ON2 v1 archive of the same Ontopsy IR JSON and its dependent rulebook graph, not a certificate
 - [ontology-ir.json](ontology-ir.json) — merged UML/ontology IR export

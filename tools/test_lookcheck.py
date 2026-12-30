@@ -35,7 +35,8 @@ class LookTests(unittest.TestCase):
         cls.page.set_default_timeout(120000)
         cls.send = cls.wait(cls.context.new_cdp_session(cls.page)).send
         cls.state = None
-        cls.source = "\n".join(path.read_text(encoding="utf-8") for path in (SOURCE.with_name("colour.js"), SOURCE))
+        cls.source = "\n".join(path.read_text(encoding="utf-8") for path in
+                               (SOURCE.with_name("colour.js"), SOURCE.with_name("pagecheck.js"), SOURCE))
         cls.rules = {rule["id"] for rule in load_yaml(GRAPH / "rules.yaml")}
 
     @classmethod
@@ -202,6 +203,22 @@ class LookTests(unittest.TestCase):
                                (None, "FAIL", "violation")])
         self.assertTrue(all(":nth-child(1) > :nth-child(1) [childNodes" not in r["where"] for r in rows))
         self.assertTrue(all(r["disposition_reason"].strip() for r in rows))
+
+    def test_glass_distinguishes_shared_and_inactive_labels_from_decorative_ink(self):
+        html = self.bar("background:rgba(255,255,255,.5);color:white",
+                        '<button aria-hidden=true>Pay now</button>'
+                        '<label for=old>Old card <a href="/help">Learn why</a></label>'
+                        '<input disabled id=old aria-labelledby=shared>'
+                        '<span id=shared aria-hidden=true>Amount</span><input aria-labelledby=shared>'
+                        '<button aria-label=Next><span aria-hidden=true>&gt;</span></button>')
+        facts = self.sample(html, "a,button {appearance:none;color:inherit;background:none;border:0;font:inherit}"
+                                  "button[aria-label] {border:2px solid black}")
+        self.assertCountEqual([(r["kind"], r.get("review"), r["n"]) for r in facts["reads"]],
+                              [("text", None, 3), ("text", "inactive", 1), ("icon", "decoration", 1)])
+        rows = [r for r in self.judge(facts, "glass")["findings"] if r["rule"] == "color-glass-backdrops"]
+        self.assertCountEqual([(r.get("review"), r["status"]) for r in rows if r["observed"].startswith(("text", "icon"))],
+                              [(None, "FAIL"), ("inactive", "REVIEW"), ("decoration", "REVIEW")])
+        self.assertTrue(any(r["status"] == "FAIL" and r["observed"].startswith("button on glass") for r in rows))
 
     def test_known_backgrounds_can_narrow_the_glass_test(self):
         facts = self.sample(self.bar("background:rgba(0,0,0,.3);color:#fff"))

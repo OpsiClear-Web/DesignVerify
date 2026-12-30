@@ -553,25 +553,32 @@ For separate practice only, open [X in practice mode](../examples/trial-x.html#p
 
 ## Diagnose, UI logic trees, and self-verification
 
-Beyond static checks and manual evidence ledgers, the CLI and MCP server expose four higher-level workflows:
+Beyond static checks and manual evidence ledgers, the CLI and MCP server support these workflows:
 
-- **Formal diagnosis (`diagnose`):** combines deductive verdict/conflict/caveat/prerequisite checks, inductive cluster-aware pessimistic bounds, abductive Kraft-valid MDL root-cause hypotheses with VoI tests, and advisory analogical probes. Add `--intents FILE` to evaluate declared user journeys, or `--live --explore --max-states N` for bounded autonomous SPA state exploration (skipping destructive-looking controls unless `--allow-destructive` is passed).
-- **Regression-guarded fix checks (`verify-fix`):** compare a page against a saved report (`--before PREV.json`) or an earlier version (`--before-page OLD.html`). Results are `clean`, `converged`, `progressed`, `unchanged`, `regressed` or `incomplete`. If coverage is lost, restore comparable measurements before claiming a fix. This checks automated fault reduction only, not independent verification.
+- **Formal diagnosis (`diagnose`):** combines deductive verdict/conflict/caveat/prerequisite checks, inductive cluster-aware pessimistic bounds, abductive Kraft-valid MDL root-cause hypotheses with VoI tests, and advisory analogical probes. Add `--intents FILE` to evaluate declared user journeys, or `--live --explore --max-states N` for bounded exploration on sandboxed local HTML files.
+- **Explored states:** changing or clearing a nonempty URL fragment counts as a route change. A bare `#` and click focus alone don't create a state. If replay doesn't return to the recorded starting state, that branch stays unexpanded. Use [named steps](measurements.md#inspect-one-page) for visual measurements.
+- **[Recheck a fix](measurements.md#recheck-a-fix) (`verify-fix PAGE --before-page OLD.html`):** compare measurements and screenshots across the same states and colour schemes. Automated success requires no regression and doesn't replace independent verification. A saved report (`--before PREV.json`) lacks the images and is diagnostic only.
 - **Framework-agnostic UI models (`ui`) and ontology exports (`ontology`):** inspect extracted DOM/AX trees and dynamic `aria-live` announcements, ingest non-web trees (`--from FILE --adapter auto|flutter|android-xml|swiftui|figma`), or export the rulebook and Target-UI ontologies via `--format json|umlxx-ir|umlxx-overlay|jsonld|turtle|clif|ontopsy-ir|ontopsy-dsl|on2|dot|mermaid`. See the [standalone exports](research_strategy.md#stage-4--machine-checked-verification--open-ir-exports).
 - **Calibration and self-verification (`benchmark`, `self-verify`):** `benchmark` scores sensitivity, specificity, and Youden's J across synthetic and realistic clean/flawed slices (Gate #4). `self-verify --with-benchmark` runs all five closed-loop checks on DesignVerify itself (formal ontology, public surfaces, live exploration, deterministic repair convergence, and the calibration benchmark) while preserving the A1.1/A7.3 boundary that human comprehension and `REVIEW` items remain human-gated.
 
 ### Use an ON2 snapshot
 
-Download [ontology.on2](../views/ontology.on2) or run `uv run designverify ontology --format on2 --output ontology.on2`. The archive’s sole entry (type and name `ontology`) preserves the exact [Ontopsy IR JSON](../views/ontology.ontopsy.json), including the final newline.
+Download [ontology.on2](../views/ontology.on2) or run `uv run designverify ontology --format on2 --output ontology.on2`. The native ON2 v1 archive has two typed entries:
+
+- `ontology` preserves the exact [Ontopsy IR JSON](../views/ontology.ontopsy.json), including the final newline.
+- `graph` depends on `ontology` and binds to its semantic digest. Its `graph_id` is `designverify.rulebook`. It contains the rulebook's assertions, not inferred closure or measured product outcomes.
+
+Rule nodes keep their IDs, such as `color-contrast`. Other nodes use `<Kind>:<raw ID>`, such as `EvidenceSource:wcag-1.4.3`. Follow `cited_by` to the source; the edge and source link to the same native evidence record for the citation. `entails_prerequisite` points **from prerequisite to dependent**, e.g. `state-keyboard` → `state-focus-visible`, with the reason in `attrs.reason`. A mechanism's `manifests_as` edge gives its `attrs.role`: `primary`, `necessary` (a required primary) or `secondary`.
 
 Binary stdout requires redirection. In a terminal, use `--output` or `--json`. Both `--json` and MCP `query_ontology` with `format: "on2"` return `format: "on2"`, `encoding: "base64"`, archive `data`, logical root `sha256` and `certified: false`. MCP writes no file.
 
-To compare snapshots, install `ontopsy-on2` separately. Set `OLD_ROOT` to the previous logical SHA-256 from an independently trusted source, such as a reviewed checkout, never the download or its file hash. Give `get` a new output path; `--diff` takes JSON, not ON2.
+To inspect a snapshot, install `ontopsy-on2` separately. Set `OLD_ROOT` to the **logical** SHA-256 from an independently trusted source, such as `sha256` in the [lock](../graph/ontology.on2.json) at the reviewed revision. Don't take it from the download or use the file hash. Give each `get` a new output path. Inspect the graph separately: `--diff` compares the ontology IR, not the graph or archive.
 
 ```sh
 ontopsy-on2 check old.on2 --expect "$OLD_ROOT" &&
+ontopsy-on2 get --expect "$OLD_ROOT" old.on2 graph old-graph.json &&
 ontopsy-on2 get --expect "$OLD_ROOT" old.on2 ontology old.json &&
 uv run designverify ontology --diff old.json
 ```
 
-`check` verifies archive integrity, including the ontology's semantic digest. It doesn't certify a design or establish that the recorded facts are complete.
+`check` verifies archive integrity, including both semantic digests. It doesn't certify a design or establish that the recorded facts are complete.

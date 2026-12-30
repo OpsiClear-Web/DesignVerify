@@ -253,6 +253,105 @@ class LiveCheckTests(unittest.TestCase):
         for audit in ("ax-unnamed-control", "broken-image-live"):
             self.assertEqual([r.get("state") for r in rows if r.get("audit") == audit], ["chart", "replacement"])
 
+    def test_timer_mount_and_replacement_precede_measurement_and_step_outcome(self):
+        page = self.write("later.html", """<!doctype html><html lang=en><title>Starting</title>
+            <style>html,button {background:white; color:black}
+                   #value {transition:color 550ms linear} #value.dim {color:#ccc}</style>
+            <main>Shell</main>
+            <script>
+              const main = document.querySelector('main');
+              setTimeout(() => {
+                main.innerHTML = '<p id="value">Draft</p><button id="save">Save</button>';
+                document.title = 'Editor';
+                const save = main.querySelector('button'), value = main.querySelector('p');
+                // An unsolicited sweep in this visit would consume the scripted control.
+                document.onkeydown = e => { if (e.key === 'Tab') save.disabled = true; };
+                save.onclick = () => {
+                  if (value.textContent === 'Saved') return;
+                  setTimeout(() => {
+                    value.firstChild.data = 'Ready';
+                    setTimeout(() => {
+                      value.replaceChildren('Saved');
+                      value.className = 'dim';
+                      document.title = 'Receipt';
+                    }, 280);
+                  }, 250);
+                };
+              }, 280);
+            </script></html>""")
+        steps = [{"name": "saved", "click": "#save"}, {"name": "repeat", "click": "#save"}]
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(page), pagecheck.limits(PROFILE["targets"]), browser=self.browser, steps=steps,
+        ))
+        samples = report["samples"]
+        self.assertEqual(samples["initial"]["targets"], 1)
+        self.assertNotEqual(samples["saved"]["outcome"], samples["repeat"]["outcome"])
+        self.assertEqual([r["state"] for r in report["findings"] if r.get("audit") == "step-no-change"], ["repeat"])
+        self.assertTrue(any(r.get("state") == "saved" and r["rule"] == "color-contrast"
+                            and r["status"] == "FAIL" and r["ratio"] < 2 for r in report["findings"]))
+        snaps, graph = self.loop.run_until_complete(ui_extract._extract_async(
+            str(page), live=True, steps=steps, browser=self.browser,
+        ))
+        self.assertEqual([s["title"] for s in snaps], ["Editor", "Receipt", "Receipt"])
+        self.assertEqual([tr["observed_delta"]["outcome"] for tr in graph["transitions"]],
+                         [samples["saved"]["outcome"], samples["repeat"]["outcome"]])
+
+    def test_only_continuously_changing_rendered_content_leaves_a_state_gap(self):
+        origin, _ = self.serve({"/": (200, "text/html", """<!doctype html><html lang=en><title>Ready</title>
+            <style>html,button {background:white; color:black}</style>
+            <button id="start">Start</button><button id="stop">Stop</button><p>000000</p><span hidden></span>
+            <script>
+              const text = document.querySelector('p').firstChild;
+              let interval, seq = 0;
+              setInterval(() => {
+                document.body.dataset.count = ++seq;
+                document.querySelector('span').textContent = 'private' + seq;
+              }, 25);
+              document.querySelector('#start').onclick = () => {
+                document.title = '';
+                interval = setInterval(() => { text.data = String(seq).padStart(6, '0'); }, 25);
+              };
+              document.querySelector('#stop').onclick = () => {
+                clearInterval(interval);
+                document.title = 'Stopped';
+              };
+            </script></html>""")})
+        steps = [{"name": "running", "click": "#start"}, {"name": "stopped", "click": "#stop"}]
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            origin + "/", pagecheck.limits(PROFILE["targets"]), browser=self.browser, steps=steps,
+        ))
+        self.assertFalse(report["counts"]["complete"])
+        gaps = [(r["state"], r["status"]) for r in report["findings"] if r.get("reason") == "unsettled"]
+        self.assertEqual(gaps, [("running", "UNKNOWN")])
+        title, = [r for r in report["findings"] if r.get("audit") == "document-title"]
+        self.assertEqual((title["state"], title["status"], title["unless"]), ("running", "REVIEW", ["unsettled"]))
+        self.assertNotIn("outcome", report["samples"]["running"])
+        self.assertNotIn("private", str(report["samples"]))
+        snaps, graph = self.loop.run_until_complete(ui_extract._extract_async(
+            origin + "/", live=True, steps=steps, browser=self.browser,
+        ))
+        self.assertEqual([s["state_id"] for s in snaps if "unsettled" in s["caveats"]], ["state:running"])
+        self.assertNotIn("outcome", graph["transitions"][0]["observed_delta"])
+
+    def test_delayed_navigation_cannot_hand_an_error_document_the_next_action(self):
+        origin, paths = self.serve({
+            "/": (200, "text/html", """<!doctype html><html lang=en><title>Start</title>
+                <button onclick="setTimeout(() => location.replace('/down?private'), 260)">Open</button>
+                <input id="draft" oninput="fetch('/typed')"></html>"""),
+            "/down": (503, "text/html", """<title>Failed</title>
+                <input id="draft" oninput="fetch('/typed')">"""),
+        })
+        steps = [{"name": "open", "click": "button"}, {"name": "edit", "fill": "#draft", "value": "private"}]
+        for ui in (False, True):
+            with self.subTest(ui=ui), self.assertRaisesRegex(ValueError, "503") as caught:
+                self.loop.run_until_complete(
+                    ui_extract._extract_async(origin + "/", live=True, steps=steps, browser=self.browser) if ui else
+                    livecheck._inspect_live_async(origin + "/", pagecheck.limits(PROFILE["targets"]),
+                                                  steps=steps, browser=self.browser)
+                )
+            self.assertNotIn("private", str(caught.exception))
+        self.assertNotIn("/typed", paths)
+
     def test_step_outcome_distinguishes_same_length_updates_and_aria_from_silent_clicks(self):
         target = self.write("status.html", """<!doctype html><html lang=en><title>Draft</title>
             <style>html,button {background:white;color:black}</style>
@@ -285,7 +384,16 @@ class LiveCheckTests(unittest.TestCase):
     def test_wait_for_alone_rejects_hidden_match_without_exposing_selector(self):
         target = self.write("loading.html", """<title>Loading</title><p id=private hidden>Unavailable</p>
             <p id=transparent style="opacity:0">Not ready</p>
-            <button disabled>Blocked</button><button id=locked aria-disabled=true>Unavailable</button>""")
+            <button id=reveal onclick="setTimeout(() => {
+                const result = document.createElement('p');
+                result.id = 'transparent';
+                result.textContent = 'Published';
+                document.querySelector('#transparent').replaceWith(result);
+            }, 350)">Publish</button>
+            <button disabled>Blocked</button><button id=locked aria-disabled=true>Unavailable</button>
+            <div id=host aria-disabled=true></div>
+            <script>document.querySelector('#host').attachShadow({mode:'open'}).innerHTML =
+              '<button id=inside>Blocked</button><input id=field>';</script>""")
         step, = livecheck.parse_steps(b"- name: loaded\n  wait_for: '#private'\n")
 
         async def wait():
@@ -301,11 +409,18 @@ class LiveCheckTests(unittest.TestCase):
                     ({"name": "still-loading", "wait_for": "#transparent"}, "wait_for"),
                     ({"name": "blocked", "click": "button:disabled"}, "disabled"),
                     ({"name": "locked", "click": "#locked"}, "disabled"),
+                    ({"name": "shadow", "click": "#inside"}, "disabled"),
+                    ({"name": "shadow-fill", "fill": "#field", "value": "private"}, "disabled"),
                     ({"name": "ambiguous", "click": "button"}, "unique"),
                 ):
                     with self.subTest(state=request["name"]), self.assertRaisesRegex(ValueError, expected) as caught:
                         await livecheck._run_step(page, request, capture=capture, timeout=80)
                     self.assertNotIn("private", str(caught.exception))
+                await livecheck._run_step(
+                    page, {"name": "published", "click": "#reveal", "wait_for": "#transparent"},
+                    capture=capture, timeout=2_000,
+                )
+                self.assertEqual(await page.locator("#transparent").inner_text(), "Published")
             finally:
                 await context.close()
 
@@ -950,6 +1065,108 @@ class LiveCheckTests(unittest.TestCase):
             self.assertNotIn("Good hover", name)
             self.assertNotIn("Inactive", name)
 
+    def test_live_state_contrast_tracks_nested_ink_gradients_and_translucent_layers(self):
+        page = self.write("paint.html", """<!doctype html><html lang=en><title>Labels</title>
+            <style>
+              html {background:white}
+              button {appearance:none; padding:12px; background:white; color:black; border:none; font:16px Arial}
+              #gradient:is(:hover,:focus) {background:linear-gradient(90deg, #ddd, white 40%)}
+              #gradient:is(:hover,:focus) strong {color:#6c7b67}
+              #gradient strong {font-weight:400}
+              #alpha {background:black; color:white}
+              #alpha span {transition:background-color 120ms}
+              #alpha:focus span {background:#fffd}
+              #uncertain {background:linear-gradient(#111, black); color:white}
+              #uncertain:hover {background:linear-gradient(white, #eee)}
+              #inactive:hover {background:black}
+            </style>
+            <button id=gradient>Keep <strong id=receipt>receipt</strong></button>
+            <button id=alpha>View <span>details</span></button>
+            <button id=uncertain aria-disabled=true>Unavailable</button>
+            <fieldset disabled>
+              <button id=inactive>Disabled</button>
+              <input type=checkbox aria-labelledby=receipt>
+            </fieldset></html>""")
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(page), pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+        ))
+        rows = [row for row in report["findings"] if row.get("audit") == "state-contrast-drop"]
+        self.assertEqual(len(rows), 4)
+        receipts = [row for row in rows if "receipt" in report["names"][row["where"]]]
+        self.assertEqual({row["state"] for row in receipts}, {"hover", "focus"})
+        for receipt in receipts:
+            self.assertEqual((receipt["status"], receipt["worst_bg"]), ("FAIL", "#ffffff"))
+            self.assertGreater(receipt["ratio"], 4.49995)
+            self.assertLess(receipt["ratio"], receipt["limit"])
+            self.assertIn("<4.5:1", receipt["observed"])
+            self.assertEqual(receipt["rest_ratio"], 21)
+        details, = [row for row in rows if "details" in report["names"][row["where"]]]
+        self.assertEqual((details["status"], details["state"], details["disposition"]), ("FAIL", "focus", "violation"))
+        self.assertEqual(details["background"], ["#000000", "#ffffffdd"])
+        unavailable, = [row for row in rows if "Unavailable" in report["names"][row["where"]]]
+        self.assertEqual((unavailable["review"], unavailable["status"], unavailable["disposition"]),
+                         ("aria-disabled", "REVIEW", "unresolved"))
+
+    def test_live_state_contrast_does_not_compare_replacements_or_guess_missing_and_covered_ink(self):
+        page = self.write("uncertain.html", """<!doctype html><html lang=en><title>Changing labels</title>
+            <style>
+              html {background:white}
+              button {appearance:none; background:white; color:black; padding:12px; border:none; position:relative}
+              button:focus {color:#bbb}
+              #missing:focus {background:white url(missing.png)}
+              #covered:focus i {position:absolute; inset:0; background:black; pointer-events:none}
+              #improves {color:#ddd}
+              #improves:focus {color:#bbb}
+              #effect:focus {opacity:.25; color:black; background:linear-gradient(white, #eee)}
+            </style>
+            <button id=missing>Missing</button>
+            <button id=covered>Covered<i></i></button>
+            <button id=replace onfocus="this.replaceChildren('Changed')">Original</button>
+            <button id=redirect onfocus="this.blur()">Never focused</button>
+            <button id=improves>Improving</button>
+            <button id=effect><span>Faded text</span></button></html>""")
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(page), pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+        ))
+        rows = [row for row in report["findings"] if row.get("audit", "").startswith("state-contrast")]
+        self.assertFalse([row for row in rows if row["audit"] == "state-contrast-drop"])
+        uncertain = [report["names"][row["where"]] for row in rows if row["status"] == "UNKNOWN"]
+        for label in ("Covered", "Missing"):
+            self.assertTrue(any(label in name for name in uncertain), uncertain)
+        direct = [row for row in rows if row["status"] == "FAIL"]
+        self.assertEqual(len(direct), 2)
+        for label in ("Changed", "Improving"):
+            failure, = [row for row in direct if label in report["names"][row["where"]]]
+            self.assertEqual((failure["audit"], failure["state"]), ("state-contrast", "focus"))
+            self.assertNotIn("rest_ratio", failure)
+        effect, = [row for row in rows if "Faded text" in report["names"][row["where"]]]
+        self.assertEqual((effect["status"], effect["review"], effect["disposition"]), ("REVIEW", "effect", "unresolved"))
+
+    def test_live_active_paint_distinguishes_gradient_only_feedback_and_checks_the_hit(self):
+        page = self.write("active.html", """<!doctype html><html lang=en><title>Press</title>
+            <style>
+              html {background:white}
+              button {appearance:none; color:white; background:linear-gradient(black,#222);
+                      padding:12px; border:none; outline:none}
+              #distinct:active {background-image:linear-gradient(#224,#449)}
+              #faint {background:#111; margin-left:16px}
+              #faint:active {background:#121212}
+              #hidden {position:relative; display:inline-block}
+              #hidden i {position:absolute; inset:0; background:white}
+            </style>
+            <button id=distinct>Gradient feedback</button>
+            <button id=same>Unchanged</button>
+            <button id=faint>One level</button>
+            <div id=hidden><button>Obstructed</button><i></i></div></html>""")
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(page), pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+        ))
+        same, = [row for row in report["findings"] if row.get("audit") == "active-same-as-hover"]
+        names = [report["names"][place] for place in same["places"]]
+        self.assertEqual(len(names), 2, names)
+        for label in ("Unchanged", "One level"):
+            self.assertTrue(any(label in name for name in names), names)
+
     def test_live_click_not_hover_ime_composition_and_boundary_data(self):
         flawed = self.write("new_live_flawed.html", """<!doctype html>
 <html lang="en">
@@ -1198,6 +1415,98 @@ class LiveCheckTests(unittest.TestCase):
         ok_audits = {f.get("audit") for f in rep_ok["findings"]}
         for bad_audit in ("active-same-as-hover", "ephemeral-dwell-too-short", "auto-dismissed-error", "tab-view-without-url-state"):
             self.assertNotIn(bad_audit, ok_audits)
+
+    def test_live_reused_notice_css_dismissal_and_last_step(self):
+        page = self.write("notices.html", """<!doctype html><html lang=en><title>Draft</title>
+            <style>
+              @keyframes vanish { to { visibility: hidden } }
+              .saved { animation: vanish 180ms steps(1,end) forwards }
+            </style>
+            <button id=save>Save</button>
+            <div aria-live=polite><p role=status id=privateNotice hidden>Private confirmation text</p></div>
+            <script>
+              const note = document.querySelector('p');
+              document.querySelector('button').onclick = () => {
+                note.hidden = false;
+                note.className = '';
+                note.getBoundingClientRect();
+                note.className = 'saved';
+              };
+            </script>""")
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(page), pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+            steps=[{"name": "save", "click": "#save"}, {"name": "repeat", "click": "#save"}],
+        ))
+        rows = [r for r in report["findings"] if r.get("audit") == "ephemeral-dwell-too-short"]
+        self.assertEqual([(r["state"], r["status"]) for r in rows], [("save", "REVIEW"), ("repeat", "REVIEW")])
+        self.assertNotIn("privateNotice", str(rows))
+        self.assertNotIn("Private confirmation", str(rows))
+
+    def test_live_temporary_layers_need_interception_and_recovery(self):
+        page = self.write("layers.html", """<!doctype html><html lang=en><title>Layers</title>
+            <style>
+              body { margin:0 }
+              #show { margin-left:600px }
+              section { position:relative; height:60px }
+              section button, section div { position:absolute; top:0; width:100px; height:50px; }
+              section div { z-index:2; background:silver }
+              .pinned { position:fixed; top:80px; left:130px }
+              .stuck { position:sticky; margin-left:260px }
+              .decor { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none }
+              .away { left:800px; width:400px }
+            </style>
+            <button id=show>Show</button>
+            <section style="position:absolute;top:80px;width:100%">
+              <button>One</button><button style="left:130px">Two</button>
+              <button style="left:260px">Three</button><button style="left:390px">Four</button>
+              <div hidden></div><div hidden class=pinned></div><div hidden class=stuck></div>
+              <div hidden class=decor></div><div hidden class=away></div>
+            </section>
+            <script>
+              document.querySelector('#show').onclick = () => {
+                for (const layer of document.querySelectorAll('div')) layer.hidden = false;
+                setTimeout(() => {
+                  for (const layer of document.querySelectorAll('div')) layer.hidden = true;
+                }, 350);
+              };
+            </script>""")
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(page), pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+            steps=[{"name": "show", "click": "#show"}],
+        ))
+        rows = [r for r in report["findings"] if r.get("audit") == "transient-target-obscured"]
+        self.assertCountEqual([(r["state"], r["layer"], r["status"]) for r in rows],
+                              [("show", kind, "REVIEW") for kind in ("absolute", "fixed", "sticky")])
+
+    def test_live_timed_dialog_not_escape_or_responsive_measurement(self):
+        origin, _ = self.serve({"/": (200, "text/html", """<!doctype html><html lang=en><title>Checkout</title>
+            <style>
+              @media (max-width:600px) { p { display:none } aside { position:fixed; inset:0; z-index:1 } }
+            </style>
+            <button id=timed>Preview</button><button id=open>Details</button>
+            <p role=alert>Keep a copy</p><p role=alert>Review order</p><aside></aside>
+            <dialog><button>Next</button></dialog>
+            <script>
+              // The projection itself triggers this dismissal, not a timer.
+              addEventListener('resize', () => { document.querySelector('p').hidden = true; });
+              const dlg = document.querySelector('dialog');
+              document.querySelector('#timed').onclick = () => {
+                dlg.showModal();
+                setTimeout(() => dlg.close(), 200);
+              };
+              document.querySelector('#open').onclick = () => dlg.showModal();
+            </script>""")})
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            origin + "/", pagecheck.limits(PROFILE["targets"]), browser=self.browser, steps=[
+                {"name": "preview", "click": "#timed"},
+                {"name": "details", "click": "#open"},
+                {"name": "dismiss", "press": "Escape"},
+            ],
+        ))
+        rows = [r for r in report["findings"] if r.get("audit") == "transient-target-obscured"]
+        self.assertEqual([(r["state"], r["layer"], r["status"]) for r in rows], [("preview", "dialog", "REVIEW")])
+        self.assertFalse(any(r.get("audit") == "auto-dismissed-error" for r in report["findings"]))
+        self.assertNotIn("state-modal-focus", report["live_rules"])
 
     def test_live_step_unannounced_mutation(self):
         page = self.write("live_announce.html", """<!doctype html>

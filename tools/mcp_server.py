@@ -25,6 +25,8 @@ _EXPLORE = {
     "description": "Explore a sandboxed local file automatically (requires live: true). Use steps for server URLs.",
 }
 
+_BEFORE_SOURCES = ("before_target", "before_path", "before_report")
+
 TOOLS: list[dict] = [
     {
         "name": "rules_for_brief",
@@ -252,10 +254,11 @@ TOOLS: list[dict] = [
     },
     {
         "name": "verify_fix",
-        "description": "Verify that a fixed page reduces automated FAILs relative to a prior report or earlier page without introducing regressions.",
+        "description": "Compare measurements and screenshots and check for repair regressions. Provide exactly one before source. Only before_target permits convergence; saved reports are diagnostic only.",
         "inputSchema": {
             "type": "object",
             "required": ["target"],
+            "oneOf": [{"required": [key]} for key in _BEFORE_SOURCES],
             "properties": {
                 "target": {"type": "string"},
                 "before_path": {"type": "string"},
@@ -335,6 +338,8 @@ def _arguments(name, supplied):
             item_type = spec["additionalProperties"]["type"]
             if any(type(item) is not _TYPES[item_type] for item in value.values()):
                 raise ValueError(f"`{key}` values must have JSON type {item_type}.")
+    if name == "verify_fix" and sum(key in supplied for key in _BEFORE_SOURCES) != 1:
+        raise ValueError("Provide exactly one of `before_target`, `before_path` or `before_report`.")
     if name == "query_ontology" and cli_analysis.on2_conflicts(supplied):
         raise ValueError("Use `format: on2` alone to export the full ontology archive.")
     if not supplied.get("live"):

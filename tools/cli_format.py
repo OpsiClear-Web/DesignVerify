@@ -704,6 +704,21 @@ def _benchmark_lines(report):
             yield f"  - {page['id']}: missed={page['missed_rules']} fp={page['false_positive_rules']}"
 
 
+def _repair_visual_lines(report):
+    def side(image):
+        if not image:
+            return "missing"
+        width, height = image["size"]
+        return f"{width}x{height} ({image['sha256'][:10]})"
+
+    yield f"  Visual comparison: {report['visual_scope']}"
+    for state, schemes in report["visuals"].items():
+        for scheme, pair in schemes.items():
+            changed, total = pair["different_pixels"], pair["compared_pixels"]
+            result = f"{changed}/{total} pixels changed" if total and changed is not None else "not compared"
+            yield f"    {state}/{scheme}: {side(pair['before'])} -> {side(pair['after'])}; {result}."
+
+
 def _self_verify_lines(report):
     loops = report["loops"]
     verdict = "PASS" if report["passed"] else "FAIL"
@@ -738,9 +753,17 @@ def _self_verify_lines(report):
     rc = loops["repair_convergence"]
     yield (
         f"  repair_convergence: {'PASS' if rc['passed'] else 'FAIL'} "
-        f"({rc['initial_fail_count']} -> {rc['repaired_fail_count']} FAILs; "
-        f"seeded={len(rc['seeded_rules'])}, missing={len(rc['missing_seeded_rules'])})"
+        f"(seeded specimen: {rc['initial_fail_count']} FAILs, missing seeds={len(rc['missing_seeded_rules'])}; "
+        f"same-site repairs={len(rc['same_site_repairs'])}, remaining FAILs={rc['repaired_fail_count']}; "
+        f"rewrite={rc['rewritten_specimen']})"
     )
+    yield from _repair_visual_lines(rc)
+    for reason in rc["incomplete_reasons"]:
+        yield f"    Incomplete: {reason}"
+    if not rc["rewritten_visuals_complete"]:
+        yield "    Incomplete: missing visual comparison for the rewritten specimen."
+    if rc["review_regressions"]:
+        yield f"    New unresolved REVIEW items: {len(rc['review_regressions'])}"
     gb = loops["gate4_benchmark"]
     if gb["enabled"]:
         agg, g4 = gb["aggregate"], gb["gate4"]
@@ -761,21 +784,21 @@ def _verify_fix_lines(report):
         f"Verify-fix: {report['verdict'].upper()} "
         f"({report['before_fail_count']} -> {report['after_fail_count']} FAILs; "
         f"fixed={len(report['fixed_fails'])}, remaining={len(report['remaining_fails'])}, "
-        f"regressions={len(report['regressions'])})"
+        f"new FAILs={len(report['regressions'])}, new unresolved REVIEWs={len(report['review_regressions'])})"
     )
     for key, label in (("before_measurement", "Before"), ("after_measurement", "After")):
         if sample := report.get(key):
             yield from _measurement_lines(sample, label)
+    yield from _repair_visual_lines(report)
     for reason in report["incomplete_reasons"]:
         yield f"  Incomplete: {reason}"
     for key, label in (("fixed_fails", "Fixed"), ("regressions", "Regressions"),
+                       ("review_regressions", "New unresolved REVIEW items"),
                        ("remaining_fails", "Remaining"), ("unverified_fails", "Unverified")):
         if report[key]:
             yield f"  {label}:"
             for f in report[key][:10]:
                 yield f"    - {f['rule']} at {f['where']}: {f['observed']}"
-    if report["review_regressions"]:
-        yield f"  New REVIEW items: {len(report['review_regressions'])}"
     pc = report.get("premise_check") or {}
     if pc.get("triggered"):
         yield f"  PREMISE CHECK (attempt {pc['attempt']}): {pc['reason']}"
@@ -815,6 +838,9 @@ def _compare_lines(report):
         if sample := variant.get("measurement"):
             for note in _sample_notes(sample):
                 yield f"  {variant['label']}: {note}"
+        adverse = variant.get("adverse_ai_slop_findings")
+        if adverse is not None and adverse != variant["ai_slop_findings"]:
+            yield f"  {variant['label']}: Adverse AI-slop findings: {adverse}."
     diff = report.get("differing_rules") or []
     if diff:
         yield f"  Differing rules ({len(diff)}): {', '.join(diff[:12])}" + (" ..." if len(diff) > 12 else "")

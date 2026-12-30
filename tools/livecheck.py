@@ -189,6 +189,7 @@ _GAP_TEXT = {
     "fonts": "fonts unavailable or still loading",
     "media": "picture or media unavailable, blocked or still loading",
     "resources": "main document still loading",
+    "unsettled": "rendered content or controls did not settle within the observation window",
 }
 
 
@@ -210,6 +211,7 @@ class _LiveCapture:
         self._changed = asyncio.Event()
         self._parsed = False
         self._remaining = _RENDER_SECONDS
+        self.unsettled = False
         self._effect_document = None
         self.outcome = None
         self.changed = None
@@ -229,7 +231,12 @@ class _LiveCapture:
         self._main = None
         self._ready.clear()
         self._error = None
+        self.state = "initial"
+        self._parsed = False
         self._remaining = _RENDER_SECONDS
+        self.unsettled = False
+        self.outcome = None
+        self.changed = None
 
     def _loaded(self, _page):
         self._parsed = True
@@ -352,6 +359,34 @@ class _LiveCapture:
         await self.wait_document()
         return True
 
+    async def wait_render(self, *, explicit=False):
+        """Spend one shared input/render budget at entry to the state, including redirects."""
+        from playwright.async_api import TimeoutError
+
+        await self.wait_document()
+        await self.wait_inputs()
+        clock = asyncio.get_running_loop().time
+        while self._remaining:
+            start = clock()
+            ms = self._remaining * 1000
+            try:
+                # Playwright rebinds this predicate if a delayed navigation
+                # destroys the execution context; the timeout does not restart.
+                ready = await self.page.wait_for_function(
+                    live_probes._RENDER_READY_JS, arg={"budget": ms, "explicit": explicit}, timeout=ms,
+                )
+                await ready.dispose()
+            except TimeoutError:
+                self._remaining = 0
+                await self.wait_document()
+                break
+            self._remaining = max(0, self._remaining - (clock() - start))
+            await self.wait_document()
+            # A late mount can start a new script, font or image request.
+            if not await self.wait_inputs():
+                return
+        self.unsettled = True
+
     def paint_blocked(self):
         # Once the state's wait budget expires, the parser or a stylesheet
         # may still be holding up animation frames. Keep the gap, don't wait
@@ -367,6 +402,8 @@ class _LiveCapture:
         gaps = {_INPUTS[kind] for kind, _ in self._unavailable()}
         if not self._parsed:
             gaps.add("resources")
+        if self.unsettled:
+            gaps.add("unsettled")
         return gaps
 
     def missing_images(self):
@@ -381,11 +418,12 @@ class _LiveCapture:
         self.finish_state()
         self.state = step.get("name", self.state)
         self._remaining = _RENDER_SECONDS
+        self.unsettled = False
         self.outcome = None
         self.changed = None
 
-    async def step_effect(self, send, *, before):
-        """Keep the comparison private even when the step navigates to a fresh document."""
+    async def isolated(self, send, expression):
+        """Keep comparisons and local probes private, even after a navigation."""
         self.check_document()
         if self._main != self._effect_document:
             frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]
@@ -393,14 +431,22 @@ class _LiveCapture:
             self._effect_world = world["executionContextId"]
             self._effect_document = self._main
         result = await send("Runtime.evaluate", {
-            "expression": f"({live_probes._STEP_EFFECT_JS})({json.dumps(before)})",
+            "expression": expression,
             "contextId": self._effect_world, "returnByValue": True, "awaitPromise": True,
         })
         self.check_document()
         if "exceptionDetails" in result:
-            raise ValueError("The visible outcome of a live step could not be measured.")
+            raise ValueError("The live state could not be measured.")
+        return result["result"].get("value")
+
+    async def step_effect(self, send, *, before):
+        if self.unsettled:
+            # A moving destination is not a comparable result or a no-op.
+            if self._effect_document == self._main:
+                await self.isolated(send, "delete globalThis.__dvBeforeStep")
+            return
+        effect = await self.isolated(send, f"({live_probes._STEP_EFFECT_JS})({json.dumps(before)})")
         if not before:
-            effect = result["result"]["value"]
             self.outcome = effect["outcome"]
             self.changed = effect["changed"]
 
@@ -464,7 +510,46 @@ async def _visit_live(page, url, *, capture):
         # returns. Prefer the recorded status over an error containing a URL.
         capture.check_document()
         raise
-    await live_probes._settle(page, capture=capture)
+    await capture.wait_render()
+
+
+async def _isolated_keyboard(browser, options, url, folder, base, on_error):
+    """Probe the offline opening view without changing the scripted visit or its storage."""
+    context = await browser.new_context(**options)
+    try:
+        origin = await _route_live(context, url, folder, base)
+        page = await context.new_page()
+        context.on("page", lambda popup: asyncio.create_task(popup.close()) if popup is not page else None)
+        capture = _LiveCapture(page, origin)
+        send = (await context.new_cdp_session(page)).send
+
+        async def evaluate(expression):
+            return await capture.isolated(send, expression)
+
+        await _visit_live(page, url, capture=capture)
+        if capture.unsettled:
+            return None
+        source = await evaluate(f"({live_probes._STEP_EFFECT_JS})(false)")
+        page.on("pageerror", on_error)
+        await evaluate(live_probes._GUARD_NAVIGATION_JS)
+        sampled = {"state-no-focus-stealing"}
+        rows = await live_probes._probe_keyboard(page, send, evaluate, sampled=sampled)
+        capture.finish_state()
+        return source, rows, sampled
+    finally:
+        await context.close()
+
+
+_UNAVAILABLE_JS = """el => {
+    if (el.matches(':disabled')) return true;
+    let modal = false;
+    for (let p = el; p; p = p.assignedSlot || p.parentElement || (p.parentNode instanceof ShadowRoot && p.parentNode.host)) {
+        if ((!modal && p.inert) || p.matches('[aria-disabled=true i]')) return true;
+        // Native modal dialogs escape inherited inertness, not aria-disabled.
+        if (p.matches('dialog:modal')) modal = true;
+    }
+    return false;
+}"""
 
 
 async def _run_step(page, step, *, capture, timeout=10_000, send=None):
@@ -474,16 +559,18 @@ async def _run_step(page, step, *, capture, timeout=10_000, send=None):
     async def target(key):
         # Unlike a readiness condition, an action must identify one control.
         loc = page.locator(step[key])
-        if "name" in step and await loc.evaluate(
-            """el => el.matches(':disabled') || !!el.closest('[inert],[aria-disabled=true i]')""", timeout=timeout,
-        ):
+        disabled = "name" in step and await loc.evaluate(_UNAVAILABLE_JS, timeout=timeout)
+        # Resolving a locator can itself span a delayed navigation.
+        capture.check_document()
+        if disabled:
             raise ValueError("Live step target is disabled or inert; the action was not performed.")
         return loc
 
     await capture.wait_inputs()
+    observe = (send is not None and not capture.unsettled and "name" in step
+               and not step.keys().isdisjoint(("click", "fill", "press")))
     capture.begin_step(step)
     actions = []
-    observe = send is not None and "name" in step and not step.keys().isdisjoint(("click", "fill", "press"))
     try:
         if observe:
             await capture.step_effect(send, before=True)
@@ -512,25 +599,37 @@ async def _run_step(page, step, *, capture, timeout=10_000, send=None):
     ready = None
     if "wait_for" in step:
         ready = page.locator(step["wait_for"]).filter(visible=True)
+        visible = "els => els.some(el => el.checkVisibility({checkOpacity:true, checkVisibilityCSS:true}))"
+        missing = "Live step wait_for did not find a visible matching element."
+        clock = asyncio.get_running_loop().time
+        deadline = clock() + timeout / 1000
         try:
             await ready.first.wait_for(state="visible", timeout=timeout)
+            # Playwright's visible filter includes opacity:0. Keep resolving
+            # the selector, not a stale handle, until the requested UI shows.
+            while not await ready.evaluate_all(visible):
+                capture.check_document()
+                remaining = deadline - clock()
+                if remaining <= 0:
+                    raise ValueError(missing)
+                await asyncio.sleep(min(remaining, 0.05))
         except Error:
             capture.check_document()
-            raise ValueError("Live step wait_for did not find a visible matching element.") from None
+            raise ValueError(missing) from None
     # Revealing the requested UI may itself initiate scripts, styles and media.
-    await live_probes._settle(page, capture=capture)
-    if ready is not None and not await ready.evaluate_all(
-        "els => els.some(el => el.checkVisibility({checkOpacity:true, checkVisibilityCSS:true}))"
-    ):
-        raise ValueError("Live step wait_for did not find a visible matching element.")
+    await capture.wait_render(explicit=ready is not None)
+    if ready is not None and not await ready.evaluate_all(visible):
+        raise ValueError(missing)
     if observe:
         await capture.step_effect(send, before=False)
     return actions
 
 
-async def _observe_state(page, send, evaluate, bounds, *, capture, initial=False, looks=(), evidence=None):
+async def _observe_state(page, send, evaluate, bounds, *, capture, initial=False, looks=(), evidence=None, visuals=None):
     """Run samplePage + pixel contrast + spacing + 200% zoom + 320px reflow (plus optional dark & lookcheck) on the live DOM."""
     gaps = set()
+    if visuals is not None:
+        visuals[capture.state] = {}
 
     async def sample(**options):
         if await capture.wait_inputs():
@@ -541,12 +640,16 @@ async def _observe_state(page, send, evaluate, bounds, *, capture, initial=False
         return await evaluate(f"samplePage(globalThis, {json.dumps(options | {'live': True})})")
 
     async def capture_screens(scheme, *, captions=True):
+        if visuals is not None:
+            await pagecheck._screenshot(send, evaluate, visuals[capture.state], scheme)
         screens_out, px_out = [], []
         while True:
             shot = await sample(floor=bounds["target_px"], pixels=True, captions=captions)
             gaps.update(code for where, code in shot["missing"] if where == "document" and code in _GAP_TEXT)
             px_out.extend(await pagecheck.capture_pixel_runs(send, evaluate, shot, scheme, bounds, "styles" in gaps))
             screens_out.append(shot)
+            if scheme == "light" and len(screens_out) == 1:
+                await evaluate("globalThis.__dvEphemeral.pause()")
             if not await sample(advance=True):
                 break
             if len(screens_out) >= pagecheck._SCREENS:
@@ -564,6 +667,9 @@ async def _observe_state(page, send, evaluate, bounds, *, capture, initial=False
         options = json.dumps(options | dict(limits=policy.LIMITS))
         return await evaluate(f"judgeLook({json.dumps(facts)}, {options})")
 
+    # An authored action can leave the page scrolled. Don't mistake our
+    # reset, panel traversal or responsive projections for page transitions.
+    await evaluate("scrollY && globalThis.__dvEphemeral.pause()")
     await evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
     await live_probes._settle(page, evaluate, capture=capture)
     day = await sample_look() if initial else None
@@ -639,6 +745,8 @@ async def _observe_state(page, send, evaluate, bounds, *, capture, initial=False
             if row["rule"] == "color-contrast" and "document" in row["places"]:
                 row["observed"] = _GAP_TEXT[reason]
                 row.pop("disposition_reason", None)
+                if reason == "unsettled":
+                    row["next"] = "Repeat with wait_for set to a visible element specific to the expected state."
         if "scripts" in row.get("unless", ()):
             row["disposition_reason"] = row["disposition_reason"].replace("page scripts were not run", _GAP_TEXT["scripts"])
         if row.get("audit") == "pixel-contrast" and "styles" in gaps:
@@ -671,7 +779,8 @@ async def _observe_state(page, send, evaluate, bounds, *, capture, initial=False
     return report, pixel_runs, has, faces, sites
 
 
-async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(), browser=None, looks=(), evidence=None):
+async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(), browser=None, looks=(), evidence=None,
+                              visuals=None):
     from playwright.async_api import Error, async_playwright
 
     url, folder, base = _open_live(target, root)
@@ -686,7 +795,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                 browser = await chrome.launch(playwright, offline=sandboxed)
             except Error:
                 raise ValueError("Google Chrome didn't start, so nothing was measured.") from None
-        context = await browser.new_context(
+        options = dict(
             offline=sandboxed,
             service_workers="block",
             java_script_enabled=True,
@@ -695,6 +804,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             color_scheme="light",
             viewport={"width": 1280, "height": 800},
         )
+        context = await browser.new_context(**options)
         state_names = ["initial"]
         page_errors: dict[str, list[str]] = {}
         page_origin = await _route_live(context, url, folder, base)
@@ -702,17 +812,46 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         page = await context.new_page()
         capture = _LiveCapture(page, page_origin)
 
-        def on_error(err):
-            errors = page_errors.setdefault(capture.state, [])
+        def record_error(errors, err):
             if len(errors) < 10:
                 errors.append(re.sub(r"\?\S+", "", str(err))[:200])
 
-        page.on("pageerror", on_error)
+        page.on("pageerror", lambda err: record_error(page_errors.setdefault(capture.state, []), err))
         # Auto-close unexpected popups spawned after the main page exists.
         context.on("page", lambda popup: asyncio.create_task(popup.close()) if popup is not page else None)
-        await page.add_init_script(live_probes._EPHEMERAL_OBSERVER_JS)
-        send = (await context.new_cdp_session(page)).send
+        # Observe from document creation, but keep the observer and its
+        # results out of the page's JavaScript world, including on navigation.
+        session = await context.new_cdp_session(page)
+        send = session.send
+        worlds = {}
+
+        def created(event):
+            ctx = event["context"]
+            if ctx["name"] == "designverify-live":
+                worlds[ctx["auxData"]["frameId"]] = ctx["id"]
+
+        session.on("Runtime.executionContextCreated", created)
+        await send("Runtime.enable")
+        await send("Page.enable")
+        await send("Page.addScriptToEvaluateOnNewDocument", {
+            "source": live_probes._EPHEMERAL_OBSERVER_JS, "worldName": "designverify-live",
+        })
+        # Run the copy before the real visit starts: Tab and Escape can consume
+        # a control, and even waiting for the sweep can expire a timed panel.
+        keyboard = None
+        if sandboxed and steps:
+            key_errors = []
+            keyboard = await _isolated_keyboard(browser, options, url, folder, base,
+                                                 lambda err: record_error(key_errors, err))
         await _visit_live(page, url, capture=capture)
+        if keyboard is not None:
+            # A fresh visit is not necessarily the same opening state. Keep
+            # the unexercised-keyboard review if its visible signals differ.
+            if capture.unsettled or keyboard[0] != await capture.isolated(send, f"({live_probes._STEP_EFFECT_JS})(false)"):
+                keyboard = None
+            elif key_errors:
+                initial_errors = page_errors.setdefault("initial", [])
+                initial_errors.extend(key_errors[:10 - len(initial_errors)])
         scripts = "\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in pagecheck._SCRIPTS)
         loader = world = None
 
@@ -729,7 +868,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]
             if frame["loaderId"] != loader:
                 loader = frame["loaderId"]
-                world = (await send("Page.createIsolatedWorld", {"frameId": frame["id"]}))["executionContextId"]
+                world = worlds[frame["id"]]
                 await evaluate(scripts)
 
         names_map = {}
@@ -751,7 +890,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
 
         await bind_document()
         report, pixel_runs, has_looks, faces, sites = await _observe_state(
-            page, send, evaluate, bounds, capture=capture, initial=True, looks=looks, evidence=evidence,
+            page, send, evaluate, bounds, capture=capture, initial=True, looks=looks, evidence=evidence, visuals=visuals,
         )
         counts = report["counts"]
         # Runtime errors and failed resources are monitored from before navigation.
@@ -761,7 +900,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             report["findings"].extend(rows)
             sampled.update(rules)
 
-        record(await live_probes._probe_ephemeral_dwell(page, sampled))
+        episodes = await live_probes._probe_ephemeral_dwell(evaluate, sampled, state_names)
         record(await live_probes._probe_forced_colors(send, evaluate, capture=capture))
         record(await live_probes._probe_layout_shift(evaluate), "time-layout-shift")
         record(await live_probes._probe_reduced_motion(send, evaluate, capture=capture), "time-motion")
@@ -776,8 +915,11 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         # Only a file served from the offline sandbox permits unsolicited input.
         if sandboxed:
             await record_names(places_of(report["findings"]) | {row["id"] for row in pixel_runs})
-            await evaluate(live_probes._GUARD_NAVIGATION_JS)
-            record(await live_probes._probe_keyboard(page, send, evaluate, sampled=sampled), "state-no-focus-stealing")
+            if not steps:
+                await evaluate(live_probes._GUARD_NAVIGATION_JS)
+                record(await live_probes._probe_keyboard(page, send, evaluate, sampled=sampled), "state-no-focus-stealing")
+            elif keyboard is not None:
+                record(keyboard[1], *keyboard[2])
             if "state-focus-visible" in sampled:
                 report["findings"] = [
                     f for f in report["findings"]
@@ -791,8 +933,13 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                 record(await live_probes._probe_boundary_data(evaluate, sampled))
                 record(await live_probes._probe_input_normalization(evaluate, sampled))
                 if "styles" not in capture.gaps():
-                    record(await live_probes._probe_state_contrast(page, evaluate))
-                record(await live_probes._probe_component_states(page, evaluate, sampled))
+                    record(await live_probes._probe_state_contrast(
+                        page, send, evaluate, capture=capture, bounds=bounds, record_names=record_names,
+                        capture_pixel_runs=pagecheck.capture_pixel_runs,
+                    ))
+                    feedback = await live_probes._probe_component_states(page, send, evaluate, sampled, capture=capture)
+                    await record_names(places_of(feedback))
+                    record(feedback)
                 record(await live_probes._probe_direct_links(page, evaluate, sampled, capture=capture))
                 record(await live_probes._probe_aria_toggles_and_dead_buttons(page, evaluate, sampled))
 
@@ -802,13 +949,10 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             | {row["id"] for row in pixel_runs}
         )
         # Run reload-based persistence probe after isolated-world evaluations finish.
-        if sandboxed:
-            if steps:
-                await evaluate(live_probes._UNGUARD_NAVIGATION_JS)
-            else:
-                for finding in await live_probes._probe_persistence(page, evaluate, sampled, capture=capture):
-                    report["findings"].append(finding)
-                    names_map.setdefault(finding["where"], finding["where"])
+        if sandboxed and not steps:
+            for finding in await live_probes._probe_persistence(page, evaluate, sampled, capture=capture):
+                report["findings"].append(finding)
+                names_map.setdefault(finding["where"], finding["where"])
 
         pagecheck._save_anchors(report, "initial", sites, report["findings"])
 
@@ -840,6 +984,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             if prev_sel:
                 await record_names([prev_sel])
             tab_url_before = page.url if "click" in step and target_info and target_info["tab"] else None
+            await evaluate("globalThis.__dvEphemeral.resume()")
             await _run_step(page, step, capture=capture, send=send)
             # Never issue a CDP evaluation against a replaced document.
             await bind_document()
@@ -865,7 +1010,6 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                     "expected": "primary view switches update the URL hash, query or path so links restore the view",
                     "next": "Sync active tab/view state with location.hash, query parameters or History API pushState/replaceState.",
                 })
-            candidates.extend(await live_probes._probe_ephemeral_dwell(page, sampled, wait_budget_ms=0))
             candidates.extend(await live_probes._probe_live_announcements(evaluate))
             # Focus recovery check: if previously focused node disconnected and focus fell back to body.
             if prev_sel:
@@ -890,8 +1034,9 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                     })
             modal_probe = sandboxed and len(state_names) == len(steps) + 1
             step_report, step_pixels, _, _, sites = await _observe_state(
-                page, send, evaluate, bounds, capture=capture, evidence=evidence,
+                page, send, evaluate, bounds, capture=capture, evidence=evidence, visuals=visuals,
             )
+            episodes.extend(await live_probes._probe_ephemeral_dwell(evaluate, sampled, state_names))
             # Identical findings deduplicate, but every state contributes its full denominator.
             report["samples"].update(step_report["samples"])
             report["observations"].setdefault("states", {})[step["name"]] = step_report["observations"]
@@ -923,6 +1068,12 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             for row in findings:
                 row["state"] = state
             report["findings"].extend(findings)
+
+        # Repeated episodes are separate evidence, even at the same path.
+        # Never read a name from a vanished node's potentially reused slot.
+        for row in episodes:
+            names_map.setdefault(row["where"], row["where"])
+        report["findings"].extend(episodes)
 
         # Include late observations (including the persistence reload) exactly
         # once per affected state, outside the cross-state DOM deduplication.

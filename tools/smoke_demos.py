@@ -778,6 +778,32 @@ def audit(page):
         expect(row).to_have_count(1)
     expect(page.locator('#findings li', has_text='Exempt (REVIEW)')).not_to_contain_text('Draft')
 
+    # A stale claim must not survive grouping or label unmeasured text as disabled.
+    # Two equal overlap readings can warrant different advice.
+    grouped = page.evaluate("""() => {
+        const claim = {disposition: 'exempt', disposition_reason: 'Author preference'};
+        const inset = {status: 'REVIEW', rule: 'space-no-overlap', audit: 'peer-overlap',
+                       observed: 'Button overlaps field', disposition: 'intentional'};
+        const {below, missed, review} = AuditFindings.group({
+            findings: [
+                {...claim, status: 'FAIL', rule: 'type-language', audit: 'html-has-lang', observed: 'Language missing', at: []},
+                {...claim, status: 'UNKNOWN', rule: 'color-contrast', reason: 'skipped', observed: 'Text not judged', at: [{where: 'p'}]},
+                {...inset, disposition_reason: 'Fits the reserved padding.', at: [{where: 'search'}]},
+                {...inset, disposition_reason: '  ', at: [{where: 'address'}]},
+                {...inset, disposition_reason: true, at: [{where: 'coupon'}]}
+            ],
+            observations: {targets: [], text_runs: []}, counts: {text_runs: 0}, left: {css: new Set()}
+        });
+        return {below, missed, review};
+    }""")
+    failed, = grouped['below']
+    missed, = grouped['missed']
+    assert failed['disposition'] == 'violation' and 'Language missing' in failed['disposition_reason'], failed
+    assert missed['disposition'] == 'unresolved' and 'disabled' not in missed['reason'], missed
+    assert 'Text not judged' in missed['disposition_reason'], missed
+    assert {place['where']: row['disposition'] for row in grouped['review'] for place in row['places']} == {
+        'search': 'intentional', 'address': 'unresolved', 'coupon': 'unresolved'}, grouped
+
     audited(page, '<button disabled>Archive</button>')
     shows(page, '#findings', 'Exempt (REVIEW)', 'Text in disabled controls')
     expect(page.locator('#abductive-summary')).to_be_hidden()

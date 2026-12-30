@@ -34,12 +34,12 @@ class _Unavailable(Exception):
 
 
 @asynccontextmanager
-async def _replay(browser, source, steps, scheme="light", *, sqlite_policy=None):
+async def _replay(browser, source, steps, *, sqlite_policy=None):
     """Never hand the browser an upstream reader. Only Search enables page code."""
     url, body, read = source
     context = await browser.new_context(
         offline=True, service_workers="block", accept_downloads=False, permissions=[],
-        java_script_enabled=bool(sqlite_policy), color_scheme=scheme, viewport=_VIEW,
+        java_script_enabled=bool(sqlite_policy), color_scheme="light", viewport=_VIEW,
     )
     try:
         # Run the scripted exercise at an opaque sandbox origin, not at sqlite.org.
@@ -220,83 +220,13 @@ async def _behavior(browser, source, steps, slug):
     return result
 
 
-async def _dark(browser, source, steps, max_height):
-    try:
-        async with _replay(browser, source, steps, "dark") as (_, send, evaluate):
-            height = await evaluate("Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, innerHeight)")
-            size = [_VIEW["width"], min(height, max_height)]
-            shot = await send("Page.captureScreenshot", {
-                "format": "webp", "quality": 82, "fromSurface": True, "captureBeyondViewport": True,
-                "clip": {"x": 0, "y": 0, "width": size[0], "height": size[1], "scale": 1},
-            })
-            return shot.get("data"), size
-    except (Error, asyncio.TimeoutError, _Unavailable):
-        return None, None
-
-
-# Decode the same files embedded in the report. Count changed RGBA pixels,
-# not changed compressed bytes; exclude unmatched edges just like the curtain.
-_COMPARE = """async ([mime, ...pair]) => {
-    const [a, b] = await Promise.all(pair.map(async data => {
-        const image = new Image();
-        image.src = `data:${mime};base64,${data}`;
-        await image.decode();
-        return image;
-    }));
-    const width = Math.min(a.naturalWidth, b.naturalWidth), height = Math.min(a.naturalHeight, b.naturalHeight);
-    const tile = document.createElement('canvas');
-    tile.width = width;
-    tile.height = 128;
-    const ctx = tile.getContext('2d', {willReadFrequently: true});
-    ctx.globalCompositeOperation = 'copy';
-    function read(img, y, h) {
-        ctx.drawImage(img, 0, y, width, h, 0, 0, width, h);
-        return new Uint32Array(ctx.getImageData(0, 0, width, h).data.buffer);
-    }
-    let different = 0;
-    for (let y = 0; y < height; y += tile.height) {
-        const h = Math.min(tile.height, height - y);
-        const x = read(a, y, h), z = read(b, y, h);
-        for (let i = 0; i < x.length; i++) if (x[i] !== z[i]) ++different;
-    }
-    return {different_pixels: different, compared_pixels: width * height};
-}"""
-
-
-async def _visual(page, shots, mime):
-    result = dict(different_pixels=None, compared_pixels=None)
-    before, after = shots["before"][0], shots["after"][0]
-    for side, (data, size) in shots.items():
-        if data and side == "after" and data == before:
-            result[side] = result["before"]
-            result.update(different_pixels=0, compared_pixels=size[0] * size[1])
-        else:
-            result[side] = {"size": size, "sha256": sha256(base64.b64decode(data)).hexdigest()} if data else None
-    if before and after and before != after:
-        try:
-            result.update(await page.evaluate(_COMPARE, [mime, before, after]))
-        except Error:
-            return result
-    return result
-
-
-async def collect(browser, source, steps, result, *, slug, collected, max_height):
-    """Return metadata separately from image data; neither changes the static verdict."""
-    shots, dark, behavior = {}, {}, {}
-    needs_dark = any("dark" in result[side + "_report"]["samples"]["initial"]["text"] for side in ("before", "after"))
+async def collect(browser, source, steps, result, *, slug, collected):
+    """Reuse the measured frames; only the independent behavior probes need replays."""
+    behavior = {}
     for side, edits in (("before", ()), ("after", steps)):
-        shots[side] = result[side + "_screenshot"], result[side + "_size"]
         behavior[side] = await _behavior(browser, source, edits, slug)
-        if needs_dark:
-            dark[side] = await _dark(browser, source, edits, max_height)
-    page = await browser.new_page(offline=True, java_script_enabled=False, service_workers="block")
-    try:
-        visuals = {"light": await _visual(page, shots, result["screenshot_mime"])}
-        if needs_dark:
-            visuals["dark"] = await _visual(page, dark, "image/webp")
-    finally:
-        await page.close()
     return {
         "collected": collected, "source_sha256": sha256(source[1].encode()).hexdigest(),
-        "browser": "Chrome " + browser.version, "viewport": _VIEW, "visuals": visuals, "behavior": behavior,
-    }, {side: data for side, (data, _) in dark.items()}
+        "browser": "Chrome " + browser.version, "viewport": _VIEW,
+        "visuals": result["visuals"]["initial"], "behavior": behavior,
+    }, result.get("dark_screenshots", {})

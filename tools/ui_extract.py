@@ -15,6 +15,7 @@ import chrome
 import live_probes
 import livecheck
 import pagecheck
+import ui_model
 
 
 _MAX_NODES = 1500
@@ -242,9 +243,10 @@ _EXTRACT_TREE_JS = r"""async ({maxNodes, live, explore}) => {
   const elToId = new Map();
   const focusables = [];
   const pendingEdges = [];
+  let slotStates;
   let nextIdx = 0;
 
-  function emitNode(el, parentId, isRoot) {
+  function emitNode(el, parentId, isRoot, parentInert = false, parentAriaDisabled = false) {
     const tag = (el.tagName || "").toUpperCase();
     if (SKIP_TAGS.has(tag)) return;
 
@@ -267,7 +269,15 @@ _EXTRACT_TREE_JS = r"""async ({maxNodes, live, explore}) => {
     const role = isRoot ? "document" : implicitRole(el);
     const area = Math.max(0, rect.width) * Math.max(0, rect.height);
     const isOpenDialog = (tag === "DIALOG" && el.open) || (role === "dialog" || role === "alertdialog");
-    const isModal = el.getAttribute("aria-modal") === "true" || (tag === "DIALOG" && el.open && el.matches(":modal"));
+    const nativeModal = tag === "DIALOG" && el.open && el.matches(":modal");
+    const isModal = el.getAttribute("aria-modal") === "true" || nativeModal;
+    // Keep inherited evidence even across unmodelled wrappers and open shadow hosts.
+    // A dialog opened with showModal escapes inherited inertness, not its own.
+    const slot = slotStates?.get(el.assignedSlot);
+    const inert = el.inert === true || ((slot?.inert ?? parentInert) && !nativeModal);
+    const ariaDisabled = (slot?.ariaDisabled ?? parentAriaDisabled) || el.matches("[aria-disabled=true i]");
+    // Shadow children are visited before the light children assigned to their slots.
+    if (tag === "SLOT") (slotStates ??= new WeakMap()).set(el, {inert, ariaDisabled});
     const rawCursorPtr = st.cursor === "pointer";
     const cursorPtr = rawCursorPtr && (!el.parentElement || window.getComputedStyle(el.parentElement).cursor !== "pointer");
     const hasOnclick = el.hasAttribute("onclick");
@@ -310,8 +320,8 @@ _EXTRACT_TREE_JS = r"""async ({maxNodes, live, explore}) => {
         const fpx = parseFloat(st.fontSize);
         const fwt = parseFloat(st.fontWeight);
         // :disabled includes fieldset inheritance and its first-legend exception.
-        const nativeDisabled = el.matches(":disabled");
-        const disabled = nativeDisabled || el.getAttribute("aria-disabled") === "true";
+        const disabled = el.matches(":disabled");
+        const inactive = disabled || inert;
         const looksLikeControl = kind === "UIControl"
           ? (rawCursorPtr || st.borderTopWidth !== "0px" || st.backgroundColor !== "rgba(0, 0, 0, 0)" || st.textDecorationLine.includes("underline"))
           : (cursorPtr || hasOnclick);
@@ -357,8 +367,9 @@ _EXTRACT_TREE_JS = r"""async ({maxNodes, live, explore}) => {
             apiTarget = { method: m, path: dataApi };
           }
         }
-        // aria-disabled declares unavailability but does not prevent focus or input.
-        const focusable = !nativeDisabled && vis && (nativeCtrl || (tabIndex !== null && tabIndex >= 0));
+        // ARIA does not block focus. It also cannot tell us whether handlers block activation.
+        const focusable = !inactive && vis && (nativeCtrl || tabIndex !== null);
+        const tabStop = focusable && tabIndex !== null && tabIndex >= 0;
         const nodeRole = isRoot ? "document" : (hasCanvas ? (role === "img" ? "img" : "canvas") : (role || (kind === "UIContent" ? "text" : "region")));
 
         const record = {
@@ -375,6 +386,8 @@ _EXTRACT_TREE_JS = r"""async ({maxNodes, live, explore}) => {
             level: Number.isFinite(level) ? level : null,
             states: {
               disabled,
+              inert,
+              aria_disabled: ariaDisabled,
               expanded: isBoolState(el.getAttribute("aria-expanded")),
               pressed: el.getAttribute("aria-pressed") === "mixed" ? "mixed" : isBoolState(el.getAttribute("aria-pressed")),
               checked: el.type === "checkbox" || el.type === "radio" ? !!el.checked : isBoolState(el.getAttribute("aria-checked")),
@@ -403,8 +416,8 @@ _EXTRACT_TREE_JS = r"""async ({maxNodes, live, explore}) => {
           affordance: {
             focusable,
             tab_index: tabIndex,
-            keyboard_activatable: !nativeDisabled && (nativeCtrl || (focusable && (role === "button" || role === "link"))),
-            pointer_activatable: !nativeDisabled && (nativeCtrl || cursorPtr || hasOnclick),
+            keyboard_activatable: inactive ? false : ariaDisabled ? null : nativeCtrl || (tabStop && (role === "button" || role === "link")),
+            pointer_activatable: inactive ? false : ariaDisabled ? null : nativeCtrl || cursorPtr || hasOnclick,
             action_hint: actionHint,
             ...(targetHref ? { target_href: targetHref } : {}),
             ...(formActionAttr ? { form_action: formActionAttr, form_method: formMethod } : {}),
@@ -414,7 +427,17 @@ _EXTRACT_TREE_JS = r"""async ({maxNodes, live, explore}) => {
         // Compare full text runs, not the clipped preview or repair-only identities.
         dom?.push([kind, nodeRole, name, vis ? dText : ""]);
         aria?.push([nodeRole, record.semantics.states, live]);
-        if (vis && (kind === "UIControl" || kind === "UIContent")) {
+        // Live link comparisons need destination equality, not fragment contents.
+        // Preserve a literal "#" so placeholder links remain distinguishable.
+        if (dom && targetHref) {
+          const hash = targetHref.indexOf("#");
+          if (hash >= 0 && hash + 1 < targetHref.length) {
+            evidence.push(witness.digest(targetHref.slice(hash)).then(value => {
+              record.affordance.target_href = targetHref.slice(0, hash) + "#sha256:" + value;
+            }));
+          }
+        }
+        if (vis && !inactive && !ariaDisabled && (kind === "UIControl" || kind === "UIContent")) {
           const site = witness.identify(el, kind === "UIControl");
           if (site) {
             evidence.push(witness.digest(site.identity).then(value => record.dom_identity = value));
@@ -425,8 +448,8 @@ _EXTRACT_TREE_JS = r"""async ({maxNodes, live, explore}) => {
         nodes.push(record);
         elToId.set(el, nid);
         if (isModal && vis && activeModalId === null) activeModalId = nid;
-        if (focusable) {
-          focusables.push({ nid, tabIndex: tabIndex && tabIndex > 0 ? tabIndex : 0, order: nextIdx - 1 });
+        if (tabStop) {
+          focusables.push({ nid, tabIndex, order: nextIdx - 1 });
         }
         // Queue semantic edge resolution after full traversal.
         if (tag === "LABEL") {
@@ -454,12 +477,12 @@ _EXTRACT_TREE_JS = r"""async ({maxNodes, live, explore}) => {
     if (el.shadowRoot) {
       recordGaps(el.shadowRoot);
       for (const ch of el.shadowRoot.children) {
-        emitNode(ch, currentParent, false);
+        emitNode(ch, currentParent, false, inert, ariaDisabled);
         if (truncated) return;
       }
     }
     for (const ch of el.children) {
-      emitNode(ch, currentParent, false);
+      emitNode(ch, currentParent, false, inert, ariaDisabled);
       if (truncated) return;
     }
   }
@@ -500,15 +523,20 @@ _EXTRACT_TREE_JS = r"""async ({maxNodes, live, explore}) => {
   let activeEl = document.activeElement;
   while (activeEl?.shadowRoot?.activeElement) activeEl = activeEl.shadowRoot.activeElement;
   const activeNodeId = activeEl && activeEl !== document.body ? (elToId.get(activeEl) || null) : null;
-  const [domSig, ariaSig] = await Promise.all([
+  const route = location.pathname + location.search;
+  // Location.hash is empty both without a fragment and for a bare "#".
+  const fragment = live && location.hash;
+  const [domSig, ariaSig, fragmentSig] = await Promise.all([
     live ? witness.digest(JSON.stringify(dom)) : "",
     live ? witness.digest(JSON.stringify(aria)) : "",
+    fragment ? witness.digest(fragment) : "",
     Promise.all(evidence),
   ]);
 
   return {
     viewport: { w: vpW, h: vpH, scale: window.devicePixelRatio || 1.0 },
-    route: location.pathname + location.search,
+    route,
+    fragment_sig: fragmentSig,
     title: document.title || "",
     active_modal_id: activeModalId,
     active_node_id: activeNodeId,
@@ -582,10 +610,16 @@ def _control_sites(snapshot):
             yield node["dom_identity"], node.get("dom_unnamed")
 
 
-def _snapshot_from_raw(raw: dict, state_id: str, *, ax_summary: dict | None = None, gaps=()) -> tuple[dict, str, str, str | None]:
-    dom_sig = raw.pop("dom_sig", "")
-    aria_sig = raw.pop("aria_sig", "")
-    active_node_id = raw.pop("active_node_id", None)
+_StateSig = tuple[tuple[str, str], str, str, str | None]
+_Capture = tuple[dict, _StateSig, str | None]
+
+
+def _state_sig(raw: dict) -> _StateSig:
+    route = raw.get("route", ""), raw.get("fragment_sig", "")
+    return route, raw.get("dom_sig", ""), raw.get("aria_sig", ""), raw.get("active_modal_id")
+
+
+def _snapshot_from_raw(raw: dict, state_id: str, *, ax_summary: dict | None = None, gaps=()) -> _Capture:
     caveats = set(gaps).union(raw.get("caveats") or ())
     if ax_summary is not None and not axcheck.tree_available(ax_summary):
         caveats.add(axcheck.AX_GAP["audit"])
@@ -608,7 +642,7 @@ def _snapshot_from_raw(raw: dict, state_id: str, *, ax_summary: dict | None = No
         canonical["ax_summary"] = ax_summary
     digest = hashlib.sha256(json.dumps(canonical, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
     canonical["capture_digest"] = f"sha256:{digest}"
-    return canonical, dom_sig, aria_sig, active_node_id
+    return canonical, _state_sig(raw), raw.get("active_node_id")
 
 
 def _infer_flags(snap: dict, *, dirty: bool = False) -> dict:
@@ -662,7 +696,11 @@ def _candidate_controls(snap: dict, *, allow_destructive: bool = False) -> tuple
             continue
         sem = node.get("semantics") or {}
         states = sem.get("states") or {}
-        if states.get("disabled") is True:
+        if states.get("hidden") is True or ui_model._inactive(states):
+            continue
+        if states.get("aria_disabled") is True:
+            # Don't click a declared unavailable action or infer a dead end from skipping it.
+            complete = False
             continue
         role = (sem.get("role") or "").lower()
         if len(candidates) >= _MAX_CANDIDATES_PER_STATE:
@@ -682,9 +720,17 @@ def _candidate_controls(snap: dict, *, allow_destructive: bool = False) -> tuple
     return candidates, skipped_destructive, complete
 
 
-def _state_sig(capture) -> tuple[str, str, str, str | None]:
-    snap, dom_sig, aria_sig, _ = capture
-    return (snap.get("route", ""), dom_sig, aria_sig, snap.get("active_modal_id"))
+def _same_source(expected: _Capture, actual: _Capture) -> bool:
+    saved, state, focus = expected
+    fresh, observed, active = actual
+    if state != observed or focus != active or saved["caveats"] != fresh["caveats"]:
+        return False
+    # A selector can now address a different action with the same label.
+    # Check the ordered bindings separately from application state identity.
+    return all(
+        old["selector"] == new["selector"] and old.get("dom_identity") == new.get("dom_identity")
+        for old, new in zip(saved["nodes"], fresh["nodes"]) if old["kind"] == "UIControl"
+    )
 
 
 async def _extract_async(
@@ -759,7 +805,7 @@ async def _extract_async(
             except asyncio.TimeoutError:
                 static_capture.gaps.add("fonts")
 
-        async def capture(state_id: str) -> tuple[dict, str, str, str | None]:
+        async def capture(state_id: str) -> _Capture:
             raw = await page.evaluate(_EXTRACT_TREE_JS, {"maxNodes": _MAX_NODES, "live": live, "explore": explore})
             ax_data = await axcheck.inspect_ax_tree(send)
             if live:
@@ -779,7 +825,7 @@ async def _extract_async(
         dirty = False
 
         async def observe_step(src, step, sid, tid, ctrl_id, *, timeout=10_000):
-            before, prev_dom, prev_aria, prev_focus = src
+            before, (prev_route, prev_dom, prev_aria, _), prev_focus = src
             await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
             document = live_capture._main
             t0 = time.monotonic()
@@ -787,9 +833,9 @@ async def _extract_async(
             observed = await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
             latency_ms = round((time.monotonic() - t0) * 1000, 1)
             dest = await capture(sid)
-            snap, dom_sig, aria_sig, focus = dest
+            _, (route, dom_sig, aria_sig, _), focus = dest
             delta = {
-                "route_changed": snap["route"] != before["route"],
+                "route_changed": route != prev_route,
                 "document_changed": document != live_capture._main,
                 "dom_changed": dom_sig != prev_dom,
                 "aria_changed": aria_sig != prev_aria,
@@ -813,7 +859,10 @@ async def _extract_async(
                 "provenance": "observed",
             }
 
+        scripted_sources = []
         for idx, step in enumerate(steps, 1):
+            if explore:
+                scripted_sources.append((current, step))
             sid = f"state:{step['name']}"
             if sid in states:
                 sid = f"{sid}-{idx}"
@@ -838,9 +887,9 @@ async def _extract_async(
             cur_sid = current[0]["state_id"]
             # Preserve different coverage of otherwise identical trees without
             # expanding the same controls again just because an input went missing.
-            tree_states = {_state_sig(current): {tuple(current[0]["caveats"]): cur_sid}}
+            tree_states = {current[1]: {tuple(current[0]["caveats"]): cur_sid}}
             captures = {cur_sid: current}
-            replay_of: dict[str, list[str]] = {cur_sid: []}
+            replay_of: dict[str, list[tuple[str, str]]] = {cur_sid: []}
             queue: deque[str] = deque([cur_sid])
             probed_controls: set[str] = set()
             skipped_destructive_all: list[str] = []
@@ -859,9 +908,13 @@ async def _extract_async(
                         const remaining = 500 - (performance.now() - last.time);
                         if (remaining > 0) await new Promise(r => setTimeout(r, Math.ceil(remaining)));
                     }
+                    if (!el.isConnected || (""" + livecheck._UNAVAILABLE_JS + """)(el)) return false;
                     const link = el.closest('a[href], area[href]');
-                    return el.isConnected && (!link || (typeof link.href === 'string' && link.href.startsWith(base)));
+                    return !link || (typeof link.href === 'string' && link.href.startsWith(base));
                 }""", base, timeout=3_000)
+
+            async def restored(saved: _Capture) -> bool:
+                return _same_source(saved, await capture(saved[0]["state_id"]))
 
             async def ensure_state(want_sid: str) -> bool:
                 nonlocal cur_sid
@@ -870,17 +923,23 @@ async def _extract_async(
                 cur_sid = None
                 try:
                     await livecheck._visit_live(page, url, capture=live_capture)
-                    for step in steps:
+                    for saved, step in scripted_sources:
+                        if not await restored(saved):
+                            return False
                         await livecheck._run_step(page, step, capture=live_capture)
                 except Error:
                     return False
                 # Bad starting documents and explicit steps above are fatal.
                 # Only the autonomous path can be abandoned as unexpanded.
                 try:
-                    for sel in replay_of[want_sid]:
-                        if not await can_probe(sel):
+                    # Check every source, not just the destination: a stale
+                    # intermediate click could itself perform the wrong action.
+                    for replay_sid, sel in replay_of[want_sid]:
+                        if not await restored(captures[replay_sid]) or not await can_probe(sel):
                             return False
                         await livecheck._run_step(page, {"click": sel}, timeout=3_000, capture=live_capture)
+                    if not await restored(captures[want_sid]):
+                        return False
                 except (Error, livecheck._NavigationError):
                     return False
                 cur_sid = want_sid
@@ -916,13 +975,13 @@ async def _extract_async(
                         completed = False
                         continue
                     probed_controls.add(f"{src_sid}::{ctrl_id}")
-                    variants = tree_states.setdefault(_state_sig(post), {})
+                    variants = tree_states.setdefault(post[1], {})
                     coverage = tuple(post[0]["caveats"])
                     if coverage in variants:
                         cur_sid = transition["to_state"] = variants[coverage]
-                        # Native click focus alone is not a new application state.
-                        # Don't reuse that document as if it still had the saved focus.
-                        if cur_sid in captures and post[3] != captures[cur_sid][3]:
+                        # Focus or locator drift alone doesn't create a state,
+                        # but this document isn't a safe substitute for the source.
+                        if cur_sid in captures and not _same_source(captures[cur_sid], post):
                             cur_sid = None
                     else:
                         cur_sid = variants[coverage] = sid
@@ -930,7 +989,7 @@ async def _extract_async(
                         states[sid] = {"flags": _infer_flags(post[0], dirty=dirty)}
                         if len(variants) == 1 and len(states) < max_states:
                             captures[sid] = post
-                            replay_of[sid] = [*replay_of[src_sid], sel]
+                            replay_of[sid] = [*replay_of[src_sid], (src_sid, sel)]
                             queue.append(sid)
                     transitions.append(transition)
                 if completed:
@@ -1102,6 +1161,9 @@ def extract_ui_directory(
             src_rel = src_sid.removeprefix("page:")
             for node in snap.get("nodes") or ():
                 if node.get("kind") != "UIControl":
+                    continue
+                control_states = (node.get("semantics") or {}).get("states") or {}
+                if control_states.get("hidden") or ui_model._unavailable(control_states):
                     continue
                 href = (node.get("affordance") or {}).get("target_href")
                 dst_rel = _resolve_local_href(href, src_rel, known_pages) if href else None
