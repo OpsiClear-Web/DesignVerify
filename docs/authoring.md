@@ -94,6 +94,28 @@ To run the full closed-loop self-verification gate (formal ontology, public surf
 uv run designverify self-verify --with-benchmark
 ```
 
+### Check the field benchmark
+
+In a checkout with Chrome, run `uv run --locked tools/field_benchmark.py` (or add `--json`). This needs no network. It compares two different kinds of evidence:
+
+- **Field observations:** one static rendering per entry in the [30-site roster](../field/sites.json). Compare the [saved observations](../field/observations.json) with the [blind labels](../field/review.json), including locations that didn't produce a finding. A whole site's count of failures is not the denominator.
+- **Offline regression cases:** render the captured text colours, typography, control contexts and document conditions on small local pages. Compare each outcome with its label and the [reviewed baseline](../field/baseline.json). A new miss, false alarm or lost measurement can't be offset by an improvement elsewhere. The replay checks the detectors, not the current public sites.
+
+These sites are a varied convenience sample, not a random sample or the held-out Gate #4 corpus. The checks cover text contrast, title presence, language markup and zoom restrictions. They don't establish usability, the accuracy of every rule, or the behaviour of scripts that didn't run. An exempt disabled caption is not an ordinary passing contrast sample. A review request or missing observation is not a true negative.
+
+Two AI reviewers independently labelled the same evidence without seeing detector output. They agreed on 291 text samples and 90 document checks, including two native disabled captions and one unresolved viewport setting. This is a check against separately calculated labels, not independent human review. The text labels apply to the recorded flat colour pairs, not necessarily to final paint over imagery or dynamic content.
+
+| Snapshot | Labelled faults detected | Missed (REVIEW / UNKNOWN) | False alarms | Confirmed clear |
+| --- | ---: | ---: | ---: | ---: |
+| Original static pages | 9 / 22 | 4 / 9 | 0 | 249 |
+| Isolated offline cases | 19 / 22 | 3 / 0 | 0 | 352 |
+
+None of the original pages had complete coverage. Of 499 eligible style/context combinations, 291 were sampled. There were 356 clear labels; the difference from confirmed clears is not evidence of correctness. The isolated replay removes real rendering obstacles and **must not** be quoted as field recall.
+
+To collect new evidence, run `uv run --locked tools/field_capture.py --collect fresh-observations.json` **only with permission for public HTTPS requests**. Use a new output path. Check the URLs, capture dates, exclusions and missing inputs before replacing observations. Do not drop difficult cases or import old labels by position. Give a separate reviewer the output of `uv run --locked tools/field_benchmark.py --blind` for the new captures, without the checker’s findings or proposed changes. Keep the evidence fingerprints with the decisions. Investigate discrepancies before accepting a new baseline; CI never writes one.
+
+After adjudication, use `uv run --locked tools/field_benchmark.py --write-baseline --json` to generate a candidate. Inspect the changed case IDs, outcomes and denominators before committing the new evidence, labels and baseline together. Refresh the table above with that capture.
+
 ### Encode recurring audit lessons in structure
 
 When an audit misses a real fault or triggers a false positive twice, turn the minimized HTML into a permanent structural check rather than relying on prose reminders:

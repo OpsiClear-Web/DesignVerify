@@ -32,9 +32,9 @@ The input is **one static HTML document**, not a crawl or a tour of a running ap
 
 Opt-in flags extend `check` beyond static flat-colour checks:
 
-- `--pixels` samples rendered backgrounds such as gradients and CSS effects (`color-contrast`, `audit: pixel-contrast`). Static checks omit images, so text that depends on an omitted image stays unmeasured. Use `--live` only on a trusted page to check loaded images.
+- `--pixels` samples rendered backgrounds such as gradients, CSS effects and the browser canvas (`color-contrast`, `audit: pixel-contrast`). When a page supplies no opaque backing, this measures the pixels behind the text in that rendering; it doesn't assume a white background. Static checks omit images, so text that depends on an omitted image stays unmeasured. Use `--live` only on a trusted page to check loaded images.
 - `--live` runs page scripts, loads available local or same-origin images and includes pixel and accessibility-tree checks. It accepts local `.html`/`.htm` files, `http://localhost`, `http://127.0.0.1`, or public `https://` URLs.
-- `--steps STEPS.yaml` (requires `--live`) replays uniquely named steps. Within a step the order is `click`, `fill` + `value`, `press`, `wait_ms`, then `wait_for`. The opening state, `initial`, is reserved and measured separately. Each step adds a state to coverage; not every probe repeats. For example, forced colours and the accessibility tree are checked on the opening view.
+- `--steps STEPS.yaml` (requires `--live`) replays uniquely named steps. Within a step the order is `click`, `fill` + `value`, `press`, `wait_ms`, then `wait_for`. The opening state, `initial`, is reserved and measured separately. Each step rechecks the rendered text, including any detected dark theme, the accessibility tree and visible images. Some checks, such as forced colours, run only on the opening view.
 
 For a dynamic page, wait for a **visible element specific to the expected state** rather than guessing a delay. For example, save this as `steps.yaml` and use `check page.html --live --steps steps.yaml` on a trusted fixture. The first step waits without clicking:
 
@@ -181,11 +181,13 @@ uv run designverify verify-fix page.html --before before.json --pixels --json
 
 Compare like with like: use the same inputs, touch, pixel and accessibility-tree settings, UI scope and states. `measurement.settings` records effective options and a fingerprint of any steps, **not permission to run them**. Supply `--live` and authorized `--steps` explicitly.
 
-A lower count alone doesn't prove a repair. For a failing element, `verify-fix` looks for a comparable measurement in the same state and colour scheme. It can follow a unique HTML `id` across a reorder. Without an ID, it looks for a unique fingerprint made from evidence such as the element's text or control name. For example, repainting “Amount due” can resolve a contrast fault. Replacing it with a different paragraph in the same position doesn't show that the original text became readable.
+A lower count alone doesn't prove a repair. `verify-fix` looks for a comparable measurement in the same state and colour scheme. A unique HTML `id` can help follow an element across a reorder, but reusing the ID on different content isn't enough. Without an ID, the checker looks for a unique fingerprint made from evidence such as the text or control name.
+
+For example, repainting “Amount due” can resolve a contrast fault. Hiding or removing it, substituting a different paragraph or disabling the action doesn't show that the original text became readable. If a working link changes destination or a scripted click stops producing its observed effect, recheck the task before taking credit for a visual fix. Include a specific `wait_for` when a step should reveal a particular result.
 
 If the match is ambiguous or an older report lacks the necessary evidence, the fault stays **unverified**. Remeasure the original with `--before-page` if you have it. `check --json --summary` keeps the affected locations; `diagnose --json --summary` omits them, so save the full diagnosis for a recheck.
 
-Fingerprints compare observable features, not the underlying code or intent: a reused ID or an indistinguishable replacement can still match. Check regressions even if coverage also fell. This comparison doesn't replace an independent [audit](guide.md#verify-with-evidence).
+Fingerprints compare observable features, not the underlying code or intent. An indistinguishable replacement can still match; a legitimate rewrite may require a new baseline. Check regressions even if coverage also fell. This comparison doesn't replace an independent [audit](guide.md#verify-with-evidence).
 
 ### Read the looks
 

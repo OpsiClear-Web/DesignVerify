@@ -24,7 +24,7 @@ uv run designverify verify-fix page.html --before-page old-page.html --live --st
 
 MCP agents can call `verify_fix` with `target`, `before_path` / `before_report` / `before_target`, optional `live` / `steps` / `intents_path`, and `attempt`.
 
-Follow the [live checks boundary](../SKILL.md#live-checks). Authorize the steps on both builds, including repeated execution. Use sandboxed local files for exploratory clicks.
+Follow the [live checks boundary](../SKILL.md#live-checks). Authorize the steps on both builds, including repeated execution. Use sandboxed local files for exploratory clicks. Check that the original content remains visible and actions still work. Reusing an ID or disabling a control doesn't establish that the original fault was repaired. Specify a visible `wait_for` result when testing a change of state.
 
 ## Two-strike `Attack the Premise` stop rule
 

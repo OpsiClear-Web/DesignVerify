@@ -687,7 +687,10 @@ class CaptureIntegrityTests(unittest.TestCase):
         after, _ = self.capture(f"""<main>
             <button>Other action</button><div>{prefix}more</div>
             <input name="private-field" aria-label="Contact" value="new"></main>""")
-        self.assertEqual(set(ui_model._node_anchors(after).values()), {field, text, other})
+        unnamed = {}
+        identities = ui_model._node_anchors(after, unnamed=unnamed)
+        self.assertEqual(set(unnamed.values()), {field})
+        self.assertEqual({value for key, value in identities.items() if key not in unnamed}, {text, other})
         replaced, _ = self.capture(f"""<main>
             <input name="different" value="private-value">
             <div>{prefix}less</div><button>Other action</button></main>""")
@@ -715,13 +718,39 @@ class CaptureIntegrityTests(unittest.TestCase):
             <button id="stable">Continue</button></main>""")
         snap, = snaps
         stable = next(n for n in snap["nodes"] if n["selector"] == "#stable")
-        self.assertEqual(ui_model._node_anchors(snaps), {
-            f"{snap['state_id']}::{stable['id']}": hashlib.sha256(b"#stable").hexdigest(),
-        })
+        self.assertEqual(set(ui_model._node_anchors(snaps)), {f"{snap['state_id']}::{stable['id']}"})
         report = ui_model.audit_ui_model(snaps, adopted_rules=ui_model.UI_MODEL_RULES)
         mismatch = next(f for f in report["findings"] if f["audit"] == "label-name-mismatch")
         self.assertNotIn("anchor", mismatch)
         self.assertFalse(any("anchor" in f for f in report["findings"] if f["status"] != "FAIL"))
+
+    def test_ui_identity_binds_existing_names_interactions_and_record_context(self):
+        html = """<main>
+            <button id="label" aria-label="Open document">Open</button>
+            <span id="caption">Work email</span><input id="field" aria-labelledby="caption">
+            <a id="link" href="invoice.html?private=123">Invoice</a>
+            <form action="save.html"><button id="save">Save</button></form>
+            <article><h2>Record one</h2><button id="edit">Edit</button></article>
+            <button id="inactive">Submit</button>
+            <button id="disabled">Notify</button>
+            <button id="role">Close</button>
+            <button id="kept">Print</button></main>"""
+
+        def actions(body):
+            snaps, _ = self.capture(body)
+            anchors = ui_model._node_anchors(snaps)
+            return {n["selector"]: anchors.get(f"state:initial::{n['id']}") for n in snaps[0]["nodes"]
+                    if n["kind"] == "UIControl"}
+
+        before = actions(html)
+        self.assertTrue(all(before.values()))
+        after = actions(html.replace("Open document", "Open account").replace("Work email", "Personal email")
+                        .replace("private=123", "private=456").replace("save.html", "delete.html")
+                        .replace("Record one", "Record two").replace('id="inactive"', 'id="inactive" inert')
+                        .replace('id="disabled"', 'id="disabled" aria-disabled="true"')
+                        .replace('id="role"', 'id="role" role="presentation"')
+                        .replace('id="kept"', 'id="kept" style="color:navy"'))
+        self.assertEqual([key for key, value in before.items() if value == after.get(key)], ["#kept"])
 
     def test_only_truly_omitted_ui_nodes_trigger_the_limit(self):
         # Root + main + simple visible text nodes. Neither trailing wrapper emits a node.
@@ -778,6 +807,74 @@ class CaptureIntegrityTests(unittest.TestCase):
         # Enabling exploration must not make an explicitly requested bad navigation optional.
         with self.assertRaisesRegex(ValueError, "main document"):
             self.capture(html, live=True, explore=True, steps=[{"name": "data", "click": "#api"}])
+
+    def test_exploration_replays_independent_presses_and_keeps_real_noops(self):
+        snaps, graph = self.capture("""<main>
+            <button class="command" onclick="this.dataset.testid='moved'">No operation</button>
+            <button class="command" aria-pressed="false">Motion</button>
+            <button class="command">Delete account</button>
+            <script>
+              let last = -Infinity;
+              document.querySelector('[aria-pressed]').onclick = function (event) {
+                if (event.timeStamp - last < 500) return;
+                last = event.timeStamp;
+                this.ariaPressed = String(this.ariaPressed !== 'true');
+              };
+            </script></main>""", live=True, explore=True, max_states=3)
+        first, pressed = snaps
+        noop, motion, delete = [n["id"] for n in first["nodes"] if n["kind"] == "UIControl"]
+        start, end = first["state_id"], pressed["state_id"]
+        toggles = [t for t in graph["transitions"] if t["control_id"] == motion]
+        self.assertEqual([(t["from_state"], t["to_state"]) for t in toggles], [(start, end), (end, start)])
+        for tr in toggles:
+            self.assertTrue(tr["observed_delta"]["aria_changed"])
+            self.assertFalse(tr["observed_delta"]["dom_changed"])
+        self.assertFalse(any(t["control_id"] == delete for t in graph["transitions"]))
+        report = ui_model.audit_ui_model(snaps, graph, adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertCountEqual(
+            [f["where"] for f in report["findings"] if f["audit"] == "dead-control"],
+            [f"{start}::{noop}", f"{end}::{noop}"],
+        )
+
+    def test_exploration_separates_document_replacement_from_spa_focus_loss(self):
+        self.page.with_name("next.html").write_text("<main><h1>Next</h1></main>", encoding="utf-8")
+        snaps, graph = self.capture("""<main>
+            <a id="reload" href="state.html">Start over</a>
+            <a id="next" href="next.html">Next</a>
+            <button id="prepare" onclick="this.hidden=true; choice.hidden=false; choice.focus()">Prepare</button>
+            <button id="choice" hidden onclick="history.pushState({}, '', '?done'); this.remove()">Finish</button>
+            </main>""", live=True, steps=[{"name": "ready", "click": "#prepare"}], explore=True, max_states=5)
+        prepared, reload_page, navigate, spa = graph["transitions"]
+        for tr, route_changed in ((reload_page, False), (navigate, True), (spa, True)):
+            delta = tr["observed_delta"]
+            self.assertEqual(delta["route_changed"], route_changed)
+            self.assertEqual(delta["document_changed"], tr is not spa)
+            self.assertIsNotNone(delta["focus_before"])
+            self.assertIsNone(delta["focus_after"])
+        report = ui_model.audit_ui_model(snaps, graph, adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertEqual([f["where"] for f in report["findings"] if f["audit"] == "focus-drop-on-transition"], [spa["id"]])
+        self.assertRegex(report["stats"]["step_outcomes"][prepared["id"]], r"^[0-9a-f]{64}$")
+
+    def test_exploration_preserves_text_changes_and_repeated_live_feedback(self):
+        snaps, graph = self.capture(f"""<main>
+            <button id="check" onclick="message.textContent=message.textContent.replace('old','new')">Check</button>
+            <p id="message" role="alert">{'Details ' * 40}old</p>
+            <button id="quiet" onclick="quietText.textContent='Same'">Quiet</button>
+            <p id="quietText" aria-live="off">Same</p>
+            <button id="search" onclick="field.focus()">Search</button><input id="field" aria-label="Term">
+            </main>""", live=True, explore=True, max_states=3)
+        initial, updated = snaps
+        ids = {n["selector"]: n["id"] for n in initial["nodes"]}
+        check, repeated = [t for t in graph["transitions"] if t["control_id"] == ids["#check"]]
+        self.assertTrue(check["observed_delta"]["dom_changed"])
+        self.assertFalse(repeated["observed_delta"]["dom_changed"])
+        self.assertEqual((repeated["from_state"], repeated["to_state"]), (updated["state_id"], updated["state_id"]))
+        self.assertEqual(repeated["observed_delta"]["live_announcements"][0]["role"], "alert")
+        report = ui_model.audit_ui_model(snaps, graph, adopted_rules=ui_model.UI_MODEL_RULES)
+        self.assertCountEqual(
+            [f["where"] for f in report["findings"] if f["audit"] == "dead-control"],
+            [f"{s['state_id']}::{ids['#quiet']}" for s in snaps],
+        )
 
     def test_scripted_stop_is_not_an_error_dead_end(self):
         snaps, graph = self.capture("""

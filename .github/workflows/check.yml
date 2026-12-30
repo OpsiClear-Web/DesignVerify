@@ -120,6 +120,8 @@ jobs:
       - run: google-chrome --version
       - name: Run closed-loop self-verify with Gate #4 benchmark
         run: uv run designverify self-verify --with-benchmark
+      - name: Check field accuracy, exceptions and retained measurement coverage offline
+        run: uv run --locked tools/field_benchmark.py
 
   browser-smoke:
     name: Guide pages in Chrome

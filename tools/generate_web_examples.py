@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
+from datetime import datetime, timezone
+from functools import partial
 import json
 from pathlib import Path
 import sys
@@ -22,10 +24,12 @@ import ci_report  # noqa: E402
 import measurement  # noqa: E402
 import ontology  # noqa: E402
 import pagecheck  # noqa: E402
+import preview_capture  # noqa: E402
 
 
 ROOT = TOOLS_DIR.parent
 WEB_EXAMPLE = ROOT / "web-example"
+_MAX_SHOT_HEIGHT = 4800
 
 TARGETS: tuple[tuple[str, str, str], ...] = (
     ("ai-slop-demo", "NovaPulse AI (specimen)", str(WEB_EXAMPLE / "ai-slop-demo" / "index.html")),
@@ -50,7 +54,7 @@ def _compact_report(report: dict, diag: dict, af_res: dict, target_url: str, *, 
     out["diagnosis"] = diag
     out["measurement"] = report.get("measurement") or measurement.summarize(report)
     after = af_res["after_report"]
-    saved_after = {k: after[k] for k in ("scope", "counts", "findings", "names", "settings") if k in after}
+    saved_after = {k: after[k] for k in ("scope", "counts", "findings", "names", "settings", "samples") if k in after}
     saved_after["measurement"] = after.get("measurement") or measurement.summarize(after)
     preview = {
         "delta": af_res["delta"],
@@ -64,6 +68,8 @@ def _compact_report(report: dict, diag: dict, af_res: dict, target_url: str, *, 
         "after_screenshot_size": af_res["after_size"],
         "screenshot_mime": af_res["screenshot_mime"],
     }
+    if "capture" in af_res:
+        preview["capture"] = af_res["capture"]
     # Two different files justify showing the curtain, not claiming an edit is visible.
     if af_res.get("before_screenshot") and af_res.get("after_screenshot"):
         preview["screenshots_differ"] = not ci_report._same_capture(
@@ -108,6 +114,7 @@ async def _generate_one(
     if not isinstance(proposals, list):
         raise ValueError(f"Expected a list of reviewed changes in {slug}/fixes.yaml")
     source = pagecheck._source(target, None)
+    collected = datetime.now(timezone.utc).isoformat(timespec="seconds")
     target_url = target if target.startswith("http") else f"web-example/{slug}/index.html"
     settings = measurement.settings(pixels=True)
     af_res = await autofix.run_before_after_async(
@@ -117,10 +124,11 @@ async def _generate_one(
         pixels=settings["pixels"],
         ax=settings["ax"],
         full_page=True,
-        max_shot_height=4800,
+        max_shot_height=_MAX_SHOT_HEIGHT,
         shot_format="webp",
         keyboard=True,
         proposals=proposals,
+        archive=partial(preview_capture.collect, slug=slug, collected=collected, max_height=_MAX_SHOT_HEIGHT),
     )
     before = af_res["before_report"]
     after = af_res["after_report"]
@@ -147,7 +155,8 @@ async def _generate_one(
         after_screenshot_size=af_res["after_size"],
         autofix_meta={"archive": True, "patch_css": af_res["patch_css"], "actions": af_res["actions"],
                       "author": "llm" if preview["authored_changes"] else "mechanical",
-                      "rejected": preview["rejected_changes"], "remeasured": preview["remeasured"]},
+                      "rejected": preview["rejected_changes"], "remeasured": preview["remeasured"],
+                      "capture": preview["capture"], "dark_screenshots": af_res["dark_screenshots"]},
     )
 
     html_path = out_dir / "report.html"

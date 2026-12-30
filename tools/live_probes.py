@@ -34,34 +34,31 @@ _UNGUARD_NAVIGATION_JS = """(() => {
 _URL_STATE_JS = "[location.href, globalThis.__dvNavAttempts]"
 
 
-# A font still pending at capture is missing evidence, not a reason to hang
-# every viewport until the whole session times out.
-_PAINT_JS = """(() => Promise.all([
-    document.fonts?.status === 'loading'
-        ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 500))]) : null,
-    new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
-]))()"""
+# Layout can start a font or responsive image request. Let that layout paint,
+# then check the request tracker again. A hung font must not block every view.
+_PAINT_JS = """(async () => {
+    // Allow two complete rendering cycles, even on arrival between frames.
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+    if (document.fonts?.status === 'loading') {
+        await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 500))]);
+    }
+    return true;
+})()"""
 
 
-async def _settle(page, evaluate=None, wait_ms=150, *, capture=None):
-    from playwright.async_api import TimeoutError
-
-    if capture is not None:
-        # Wait for network idle on arrivals, not again on every resize when
-        # polling or a pending asset prevented it on the first screen.
-        try:
-            await page.wait_for_load_state("networkidle", timeout=5000)
-        except TimeoutError:
-            pass
+async def _settle(page, evaluate=None, *, capture):
+    await capture.wait_document()
+    await capture.wait_inputs()
+    while not capture.paint_blocked():
+        if evaluate is None:
+            # Unlike a direct evaluation, this survives a key-triggered navigation.
+            ready = await page.wait_for_function(_PAINT_JS)
+            await ready.dispose()
+        else:
+            await evaluate(_PAINT_JS)
         await capture.wait_document()
-    if evaluate is None:
-        # Unlike a direct evaluation, this survives a key-triggered navigation.
-        ready = await page.wait_for_function(_PAINT_JS)
-        await ready.dispose()
-    else:
-        await evaluate(_PAINT_JS)
-    if wait_ms > 0:
-        await asyncio.sleep(wait_ms / 1000)
+        if not await capture.wait_inputs():
+            break
 
 
 _SEL_OF_JS = """const selOf = el => {
@@ -126,8 +123,58 @@ _STEP_TARGET_JS = _js_with_sel("""selector => {
             if (document.activeElement === el) globalThis.__dvPrevEl = el;
         }, {capture: true, once: true});
     }
-    return {sel: selOf(el), tab: el.getAttribute('role') === 'tab'};
+    return {sel: selOf(el), tab: el.getAttribute('role') === 'tab',
+        button: el.matches('button,[role=button]') && !el.closest('form')};
 }""")
+
+
+# Compare what changed, not the step label or DOM size. Keep visible words
+# and route details in the isolated world. Never read editable field values.
+_STEP_EFFECT_JS = r"""async before => {
+    const previous = globalThis.__dvBeforeStep;
+    const counts = previous?.counts || new Map();
+    const add = signal => {
+        const key = JSON.stringify(signal), count = (counts.get(key) || 0) + (before ? -1 : 1);
+        if (count) counts.set(key, count);
+        else counts.delete(key);
+    };
+    const visible = {checkVisibilityCSS: true, checkOpacity: true, contentVisibilityAuto: true};
+    const privateText = 'textarea,input,select,script,style,template,noscript,[contenteditable],' +
+        '[role=textbox i],[role=searchbox i],[role=combobox i],[role=spinbutton i]';
+    const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    if (document.designMode !== 'on') for (let node; (node = walker.nextNode());) {
+        const el = node.parentElement;
+        if (!el || el.closest(privateText) || !el.checkVisibility(visible)) continue;
+        const words = node.data.replace(/\s+/g, ' ').trim();
+        if (!words) continue;
+        range.selectNodeContents(node);
+        const box = range.getBoundingClientRect();
+        if (box.width && box.height) add(['text', el.id, words]);
+    }
+    const attrs = ['aria-expanded', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-current',
+                   'aria-invalid', 'aria-disabled', 'aria-hidden', 'aria-busy'];
+    const controls = 'button,a[href],input,select,textarea,details,dialog,img,[popover],[role],' +
+        attrs.map(key => `[${key}]`).join(',');
+    for (const el of document.querySelectorAll(controls)) {
+        if (!el.checkVisibility(visible)) continue;
+        if (el.localName === 'img') add(['picture', el.currentSrc, el.naturalWidth > 0]);
+        add(['state', el.localName, el.id, el.getAttribute('role'), el.matches(':disabled'),
+             el.matches(':checked'), el.matches('[open],:popover-open'), !!el.closest('[inert]'),
+             ...attrs.map(key => el.getAttribute(key))]);
+    }
+    if (before) {
+        globalThis.__dvBeforeStep = {counts, url: location.href, path: location.pathname};
+        return;
+    }
+    delete globalThis.__dvBeforeStep;
+    const route = previous?.url === location.href ? null :
+        [previous?.path === location.pathname ? null : location.pathname, location.search, location.hash];
+    const data = JSON.stringify(['step/v1', route, [...counts].sort(([a], [b]) => a < b ? -1 : 1)]);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
+    return {outcome: Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join(''),
+            changed: !!route || !!counts.size};
+}"""
 
 
 _FOCUSABLE_LIST_JS = _js_with_sel("""(() => {
@@ -170,12 +217,12 @@ _OPEN_MODAL_JS = _js_with_sel("""(() => {
 })()""")
 
 
-async def _probe_forced_colors(send, evaluate):
+async def _probe_forced_colors(send, evaluate, *, capture):
     """Emulate forced-colors: active and flag forced-color-adjust: none or borderless controls."""
     findings = []
     await send("Emulation.setEmulatedMedia", {"features": [{"name": "forced-colors", "value": "active"}]})
     try:
-        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        await _settle(capture.page, evaluate, capture=capture)
         hits = await evaluate(_js_with_sel("""(() => {
             const overrides = [], borderless = [];
             /*SEL_OF*/
@@ -281,11 +328,11 @@ async def _probe_layout_shift(evaluate):
     return []
 
 
-async def _probe_reduced_motion(send, evaluate):
+async def _probe_reduced_motion(send, evaluate, *, capture):
     """Emulate prefers-reduced-motion: reduce and flag running long/infinite animations."""
     await send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
     try:
-        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        await _settle(capture.page, evaluate, capture=capture)
         hits = await evaluate(_js_with_sel("""(() => {
             /*SEL_OF*/
             const out = [];
@@ -332,11 +379,11 @@ async def _probe_reduced_motion(send, evaluate):
     }]
 
 
-async def _probe_reduced_transparency(send, evaluate):
+async def _probe_reduced_transparency(send, evaluate, *, capture):
     """Emulate prefers-reduced-transparency: reduce and flag surviving backdrop-filter layers."""
     await send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-transparency", "value": "reduce"}]})
     try:
-        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        await _settle(capture.page, evaluate, capture=capture)
         hits = await evaluate(_js_with_sel("""(() => {
             /*SEL_OF*/
             const out = [];
@@ -1168,12 +1215,12 @@ async def _probe_input_normalization(evaluate, sampled):
     return findings
 
 
-async def _probe_print_pagination(page, evaluate):
+async def _probe_print_pagination(page, evaluate, *, capture):
     """Emulate print media and flag horizontal overflow or unhidden fixed/sticky chrome."""
     findings = []
     await page.emulate_media(media="print")
     try:
-        await _settle(page, evaluate, wait_ms=60)
+        await _settle(page, evaluate, capture=capture)
         res = await evaluate(_js_with_sel("""(() => {
             /*SEL_OF*/
             const overflow = Math.max(0, Math.round(document.documentElement.scrollWidth - innerWidth));
@@ -1210,7 +1257,7 @@ async def _probe_print_pagination(page, evaluate):
             })
     finally:
         await page.emulate_media(media="screen")
-        await _settle(page, evaluate, wait_ms=40)
+        await _settle(page, evaluate, capture=capture)
     return findings
 
 
@@ -1609,7 +1656,7 @@ async def _probe_ephemeral_dwell(page, sampled, *, wait_budget_ms: int = 600):
     return findings
 
 
-async def _probe_direct_links(page, evaluate, sampled):
+async def _probe_direct_links(page, evaluate, sampled, *, capture):
     """Flag tab switches that change active tabpanel content without updating URL state."""
     info = await evaluate(_js_with_sel("""(() => {
         /*SEL_OF*/
@@ -1637,7 +1684,7 @@ async def _probe_direct_links(page, evaluate, sampled):
     findings = []
     try:
         await page.locator(info["otherSel"]).first.click(timeout=3_000)
-        await _settle(page, evaluate, wait_ms=80)
+        await _settle(page, evaluate, capture=capture)
         after = await evaluate("""(() => Array.from(document.querySelectorAll('[role="tabpanel"]')).map(p => {
             const s = getComputedStyle(p);
             return (p.hidden || s.display === 'none' || s.visibility === 'hidden' ? '0' : '1') + ':' + (p.innerText || '').slice(0, 80);
@@ -1658,7 +1705,7 @@ async def _probe_direct_links(page, evaluate, sampled):
     finally:
         try:
             await page.locator(info["activeSel"]).first.click(timeout=3_000)
-            await _settle(page, evaluate, wait_ms=60)
+            await _settle(page, evaluate, capture=capture)
         except Exception:
             pass
     return findings
@@ -1784,10 +1831,14 @@ async def _probe_persistence(page, evaluate, sampled, *, capture):
 
 async def _probe_broken_images(evaluate, *, page_origin: str):
     """Flag visible same-origin or data-URI <img> elements that failed to decode/load."""
-    hits = await evaluate(f"""(() => {{
+    count, hits = await evaluate(f"""(() => {{
         /*SEL_OF*/
         const pageOrigin = {json.dumps(page_origin)};
         const out = [];
+        let count = 0;
+        // A replacement node can have the same path, ID and even broken
+        // source. Only collapse repeats of the actual failed image.
+        const seen = globalThis.__dvBrokenImages ??= new WeakMap();
         for (const img of document.querySelectorAll('img')) {{
             if (img.hidden || img.getAttribute('aria-hidden') === 'true' || img.closest('[hidden],[inert],[aria-hidden="true"]')) continue;
             // A broken picture can collapse to zero size but still have a
@@ -1809,17 +1860,22 @@ async def _probe_broken_images(evaluate, *, page_origin: str):
                     sameOrigin = true;
                 }}
             }}
-            if (!isData && !sameOrigin) continue;
-            if (img.complete && img.naturalWidth === 0) {{
-                out.push(selOf(img));
-                if (out.length >= 20) break;
+            if ((!isData && !sameOrigin) || !img.complete) continue;
+            count++;
+            if (img.naturalWidth > 0) {{
+                seen.delete(img);
+            }} else if (out.length < 20) {{
+                const path = selOf(img), previous = seen.get(img);
+                if (previous?.src === raw && previous.path === path) continue;
+                seen.set(img, {{src: raw, path}});
+                out.push(path);
             }}
         }}
-        return out;
+        return [count, out];
     }})()""".replace("/*SEL_OF*/", _SEL_OF_JS))
     if not hits:
-        return []
-    return [{
+        return count, []
+    return count, [{
         "status": "FAIL",
         "rule": "shape-text-alternatives",
         "audit": "broken-image-live",

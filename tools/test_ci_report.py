@@ -1119,6 +1119,43 @@ class CIReportTests(unittest.TestCase):
             )
             self.assertIs(compact["autofix"]["screenshots_differ"], differs)
 
+    def test_archive_distinguishes_identical_no_edit_replay_from_missing_dark_and_keyboard_evidence(self):
+        report = self._sample_report()
+        shot = self._solid_png_b64(20, 10)
+        image = {"size": [20, 10]}
+        script = '<script>bad()</script>'
+        capture = {
+            "collected": "2026-02-01T00:00:00Z", "source_sha256": "a" * 64, "browser": script,
+            "visuals": {
+                "light": dict(before=image, after=image, different_pixels=0, compared_pixels=200),
+                "dark": dict(before=image, after=None),
+            },
+            "behavior": {
+                "before": {"tab": {"steps": [dict(tag="input", path=script, in_view=True)], "stop": "sample limit"}},
+                "after": {"tab": None, "sqlite_search": None},
+            },
+            "contrast_samples": [dict(scheme="light", where="p.bad",
+                                      before=dict(ratio=4.499, limit=4.5, method="flat"), after=None)],
+        }
+        html = ci_report.render_html_report(
+            report, "page", screenshot_b64=shot, after_report=report, after_screenshot_b64=shot,
+            autofix_meta={"actions": [], "archive": True, "capture": capture,
+                          "dark_screenshots": {"before": 'broken" onerror="bad()', "after": None}},
+        )
+        self.assertNotIn(script, html)
+        self.assertNotIn('" onerror="', html)
+        self.assertIn("No edits were accepted. The light screenshots are identical", html)
+        self.assertEqual(html.count(shot), 1)
+        self.assertIn("0 of 200 shared pixels differ", html)
+        self.assertIn("after screenshot unavailable", html)
+        self.assertIn("Search observation unavailable", html)
+        self.assertIn("Tab focus path", html)
+        self.assertIn("Preview: unavailable", html)
+        self.assertIn("Before: &lt;4.5:1", html)
+        self.assertNotIn("Before: 4.50:1", html)
+        self.assertIn("2026-02-01T00:00:00Z", html)
+        self.assertIn("a" * 64, html)
+
     def test_web_example_generation_preserves_unrelated_files_on_startup_failure(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

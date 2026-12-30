@@ -8,6 +8,7 @@ import re
 from urllib.parse import quote
 
 import measurement
+import pixelcheck
 from catalog import ROOT, adopted
 from decisions import PRIORITIES, look_groups, look_switch, scope_label
 from livecheck import automation_sets
@@ -1410,6 +1411,14 @@ def _public_site_reports_section():
             scheme = f' ({sample["scheme"]})' if sample.get("scheme") else ""
             detection = f'{sample["status"]} example{scheme}: {name} — {sample["observed"]}; expected {sample["expected"]}.'
 
+        reading = ""
+        if sample and sample["rule"] == "color-contrast":
+            final = next((row for row in preview.get("remeasured", ())
+                          if row["where"] == sample.get("where") and row["scheme"] == sample.get("scheme")), None)
+            if final:
+                ratio = pixelcheck.shown_ratio(final["ratio"], dict(text_ratio=final["limit"], ui_ratio=final["limit"]))
+                reading = f'Same example ({final["scheme"]}): {ratio} in the preview; minimum {final["limit"]:g}:1.'
+
         changes = preview.get("authored_changes") or preview.get("mechanical_changes") or ()
         proposal = next((row for row in changes if sample and row["rule"] == sample["rule"]),
                         changes[0] if changes else None)
@@ -1429,6 +1438,7 @@ def _public_site_reports_section():
 </div>
 <div><dt class="site-kicker">Proposed correction (advisory)</dt>
 {_report_measurements("Preview", after)}
+{f'<dd>{escape(reading)}</dd>' if reading else ''}
 {f'<dd>One proposal: {escape(proposal["detail"].removeprefix("LLM: "))}</dd>' if proposal else ''}
 {f'<dd class="site-note">One gap: {escape(gap)}.</dd>' if gap else ''}
 </div>
@@ -1441,9 +1451,9 @@ def _public_site_reports_section():
 <header class="public-reports-head">
 <p class="site-kicker">Historical snapshots · Public sites and a fictional landing page</p>
 <h2 id="title-public-reports">Public site reports</h2>
-<p class="site-lead">DesignVerify tested AI proposals and mechanical changes on isolated copies with page scripts off. Nothing was deployed. Fewer findings don’t prove a repair.</p>
+<p class="site-lead">DesignVerify measured AI proposals and mechanical changes on isolated copies, not production sites. The main comparison has page scripts off. Each report describes the keyboard checks separately. Fewer findings don’t prove a repair.</p>
 <p>FAIL means a measured fault, REVIEW calls for judgement and UNKNOWN marks missing evidence. One finding can cover several elements. Fractions show text runs measured and controls sized out of those found, excluding skipped text.</p>
-<p>On Git, look for darker headings and underlined links. The light screenshot can’t show dark mode or how image descriptions are read. The original Git archive didn’t retain final contrast ratios.</p>
+<p>On Git, compare the same links in light and dark mode. Check the measured ratios as well as the pictures: a screenshot can’t show how an image description is read.</p>
 </header>
 <ul class="report-list site-rows">
 {chr(10).join(items)}

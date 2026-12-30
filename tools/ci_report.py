@@ -484,6 +484,151 @@ def _contrast_ratio(ratio, limit) -> str:
     return escape(pixelcheck.shown_ratio(ratio, {"ui_ratio": limit, "text_ratio": limit}))
 
 
+def _visual_summary(visuals: dict) -> str:
+    lines = []
+    for scheme, anchor in (("light", "visual-comparison"), ("dark", "dark-comparison")):
+        pair = visuals.get(scheme)
+        if not pair:
+            lines.append(f'<p class="meta">{scheme.title()} preference not sampled.</p>')
+            continue
+        missing = [side for side in ("before", "after") if not pair.get(side)]
+        count, total = pair.get("different_pixels"), pair.get("compared_pixels")
+        if missing:
+            note = f'{" and ".join(missing)} screenshot unavailable'
+        elif _finite_number(count) and _finite_number(total) and total > 0:
+            note = f"{int(count):,} of {int(total):,} shared pixels differ"
+            if pair["before"].get("size") != pair["after"].get("size"):
+                note += "; different sizes, top-left overlap only"
+        else:
+            note = "pixel comparison unavailable"
+        label = scheme.title() + " preference"
+        if len(missing) < 2:
+            label = f'<a href="#{anchor}">{label}</a>'
+        lines.append(f'<p class="meta"><strong>{label}:</strong> {note}.</p>')
+    return "".join(lines)
+
+
+def _tab_comparison(sides) -> str:
+    tabs = [side.get("tab") for side in sides]
+    steps = [(tab or {}).get("steps", ()) for tab in tabs]
+    labels = [
+        f'{len(path)} stops ({escape(str(tab["stop"]))})' if tab else "unavailable"
+        for tab, path in zip(tabs, steps)
+    ]
+
+    def cell(path, index):
+        if index >= len(path):
+            return "Not observed"
+        step = path[index]
+        position = f'{step["tag"]} · {step["path"]}'
+        visible = "box in view" if step["in_view"] else "box not visible in viewport"
+        return f'<code>{escape(position)}</code> · {visible}'
+
+    rows = "".join(
+        f'<tr><th scope="row">{i + 1}</th><td>{cell(steps[0], i)}</td><td>{cell(steps[1], i)}</td></tr>'
+        for i in range(max(map(len, steps)))
+    )
+    return (
+        '<details class="scope-details">'
+        f'<summary>Tab focus path · Before: {labels[0]} · Preview: {labels[1]}</summary>'
+        '<p class="meta">Light preference, page scripts off. Positions count children from the HTML root, '
+        'starting at 1. A box in view may still be obscured. A position is not a persistent identity.</p>'
+        + ('<table><thead><tr><th>Tab</th><th>Before</th><th>Preview</th></tr></thead>'
+           f'<tbody>{rows}</tbody></table>' if rows else "") + '</details>'
+    )
+
+
+def _exercise_comparison(sides) -> str:
+    def search_state(state):
+        panel = "panel visible" if state["panel_visible"] else "panel not visible"
+        field = "field visible" if state["field_visible"] else "field not visible"
+        focus = "focused" if state["focused"] else "not focused"
+        return f"{panel}, {field}, {focus}"
+
+    lines = []
+    if any("sqlite_search" in side for side in sides):
+        lines.append('<p class="meta"><strong>SQLite Search · separate sandbox</strong> — click the Search link '
+                     'with its captured inline handler and defining script enabled. No query entered or sent.</p>')
+        for label, side in zip(("Before", "Preview"), sides):
+            action = side.get("sqlite_search")
+            note = (f'{search_state(action["before"])} → {search_state(action["after"])}'
+                    if action else "Search observation unavailable")
+            lines.append(f'<p class="meta">{label}: {note}.</p>')
+    if any("anchor" in side for side in sides):
+        lines.append('<p class="meta"><strong>Local navigation</strong> — focus the third navigation link and press Enter.</p>')
+        for label, side in zip(("Before", "Preview"), sides):
+            action = side.get("anchor")
+            note = "activation observation unavailable"
+            if action:
+                state = "no matching destination"
+                if action["targeted"]:
+                    state = "destination in view" if action["in_view"] else "destination targeted but not in view"
+                note = f'<code>{escape(str(action["fragment"]))}</code> — {state}'
+            lines.append(f'<p class="meta">{label}: {note}.</p>')
+    return "".join(lines)
+
+
+def _capture_evidence(capture: dict, names: dict) -> str:
+    """Offline observations are supplementary; never feed them back into static findings."""
+    def reading(value):
+        if not value:
+            return "unavailable"
+        ratio, floor = value["ratio"], value["limit"]
+        return f'{_contrast_ratio(ratio, floor)} ({escape(str(value["method"]))}, minimum {floor:g}:1)'
+
+    samples = {row["scheme"]: row for row in capture.get("contrast_samples", ())}
+    visuals = capture["visuals"]
+    ratios = []
+    for scheme in ("light", "dark"):
+        if scheme not in visuals:
+            continue
+        sample = samples.get(scheme)
+        note = "no direct contrast measurement available"
+        if sample:
+            label = names.get(sample["where"]) or sample["where"]
+            note = (f'<code>{escape(str(label))}</code> · Before: {reading(sample["before"])}'
+                    f' · Preview: {reading(sample.get("after"))}')
+        ratios.append(f'<p class="meta"><strong>{scheme.title()}:</strong> {note}.</p>')
+    sides = [capture["behavior"].get(side, {}) for side in ("before", "after")]
+    return (
+        '<section class="card" id="capture-evidence"><h2>Offline evidence</h2>'
+        f'<p class="meta">Captured {escape(str(capture["collected"]))} · {escape(str(capture["browser"]))}'
+        f' · HTML SHA-256 <code>{escape(str(capture["source_sha256"]))}</code></p>'
+        '<p class="meta">Before and preview used the same saved inputs. These browser observations cover only '
+        'the actions shown. They do not change the static findings or verify the live site.</p>'
+        '<h3>Measured contrast</h3><p class="meta">One run per theme: lowest original ratio relative to its '
+        'minimum, then the preview reading at that tracked location. See Findings for individual faults.</p>'
+        + "".join(ratios) + '<h3>Keyboard and actions</h3>' + _tab_comparison(sides) + _exercise_comparison(sides)
+        + '<h3>Screenshot differences</h3>' + _visual_summary(visuals)
+        + '<p class="meta">Decoded pixels, excluding annotations. Compression and movement can cause differences. '
+          'Nonvisual changes need separate checks.</p></section>'
+    )
+
+
+def _dark_comparison(shots: dict, no_edits: bool) -> str:
+    before, after = shots.get("before"), shots.get("after")
+    same = before and after and _same_capture(before, after)
+    if same:
+        pairs = (("Before and preview", before),)
+        note = "The two screenshots are identical, shown once."
+    else:
+        pairs = (("Before", before), ("Preview", after))
+        note = "No edits were accepted; differences are capture variation." if no_edits and before and after else ""
+    figures = []
+    for label, data in pairs:
+        image = "Screenshot unavailable"
+        if data:
+            width, height = _image_dimensions(data)
+            image = (f'<img src="data:image/webp;base64,{escape(data)}" alt="{label}, dark preference" '
+                     f'width="{width}" height="{height}">')
+        figures.append(f'<figure><figcaption>{label}</figcaption>{image}</figure>')
+    return (
+        '<section class="card" id="dark-comparison"><h2>Dark preference</h2>'
+        f'<p class="meta">Separate script-free captures. {note}</p>'
+        f'<div class="dark-shots">{"".join(figures)}</div></section>'
+    )
+
+
 def _change_summary(pairs, names, after_names, actions, remeasured) -> str:
     """Group finding deltas, not guessed mappings from edits to changed pixels."""
     reviewed = sum(a.get("source") == "llm" for a in actions)
@@ -636,6 +781,8 @@ def render_html_report(
     patch = autofix_meta if preview and isinstance(autofix_meta, dict) else {}
     actions = patch.get("actions") or []
     archive = bool(patch.get("archive"))
+    capture = patch.get("capture")
+    dark = capture and "dark" in capture["visuals"]
     remeasured = {
         (row["scheme"], row["where"], row.get("state")): row
         for row in patch.get("remeasured") or ()
@@ -651,17 +798,22 @@ def render_html_report(
     same_image = has_images and _same_capture(screenshot_b64, after_screenshot_b64)
     if same_image:
         after_w, after_h = shot_w, shot_h
-    single_preview = same_image or no_edits
+    single_preview = same_image or (no_edits and not capture)
     has_curtain = has_images and not single_preview
     shared_marks = {} if same_image else None
     slots = {} if same_image else None
+    # A dark-only finding has no corresponding mark on a light screenshot.
+    def light_rows(rows):
+        for row in rows:
+            yield None if dark and row and row.get("scheme") == "dark" else row
+
     overlays = (
-        _build_overlays(findings, _box_index(report), shot_w, shot_h, side="before",
+        _build_overlays(light_rows(findings), _box_index(report), shot_w, shot_h, side="before",
                         shared_marks=shared_marks, slot_offsets=slots)
         if screenshot_b64 else {}
     )
     after_overlays = (
-        _build_overlays((a for _, a in pairs), _box_index(after_report), after_w, after_h, side="after",
+        _build_overlays(light_rows(a for _, a in pairs), _box_index(after_report), after_w, after_h, side="after",
                         shared_marks=shared_marks, slot_offsets=slots)
         if has_curtain or same_image else {}
     )
@@ -669,9 +821,8 @@ def render_html_report(
     after_counts = _finding_counts(after_report, after_findings) if preview else None
     after_listed = preview and _full_finding_list(after_report, after_findings, after_counts)
     comparable = after_listed and _full_finding_list(report, findings, before_counts)
-    show_changes = preview and (
-        not single_preview or before_counts != after_counts or any(b != a for b, a in pairs)
-    )
+    changed_rows = preview and (before_counts != after_counts or any(b != a for b, a in pairs))
+    show_changes = preview and (bool(capture) or not single_preview or changed_rows)
 
     fail_rules = {str(r.get("rule") or "") for r in findings if r.get("status") == "FAIL" and r.get("rule")}
     # A different audit or location can introduce a FAIL for a previously reviewed rule.
@@ -685,6 +836,10 @@ def render_html_report(
     rows_html = []
     original_only = []
     missing_ratios = 0
+    dark_faults = {
+        (row.get("where"), row.get("state")) for row in findings
+        if row.get("scheme") == "dark" and row.get("rule") == "color-contrast" and row.get("status") == "FAIL"
+    } if dark else set()
     rows = pairs if preview else ((row, None) for row in findings)
     for idx, (before, after) in enumerate(rows, 1):
         idx_cell = str(idx)
@@ -747,13 +902,21 @@ def render_html_report(
             else:
                 change = "Still open"
             if before and before.get("rule") == "color-contrast" and before.get("status") == "FAIL":
-                reading = remeasured.get((before.get("scheme"), before.get("where"), before.get("state")))
+                where, state = before.get("where"), before.get("state")
+                reading = remeasured.get((before.get("scheme"), where, state))
                 if reading:
                     limit = reading["limit"]
                     ratio = _contrast_ratio(reading["ratio"], limit)
                     note += f'<br>After: {ratio} ({reading["method"]}, minimum {limit:g}:1)'
-                elif not after:
+                elif not after or capture:
                     missing_ratios += 1
+                    note += "<br>After ratio unavailable."
+                if dark and before.get("scheme") == "light" and (where, state) not in dark_faults:
+                    paired = remeasured.get(("dark", where, state))
+                    if paired:
+                        limit = paired["limit"]
+                        ratio = _contrast_ratio(paired["ratio"], limit)
+                        note += f'<br>Dark after: {ratio} ({paired["method"]}, minimum {limit:g}:1)'
             preview_td = f'<td><span class="badge b-{badge}">{change}</span>{note}</td>'
 
         # Group by the remeasurement without changing the screenshot indices.
@@ -842,10 +1005,18 @@ def render_html_report(
 
     preview_notice = ""
     if no_edits:
-        preview_notice = "<h2>No edits were accepted. Showing the original capture.</h2>"
+        if capture and same_image:
+            preview_notice = "<h2>No edits were accepted. The light screenshots are identical, shown once.</h2>"
+        elif capture and has_images:
+            preview_notice = "<h2>No edits were accepted. Differences between the light captures are not edits.</h2>"
+        elif capture:
+            preview_notice = "<h2>No edits were accepted. Light screenshot comparison unavailable.</h2>"
+        else:
+            preview_notice = "<h2>No edits were accepted. Showing the original capture.</h2>"
     elif same_image:
-        if show_changes and comparable:
-            preview_notice = "<h2>The findings changed, but the screenshots are identical.</h2>"
+        if changed_rows and comparable:
+            label = "light screenshots" if dark else "screenshots"
+            preview_notice = f"<h2>The findings changed, but the {label} are identical.</h2>"
         elif actions or patch_css:
             preview_notice = "<h2>The edits are not visible in this screenshot.</h2>"
         else:
@@ -853,11 +1024,11 @@ def render_html_report(
     elif preview and screenshot_b64 and not after_screenshot_b64:
         preview_notice = "<h2>After screenshot unavailable. Showing only the original.</h2>"
 
-    sample_html = _sample_scope(report, after_report if not no_edits else None, archive)
+    sample_html = _sample_scope(report, after_report if not no_edits or capture else None, archive)
     changes_html = _change_summary(pairs if comparable else (), names, after_names, actions, remeasured) if actions else ""
     if missing_ratios:
         subject = "After ratio" if missing_ratios == 1 else "After ratios"
-        reason = "not saved in this archive" if archive else "unavailable"
+        reason = "not saved in this archive" if archive and not capture else "unavailable"
         changes_html += (
             f'<p class="meta">{subject} {reason} for {missing_ratios} original contrast '
             f'finding{"s" if missing_ratios != 1 else ""}.</p>'
@@ -892,6 +1063,10 @@ def render_html_report(
         ) if findings or isinstance(report.get("findings"), list) else ""
         advisory_note = ""
 
+    evidence_html = _capture_evidence(capture, names) if capture else ""
+    dark_html = _dark_comparison(patch.get("dark_screenshots") or {}, no_edits) if dark else ""
+    light_note = ("Light preference. Dark-only findings are not marked here; see the dark captures separately." if dark
+                  else "Light screenshots only. Dark-theme and nonvisual changes may not show.")
     curtain_open = shot_html = curtain_close = ""
     labels_button = (
         '<button type="button" class="toggle-btn" id="labels-toggle" aria-pressed="true">Labels</button>'
@@ -928,7 +1103,7 @@ def render_html_report(
             '<button type="button" class="toggle-btn" id="diff-toggle" aria-pressed="false" '
             'aria-controls="curtain-stage" aria-describedby="diff-status">Highlight differences</button>'
             f'{labels_button}</span></div>'
-            f'<p class="meta">Light screenshots only. Dark-theme and nonvisual changes may not show.{dimensions_note}</p>'
+            f'<p class="meta">{light_note}{dimensions_note}</p>'
             '<p class="meta" id="diff-status" role="status"></p>'
             f'<noscript><p class="meta">JavaScript is disabled: showing static 50/50 split between Before (left) and After {preview_label} (right).</p></noscript>'
             f'<div class="curtain-stage" id="curtain-stage" '
@@ -950,14 +1125,20 @@ def render_html_report(
         title = "Page annotations" if preview else "Viewport annotations"
         alt = "Rendered page screenshot" if preview else "Rendered viewport screenshot"
         if preview:
-            preview_notice += '<p class="meta">Light screenshot only. Dark-theme and nonvisual changes may not show.</p>'
+            preview_notice += f'<p class="meta">{light_note}</p>'
         shot_html = (
-            f'<section class="card"><div class="sec-head"><h2>{title} ({shot_w} × {shot_h})</h2>{labels_button}</div>'
+            f'<section class="card" id="visual-comparison"><div class="sec-head"><h2>{title} ({shot_w} × {shot_h})</h2>{labels_button}</div>'
             '<div class="shot-wrap">'
             f'<img src="data:{safe_mime};base64,{escape(screenshot_b64)}" alt="{alt}" width="{shot_w}" height="{shot_h}">'
             f'<svg class="ov ov-before" viewBox="0 0 {shot_w} {shot_h}" preserveAspectRatio="none" aria-hidden="true">'
             f'{"".join(overlays.values())}{"".join(after_overlays.values())}</svg>'
             '</div></section>'
+        )
+    elif capture and after_screenshot_b64:
+        shot_html = (
+            '<section class="card" id="visual-comparison"><h2>Original unavailable · light preview only</h2>'
+            f'<div class="shot-wrap"><img src="data:{safe_mime};base64,{escape(after_screenshot_b64)}" '
+            f'alt="Light preview" width="{after_w}" height="{after_h}"></div></section>'
         )
 
     patch_html = ""
@@ -1183,6 +1364,11 @@ def render_html_report(
   .meta {{ color: #475569; margin: 6px 0 0; font-size: 13px; }}
   .card {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-bottom: 14px; }}
   .report-head {{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }}
+  #capture-evidence h3 {{ font-size: 14px; margin: 12px 0 0; }}
+  .dark-shots {{ display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); }}
+  .dark-shots figure {{ margin: 8px 0 0; }}
+  .dark-shots figcaption {{ margin-bottom: 4px; font-weight: 700; }}
+  .dark-shots img {{ display: block; max-width: 100%; height: auto; }}
   .target-path {{ color: #475569; font-size: 12px; overflow-wrap: anywhere; }}
   .stats, .tools {{ display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }}
   .stats {{ margin-top: 10px; }}
@@ -1290,8 +1476,10 @@ def render_html_report(
   {scope_html}
 </header>
 {_ledger_summary(report)}
+{evidence_html}
 {patch_html}
 {curtain_open}{shot_html}{curtain_close}
+{dark_html}
 {corr_html}
 <section class="card" id="findings">
   <div class="sec-head">

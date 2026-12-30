@@ -13,7 +13,7 @@ Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every 
 
    - If it uses files from above its folder, such as `../site.css`, add `--root SITE_FOLDER` to every `check` and `audit`.
    - Extend static checks when needed:
-     - `--pixels` samples rendered gradients and CSS effects. Static checks leave text over omitted images unmeasured.
+     - `--pixels` samples rendered gradients, CSS effects and the actual browser canvas. Static checks leave text over omitted images unmeasured.
      - `uv run designverify check page.html --ax` inspects Chrome's full accessibility tree via CDP (catches shadow DOM and complex ARIA gaps).
      - `--sarif` writes SARIF 2.1.0 JSON for CI code scanning, `--baseline PREV.json` filters a regression-only comparison, and `--report OUT.html` writes a self-contained annotated HTML report. Keep the unfiltered report for the audit.
      - `--summary` (on `check --json`) omits bulky raw `observations` and rule metadata to guard agent context.

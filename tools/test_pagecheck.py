@@ -1002,6 +1002,17 @@ class PageObservationTests(LocalPage):
         self.assertEqual(report["counts"]["text_runs"], 0)
         self.assertIn(("UNKNOWN", "color-contrast"), [(r["status"], r["rule"]) for r in report["findings"]])
 
+    def test_pixels_measure_the_browser_canvas_in_each_colour_scheme(self):
+        report = self.check(
+            '<!doctype html><html lang="en"><title>Canvas</title><meta name="color-scheme" content="light dark">'
+            '<p style="color:#aaa">Readable only on dark</p></html>', pixels=True,
+        )
+        dark, light = sorted(report["observations"]["pixel_runs"], key=lambda row: row["scheme"])
+        self.assertEqual((dark["scheme"], light["scheme"]), ("dark", "light"))
+        self.assertLess(light["min_ratio"], 4.5)
+        self.assertGreater(dark["min_ratio"], 4.5)
+        self.assertEqual([f["scheme"] for f in self.found(report, "color-contrast", "FAIL")], ["light"])
+
     def test_unclear_input_purposes_prompt_one_review_per_field_without_disclosure(self):
         report = self.check("""
             <input type="email" name="private" value="private@example.invalid">
@@ -1236,7 +1247,8 @@ class PageObservationTests(LocalPage):
         evidence = {"anchors": {}}
         report = self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(self.page)),
                                               pagecheck.limits(TARGETS), inject_result=evidence))
-        self.assertEqual(report["samples"]["initial"], {"text": {"light": 3, "dark": 2}, "targets": 1})
+        sample = report["samples"]["initial"]
+        self.assertEqual((sample["text"], sample["targets"]), ({"light": 3, "dark": 2}, 1))
         self.assertEqual(len(report["observations"]["text_runs"]), 3)
         first = report["observations"]["text_runs"][0]["where"]
         paragraph = first.partition(" [childNodes[")[0]
@@ -1269,6 +1281,22 @@ class PageObservationTests(LocalPage):
         for digest in sample["anchors"].values():
             self.assertRegex(digest, r"^[0-9a-f]{64}$")
         self.assertNotIn("private", json.dumps(sample).lower())
+
+    def test_saved_witnesses_bind_text_segments_and_enclosing_actions_but_not_styling(self):
+        def observe(body):
+            report = self.check(page(".low {color:#aaa} a {color:inherit}", body))
+            sample = report["samples"]["initial"]
+            self.assertNotIn("private", json.dumps(sample))
+            return set(sample["anchors"].values())
+
+        body = ('<p id="private-total" class="low">Amount <b>in USD</b> due</p>'
+                '<a href="order.html?private=1"><span id="private-action" class="low">Review</span></a>')
+        before = observe(body)
+        self.assertEqual(before, observe(body.replace('class="low"', 'style="color:#999"')))
+        # The same aggregate own text, with the words now on different sides of the child.
+        split = body.replace("Amount <b>", "Amount due<b>").replace("</b> due", "</b>")
+        self.assertNotEqual(before, observe(split))
+        self.assertNotEqual(before, observe(body.replace("private=1", "private=2")))
 
     def test_later_visits_cannot_clear_an_injection_failure_or_replace_the_movement_map(self):
         self.page.write_text(page("html {color-scheme:light dark}", "<p>Details</p>"), encoding="utf-8")

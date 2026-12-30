@@ -1,3 +1,5 @@
+from base64 import b64decode
+from hashlib import sha256
 from html import escape
 import json
 import math
@@ -11,6 +13,7 @@ import yaml
 
 import build
 import catalog
+import ci_report
 import formal
 from measure import MEASURES, action_lines, gap, inspect_actions, inspect_items, parse_json, same_state, score_layout, validate_layout
 import model_checks
@@ -1019,7 +1022,8 @@ class ExampleTests(unittest.TestCase):
             "counts": dict(FAIL=1, REVIEW=0, UNKNOWN=1, complete=False,
                            text_runs=3, text_unmeasured=1, text_skipped=2, targets=4, targets_unmeasured=1),
             "findings": [
-                dict(status="FAIL", rule="color-contrast", observed="3:1", expected="at least 4.5:1"),
+                dict(status="FAIL", rule="color-contrast", scheme="light", where="p", ratio=3, limit=4.5,
+                     observed="3:1", expected="at least 4.5:1"),
                 dict(status="UNKNOWN", rule="color-contrast", observed="page scripts were not run", reason="scripts"),
             ],
             "autofix": {"delta": {"fail_after": 0}},
@@ -1046,13 +1050,146 @@ class ExampleTests(unittest.TestCase):
                                text_runs=5, text_unmeasured=0, text_skipped=0, targets=6, targets_unmeasured=0),
                 "findings": original["findings"][1:],
             }
+            reading = dict(scheme="light", where="p", method="flat", ratio=5.5, limit=4.5)
+            for other in (dict(reading, scheme="dark"), dict(reading, where="aside")):
+                original["autofix"]["remeasured"] = [other]
+                self.assertNotIn("Same example", gallery())
+            original["autofix"]["remeasured"] = [reading]
             paired = gallery()
+            self.assertIn("Same example (light): 5.50:1 in the preview; minimum 4.5:1.", paired)
             self.assertIn("Compare screenshots", paired)
             preview = paired.split("0 FAIL", 1)[1]
             self.assertIn("5/5", preview)
             self.assertIn("6/6", preview)
             self.assertIn("1 UNKNOWN", preview)
             self.assertNotRegex(preview, r"(?i)\b(resolved|passed|fixed)\b")
+
+    def test_public_previews_match_their_embedded_screenshots(self):
+        for slug, _ in views_html.PUBLIC_SITE_REPORTS:
+            with self.subTest(site=slug):
+                site = views_html.ROOT / "web-example" / slug
+                report = json.loads((site / "report.json").read_text(encoding="utf-8"))
+                html = (site / "report.html").read_text(encoding="utf-8")
+                preview = report["autofix"]
+                visuals = preview["capture"]["visuals"]
+                schemes = {s for r in (report, preview["after_report"]) for s in r["samples"]["initial"]["text"]}
+                self.assertEqual(visuals.keys(), schemes)
+                self.assertEqual(preview["screenshot_mime"], "image/webp")
+                self.assertEqual(visuals["light"]["before"]["size"], preview["screenshot_size"])
+                self.assertEqual(visuals["light"]["after"]["size"], preview["after_screenshot_size"])
+
+                images = {}
+                for image in re.finditer(r'<img src="data:image/webp;base64,([^"]+)" alt="([^"]+)"', html):
+                    encoded, label = image.groups()
+                    scheme = "dark" if "dark" in label.lower() else "light"
+                    side = "after" if label.lower().startswith(("after", "preview")) else "before"
+                    self.assertNotIn((scheme, side), images, "A shared screenshot should appear only once")
+                    raw = b64decode(encoded, validate=True)
+                    self.assertEqual(raw[8:12], b"WEBP")
+                    size = ci_report._image_dimensions(encoded, (0, 0))
+                    self.assertGreater(min(size), 0)
+                    images[scheme, side] = dict(size=list(size), sha256=sha256(raw).hexdigest())
+
+                for scheme, pair in visuals.items():
+                    before, after = pair["before"], pair["after"]
+                    self.assertEqual(images.pop((scheme, "before")), before)
+                    changed = before["sha256"] != after["sha256"]
+                    if changed:
+                        self.assertEqual(images.pop((scheme, "after")), after)
+                    else:
+                        self.assertEqual(before, after)
+                        self.assertEqual(pair["different_pixels"], 0)
+                    if scheme == "light":
+                        self.assertIs(preview["screenshots_differ"], changed)
+                        self.assertEqual('role="slider"' in html, changed)
+                    overlap = math.prod(map(min, zip(before["size"], after["size"])))
+                    self.assertEqual(pair["compared_pixels"], overlap)
+                    count = pair["different_pixels"]
+                    self.assertIs(type(count), int)
+                    self.assertTrue(0 <= count <= overlap)
+                    self.assertIn(f"{count:,} of {overlap:,} shared pixels differ", html)
+                self.assertFalse(images)
+
+    def test_public_previews_track_contrast_at_the_original_run_and_theme(self):
+        def check_reading(row):
+            self.assertIn(row["method"], ("flat", "pixel"))
+            self.assertTrue(1 <= row["ratio"] <= 21)
+            self.assertTrue(1 < row["limit"] <= 21)
+
+        for slug, _ in views_html.PUBLIC_SITE_REPORTS:
+            with self.subTest(site=slug):
+                site = views_html.ROOT / "web-example" / slug
+                report = json.loads((site / "report.json").read_text(encoding="utf-8"))
+                html = (site / "report.html").read_text(encoding="utf-8")
+                preview = report["autofix"]
+                faults = {(r["scheme"], r["where"]): r for r in report["findings"]
+                          if r["rule"] == "color-contrast" and r["status"] == "FAIL"
+                          and ("ratio" in r or "min_ratio" in r)}
+                final = {}
+                for row in preview["remeasured"]:
+                    key = row["scheme"], row["where"]
+                    self.assertNotIn(key, final)
+                    check_reading(row)
+                    if key not in faults:  # Identical flat readings share the original light finding.
+                        self.assertEqual(row["scheme"], "dark")
+                        self.assertIn("ratio", faults["light", row["where"]])
+                    final[key] = {k: row[k] for k in ("ratio", "limit", "method")}
+                self.assertEqual(html.count("After ratio unavailable."), len(faults.keys() - final.keys()))
+
+                capture = preview["capture"]
+                samples = capture["contrast_samples"]
+                self.assertCountEqual((s["scheme"] for s in samples), capture["visuals"])
+                for sample in samples:
+                    key = sample["scheme"], sample["where"]
+                    before, after = sample["before"], sample["after"]
+                    check_reading(before)
+                    for fault in faults.values():
+                        if fault["scheme"] == sample["scheme"]:
+                            ratio = fault.get("ratio", fault.get("min_ratio"))
+                            self.assertLessEqual(before["ratio"] * fault["limit"], ratio * before["limit"])
+                    if after is None:
+                        self.assertIn("Preview: unavailable", html)
+                        self.assertNotIn(key, final)
+                    else:
+                        check_reading(after)
+                    if before["ratio"] < before["limit"]:
+                        fault = faults.get(key) or faults["light", sample["where"]]
+                        self.assertEqual(before["ratio"], fault.get("ratio", fault.get("min_ratio")))
+                        self.assertEqual(before["limit"], fault["limit"])
+                        self.assertEqual(after, final.get(key))
+
+    def test_public_previews_show_observed_keyboard_and_action_outcomes(self):
+        for slug, _ in views_html.PUBLIC_SITE_REPORTS:
+            site = views_html.ROOT / "web-example" / slug
+            report = json.loads((site / "report.json").read_text(encoding="utf-8"))
+            html = (site / "report.html").read_text(encoding="utf-8")
+            for side in ("before", "after"):
+                with self.subTest(site=slug, side=side):
+                    behavior = report["autofix"]["capture"]["behavior"][side]
+                    tab = behavior["tab"]
+                    self.assertIsNotNone(tab, "Tab observation unavailable")
+                    self.assertTrue(tab["steps"], tab["stop"])
+                    label = "Before" if side == "before" else "Preview"
+                    self.assertIn(f'{label}: {len(tab["steps"])} stops ({tab["stop"]})', html)
+                    for step in tab["steps"]:
+                        self.assertTrue(step["tag"])
+                        self.assertRegex(step["path"], r"^[1-9]\d*(?:\.[1-9]\d*)*$")
+                        self.assertIsInstance(step["in_view"], bool)
+                        state = "box in view" if step["in_view"] else "box not visible in viewport"
+                        self.assertIn(f'{step["tag"]} · {step["path"]}</code> · {state}', html)
+                    if slug == "sqlite":
+                        search = behavior["sqlite_search"]
+                        self.assertIsNotNone(search, "Search observation unavailable")
+                        for field in ("panel_visible", "field_visible", "focused"):
+                            self.assertIs(search["before"][field], False, field)
+                            self.assertIs(search["after"][field], True, field)
+                        self.assertIn("panel visible, field visible, focused", html)
+                    if slug == "ai-slop-demo":
+                        action = behavior["anchor"]
+                        self.assertIsNotNone(action, "Link activation unavailable")
+                        self.assertTrue(action["fragment"].startswith("#"))
+                        self.assertIsInstance(action["targeted"], bool)
+                        self.assertIsInstance(action["in_view"], bool)
 
     def test_an_unknown_symbol_in_a_drawing_cannot_ship_blank(self):
         journey = self.journey(subject="rail")

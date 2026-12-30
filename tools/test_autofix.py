@@ -1,6 +1,7 @@
 """Unit and headless Chrome tests for deterministic mechanical autofix previews."""
 from __future__ import annotations
 
+from functools import partial
 import json
 from pathlib import Path
 import tempfile
@@ -11,6 +12,7 @@ import yaml
 import autofix
 import catalog
 import pagecheck
+import preview_capture
 from test_browser import shared_chrome
 
 
@@ -734,6 +736,77 @@ class AutofixBrowserTests(unittest.TestCase):
         )
         self.assertTrue(any(f.get("overflow_px") for f in result["before_report"]["findings"]))
         self.assertFalse([f for f in result["after_report"]["findings"] if f["rule"] == "type-user-scaling"])
+
+    def test_archived_no_edit_repeats_measurement_and_observes_tab_without_field_data(self):
+        result = self._run(
+            """<!doctype html><html lang="en"><title>Account</title>
+            <style>body {color:#111;background:white;font:16px/1.5 Arial}
+            input, button {min-width:80px;height:40px} :focus {outline:2px solid #222}</style>
+            <h1>Account</h1><button disabled>Unavailable</button>
+            <input id="private-identifier" aria-label="Name" value="private-value">
+            <button type="button">Open</button></html>""",
+            pixels=False, full_page=False, proposals=[],
+            archive=partial(preview_capture.collect, slug="fixture", collected="2026-02-01T00:00:00Z", max_height=800),
+        )
+        self.assertEqual(result["actions"], [])
+        self.assertIsNot(result["before_report"], result["after_report"])
+        capture = result["capture"]
+        tab = capture["behavior"]
+        for side in ("before", "after"):
+            self.assertEqual([s["tag"] for s in tab[side]["tab"]["steps"][:2]], ["input", "button"])
+        self.assertNotIn("private-", json.dumps(capture))
+        sample, = capture["contrast_samples"]
+        self.assertGreater(sample["before"]["ratio"], sample["before"]["limit"])
+        self.assertEqual(sample["after"], sample["before"])
+
+    def test_archive_observes_real_fragment_activation_and_dark_only_paint(self):
+        selector = "nav > a:nth-of-type(3)"
+        result = self._run(
+            """<!doctype html><html lang="en"><title>Links</title>
+            <style>body {color:#111;background:white;font:16px/1.5 Arial}
+            a {color:#111;display:inline-block;padding:6px} a:focus {outline:2px solid black}
+            @media (prefers-color-scheme:dark){p {color:#aaa}}</style>
+            <h1>Links</h1><nav><a href="#one">One</a><a href="#two">Two</a><a href="#">More</a></nav>
+            <div id="one">Start</div><div id="two">Continue</div><p id="sla-details">Details</p></html>""",
+            pixels=False, full_page=False,
+            proposals=[dict(rule="state-dead-controls", selector=selector, detail="Link to the details",
+                            edits=[dict(selector=selector, set={"href": "#sla-details"})])],
+            archive=partial(preview_capture.collect, slug="ai-slop-demo", collected="2026-02-01T00:00:00Z", max_height=800),
+        )
+        capture = result["capture"]
+        before, after = (capture["behavior"][key]["anchor"] for key in ("before", "after"))
+        self.assertFalse(before["targeted"])
+        self.assertEqual(after, dict(fragment="#sla-details", targeted=True, in_view=True))
+        dark = capture["visuals"]["dark"]
+        self.assertGreater(dark["different_pixels"], 0)
+        self.assertEqual(dark["compared_pixels"], 1280 * 800)
+        self.assertNotEqual(dark["before"]["sha256"], dark["after"]["sha256"])
+        paired = next(row for row in capture["contrast_samples"] if row["scheme"] == "dark")
+        self.assertLess(paired["before"]["ratio"], paired["before"]["limit"])
+        self.assertGreaterEqual(paired["after"]["ratio"], paired["after"]["limit"])
+
+    def test_offline_search_runs_only_the_captured_handler_and_never_submits(self):
+        source = self._source("""<!doctype html><title>Search</title>
+            <a href="javascript:void(0)" onclick="toggle_search()">Search</a>
+            <div id="searchmenu" style="display:none"><form>
+              <input id="searchbox" type="search"><button>Go</button></form></div>
+            <script>function toggle_search() {
+                document.getElementById('searchmenu').style.display = 'block';
+                setTimeout(() => document.getElementById('searchbox').focus(), 30);
+            }
+            document.addEventListener('submit', () => document.getElementById('searchbox').remove());
+            </script>
+            <script>document.getElementById('searchbox').remove()</script>""")
+
+        async def exercise():
+            async with preview_capture._replay(self.browser, source, ()) as (_, _, evaluate):
+                policy = await preview_capture._search_policy(evaluate)
+            self.assertIsNotNone(policy)
+            return await preview_capture._sqlite_search(self.browser, source, (), policy)
+
+        action = self.wait(exercise())
+        self.assertEqual(action["before"], dict(panel_visible=False, field_visible=False, focused=False))
+        self.assertEqual(action["after"], dict(panel_visible=True, field_visible=True, focused=True))
 
     def test_reviewed_demo_clears_failures_without_erasing_inactive_state(self):
         specimen = ROOT / "web-example" / "ai-slop-demo" / "index.html"

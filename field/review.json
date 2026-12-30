@@ -1,0 +1,604 @@
+[
+  {
+    "id": "pypi",
+    "evidence_sha256": "797457c17189e330eaaea4a441d7c1ae9ee1e388af4b87b95581f30f5ec5054a",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "eff",
+    "evidence_sha256": "a6e806bd3e1608c8bfe5cd0c6fefcec11baab23a7a1c9c7402d8231158f3b9db",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "fault",
+      "t02": "fault",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "fault",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "jma",
+    "evidence_sha256": "97529ba3e0783be09ff1b860982f6fadc61c59f25b89a0354f94cbbb81f2f240",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "sqlite",
+    "evidence_sha256": "bb93c5628d4c5a4d5dcaf02745029916f963de68f6c228754e55c4e8d7ff2ad2",
+    "labels": {
+      "title": "clear",
+      "lang": "fault",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear"
+    },
+    "reviewer": "AI, blind static review",
+    "notes": "No root lang was supplied in this snapshot. This is a markup finding, not a judgment of the prose."
+  },
+  {
+    "id": "hacker-news",
+    "evidence_sha256": "c53560085b6ecc1b04d660c3d9dbaf45fb8af087d31160c9cb8f13511bf5985e",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "fault",
+      "t02": "fault",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "fault",
+      "t07": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "gov-uk",
+    "evidence_sha256": "578d347d651bfa57f929a427bb1f964f499e5dff700ffaaf54f7c214e66d1154",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "mantine",
+    "evidence_sha256": "c7607bc8c955c822558a5761c40eaa6548f82bf31b7a132ddce87550a710348c",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "fault",
+      "t01": "exempt",
+      "t02": "fault",
+      "t03": "fault",
+      "t04": "fault",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "fault",
+      "t10": "clear",
+      "t11": "exempt",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review",
+    "notes": "t01 and t11 are captions inside native disabled buttons. t02 (link) and t03 (button) use the same colours as t01 without an established inactive state. user-scalable=no requests a zoom lock; device enforcement was not tested."
+  },
+  {
+    "id": "met-office",
+    "evidence_sha256": "18b0b7b79da29d2e389c4e23cdc3a4850054a24e695c1bea05731e6918088668",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "bootstrap",
+    "evidence_sha256": "2e5998cc584d6ce385d8eef1d9d5e82520d9874657d95c1be32aa154f5af6308",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "fault",
+      "t02": "fault",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "fault",
+      "t07": "clear",
+      "t08": "fault",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review",
+    "notes": "t01, t06 and t08 are button captions without a disabled exception. The same link ink falls below 4.5 on t02 (off-white) but meets it on t11 (white)."
+  },
+  {
+    "id": "w3c",
+    "evidence_sha256": "fa9657ce5f8e9d4bcc167475d31da4e8c3e415b390016781d8384d3a5430d037",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "nhs",
+    "evidence_sha256": "b52355b0dbb784440f8e3bc53b526ddf1ba5a540cd48afbd892b16a945c7bb25",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "who",
+    "evidence_sha256": "16e1c487eb28418099712789f22159d5dc709767b7cf1f38c4371623ec533ca9",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "nasa",
+    "evidence_sha256": "0b17ec8aaa62cd22787491367ec8a64dfa261f95ec27adb5bb0c9703727f02c5",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "fault",
+      "t02": "fault",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "fault",
+      "t08": "clear",
+      "t09": "fault",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review",
+    "notes": "t01, t02, t07 and t09 fail on the recorded white or near-white fills. An image, overlay or script-applied backdrop could change the contrast; no such alternative was assessed."
+  },
+  {
+    "id": "national-gallery",
+    "evidence_sha256": "c7b6c9ed1414d1d8ed7eb8032c41b94f92b592e801d6a367d72e00522008146e",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review",
+    "notes": "t01 and t06 meet the ordinary text threshold. aria-hidden does not establish that the text is visually incidental."
+  },
+  {
+    "id": "mit",
+    "evidence_sha256": "c0d84c1ec970a261a5d5c8a6f2e7a97ba17ec911f654691264693b46bfccd93f",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "tokyo",
+    "evidence_sha256": "3630455b91c712481d72724db373d46ecebf09cbe883419c92789ba86ec12507",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review",
+    "notes": "maximum-scale=2 allows the 200% target but caps further enlargement if honoured. Clear only for the markup check at 200%, not a claim of unrestricted zoom."
+  },
+  {
+    "id": "gov-pl",
+    "evidence_sha256": "1176c22c775e19cea24119b164db0c6b853d940306be6d6df627fb9c4e7a265c",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "fault",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review",
+    "notes": "t01 is white on white in the recorded button state, without evidence of native disabling. Later styling or other states are not covered."
+  },
+  {
+    "id": "brasil",
+    "evidence_sha256": "bb6473648fd25de733d10accb9e8bcf69e75b39f23e7acbd166d016cb20472a8",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "msf",
+    "evidence_sha256": "054ae8124c7d341f73ff3f5a7046c5cd50c990f9c5f43c03cd9afed07b2e8abe",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "un-ar",
+    "evidence_sha256": "c7bf39395e5eed07555150c6b5209749050301bebf397612f23daac2cb5b4051",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "bbc",
+    "evidence_sha256": "a948163e32fd03e58aa88130b63f85e5dc968957fd9b76eba87c80a094a15614",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "thriftbooks",
+    "evidence_sha256": "78f636cf1944477bcb938b46b1168d436cbc0f198d1d01f7a9ca476c5be32e89",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "rbi",
+    "evidence_sha256": "2277de4a632c98ee3597321cf1d03ec0451a93dd1293412d7ed268f6b35bc216",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "gob-mx",
+    "evidence_sha256": "a68831bce6ebb0a0a28fdef3d04a911fb997bbe5833a37bbf3814d8bab03f717",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "sncf",
+    "evidence_sha256": "257edbd87da2620cffddd1e908f198fff8cb51d857b7cb0d11d4ad402f16f914",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review",
+    "notes": "t04 and t07 meet the ordinary text threshold without assuming an exception from aria-hidden."
+  },
+  {
+    "id": "iana",
+    "evidence_sha256": "eef339dbfd5dfcfb8c7c8802cbba3c2aa074fb8acba884aec4745a67ecbba065",
+    "labels": {
+      "title": "clear",
+      "lang": "fault",
+      "zoom_locked": "clear",
+      "t01": "clear"
+    },
+    "reviewer": "AI, blind static review",
+    "notes": "No root lang was supplied in this snapshot. No inference from the site name or content."
+  },
+  {
+    "id": "federal-reserve",
+    "evidence_sha256": "42b1a8fe00f6cf1ce01e2d8e771fd3224a30e66d04afb6e1da8a9426eac606c8",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "unknown",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear"
+    },
+    "reviewer": "AI, blind static review",
+    "notes": "user-scalable=1 with unresolved zoom status: the numeric token is not a confirmed lock or a supported observation of no lock here. Do not infer device behaviour."
+  },
+  {
+    "id": "gutenberg",
+    "evidence_sha256": "a34dd5c891b41aa64aa642cec8465fd902c3647bedfc984b11a98510da562990",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review",
+    "notes": "t01 is 35.2 CSS px and qualifies as large text: its contrast is above 3 but below 4.5."
+  },
+  {
+    "id": "open-library",
+    "evidence_sha256": "3c0c517e5fdde581f8525e6a4cc3b595de7862a52421722401ff0d5e21951036",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  },
+  {
+    "id": "mozilla",
+    "evidence_sha256": "8416f45ca3c4557682014994250095a94eae075e63089d3318d041aa54313022",
+    "labels": {
+      "title": "clear",
+      "lang": "clear",
+      "zoom_locked": "clear",
+      "t01": "clear",
+      "t02": "clear",
+      "t03": "clear",
+      "t04": "clear",
+      "t05": "clear",
+      "t06": "clear",
+      "t07": "clear",
+      "t08": "clear",
+      "t09": "clear",
+      "t10": "clear",
+      "t11": "clear",
+      "t12": "clear"
+    },
+    "reviewer": "AI, blind static review"
+  }
+]

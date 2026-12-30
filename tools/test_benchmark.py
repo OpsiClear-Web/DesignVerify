@@ -1,4 +1,4 @@
-"""Held-out Gate #4 calibration benchmark verification."""
+"""Held-out Gate #4 calibration and separate field benchmark verification."""
 from __future__ import annotations
 
 from contextlib import redirect_stdout
@@ -11,7 +11,9 @@ from unittest.mock import patch
 
 import benchmark
 import cli
+import field_benchmark
 import mcp_server
+from test_browser import shared_chrome
 
 
 _CLEAN = "<main><h1>Orders</h1><p>Orders are shown by date.</p></main>"
@@ -218,6 +220,99 @@ class BenchmarkTests(unittest.TestCase):
         self.assertFalse([p["id"] for p in report["pages"] if p["missed_rules"] or p["false_positive_rules"]])
         self.assertTrue(report["gate4"]["passes_gate4"], report["gate4"])
         self.assertTrue(report["passed"])
+
+
+class FieldBenchmarkTests(unittest.TestCase):
+    def test_abstentions_are_missed_faults_but_never_true_negatives(self):
+        labels = {
+            "one/t01": "fault", "one/t02": "fault", "one/t03": "fault", "one/lang": "fault",
+            "two/t01": "clear", "two/t02": "clear", "two/title": "clear", "two/zoom_locked": "clear",
+            "three/t01": "exempt", "three/t02": "exempt", "three/t03": "review", "three/t04": "unknown",
+        }
+        outcomes = {
+            "one/t01": "FAIL", "one/t02": "CLEAR", "one/t03": "UNKNOWN", "one/lang": "REVIEW",
+            "two/t01": "FAIL", "two/t02": "CLEAR", "two/title": "UNKNOWN", "two/zoom_locked": "REVIEW",
+            "three/t01": "EXEMPT", "three/t02": "FAIL", "three/t03": "CLEAR", "three/t04": "FAIL",
+        }
+        report = field_benchmark._score(labels, outcomes)
+        metrics = report["aggregate"]
+        self.assertEqual(tuple(metrics[k] for k in ("tp", "fp", "fn", "tn")), (1, 2, 3, 1))
+        self.assertEqual(metrics["missed"], {"CLEAR": 1, "REVIEW": 1, "UNKNOWN": 1})
+        self.assertEqual(metrics["rates"]["recall"]["value"], 1 / 4)
+        self.assertEqual(metrics["rates"]["direct_coverage"], {"numerator": 4, "denominator": 8, "value": .5})
+        self.assertEqual(report["per_rule"]["type-language"]["fn"], 1)
+        self.assertIsNone(report["per_site"]["three"]["rates"]["direct_coverage"]["value"])
+        self.assertEqual(report["ids"]["fp"], ["two/t01", "three/t02"])
+        self.assertEqual(report["ids"]["missed_exemption"], ["three/t02"])
+
+    def test_case_swaps_and_lost_coverage_cannot_buy_each_other_off(self):
+        labels = {"a/t01": "fault", "b/t01": "fault", "a/t02": "clear", "b/t02": "clear",
+                  "a/t03": "exempt", "b/t03": "clear"}
+        before = {"a/t01": "FAIL", "b/t01": "UNKNOWN", "a/t02": "FAIL", "b/t02": "CLEAR",
+                  "a/t03": "EXEMPT", "b/t03": "CLEAR"}
+        after = {"a/t01": "UNKNOWN", "b/t01": "FAIL", "a/t02": "CLEAR", "b/t02": "FAIL",
+                 "a/t03": "REVIEW", "b/t03": "UNKNOWN"}
+        self.assertEqual(set(field_benchmark._regressions(labels, before, after)),
+                         {"a/t01", "b/t02", "a/t03", "b/t03"})
+
+    def test_blind_review_binds_the_exact_sample_and_rejects_conflicting_labels(self):
+        obs = {
+            "id": "store", "collected": "2026-01-01T00:00:00Z", "source_sha256": "a" * 64, "css_sha256": "b" * 64,
+            "browser": "130.0.0.0", "css_count": 1, "eligible_styles": 1, "gaps": [],
+            "counts": {"text_runs": 1, "text_unmeasured": 0, "text_skipped": 0, "targets": 0, "targets_unmeasured": 0,
+                       "FAIL": 1, "REVIEW": 0, "UNKNOWN": 0, "complete": True},
+            "document": {"title": True, "lang": "en", "scripts": False, "zoom_locked": False,
+                         "user_scalable": None, "maximum_scale": None},
+            "document_dv": {"title": "CLEAR", "lang": "CLEAR", "zoom_locked": "CLEAR"},
+            "samples": [{"id": "t01", "tag": "p", "context": "text", "fg": "#888888", "bg": "#ffffff",
+                         "px": 16, "weight": 400, "where": "html > :nth-child(2) > :nth-child(1) [childNodes[0]]",
+                         "dv": "FAIL", "disposition": "violation"}],
+        }
+        site = {"id": "store"}
+        blind = field_benchmark._blind_site(site, obs)
+        self.assertNotIn("FAIL", json.dumps(blind))
+        self.assertNotIn("violation", json.dumps(blind))
+        labels = {"title": "clear", "lang": "clear", "zoom_locked": "clear", "t01": "fault"}
+        review = {"id": "store", "labels": labels, "evidence_sha256": blind["evidence_sha256"]}
+        for invalid in (labels | {"t01": "exempt"}, labels | {"t01": "pass"}, labels | {"t02": "clear"}, {}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                field_benchmark._labels({"store": blind}, {"store": review | {"labels": invalid}})
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            field_benchmark._index([review, review], "review.json")
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            baseline = field_benchmark._baseline({"store": blind}, {"store": review}, {
+                "store/title": "CLEAR", "store/lang": "CLEAR", "store/zoom_locked": "CLEAR", "store/t01": "FAIL",
+            })
+            (root / "baseline.json").write_text(json.dumps(baseline), encoding="utf-8")
+            changed = review | {"labels": labels | {"t01": "clear"}}
+            (root / "review.json").write_text(json.dumps([changed]), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Stale or changed"):
+                field_benchmark._gate(root, {"store": obs}, {"store": blind}, False)
+        obs["samples"][0]["fg"] = "#111111"
+        with self.assertRaisesRegex(ValueError, "stale"):
+            field_benchmark._labels({"store": field_benchmark._blind_site(site, obs)}, {"store": review})
+
+    def test_offline_specimens_measure_real_semantics_and_document_probes(self):
+        obs = {
+            "id": "store",
+            "document": {"title": False, "lang": "en", "scripts": False, "zoom_locked": True,
+                         "user_scalable": "no", "maximum_scale": None},
+            "samples": [
+                {"id": f"t{i:02}", "fg": "#888888", "bg": "#ffffff", "px": px, "weight": 400, "context": context}
+                for i, (px, context) in enumerate(((16, "text"), (26, "link"), (16, "disabled"), (16, "aria-disabled")), 1)
+            ],
+        }
+        obs["samples"][2].update(tag="span", control="button:disabled")
+        ambiguous = obs | {"id": "duplicate", "document": obs["document"] | {"user_scalable": "1", "zoom_locked": None},
+                           "samples": [obs["samples"][0]]}
+        wait, browser = shared_chrome()
+        results = wait(field_benchmark._replay([obs, ambiguous], browser))
+        self.assertEqual(results, {
+            "store/title": "FAIL", "store/lang": "CLEAR", "store/zoom_locked": "REVIEW",
+            "store/t01": "FAIL", "store/t02": "CLEAR", "store/t03": "EXEMPT", "store/t04": "REVIEW",
+            "duplicate/title": "FAIL", "duplicate/lang": "CLEAR", "duplicate/zoom_locked": "UNKNOWN", "duplicate/t01": "FAIL",
+        })
 
 
 if __name__ == "__main__":

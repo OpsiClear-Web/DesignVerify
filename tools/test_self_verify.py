@@ -78,6 +78,9 @@ class SelfVerifyTests(unittest.TestCase):
         ):
             self.assertIn(slop_rule, res["initial_failed_rules"])
         self.assertEqual(res["repaired_fail_count"], 0)
+        self.assertIn("color-contrast", res["same_site_repairs"])
+        self.assertIn("state-accessible-names", res["same_site_repairs"])
+        self.assertEqual(res["rewritten_specimen"], "incomplete")
 
     def test_cli_self_verify_json_passes_all_loops(self):
         # Test the 7 fast public surfaces + audit.html live/explore here; the full unpatched
@@ -193,9 +196,9 @@ class SelfVerifyTests(unittest.TestCase):
         }, "target_sites": controls}
         old = self_verify._saved_sites({"measurement": {"samples": {"initial": sample}}}, {})
         after = {"initial": {"targets": {*controls, "#new"}, "anchors": {
-            "#new": "a" * 64, "#legacy": "d" * 64, "#duplicate": "b" * 64,
+            "#new": "e" * 64, "#legacy": "d" * 64, "#duplicate": "b" * 64,
             "#ambiguous": "c" * 64, "#other": "c" * 64,
-        }}}
+        }, "unnamed": {"#new": "a" * 64}}}
         diff = self_verify.compare_fix_findings([fail], [], replay=self_verify._site_replay(old, after, None, {}))
         self.assertEqual([f["where"] for f in diff["fixed_fails"]], ["#moved"])
         self.assertCountEqual([f["where"] for f in diff["unverified_fails"]], controls[1:])
@@ -279,8 +282,9 @@ class SelfVerifyTests(unittest.TestCase):
     def test_per_state_and_partial_coverage_cannot_be_replaced_by_other_samples(self):
         counts = dict(complete=True, text_runs=4, targets=3, text_unmeasured=0, targets_unmeasured=0)
         samples = {
-            "initial": {"text": {"light": 2, "dark": 2}, "targets": 1},
-            "opened": {"text": {"light": 2}, "targets": 2},
+            "initial": {"text": {"light": 2, "dark": 2}, "targets": 1, "controls": "a" * 64},
+            "opened": {"text": {"light": 2}, "targets": 2, "controls": "b" * 64,
+                       "images": 1, "ax_tree": {"available": True, "interactive": 2}, "outcome": "d" * 64},
         }
         page = {
             "counts": counts, "findings": [], "samples": samples, "states": ["initial", "opened"],
@@ -298,18 +302,23 @@ class SelfVerifyTests(unittest.TestCase):
         other = measurement.settings(live=True, steps=[{"click": "#cancel", "name": "opened"}])
         self.assertEqual(gaps(dict(page, settings=same)), [])
         self.assertTrue(any("steps" in reason for reason in gaps(dict(page, settings=other))))
+        for field, value in (("outcome", None), ("controls", "c" * 64),
+                             ("images", 0), ("ax_tree", {"available": True, "interactive": 1})):
+            changed = samples | {"opened": samples["opened"] | {field: value}}
+            self.assertTrue(gaps(dict(page, samples=changed)), field)
 
         # The same total, but one text from the opened state has gone missing.
         redistributed = {
-            "initial": {"text": {"light": 3, "dark": 2}, "targets": 1},
-            "opened": {"text": {"light": 1}, "targets": 2},
+            "initial": samples["initial"] | {"text": {"light": 3, "dark": 2}},
+            "opened": samples["opened"] | {"text": {"light": 1}},
         }
         self.assertTrue(gaps(dict(page, samples=redistributed)))
         for key in ("text_runs", "targets"):
             self.assertTrue(gaps(dict(page, counts={**counts, key: counts[key] - 1})))
         ui = {
             "counts": dict(complete=True, text_runs=3, targets=2), "findings": [],
-            "stats": dict(nodes=8, snapshots=1), "reachability": {"reachable_states": ["state:initial"]},
+            "stats": dict(nodes=8, snapshots=1, controls={"state:initial": "a" * 64}),
+            "reachability": {"reachable_states": ["state:initial"]},
         }
         for section, key in (("stats", "nodes"), ("counts", "targets"), ("counts", "text_runs")):
             reduced = {**ui, section: {**ui[section], key: ui[section][key] - 1}}
@@ -336,14 +345,29 @@ class SelfVerifyTests(unittest.TestCase):
                 page.write_text(html, encoding="utf-8")
                 return self_verify.run_verify_fix(str(page), before_target=str(prior), include_ui=False)
 
-            for repaired in (old.replace("color:#999", "display:none"), fixed.replace("private-amount", "other")):
+            for repaired in (
+                old.replace("color:#999", "display:none"), fixed.replace("private-amount", "other"),
+                fixed.replace("Amount due", "Amount paid"),
+                fixed.replace(body, "<p>Due tomorrow</p><p>Payment date</p>"),
+                fixed.replace(body, body.replace('id="private-amount"', 'id="private-amount" hidden') + "<p>Payment date</p>"),
+                fixed.replace(body, f'<section id="other-order">{body}</section>'),
+            ):
                 result = verify(repaired)
                 self.assertEqual(result["before_measurement"]["text_runs"], result["after_measurement"]["text_runs"])
                 self.assertEqual(result["verdict"], "incomplete", result)
                 self.assertEqual([r["scheme"] for r in result["unverified_fails"]], ["dark"])
                 self.assertFalse(result["fixed_fails"])
                 self.assertNotIn("private-amount", json.dumps(result))
-            reordered = verify(fixed.replace(body, '<p>Due tomorrow</p><p id="private-amount">Amount due</p>'))
+            moved = '<p>Due tomorrow</p><p id="private-amount">Amount due</p>'
+            persistent = verify(old.replace(body, moved))
+            self.assertEqual(persistent["verdict"], "unchanged", persistent)
+            self.assertEqual([f["rule"] for f in persistent["remaining_fails"]], ["color-contrast"])
+            self.assertFalse(persistent["regressions"])
+            new_fault = verify(old.replace("Amount due", "Amount paid"))
+            self.assertEqual(new_fault["verdict"], "regressed", new_fault)
+            self.assertFalse(new_fault["remaining_fails"])
+            self.assertFalse(new_fault["fixed_rules"])
+            reordered = verify(fixed.replace(body, moved))
             self.assertEqual(reordered["verdict"], "converged", reordered)
             self.assertEqual(reordered["fixed_rules"], ["color-contrast"])
 
@@ -361,7 +385,7 @@ class SelfVerifyTests(unittest.TestCase):
         </head><body><main><h1>Invoice</h1>"""
         amount = '<p id="private-amount">Amount due</p><p>Due tomorrow</p>'
         save = '<button type="button" id="private-save"></button>'
-        footer = "</main></body></html>"
+        footer = '<a href="receipt.html?private=1" id="private-receipt">Read receipt</a></main></body></html>'
         with TemporaryDirectory() as tmp:
             page = Path(tmp) / "invoice.html"
             before = Path(tmp) / "before.json"
@@ -384,10 +408,47 @@ class SelfVerifyTests(unittest.TestCase):
                                           ["color-contrast", "color-contrast", "state-accessible-names"])
                     self.assertNotIn("private-", json.dumps(missing))
 
-                    page.write_text(header + labelled + amount + footer, encoding="utf-8")
+                    genuine = header + labelled + amount + footer
+                    for apparent in (
+                        genuine.replace("Amount due", "Order paid"),
+                        genuine.replace("private=1", "private=2"),
+                        genuine.replace(labelled, labelled.replace("<button ", "<button disabled ") +
+                                        '<button type="button" aria-label="Print"></button>'),
+                    ):
+                        page.write_text(apparent, encoding="utf-8")
+                        rejected = self._json_cli(1, *verify)
+                        self.assertEqual(rejected["verdict"], "incomplete", rejected)
+                        self.assertFalse(rejected["converged"])
+                        self.assertFalse(rejected["no_regressions"])
+                        self.assertIn("color-contrast", {f["rule"] for f in rejected["unverified_fails"]})
+                        self.assertNotIn("private", json.dumps(rejected))
+                    empty = '<span id="empty"></span>' + save.replace("<button ", '<button aria-labelledby="empty" ')
+                    page.write_text(genuine.replace(labelled, empty), encoding="utf-8")
+                    unresolved = self._json_cli(1, *verify)
+                    self.assertNotIn("state-accessible-names", unresolved["fixed_rules"])
+                    page.write_text(genuine, encoding="utf-8")
                     repaired = self._json_cli(0, *verify)
                     self.assertEqual(repaired["verdict"], "converged", repaired)
                     self.assertEqual(repaired["fixed_rules"], ["color-contrast", "state-accessible-names"])
+
+    def test_an_exempt_button_and_an_extra_action_do_not_repair_active_contrast(self):
+        html = """<!doctype html><html lang="en"><head><title>Orders</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>body,button{background:white;color:#222}button{padding:12px}</style></head>
+        <body><main><h1>Orders</h1>
+        <button id="submit" type="button" style="color:#999">Place order</button></main></body></html>"""
+        with TemporaryDirectory() as tmp:
+            prior, page = Path(tmp) / "order.html", Path(tmp) / "edited.html"
+            prior.write_text(html, encoding="utf-8")
+            disabled = html.replace('style="color:#999"', "disabled")
+            page.write_text(disabled.replace("</main>", '<button type="button">Print receipt</button></main>'), encoding="utf-8")
+            result = self_verify.run_verify_fix(str(page), before_target=str(prior))
+            for key in ("text_runs", "targets"):
+                self.assertEqual(result["before_measurement"][key], result["after_measurement"][key])
+            self.assertEqual(result["verdict"], "incomplete", result)
+            self.assertEqual(result["after_fail_count"], 0)
+            self.assertIn("color-contrast", {row["rule"] for row in result["unverified_fails"]})
+            self.assertFalse(result["fixed_rules"])
 
     def test_same_position_cannot_prove_repair_of_ambiguous_text_or_unnamed_controls(self):
         old = """<!doctype html><html lang="en"><head><title>Invoice</title>
@@ -430,6 +491,31 @@ class SelfVerifyTests(unittest.TestCase):
             self.assertTrue(any("previously failing site" in reason for reason in result["incomplete_reasons"]))
             self.assertNotIn("private-amount", json.dumps(result))
 
+    def test_saved_live_step_must_still_change_the_visible_result(self):
+        html = """<!doctype html><html lang="en"><head><title>Invoice</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>body,button{background:white;color:#222}button{padding:12px}.notice{color:#999}</style></head>
+        <body><main><h1>Invoice</h1><p class="notice">Amount due</p>
+        <button type="button">Show details</button><p id="result">Summary</p></main>
+        <script>document.querySelector('button').addEventListener('click', () => {
+          document.getElementById('result').textContent = 'Order details';
+        });</script></body></html>"""
+        with TemporaryDirectory() as tmp:
+            page = Path(tmp) / "invoice.html"
+            steps = Path(tmp) / "steps.yaml"
+            steps.write_text("- name: details\n  click: button\n", encoding="utf-8")
+            page.write_text(html, encoding="utf-8")
+            report = self._json_cli(1, "check", str(page), "--live", "--steps", str(steps), "--summary")
+            fixed = html.replace("#999", "#222")
+            page.write_text(fixed.replace("Order details", "Summary"), encoding="utf-8")
+            rejected = self_verify.run_verify_fix(str(page), before_report=report, live=True, steps_path=str(steps))
+            self.assertFalse(rejected["converged"], rejected)
+            self.assertTrue(any("outcome" in r for r in rejected["incomplete_reasons"]), rejected)
+            self.assertFalse(rejected["fixed_fails"])
+            page.write_text(fixed, encoding="utf-8")
+            repaired = self_verify.run_verify_fix(str(page), before_report=report, live=True, steps_path=str(steps))
+            self.assertEqual(repaired["verdict"], "converged", repaired)
+
     def test_saved_ui_rejects_reuse_of_a_failed_node_number(self):
         old = """<!doctype html><html lang="en"><head><title>Invoice</title></head>
         <body><main><h1>Invoice</h1><button id="private-save" style="width:80px;height:44px"></button>
@@ -451,6 +537,11 @@ class SelfVerifyTests(unittest.TestCase):
             self.assertNotIn("private-", json.dumps(result))
             moved = old.replace("<button ", '<p>Due tomorrow</p><button aria-label="Save" ', 1)
             moved = moved.replace('name="private-share"', 'name="private-share" aria-label="Share"')
+            for unavailable in ('disabled', 'aria-disabled="true"', 'inert', 'role="presentation"'):
+                page.write_text(moved.replace('id="private-save"', f'id="private-save" {unavailable}'), encoding="utf-8")
+                result = self._json_cli(1, "verify-fix", str(page), "--before", str(before))
+                self.assertEqual(result["verdict"], "incomplete", result)
+                self.assertFalse(result["fixed_rules"])
             page.write_text(moved, encoding="utf-8")
             fixed = self._json_cli(0, "verify-fix", str(page), "--before", str(before))
             self.assertEqual(fixed["fixed_rules"], ["state-accessible-names"])
@@ -569,7 +660,7 @@ class SelfVerifyTests(unittest.TestCase):
             tdir = Path(tmp)
             old_p = tdir / "old.html"
             new_p = tdir / "new.html"
-            old_p.write_text(self_verify._FLAWED_CONVERGENCE_HTML, encoding="utf-8")
+            old_p.write_text(self_verify._REPLAY_CONVERGENCE_HTML, encoding="utf-8")
             new_p.write_text(self_verify._REPAIRED_CONVERGENCE_HTML, encoding="utf-8")
 
             out = StringIO()

@@ -178,7 +178,8 @@ class LiveCheckTests(unittest.TestCase):
         self.assertTrue(any(f.get("state") == "account" and f["rule"] == "color-contrast" and f["status"] == "FAIL"
                             for f in report["findings"]))
         self.assertEqual(set(report["samples"]["initial"]["text"]), {"light", "dark"})
-        self.assertEqual(set(report["samples"]["account"]["text"]), {"light"})
+        self.assertEqual(set(report["samples"]["account"]["text"]), {"light", "dark"})
+        self.assertEqual(set(report["samples"]["jump"]["text"]), {"light", "dark"})
         self.assertGreater(report["samples"]["account"]["text"]["light"], report["samples"]["initial"]["text"]["light"])
         self.assertEqual(set(evidence), set(report["states"]))
         self.assertNotIn("anchors", report)
@@ -190,8 +191,101 @@ class LiveCheckTests(unittest.TestCase):
         self.assertEqual([s["state_id"] for s in snaps], ["state:initial", "state:account", "state:jump"])
         self.assertFalse(any("scripts" in s.get("caveats", ()) for s in snaps))
 
+    def test_step_readiness_loads_new_theme_and_checks_replacement_images_and_ax_controls(self):
+        release = Event()
+
+        def theme():
+            release.wait(2)
+            return 200, "text/css", "@media (prefers-color-scheme: dark) { #price {color:#aaa} }"
+
+        def finish():
+            release.set()
+            return 204, "text/plain", ""
+
+        origin, _ = self.serve({
+            "/": (200, "text/html", """<!doctype html><html lang=en><title>Chart</title>
+                <style>html,button {color:black; background:white}</style>
+                <button id="show">Show chart</button><button id="replace">Replace chart</button>
+                <main hidden><p id="price">Share price</p><div id="tools"></div>
+                    <img width=80 height=60 alt="Chart" src="data:image/png;base64,WA=="></main>
+                <script>
+                  const tools = document.querySelector('#tools').attachShadow({mode: 'open'});
+                  document.querySelector('#show').onclick = () => setTimeout(() => {
+                    const css = document.createElement('link');
+                    css.rel = 'stylesheet';
+                    css.href = '/theme.css';
+                    document.head.append(css);
+                    tools.append(document.createElement('button'));
+                    document.querySelector('main').hidden = false;
+                    setTimeout(() => fetch('/ready'), 300);
+                  }, 60);
+                  document.querySelector('#replace').onclick = () => {
+                    const image = document.querySelector('img');
+                    image.replaceWith(image.cloneNode());
+                    tools.replaceChildren(document.createElement('button'));
+                  };
+                </script></html>"""),
+            "/theme.css": theme,
+            "/ready": finish,
+        })
+        self.addCleanup(release.set)
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            origin + "/", pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+            steps=[{"name": "chart", "click": "#show", "wait_for": "#price"},
+                   {"name": "replacement", "click": "#replace"}],
+        ))
+        samples = report["samples"]
+        self.assertNotIn("dark", samples["initial"]["text"])
+        self.assertEqual(samples["initial"]["images"], 0)
+        self.assertEqual(samples["initial"]["ax_tree"]["unnamed_interactive"], 0)
+        for state in ("chart", "replacement"):
+            sample = samples[state]
+            self.assertTrue(sample["ax_tree"]["available"])
+            self.assertEqual(sample["ax_tree"]["unnamed_interactive"], 1)
+            self.assertEqual(sample["images"], 1)
+            self.assertGreater(sample["text"]["dark"], 0)
+            obs = report["observations"]["states"][state]
+            self.assertTrue(any(r["scheme"] == "dark" and r["ratio"] < 4.5 for r in obs["text_runs"]))
+        rows = report["findings"]
+        self.assertFalse(any(r.get("reason") == "styles" for r in rows))
+        self.assertTrue(any(r.get("state") == "chart" and r.get("scheme") == "dark" and r["status"] == "FAIL"
+                            and r["rule"] == "color-contrast" for r in rows))
+        for audit in ("ax-unnamed-control", "broken-image-live"):
+            self.assertEqual([r.get("state") for r in rows if r.get("audit") == audit], ["chart", "replacement"])
+
+    def test_step_outcome_distinguishes_same_length_updates_and_aria_from_silent_clicks(self):
+        target = self.write("status.html", """<!doctype html><html lang=en><title>Draft</title>
+            <style>html,button {background:white;color:black}</style>
+            <button id="go" aria-expanded="false">Details</button>
+            <p role="status">Draft</p><span hidden>Old</span>
+            <script>
+              let clicks = 0;
+              document.querySelector('button').onclick = function () {
+                switch (++clicks) {
+                  case 1: document.querySelector('p').textContent = 'Saved'; break;
+                  case 2: document.querySelector('span').textContent = 'Private'; break;
+                  case 3: this.setAttribute('aria-expanded', 'true'); break;
+                  case 4: this.dataset.version = 'changed'; break;
+                }
+              };
+            </script></html>""")
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(
+            str(target), pagecheck.limits(PROFILE["targets"]), browser=self.browser,
+            steps=[{"name": state, "click": "#go"} for state in ("saved", "hidden", "expanded", "metadata")],
+        ))
+        samples = report["samples"]
+        unchanged = samples["hidden"]["outcome"]
+        self.assertEqual(samples["metadata"]["outcome"], unchanged)
+        self.assertNotEqual(samples["saved"]["outcome"], unchanged)
+        self.assertNotEqual(samples["expanded"]["outcome"], unchanged)
+        self.assertNotIn("Private", str(samples))
+        self.assertEqual([r["state"] for r in report["findings"] if r.get("audit") == "step-no-change"],
+                         ["hidden", "metadata"])
+
     def test_wait_for_alone_rejects_hidden_match_without_exposing_selector(self):
-        target = self.write("loading.html", "<title>Loading</title><p id=private hidden>Unavailable</p>")
+        target = self.write("loading.html", """<title>Loading</title><p id=private hidden>Unavailable</p>
+            <p id=transparent style="opacity:0">Not ready</p>
+            <button disabled>Blocked</button><button id=locked aria-disabled=true>Unavailable</button>""")
         step, = livecheck.parse_steps(b"- name: loaded\n  wait_for: '#private'\n")
 
         async def wait():
@@ -202,13 +296,20 @@ class LiveCheckTests(unittest.TestCase):
                 page = await context.new_page()
                 capture = livecheck._LiveCapture(page, origin)
                 await livecheck._visit_live(page, url, capture=capture)
-                await livecheck._run_step(page, step, capture=capture, timeout=80)
+                for request, expected in (
+                    (step, "wait_for"),
+                    ({"name": "still-loading", "wait_for": "#transparent"}, "wait_for"),
+                    ({"name": "blocked", "click": "button:disabled"}, "disabled"),
+                    ({"name": "locked", "click": "#locked"}, "disabled"),
+                    ({"name": "ambiguous", "click": "button"}, "unique"),
+                ):
+                    with self.subTest(state=request["name"]), self.assertRaisesRegex(ValueError, expected) as caught:
+                        await livecheck._run_step(page, request, capture=capture, timeout=80)
+                    self.assertNotIn("private", str(caught.exception))
             finally:
                 await context.close()
 
-        with self.assertRaisesRegex(ValueError, "wait_for") as caught:
-            self.loop.run_until_complete(wait())
-        self.assertNotIn("private", str(caught.exception))
+        self.loop.run_until_complete(wait())
 
     def test_pending_script_marks_its_state_before_failure_arrives_in_next_state(self):
         release = Event()
@@ -621,6 +722,9 @@ class LiveCheckTests(unittest.TestCase):
         ))
         rows = [f for f in report["findings"] if f["rule"] == "color-contrast" and f["status"] == "FAIL"]
         self.assertEqual([r.get("state") for r in rows], [None, "review"])
+        label = report["names"][rows[0]["where"]]
+        self.assertIn("Private amount", label)
+        self.assertIn("Private balance", label)
         base = rows[0]["where"].partition(" [childNodes[")[0]
         samples = report["samples"]
         self.assertNotEqual(samples["initial"]["anchors"][base], samples["review"]["anchors"][base])

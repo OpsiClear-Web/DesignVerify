@@ -1,0 +1,319 @@
+"""Opt-in collection for the repository field panel, not a live site crawler.
+
+Only pagecheck's pinned, size/time-limited HTTPS reader touches the network.
+Measure the anonymous sample frame first. Then give DV the same HTML and a
+frozen cache of same-origin styles (including failures), never a second fetch.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+from pathlib import Path
+
+from playwright.async_api import Error, async_playwright
+
+import catalog
+import chrome
+import pagecheck
+
+
+_FIELD = Path(__file__).resolve().parents[1] / "field"
+_COUNT_KEYS = ("text_runs", "text_unmeasured", "text_skipped", "targets", "targets_unmeasured",
+               "FAIL", "REVIEW", "UNKNOWN", "complete")
+
+
+def contrast_status(report: dict, where: str) -> tuple[str, str | None]:
+    """One light-theme text node, including grouped findings, never its neighbours."""
+    rows = [f for f in report["findings"] if f["rule"] == "color-contrast" and f.get("scheme") == "light"
+            and (where == f["where"] or where in f.get("places", ()))]
+    if rows:
+        finding = min(rows, key=lambda f: ("FAIL", "UNKNOWN", "REVIEW").index(f["status"]))
+        return finding["status"], finding["disposition"]
+    for run in report["observations"]["text_runs"]:
+        if run["where"] == where and run["scheme"] == "light":
+            if run["minimum_ratio"] is not None and run["ratio"] >= run["minimum_ratio"]:
+                return "CLEAR", None
+    return "UNKNOWN", None
+
+
+_DOCUMENT = {
+    "title": ("state-orientation", ("document-title",), "title", True),
+    "lang": ("type-language", ("html-has-lang", "html-lang-valid"), "language", True),
+    "zoom_locked": ("type-user-scaling", ("meta-viewport",), "zoom_locked", False),
+}
+
+
+def document_status(report: dict, key: str) -> str:
+    rule, audits, fact, clear = _DOCUMENT[key]
+    for row in report["findings"]:
+        if row["rule"] == rule and row.get("audit") in audits:
+            return row["status"]
+    return "CLEAR" if report["observations"].get("page", {}).get(fact) is clear else "UNKNOWN"
+
+
+# The isolated reader is deliberately independent of samplePage and judgePage.
+# Only a standard tag, numeric path, CSS facts and structural context leave it.
+_READ = r"""(async () => {
+    function own(type, key) {
+        const d = Object.getOwnPropertyDescriptor(type.prototype, key);
+        return Function.prototype.call.bind(d.value || d.get);
+    }
+    const doc = key => own(Document, key).bind(null, document);
+    const query = doc('querySelectorAll'), root = doc('documentElement')();
+    const parent = own(Node, 'parentElement'), children = own(Element, 'children'), nodes = own(Node, 'childNodes');
+    const closest = own(Element, 'closest'), boxes = own(Element, 'getClientRects');
+    const attr = own(Element, 'getAttribute'), tagOf = own(Element, 'localName');
+    const title = doc('title')().trim();
+    if (/^(?:access denied|just a moment|permission denied|verify you are human|attention required|request rejected|captcha|robot check)\b/i.test(title)
+        || query('#challenge-form,#cf-challenge-running').length) return null;
+    const lang = attr(root, 'lang')?.trim() ?? null;
+    const viewport = [...query('meta[name="viewport" i]')];
+    const zoom = new Map();
+    let known = viewport.length <= 1;
+    for (const meta of viewport) {
+        const content = (attr(meta, 'content') || '').toLowerCase();
+        for (const token of content.split(/[,;]/)) {
+            if (!/user-scalable|maximum-scale/.test(token)) continue;
+            const setting = token.trim().match(/^(user-scalable|maximum-scale)\s*=\s*(\S+)$/);
+            if (!setting || zoom.has(setting[1])) { known = false; continue; }
+            const [, key, value] = setting;
+            if (!(key === 'user-scalable' ? /^(yes|no|-?\d{1,5})$/ : /^\d{1,5}(?:\.\d{1,5})?$/).test(value)) {
+                known = false;
+                continue;
+            }
+            zoom.set(key, value);
+        }
+    }
+    const user = zoom.get('user-scalable'), maximum = zoom.get('maximum-scale');
+    const facts = {
+        title: !!title, lang: lang === null || /^[a-z0-9_-]{0,35}$/i.test(lang) ? lang : '!',
+        scripts: query('script').length > 0,
+        user_scalable: user ?? null, maximum_scale: maximum ?? null,
+        zoom_locked: known ? user === 'no' || Number(user) === 0 || Number(maximum) < 2 : null
+    };
+    const index = (list, el) => Array.prototype.indexOf.call(list, el);
+    function path(el, text) {
+        const parts = [];
+        for (let p = parent(el); p; el = p, p = parent(p))
+            parts.push(`:nth-child(${index(children(p), el) + 1})`);
+        return 'html > ' + parts.reverse().join(' > ') + ` [childNodes[${index(nodes(parent(text)), text)}]]`;
+    }
+    function rgb(css) {
+        const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(css);
+        return match && '#' + match.slice(1).map(x => Number(x).toString(16).padStart(2, '0')).join('');
+    }
+    function context(el) {
+        if (closest(el, 'button:disabled')) return 'disabled';
+        if (closest(el, '[aria-disabled=true i]')) return 'aria-disabled';
+        if (closest(el, '[aria-hidden=true i]')) return 'decorative';
+        if (closest(el, 'button,[role=button i]')) return 'button';
+        if (closest(el, 'a[href],[role=link i]')) return 'link';
+        return 'text';
+    }
+    // No imputed canvas, native paint, alpha, overlays or image-backed samples.
+    function backing(el) {
+        let surface = null;
+        for (let p = el; p; p = parent(p)) {
+            const s = getComputedStyle(p);
+            if (s.visibility !== 'visible' || s.opacity !== '1' || s.filter !== 'none' || s.backdropFilter !== 'none' ||
+                s.mixBlendMode !== 'normal' || s.maskImage !== 'none' || s.clipPath !== 'none' || s.clip !== 'auto' ||
+                s.transform !== 'none' || s.animationName !== 'none' || s.backgroundClip === 'text' ||
+                s.boxShadow.includes('inset') || (tagOf(p) === 'button' && s.appearance === 'auto')) return;
+            for (const pseudo of ['::before','::after']) {
+                const g = getComputedStyle(p, pseudo);
+                if (g.opacity !== '0' && g.visibility === 'visible' && g.display !== 'none' &&
+                    !['none','normal'].includes(g.content) && ['absolute','fixed'].includes(g.position)) return;
+            }
+            if (surface) continue;
+            if (s.backgroundImage !== 'none' || s.backgroundBlendMode !== 'normal') return;
+            if (s.backgroundColor === 'rgba(0, 0, 0, 0)') continue;
+            const bg = rgb(s.backgroundColor);
+            if (!bg || s.display === 'contents' || s.backgroundClip === 'content-box') return;
+            surface = {el: p, bg};
+        }
+        return surface;
+    }
+    await doc('fonts')().ready;
+    const point = doc('elementFromPoint'), contains = own(Node, 'contains');
+    // Pointer-transparent elements are absent from elementFromPoint, even when painted.
+    const overlays = [...query('body *')].filter(p => getComputedStyle(p).pointerEvents === 'none' && boxes(p).length);
+    function clear(el, r, surface) {
+        if (r.width < 1 || r.height < 1 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) return false;
+        if (![...boxes(surface)].some(b => b.left <= r.left && b.right >= r.right && b.top <= r.top && b.bottom >= r.bottom)) return false;
+        for (const p of overlays) {
+            if (!contains(p, el) && [...boxes(p)].some(b => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top))
+                return false;
+        }
+        for (const x of [.1, .5, .9]) for (const y of [.25, .75])
+            if (point(r.left + r.width * x, r.top + r.height * y) !== el) return false;
+        return true;
+    }
+    const styles = new Map(), range = doc('createRange')();
+    const walker = doc('createTreeWalker')(root, NodeFilter.SHOW_TEXT);
+    const excluded = 'head,script,template,style,svg,noscript,code,pre,samp,kbd,textarea,option,select,output,[contenteditable],math';
+    const tags = /^(a|abbr|address|article|aside|b|blockquote|button|caption|cite|dd|div|dt|em|figcaption|footer|h[1-6]|header|i|label|legend|li|main|mark|nav|p|q|section|small|span|strong|sub|summary|sup|td|th|time|u)$/;
+    for (let text; (text = walker.nextNode());) {
+        const el = parent(text), tag = tagOf(el);
+        if (!tags.test(tag) || closest(el, excluded) || !/\p{L}[\p{M}]*\p{L}|\p{Script=Han}/u.test(text.data)) continue;
+        const s = getComputedStyle(el), fg = rgb(s.color), px = parseFloat(s.fontSize), weight = Number(s.fontWeight);
+        if (!fg || px < 8 || !weight || s.webkitTextFillColor !== s.color || s.textShadow !== 'none' ||
+            parseFloat(s.webkitTextStrokeWidth) || s.fontSizeAdjust !== 'none' || s.fontVariationSettings.includes('"wght"') ||
+            /icon|symbol|glyph|awesome|material design/i.test(s.fontFamily.split(',')[0])) continue;
+        range.setStart(text, text.data.length - text.data.trimStart().length);
+        range.setEnd(text, text.data.trimEnd().length);
+        const rect = range.getBoundingClientRect();
+        if (!rect.width || !rect.height || rect.top + scrollY >= 40 * innerHeight) continue;
+        const surface = backing(el);
+        if (!surface) continue;
+        const item = {fg, bg: surface.bg, px, weight, context: context(el)}, key = JSON.stringify(item);
+        if (styles.has(key)) continue;
+        if (rect.bottom > innerHeight || rect.top < 0)
+            scrollTo({top: scrollY + rect.top - innerHeight / 4, behavior: 'instant'});
+        const lines = [...range.getClientRects()];
+        if (!lines.length || !lines.every(r => clear(el, r, surface.el))) continue;
+        styles.set(key, {...item, tag, where: path(el, text),
+            ...(item.context === 'disabled' && {control: 'button:disabled'})});
+    }
+    return {facts, styles: [...styles.values()]};
+})()"""
+
+
+def _spread(sample):
+    # Encoded luma difference for diversity, not a WCAG threshold or a DV result.
+    return abs(sum(w * (int(sample["fg"][i:i + 2], 16) - int(sample["bg"][i:i + 2], 16))
+                   for i, w in ((1, 299), (3, 587), (5, 114))))
+
+
+def _select(styles):
+    ordered = sorted(styles, key=_spread)
+    # Give each observed context a slot. Alternate extremes for the remaining slots.
+    selected = {}
+    contexts = set()
+    for item in ordered:
+        if item["context"] not in contexts:
+            selected[item["where"]] = item
+            contexts.add(item["context"])
+    for high, low in zip(reversed(ordered), ordered):
+        for item in (high, low):
+            if len(selected) == 12:
+                return list(selected.values())
+            selected[item["where"]] = item
+    return list(selected.values())
+
+
+class _Inputs:
+    def __init__(self, url, body, read):
+        self.collected = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        self.read = read
+        self.css = {}
+        self.source = url, body, self._sheet
+
+    def _sheet(self, url, mime, limit):
+        if mime != "text/css":
+            raise ValueError("Only stylesheets may be fetched")
+        if url not in self.css and self.read is not None:
+            self.css[url] = None  # Do not retry a failed, oversized or undecodable resource.
+            data = self.read(url, mime, limit)
+            if len(data) <= limit:
+                data.decode("utf-8")
+                self.css[url] = data
+        data = self.css.get(url)
+        if data is None:
+            raise ValueError("Stylesheet unavailable")
+        return data
+
+
+async def _frame(browser, inputs):
+    capture = pagecheck._StaticCapture(inputs.source)
+    context = await browser.new_context(offline=True, java_script_enabled=False, service_workers="block",
+                                        accept_downloads=False, color_scheme="light", viewport={"width": 1280, "height": 800})
+    try:
+        await context.route("**/*", capture.serve)
+        page = await context.new_page()
+        page.on("requestfailed", capture.failed)
+        await page.goto(inputs.source[0])
+        send = (await context.new_cdp_session(page)).send
+        frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
+        world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
+        result = await send("Runtime.evaluate", dict(expression=_READ, contextId=world, returnByValue=True, awaitPromise=True))
+        if "exceptionDetails" in result:
+            raise ValueError("Independent capture failed")
+        payload = result["result"]["value"]
+        if payload is None:
+            raise ValueError("Access challenge")
+        if not payload["styles"]:
+            raise ValueError("No eligible flat text")
+        return payload["facts"], payload["styles"], capture.gaps
+    finally:
+        inputs.read = None
+        await context.close()
+
+
+async def _observe(browser, slug, inputs, bounds):
+    document, styles, gaps = await _frame(browser, inputs)
+    samples = _select(styles)
+    report = await pagecheck._inspect(browser, inputs.source, bounds)
+    for i, sample in enumerate(samples, 1):
+        dv, disposition = contrast_status(report, sample["where"])
+        sample.update(id=f"t{i:02d}", dv=dv, disposition=disposition)
+    gaps.update(f["reason"] for f in report["findings"]
+                if f["rule"] == "color-contrast" and f["status"] == "UNKNOWN" and "reason" in f)
+    sheets = sorted({sha256(css).digest() for css in inputs.css.values() if css is not None})
+    return dict(id=slug, collected=inputs.collected, browser=browser.version,
+                source_sha256=sha256(inputs.source[1].encode()).hexdigest(),
+                css_sha256=sha256(b"".join(sheets)).hexdigest(), css_count=len(sheets),
+                counts={k: report["counts"][k] for k in _COUNT_KEYS}, gaps=sorted(gaps),
+                document=document, document_dv={k: document_status(report, k) for k in _DOCUMENT},
+                eligible_styles=len(styles), samples=samples)
+
+
+def _roster():
+    sites = json.loads((_FIELD / "sites.json").read_text(encoding="utf-8"))
+    urls = [pagecheck._https(site["url"]) for site in sites]
+    if (len(sites) != 30 or len({s["id"] for s in sites}) != 30 or len({u.hostname for u in urls}) != 30
+            or any(u.query or u.geturl() != s["url"] for u, s in zip(urls, sites))):
+        raise ValueError("Expected 30 distinct public HTTPS sites and IDs")
+    return sites
+
+
+def _publish(records, output):
+    if [r["id"] for r in records] != [s["id"] for s in _roster()] or not all(r["samples"] for r in records):
+        raise ValueError("Incomplete field panel")
+    if not any(s["context"] == "disabled" for r in records for s in r["samples"]):
+        raise ValueError("No native disabled sample")
+    text = ",\n".join(json.dumps(row, separators=(",", ":"), allow_nan=False) for row in records)
+    with output.open("x", encoding="utf-8", newline="\n") as stream:
+        stream.write("[\n" + text + "\n]\n")
+
+
+async def _collect(output):
+    sites = _roster()
+    bounds = pagecheck.limits(catalog.load(catalog.PROFILES / "default.yaml")["targets"])
+    playwright = await async_playwright().start()
+    browser, records = None, []
+    try:
+        browser = await chrome.launch(playwright, offline=True)
+        for site in sites:
+            slug = site["id"]
+            print(f"Collecting {slug}", flush=True)
+            inputs = _Inputs(*pagecheck._source(site["url"]))
+            records.append(await asyncio.wait_for(_observe(browser, slug, inputs, bounds), timeout=120))
+    finally:
+        await chrome.close_async(browser, playwright)
+    _publish(records, output)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--collect", type=Path, required=True, metavar="NEW.json",
+                        help="Fetch the public roster and write a new JSON file after all 30 sites complete")
+    args = parser.parse_args()
+    try:
+        target = pagecheck.local_path(args.collect, (".json",), new=True)
+        with chrome.wait_for_turn():
+            asyncio.run(_collect(target))
+    except (ValueError, OSError, asyncio.TimeoutError, Error) as error:
+        parser.exit(1, f"Collection stopped: {error if isinstance(error, ValueError) else type(error).__name__}\n")

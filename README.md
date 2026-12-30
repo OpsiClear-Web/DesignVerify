@@ -104,7 +104,8 @@ This is interface practice, not clinical advice.
 
 - [Review a design](docs/guide.md): briefs, trade-offs, studies and what the Lean proofs cover
 - [Measurements](docs/measurements.md): page checks, layouts and observations
-- [Public site reports](web-example/README.md): historical, isolated previews, including [what changed on Git](web-example/README.md#why-git-looks-similar)
+- [Public site reports](web-example/README.md): isolated before/after measurements, screenshots and keyboard checks, including [what changed on Git](web-example/README.md#why-git-looks-similar)
+- [30-site field benchmark](docs/authoring.md#check-the-field-benchmark): compare observed faults and misses with blind labels, then replay the measured cases offline
 - **Formal diagnosis & ontology:** run `uv run designverify diagnose page.html` for deductive (verdict, conflicts, caveats, prerequisite chains), inductive (cluster-aware pessimistic coverage bounds), abductive (Kraft-valid MDL root-cause hypotheses & VoI tests), and analogical (advisory structure-mapping probes) reasoning, or `uv run designverify ontology` to inspect the ontology schema, rule neighborhoods, analogies, mechanisms, and sample-size feasibility (`views/constitution.html` in the browser)
 - [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths
 - [AI-generated UI and anti-slop profile](docs/ai-slop.md): reputable 2024–2026 empirical sources, measurable user-harm checks and Tier 3 excluded aesthetic clichés

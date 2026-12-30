@@ -146,7 +146,7 @@ _REPAIRED_CONVERGENCE_HTML = """<!doctype html>
 <body>
   <main>
     <h1 id="settings-title">Account Settings</h1>
-    <p id="security-notice">Important security notice rendered at readable contrast.</p>
+    <p id="security-notice">Changing your password signs out other devices.</p>
     <p>Ordinary paragraph copy for median typography measurement.</p>
     <p>Second paragraph copy for median typography measurement.</p>
     <p id="account-tier">Account tier details load from the active workspace settings.</p>
@@ -162,6 +162,12 @@ _REPAIRED_CONVERGENCE_HTML = """<!doctype html>
     <p>Important diagnostic identifier shown completely without truncation.</p>
   </main>
 </body></html>"""
+
+# The nine-rule detector specimen deliberately rewrites content and replaces
+# actions. Test repair attribution separately on an actual same-content edit.
+_REPLAY_CONVERGENCE_HTML = _REPAIRED_CONVERGENCE_HTML.replace(
+    '<p id="security-notice">', '<p id="security-notice" style="color:#999">',
+).replace(">Save changes</button>", "></button>")
 
 _CONVERGENCE_SEEDED_RULES: tuple[str, ...] = (
     "color-contrast",
@@ -256,11 +262,7 @@ async def _measure_target_async(
                 inject_result=capture,
             )
             if capture is not None:
-                evidence["initial"] = {
-                    "sampled_text": capture["sampled_text"],
-                    "targets": {row["where"] for row in page["observations"]["targets"]},
-                    "anchors": capture["anchors"],
-                }
+                evidence["initial"] = capture
         page["settings"] = measurement.settings(live=live, touch=touch, pixels=pixels, ax=ax, steps=steps)
         if collect_rules:
             page["sampled_rules"] = pagecheck.sampled_rules(page)
@@ -281,7 +283,9 @@ async def _measure_target_async(
         if evidence is not None:
             ui["_nodes"] = {snap["state_id"]: Counter(n["kind"] for n in snap["nodes"]) for snap in snaps}
             ui["states"] = list(ui["_nodes"])  # Static snapshots have no behaviour graph.
-            ui["_anchors"] = ui_model._node_anchors(snaps)
+            ui["_controls"] = {snap["state_id"]: tuple(ui_extract._control_sites(snap)) for snap in snaps}
+            ui["_unnamed"] = {}
+            ui["_anchors"] = ui_model._node_anchors(snaps, unnamed=ui["_unnamed"])
     return page, ui
 
 
@@ -300,27 +304,41 @@ def _complete(report):
 async def _run_repair_convergence_async(
     bounds: dict, adopted_ids: frozenset[str], *, browser
 ) -> dict[str, Any]:
-    """Verify a deterministic 9-fault Flawed -> Diagnose -> Repair -> 0-FAIL convergence loop."""
+    """Check detector sensitivity, genuine repairs and rejection of a rewritten specimen."""
     async def audit(html):
         path.write_text(html, encoding="utf-8")
-        page, ui = await _measure_target_async(browser, str(path), None, bounds, adopted_ids)
-        fails = [f for f in _findings(page, ui) if f["status"] == "FAIL"]
-        return fails, _complete(page) and _complete(ui)
+        sites = {}
+        page, ui = await _measure_target_async(browser, str(path), None, bounds, adopted_ids, evidence=sites)
+        return page, ui, sites
 
     with TemporaryDirectory(prefix="dv-converge-") as tmp:
         path = Path(tmp) / "specimen.html"
-        initial_fails, initial_complete = await audit(_FLAWED_CONVERGENCE_HTML)
-        repaired_fails, repaired_complete = await audit(_REPAIRED_CONVERGENCE_HTML)
+        seeded = await audit(_FLAWED_CONVERGENCE_HTML)
+        comparable = await audit(_REPLAY_CONVERGENCE_HTML)
+        repaired = await audit(_REPAIRED_CONVERGENCE_HTML)
+
+    edits, _, _ = _compare_measurements(comparable, repaired)
+    rewritten, _, _ = _compare_measurements(seeded, repaired)
+    initial_fails = [f for f in _findings(*seeded[:2]) if f["status"] == "FAIL"]
+    repaired_fails = [f for f in _findings(*repaired[:2]) if f["status"] == "FAIL"]
+    initial_complete = all(map(_complete, seeded[:2]))
+    repaired_complete = all(map(_complete, repaired[:2]))
 
     initial_rules = sorted({f["rule"] for f in initial_fails})
     missing_seeded = [r for r in _CONVERGENCE_SEEDED_RULES if r not in initial_rules]
     all_have_next = all(isinstance(f.get("next"), str) and f["next"].strip() for f in initial_fails)
-    converged = initial_complete and repaired_complete and not missing_seeded and all_have_next and not repaired_fails
+    converged = (
+        initial_complete and repaired_complete and not missing_seeded and all_have_next and not repaired_fails
+        and edits["verdict"] == "converged" and {"color-contrast", "state-accessible-names"} <= set(edits["fixed_rules"])
+        and rewritten["verdict"] == "incomplete" and bool(rewritten["unverified_fails"])
+    )
     return {
         "passed": converged,
         "converged": converged,
         "seeded_rules": list(_CONVERGENCE_SEEDED_RULES),
         "missing_seeded_rules": missing_seeded,
+        "same_site_repairs": edits["fixed_rules"],
+        "rewritten_specimen": rewritten["verdict"],
         "all_initial_have_next": all_have_next,
         "initial_fail_count": len(initial_fails),
         "initial_failed_rules": initial_rules,
@@ -665,7 +683,7 @@ def _saved_sites(report, previous):
     return sites
 
 
-def _correspondence(previous, current, *, nodes=False):
+def _correspondence(previous, current, *, nodes=False, unnamed=None):
     """A unique anchor can move. A known different occupant cannot inherit a failure."""
     def index(anchors):
         sites = {}
@@ -679,6 +697,10 @@ def _correspondence(previous, current, *, nodes=False):
     if not previous:
         return matches
     now = index(current)
+    if unnamed:
+        for key, path in index(unnamed).items():
+            if path in current and _valid_anchor(current[path]):
+                now[key] = None if key in now else path
     for key, path in index(previous).items():
         if path is None:
             continue
@@ -692,8 +714,8 @@ def _correspondence(previous, current, *, nodes=False):
 def _site_replay(previous, current, before_ui, ui):
     """Return a key for detecting persistence and whether it can also establish a repair."""
     paths = {
-        state: _correspondence(sample["anchors"], current.get(state, {}).get("anchors", {}))
-        for state, sample in previous.items() if sample.get("anchors")
+        state: _correspondence(sample["anchors"], current[state]["anchors"], unnamed=current[state].get("unnamed"))
+        for state, sample in previous.items() if sample.get("anchors") and current.get(state, {}).get("anchors")
     }
     old_nodes = {}
     for row in _validated_findings((before_ui or {}).get("findings", ())):
@@ -701,10 +723,13 @@ def _site_replay(previous, current, before_ui, ui):
         if row["status"] == "FAIL" and isinstance(entity, str) and _valid_anchor(anchor):
             if old_nodes.setdefault(entity, anchor) != anchor:
                 old_nodes[entity] = None
-    nodes = _correspondence(old_nodes, ui.get("_anchors", {}), nodes=True)
+    nodes = _correspondence(old_nodes, ui.get("_anchors", {}), nodes=True, unnamed=ui.get("_unnamed"))
 
     def replay(key, row):
         rule, audit, where, scheme, state, entity, status, disposition = key
+        naming = rule in ("state-accessible-names", "state-forms") and (
+            audit.endswith("-name") or audit in ("label", "placeholder-only", "unlabelled-input")
+        )
         if entity:
             scope = entity.rpartition("::")[0]
             # Journeys also qualify step IDs with "::", but these aren't snapshot nodes.
@@ -719,6 +744,8 @@ def _site_replay(previous, current, before_ui, ui):
                     return None, False
                 if not where or where == entity:
                     where = moved
+                if naming and known:
+                    known = ui.get("_unnamed", {}).get(moved) == old_nodes[entity]
                 return (rule, audit, where, scheme, state, moved, status, disposition), known
 
         name = state or "initial"
@@ -730,7 +757,7 @@ def _site_replay(previous, current, before_ui, ui):
         target = rule == "state-target-size" or where in old.get("targets", ())
         if not text and not target and (
             where in ("document", "html") or where.endswith(" viewport")
-            or (not where or where == entity) and rule not in ("state-accessible-names", "state-forms")
+            or (not where or where == entity) and entity.startswith(("state:", "transition:", "intent:", "journey:"))
         ):
             return key, True
         matches = paths.get(name, {})
@@ -739,9 +766,16 @@ def _site_replay(previous, current, before_ui, ui):
         if matches[base] is None:
             return None, False
         where = matches[base] + sep + child
-        measured = (not text or (scheme or "light", where) in new.get("sampled_text", ())) and (
-            not target or where in new.get("targets", ())
-        )
+        run = scheme or "light", where
+        measured = not target or where in new.get("targets", ())
+        if naming:
+            # A reference to an empty label can silence a markup probe
+            # without adding any name to the observed control.
+            measured = measured and new.get("unnamed", {}).get(matches[base]) == old["anchors"][base]
+        if text:
+            measured = measured and run in new.get("sampled_text", ()) and matches[base] not in new.get("mutable", ())
+            if rule == "color-contrast" and run in new.get("indirect", ()):
+                measured = False
         return (rule, audit, where, scheme, state, entity, status, disposition), measured
 
     return replay
@@ -889,7 +923,22 @@ def _reduced(previous, current, keys):
     return any((previous.get(k) or 0) > (current.get(k) or 0) for k in keys)
 
 
-def _coverage_gaps(before_page, before_ui, page, ui, *, previous, current, steps_hash, before_sites=None):
+def _lost_controls(old, new, anchors, controls):
+    """The only allowed change of signature is filling a previously observed name gap."""
+    if not _valid_anchor(old) or not _valid_anchor(new):
+        return True
+    if old == new:
+        return False
+    prior = {value for value in anchors if _valid_anchor(value)}
+    return not prior or not controls or pagecheck._control_digest(controls, prior) != old
+
+
+def _changed_outcomes(old, new):
+    return (not isinstance(old, dict) or old.keys() != new.keys()
+            or any(not _valid_anchor(value) or new[key] != value for key, value in old.items()))
+
+
+def _coverage_gaps(before_page, before_ui, page, ui, *, previous, current, steps_hash, before_sites=None, after_sites=None):
     source = before_page if before_page is not None else before_ui
     if (source.get("baseline") or {}).get("suppressed"):
         yield "The before report is a filtered baseline, not a full record of the previous findings."
@@ -926,6 +975,8 @@ def _coverage_gaps(before_page, before_ui, page, ui, *, previous, current, steps
         # sum states. Neither can detect a loss in just one of them.
         samples = current.get("samples") or {}
         prior_samples = _saved_samples(before_page, previous)
+        if not prior_samples and (previous.get("targets") or counts.get("targets")):
+            yield "The before report lacks enabled control evidence. Remeasure the original with --before-page."
         if not prior_samples and before_sites:
             # A legacy report's unfolded rows give lower bounds, not totals
             # that we could publish for unreported states or identical themes.
@@ -933,20 +984,44 @@ def _coverage_gaps(before_page, before_ui, page, ui, *, previous, current, steps
                 name: {"text": Counter(scheme for scheme, _ in sites["sampled_text"]), "targets": len(sites["targets"])}
                 for name, sites in before_sites.items()
             }
-        for state, prior in (prior_samples or {}).items():
+        if _changed_outcomes(
+            {state: sample["outcome"] for state, sample in prior_samples.items() if "outcome" in sample},
+            {state: sample["outcome"] for state, sample in samples.items() if "outcome" in sample},
+        ):
+            yield "The measured outcome of an interaction step changed or is missing."
+        for state, prior in prior_samples.items():
             now = samples.get(state, {})
-            if (not now or _reduced(prior, now, ("targets",))
+            if (not now or _reduced(prior, now, ("targets", "images", "dark_images"))
                     or _reduced(prior["text"], now["text"], prior["text"])):
-                yield "Text or control measurements were lost in a previously sampled state or colour scheme."
-                break
+                yield "Text, control or image measurements were lost in a previously sampled state or colour scheme."
+            if (prior.get("targets") or "controls" in prior) and _lost_controls(
+                prior.get("controls"), now.get("controls"), prior.get("anchors", {}).values(),
+                (after_sites or {}).get(state, {}).get("controls"),
+            ):
+                yield "An enabled control, its name, context or action changed or lacks comparable evidence."
+            old_ax, new_ax = prior.get("ax_tree") or {}, now.get("ax_tree") or {}
+            if old_ax.get("available") and (not new_ax.get("available") or _reduced(old_ax, new_ax, ("interactive",))):
+                yield "Previously observed interactive accessibility-tree coverage was lost."
         looks = counts.get("looks") or {}
         if _reduced(looks, page.get("counts", {}).get("looks", {}), looks):
             yield "Some previously measured look checks were not repeated."
     if before_ui is not None:
-        if not _complete(ui):
+        if not ui or not _complete(ui):
             yield "The previous UI checks are missing or incomplete."
             return
         prior = before_ui.get("stats") or {}
+        controls = prior.get("controls") or {}
+        new_controls = ui["stats"].get("controls") or {}
+        if not isinstance(controls, dict) or not controls and (before_ui.get("counts") or {}).get("targets"):
+            yield "The before report lacks enabled UI control evidence. Remeasure the original with --before-page."
+        elif controls != new_controls:
+            for state, old in controls.items():
+                anchors = (f.get("anchor") for f in before_ui.get("findings", ()) if f.get("state") == state)
+                if _lost_controls(old, new_controls.get(state), anchors, ui.get("_controls", {}).get(state)):
+                    yield "An enabled UI control, its name, context or action changed or lacks comparable evidence."
+                    break
+        if _changed_outcomes(prior.get("step_outcomes") or {}, ui["stats"].get("step_outcomes") or {}):
+            yield "The measured outcome of a UI interaction step changed or is missing."
         states = previous.get("ui_states") or (before_ui.get("reachability") or {}).get("reachable_states", ())
         if not set(states).issubset(current.get("ui_states") or ui["reachability"]["reachable_states"]) or _reduced(
             prior, ui["stats"], ("snapshots", "transitions", "intents", "journeys")
@@ -961,6 +1036,26 @@ def _coverage_gaps(before_page, before_ui, page, ui, *, previous, current, steps
                 if sum(now.values()) < sum(nodes.values()) or _reduced(nodes, now, ("UIContent", "UIControl")):
                     yield "Fewer UI nodes, text items or controls were measured in a previous state."
                     break
+
+
+def _compare_measurements(before, after, *, rows=None, previous=None, attempt=1, steps_hash=None, report_gaps=()):
+    """Use the same guarded replay in self-verification and verify-fix."""
+    old_page, old_ui, before_sites = before
+    page, ui, after_sites = after
+    if rows is None:
+        rows = _findings(old_page, old_ui)
+    if previous is None:
+        previous = measurement.summarize(old_page, old_ui)
+    current = measurement.summarize(page, ui)
+    diff = compare_fix_findings(
+        rows, _findings(page or {}, ui), attempt=attempt,
+        incomplete_reasons=chain(report_gaps, _coverage_gaps(
+            old_page, old_ui, page, ui, previous=previous, current=current, steps_hash=steps_hash,
+            before_sites=before_sites, after_sites=after_sites,
+        )),
+        replay=_site_replay(before_sites, after_sites, old_ui, ui or {}),
+    )
+    return diff, previous, current
 
 
 def run_verify_fix(
@@ -1034,29 +1129,19 @@ def run_verify_fix(
                     pixels=pixels, looks=looks, ax=settings.get("ax") is True, touch=touch, evidence=evidence,
                 )
 
-            after_sites = {}
+            before_sites, after_sites = {}, {}
             if before_target is not None:
-                before_sites = {}
                 old_page, old_ui = await measure(before_target, before_sites)
-                rows = _findings(old_page, old_ui)
-                if not include_ui:
-                    old_ui = None
-                previous = measurement.summarize(old_page, old_ui)
+                before = old_page, old_ui if include_ui else None, before_sites
+                rows = previous = None
             else:
-                rows, old_page, old_ui = prior, prior_page, prior_ui
-                previous = saved
-                before_sites = _saved_sites(old_page, previous) if old_page else {}
+                rows, previous = prior, saved
+                before = prior_page, prior_ui, _saved_sites(prior_page, saved) if prior_page else {}
             page, ui = await measure(target, after_sites)
-            current = measurement.summarize(page if include_page else None, ui if include_ui else None)
-            diff = compare_fix_findings(
-                rows, _findings(page, ui), attempt=attempt,
-                incomplete_reasons=chain(report_gaps, _coverage_gaps(
-                    old_page, old_ui, page, ui, previous=previous, current=current, steps_hash=steps_hash,
-                    before_sites=before_sites,
-                )),
-                replay=_site_replay(before_sites, after_sites, old_ui, ui),
+            after = page if include_page else None, ui if include_ui else None, after_sites
+            return _compare_measurements(
+                before, after, rows=rows, previous=previous, attempt=attempt, steps_hash=steps_hash, report_gaps=report_gaps,
             )
-            return diff, previous, current
 
     if include_page or include_ui:
         with chrome.wait_for_turn():

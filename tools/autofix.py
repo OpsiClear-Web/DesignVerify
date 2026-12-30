@@ -821,33 +821,46 @@ def _delta_summary(before: dict[str, Any], after: dict[str, Any]) -> dict[str, A
     }
 
 
+def _contrast_readings(report, capture):
+    """Expand a shared display row only when both themes were actually sampled."""
+    obs = report["observations"]
+    for row in obs["text_runs"]:
+        if row["minimum_ratio"] is None:
+            continue
+        yield row["scheme"], row["where"], row["ratio"], row["minimum_ratio"], "flat"
+        if row["scheme"] == "light" and row["where"] in capture["identical_dark"]:
+            yield "dark", row["where"], row["ratio"], row["minimum_ratio"], "flat"
+    for row in obs.get("pixel_runs", ()):
+        if pagecheck._direct_pixel(row):
+            yield row["scheme"], row["id"], row["min_ratio"], row["limit"], "pixel"
+
+
+def _contrast_samples(before, baseline):
+    """Track the smallest ratio relative to its floor per theme, even without a fault."""
+    samples = {}
+    for scheme, path, ratio, limit, method in _contrast_readings(before, baseline):
+        previous = samples.get(scheme, {}).get("before")
+        if previous is None or ratio * previous["limit"] < previous["ratio"] * limit:
+            samples[scheme] = dict(scheme=scheme, where=path, after=None,
+                                   before=dict(ratio=ratio, limit=limit, method=method))
+    return samples
+
+
 def _remeasured(paths, after, capture):
-    """Only original contrast faults with a comparable final reading, never a solver prediction."""
+    """Only tracked locations with a comparable final reading, never a solver prediction."""
     if not paths:
         return []
     originals = {(scheme, path): original for (scheme, original), path in paths.items()}
     readings = {}
-
-    def record(scheme, path, ratio, limit, method):
+    for scheme, path, ratio, limit, method in _contrast_readings(after, capture):
         key = scheme, path
         if key not in originals or key not in capture["sampled_text"]:
-            return
+            continue
         # A scrolled run may have both flat and pixel observations. Don't
         # select a passing one if another missed its applicable threshold.
         previous = readings.get(key)
         if previous is None or ratio * previous["limit"] < previous["ratio"] * limit:
             readings[key] = dict(where=originals[key], scheme=scheme, ratio=float(ratio), limit=float(limit), method=method)
-
-    obs = after["observations"]
-    for row in obs["text_runs"]:
-        if row["minimum_ratio"] is None:
-            continue
-        record(row["scheme"], row["where"], row["ratio"], row["minimum_ratio"], "flat")
-        if row["scheme"] == "light" and row["where"] in capture["identical_dark"]:
-            record("dark", row["where"], row["ratio"], row["minimum_ratio"], "flat")
-    for row in obs.get("pixel_runs", ()):
-        if pagecheck._direct_pixel(row):
-            record(row["scheme"], row["id"], row["min_ratio"], row["limit"], "pixel")
     return list(readings.values())
 
 
@@ -898,11 +911,14 @@ async def run_before_after_async(
     keyboard: bool = False,
     max_passes: int = 3,
     proposals: Iterable[dict[str, Any]] | None = None,
+    archive=None,
 ) -> dict[str, Any]:
     """Try reviewed groups in order, then re-measure mechanical patches.
 
     Only a reviewed group may supply copy, semantics or product decisions.
     In reviewed previews mechanical follow-ups never rewrite viewport metadata.
+    The optional archive collector receives only previously read assets and
+    accepted steps, after both sides have been measured independently.
     """
     url, body, read = source
     asset_cache: dict[tuple[str, str], bytes] = {}
@@ -912,6 +928,12 @@ async def run_before_after_async(
         if key not in asset_cache:
             asset_cache[key] = read(req_url, mime, limit)
         return asset_cache[key]
+
+    def replay_read(req_url: str, mime: str, limit: int) -> bytes:
+        data = asset_cache.get((req_url, mime))
+        if data is None:
+            raise ValueError("Resource not in the original capture")
+        return data
 
     cached_source = (url, body, cached_read)
 
@@ -931,15 +953,22 @@ async def run_before_after_async(
             shot_format=shot_format,
             inject_steps=steps,
             inject_result=changes,
-            keyboard=keyboard,
+            keyboard=keyboard or archive is not None,
         )
         return report, changes
 
     before, baseline = await measure()
     contrast_paths = {
-        (row["scheme"], row["where"]): row["where"] for row in before["findings"]
+        (scheme, path): path for row in before["findings"]
         if row["status"] == "FAIL" and row["rule"] == "color-contrast" and ("ratio" in row or "min_ratio" in row)
+        for scheme, path in _occurrences(row, baseline["identical_dark"])
     }
+    if archive is not None:
+        cached_source = (url, body, replay_read)
+        samples = _contrast_samples(before, baseline)
+        faults = set(contrast_paths)
+        for scheme, sample in samples.items():
+            contrast_paths[scheme, sample["where"]] = sample["where"]
 
     current = before
     applied_steps: list[tuple[str | None, str | None]] = []
@@ -1086,13 +1115,27 @@ async def run_before_after_async(
             break
 
     after = current
-    return {
+    if archive is not None and after is before:
+        after, baseline = await measure()
+    readings = _remeasured(contrast_paths, after, baseline) if after is not before else []
+    result = {
         "before_report": before,
         "after_report": after,
         **_screenshots(before, after),
-        "remeasured": _remeasured(contrast_paths, after, baseline) if after is not before else [],
+        "remeasured": readings,
         "patch_css": "\n\n".join(applied_css),
         "actions": accepted_actions,
         "rejected": rejected,
         "delta": _delta_summary(before, after),
     }
+    if archive is not None:
+        for row in readings:
+            scheme, where = row["scheme"], row["where"]
+            if scheme in samples and samples[scheme]["where"] == where:
+                samples[scheme]["after"] = {key: row[key] for key in ("ratio", "limit", "method")}
+                samples[scheme]["after_where"] = contrast_paths[scheme, where]
+        result["remeasured"] = [r for r in readings if (r["scheme"], r["where"]) in faults]
+        capture, result["dark_screenshots"] = await archive(browser, cached_source, applied_steps, result)
+        capture["contrast_samples"] = list(samples.values())
+        result["capture"] = capture
+    return result

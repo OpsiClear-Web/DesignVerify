@@ -12,6 +12,7 @@ import time
 
 import axcheck
 import chrome
+import live_probes
 import livecheck
 import pagecheck
 
@@ -27,7 +28,11 @@ _DESTRUCTIVE_RE = re.compile(
     re.I,
 )
 
-_EXTRACT_TREE_JS = r"""({maxNodes, live}) => {
+_EXTRACT_TREE_JS = r"""async ({maxNodes, live, explore}) => {
+  """ + live_probes._SEL_OF_JS + r"""
+  const witness = (""" + pagecheck._REPAIR_WITNESS_JS + r""")();
+  const evidence = [];
+  const dom = live ? [] : null, aria = live ? [] : null;
   const LANDMARKS = new Set([
     "main", "navigation", "banner", "contentinfo", "complementary",
     "search", "form", "dialog", "alertdialog", "region", "list",
@@ -102,42 +107,6 @@ _EXTRACT_TREE_JS = r"""({maxNodes, live}) => {
     return el.innerText.replace(/\s+/g, " ").trim().slice(0, limit);
   }
 
-  // The display excerpt and accessible name can be truncated or derived from a field value.
-  // Select an independent, full-length signal before losing its source in the snapshot.
-  const VARIABLE_TEXT = 'input,textarea,select,option,output,[contenteditable],[role~="textbox" i],[role~="searchbox" i],[role~="combobox" i],[role~="spinbutton" i],[role~="slider" i]';
-  function staticText(el, ownText) {
-    if (el.isContentEditable || el.closest(VARIABLE_TEXT)) return "";
-    if (!el.children.length) return ownText ?? directText(el);
-    if (el.querySelector(VARIABLE_TEXT)) return el.tagName === "LABEL" ? directText(el) : "";
-    return visibleTextOf(el, Infinity);
-  }
-  function identitySignal(el, kind, ownText) {
-    const testId = (el.getAttribute("data-testid") || "").trim();
-    if (testId) return ["testid", testId];
-    if (kind === "UIControl") {
-      const field = (el.getAttribute("name") || "").trim();
-      if (field) return ["name", field];
-    }
-    const text = staticText(el, ownText);
-    if (text) return ["text", text];
-    if (kind === "UIControl") {
-      const label = (el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
-      if (label) return ["aria-label", label];
-      const refs = (el.getAttribute("aria-labelledby") || "").trim();
-      if (refs) {
-        const parts = refs.split(/\s+/).map(id => {
-          const ref = findById(el.getRootNode(), id);
-          return ref && staticText(ref);
-        });
-        if (parts.every(Boolean)) return ["labelledby", ...parts];
-      } else if (el.labels?.length === 1) {
-        const caption = staticText(el.labels[0]);
-        if (caption) return ["label", caption];
-      }
-    }
-    return null;
-  }
-
   function isVisible(el, st, checkAria = true) {
     if (!st) return false;
     if (st.display === "none" || st.visibility === "hidden" || st.visibility === "collapse") return false;
@@ -156,15 +125,20 @@ _EXTRACT_TREE_JS = r"""({maxNodes, live}) => {
     return r.width > 0 && r.height > 0;
   }
 
-  function cssSelector(el) {
+  const ambiguous = new Map();
+  function cssSelector(el, control) {
     if (el.id) return "#" + CSS.escape(el.id);
     const tag = el.tagName.toLowerCase();
     const cls = (typeof el.className === "string" ? el.className.trim().split(/\s+/)[0] : "");
-    if (cls) return tag + "." + CSS.escape(cls);
     const p = el.parentElement;
     if (!p) return tag;
-    const idx = Array.prototype.indexOf.call(p.children, el) + 1;
-    return tag + ":nth-child(" + idx + ")";
+    const short = cls ? tag + "." + CSS.escape(cls)
+      : tag + ":nth-child(" + (Array.prototype.indexOf.call(p.children, el) + 1) + ")";
+    if (!explore || !control || el.getRootNode() !== document) return short;
+    // A short selector can match a different control or even a hidden sibling.
+    // Preserve its tag/class guard, but give each probe one strict target.
+    if (!ambiguous.has(short)) ambiguous.set(short, document.querySelectorAll(short).length > 1);
+    return ambiguous.get(short) ? `${selOf(el)}:is(${short})` : short;
   }
 
   function findById(rootScope, id) {
@@ -393,7 +367,7 @@ _EXTRACT_TREE_JS = r"""({maxNodes, live}) => {
           parent_id: isRoot ? null : parentId,
           order: nextIdx - 1,
           provenance: "observed",
-          selector: cssSelector(el),
+          selector: cssSelector(el, kind === "UIControl"),
           semantics: {
             role: nodeRole,
             name,
@@ -402,6 +376,7 @@ _EXTRACT_TREE_JS = r"""({maxNodes, live}) => {
             states: {
               disabled,
               expanded: isBoolState(el.getAttribute("aria-expanded")),
+              pressed: el.getAttribute("aria-pressed") === "mixed" ? "mixed" : isBoolState(el.getAttribute("aria-pressed")),
               checked: el.type === "checkbox" || el.type === "radio" ? !!el.checked : isBoolState(el.getAttribute("aria-checked")),
               selected: isBoolState(el.getAttribute("aria-selected")),
               invalid: el.getAttribute("aria-invalid") === "true" || (typeof el.matches === "function" && el.matches(":invalid")),
@@ -436,11 +411,15 @@ _EXTRACT_TREE_JS = r"""({maxNodes, live}) => {
             ...(apiTarget ? { api_target: apiTarget } : {}),
           },
         };
-        if (vis && !el.id && (kind === "UIControl" || kind === "UIContent")) {
-          const signal = identitySignal(el, kind, dText);
-          if (signal) {
-            const type = tag === "INPUT" || tag === "BUTTON" ? el.type : "";
-            record.dom_identity = JSON.stringify(["ui-dom/1", kind, nodeRole, tag, type, ...signal]);
+        // Compare full text runs, not the clipped preview or repair-only identities.
+        dom?.push([kind, nodeRole, name, vis ? dText : ""]);
+        aria?.push([nodeRole, record.semantics.states, live]);
+        if (vis && (kind === "UIControl" || kind === "UIContent")) {
+          const site = witness.identify(el, kind === "UIControl");
+          if (site) {
+            evidence.push(witness.digest(site.identity).then(value => record.dom_identity = value));
+            if (site.key) evidence.push(witness.digest(site.key).then(value => record.dom_locator = value));
+            if (site.unnamed) evidence.push(witness.digest(site.unnamed).then(value => record.dom_unnamed = value));
           }
         }
         nodes.push(record);
@@ -518,8 +497,14 @@ _EXTRACT_TREE_JS = r"""({maxNodes, live}) => {
   if (truncated) caveats.add("limit");
   const fonts = Object.getOwnPropertyDescriptor(Document.prototype, "fonts").get.call(document);
   if (fonts.status !== "loaded" || Array.from(fonts).some(font => font.status === "error")) caveats.add("fonts");
-  const activeEl = document.activeElement;
-  const activeNodeId = activeEl ? (elToId.get(activeEl) || null) : null;
+  let activeEl = document.activeElement;
+  while (activeEl?.shadowRoot?.activeElement) activeEl = activeEl.shadowRoot.activeElement;
+  const activeNodeId = activeEl && activeEl !== document.body ? (elToId.get(activeEl) || null) : null;
+  const [domSig, ariaSig] = await Promise.all([
+    live ? witness.digest(JSON.stringify(dom)) : "",
+    live ? witness.digest(JSON.stringify(aria)) : "",
+    Promise.all(evidence),
+  ]);
 
   return {
     viewport: { w: vpW, h: vpH, scale: window.devicePixelRatio || 1.0 },
@@ -531,8 +516,8 @@ _EXTRACT_TREE_JS = r"""({maxNodes, live}) => {
     root_id: nodes.length ? nodes[0].id : "n0",
     nodes,
     edges,
-    dom_sig: nodes.map(n => n.kind + ":" + n.semantics.role + ":" + n.semantics.name).join("|"),
-    aria_sig: nodes.map(n => n.semantics.role + ":" + JSON.stringify(n.semantics.states) + ":" + (n.semantics.live || "")).join("|"),
+    dom_sig: domSig,
+    aria_sig: ariaSig,
   };
 }"""
 
@@ -544,7 +529,8 @@ _INSTALL_LIVE_OBSERVER_JS = r"""(() => {
     if (!el || el.nodeType !== 1) return;
     const role = (el.getAttribute("role") || "").toLowerCase();
     const live = (el.getAttribute("aria-live") || "").toLowerCase() || (role === "alert" ? "assertive" : (role === "status" || role === "log" ? "polite" : ""));
-    if (!live) return;
+    if (!["assertive", "polite"].includes(live) || !el.isConnected ||
+        el.closest('[aria-hidden="true" i]') || !el.checkVisibility({visibilityProperty: true})) return;
     const text = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 160);
     if (!text) return;
     const key = role + "|" + live + "|" + text;
@@ -571,23 +557,35 @@ _INSTALL_LIVE_OBSERVER_JS = r"""(() => {
     }
   });
   mo.observe(document, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-live", "role", "hidden"] });
+  window.addEventListener("click", event => {
+    if (!event.isTrusted) return;
+    const path = event.composedPath(), active = document.activeElement;
+    mo.lastClick = {path, time: event.timeStamp};
+    // Native activation may focus a control and then remove it within one step.
+    mo.focusedTrigger = active !== document.body && active !== document.documentElement && path.includes(active);
+  }, true);
   window.__dvLiveObserver = mo;
 })()"""
 
 _DRAIN_LIVE_OBSERVER_JS = r"""(() => {
-  const items = window.__dvLiveLog;
+  const items = window.__dvLiveLog, mo = window.__dvLiveObserver, active = document.activeElement;
+  const focusedTrigger = mo.focusedTrigger;
+  mo.focusedTrigger = false;
   window.__dvLiveLog = [];
-  return items;
+  return {items, focusedTrigger, atRoot: !active || active === document.body || active === document.documentElement};
 })()"""
+
+
+def _control_sites(snapshot):
+    for node in snapshot["nodes"]:
+        if node["kind"] == "UIControl" and "dom_identity" in node:
+            yield node["dom_identity"], node.get("dom_unnamed")
 
 
 def _snapshot_from_raw(raw: dict, state_id: str, *, ax_summary: dict | None = None, gaps=()) -> tuple[dict, str, str, str | None]:
     dom_sig = raw.pop("dom_sig", "")
     aria_sig = raw.pop("aria_sig", "")
     active_node_id = raw.pop("active_node_id", None)
-    for node in raw["nodes"]:
-        if "dom_identity" in node:
-            node["dom_identity"] = hashlib.sha256(node["dom_identity"].encode("utf-8")).hexdigest()
     caveats = set(gaps).union(raw.get("caveats") or ())
     if ax_summary is not None and not axcheck.tree_available(ax_summary):
         caveats.add(axcheck.AX_GAP["audit"])
@@ -600,6 +598,7 @@ def _snapshot_from_raw(raw: dict, state_id: str, *, ax_summary: dict | None = No
         "route": raw.get("route", ""),
         "title": raw.get("title", ""),
         "active_modal_id": raw.get("active_modal_id"),
+        "control_digest": pagecheck._control_digest(_control_sites(raw)),
         "caveats": sorted(caveats),
         "root_id": raw["root_id"],
         "nodes": raw["nodes"],
@@ -761,7 +760,7 @@ async def _extract_async(
                 static_capture.gaps.add("fonts")
 
         async def capture(state_id: str) -> tuple[dict, str, str, str | None]:
-            raw = await page.evaluate(_EXTRACT_TREE_JS, {"maxNodes": _MAX_NODES, "live": live})
+            raw = await page.evaluate(_EXTRACT_TREE_JS, {"maxNodes": _MAX_NODES, "live": live, "explore": explore})
             ax_data = await axcheck.inspect_ax_tree(send)
             if live:
                 live_capture.check_document()
@@ -782,24 +781,31 @@ async def _extract_async(
         async def observe_step(src, step, sid, tid, ctrl_id, *, timeout=10_000):
             before, prev_dom, prev_aria, prev_focus = src
             await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
+            document = live_capture._main
             t0 = time.monotonic()
-            actions = await livecheck._run_step(page, step, timeout=timeout, capture=live_capture)
-            announced = await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
+            actions = await livecheck._run_step(page, step, timeout=timeout, capture=live_capture, send=send)
+            observed = await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
             latency_ms = round((time.monotonic() - t0) * 1000, 1)
             dest = await capture(sid)
             snap, dom_sig, aria_sig, focus = dest
             delta = {
                 "route_changed": snap["route"] != before["route"],
+                "document_changed": document != live_capture._main,
                 "dom_changed": dom_sig != prev_dom,
                 "aria_changed": aria_sig != prev_aria,
                 "focus_before": prev_focus,
                 "focus_after": focus,
-                "live_announcements": announced,
+                "focus_at_root": observed["atRoot"],
+                "live_announcements": observed["items"],
             }
+            if observed.get("focusedTrigger") and ctrl_id and "click" in step:
+                delta["focus_at_activation"] = ctrl_id
             # The graph's action/control identify the trigger in the source
             # snapshot. Keep subsequent actions without exposing filled values.
             if len(actions) > 1:
                 delta["actions"] = actions
+            if live_capture.outcome is not None:
+                delta["outcome"] = live_capture.outcome
             return dest, {
                 "id": tid, "from_state": before["state_id"], "to_state": sid,
                 "control_id": ctrl_id, "action": actions[0] if actions else "system",
@@ -845,9 +851,16 @@ async def _extract_async(
                 # since capture. Do not click an off-sandbox link even if it has
                 # a handler that would cancel navigation.
                 live_capture.check_document()
-                return await page.locator(sel).first.evaluate("""(el, base) => {
+                return await page.locator(sel).evaluate("""async (el, base) => {
+                    // Replay and the next independent action are not a double
+                    // click (state-duplicate-submission, double-click-time).
+                    const last = window.__dvLiveObserver.lastClick;
+                    if (last?.path.includes(el)) {
+                        const remaining = 500 - (performance.now() - last.time);
+                        if (remaining > 0) await new Promise(r => setTimeout(r, Math.ceil(remaining)));
+                    }
                     const link = el.closest('a[href], area[href]');
-                    return !link || (typeof link.href === 'string' && link.href.startsWith(base));
+                    return el.isConnected && (!link || (typeof link.href === 'string' && link.href.startsWith(base)));
                 }""", base, timeout=3_000)
 
             async def ensure_state(want_sid: str) -> bool:
@@ -907,6 +920,10 @@ async def _extract_async(
                     coverage = tuple(post[0]["caveats"])
                     if coverage in variants:
                         cur_sid = transition["to_state"] = variants[coverage]
+                        # Native click focus alone is not a new application state.
+                        # Don't reuse that document as if it still had the saved focus.
+                        if cur_sid in captures and post[3] != captures[cur_sid][3]:
+                            cur_sid = None
                     else:
                         cur_sid = variants[coverage] = sid
                         snapshots.append(post[0])

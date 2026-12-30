@@ -38,5 +38,6 @@ designverify = [
     "tools/test_*.py", "tools/smoke*.py", "tools/run_tests.py",
     "tools/capture.py", "tools/release.py", "tools/review.py",
     "tools/build.py", "tools/views_html.py",
-    "tools/generate_web_examples.py", "tools/autofix.py", "tools/reviewed_changes.py",
+    "tools/generate_web_examples.py", "tools/preview_capture.py", "tools/autofix.py", "tools/reviewed_changes.py",
+    "tools/field_capture.py", "tools/field_benchmark.py",
 ]

@@ -1,0 +1,77 @@
+[
+  {"id":"pypi","name":"PyPI","category":"package-registry","url":"https://pypi.org/"},
+  {"id":"eff","name":"Electronic Frontier Foundation","category":"civil-rights","url":"https://www.eff.org/"},
+  {"id":"jma","name":"Japan Meteorological Agency","category":"weather","url":"https://www.jma.go.jp/jma/index.html","replaced":[
+    {"url":"https://git-scm.com/","reason":"No eligible flat text"},
+    {"url":"https://www.cnrs.fr/fr","reason":"Unreachable"},
+    {"url":"https://www.cern.ch/","reason":"Redirect"}
+  ]},
+  {"id":"sqlite","name":"SQLite","category":"database","url":"https://sqlite.org/"},
+  {"id":"hacker-news","name":"Hacker News","category":"community","url":"https://news.ycombinator.com/"},
+  {"id":"gov-uk","name":"GOV.UK","category":"government","url":"https://www.gov.uk/"},
+  {"id":"mantine","name":"Mantine buttons","category":"design-system","url":"https://mantine.dev/core/button/","replaced":[
+    {"url":"https://designsystem.digital.gov/components/button/","reason":"No eligible flat text"}
+  ]},
+  {"id":"met-office","name":"Met Office","category":"weather","url":"https://www.metoffice.gov.uk/","replaced":[
+    {"url":"https://primer.style/css/components/buttons","reason":"Redirect"},
+    {"url":"https://www.weather.gov/","reason":"HTTP 403"}
+  ]},
+  {"id":"bootstrap","name":"Bootstrap buttons","category":"design-system","url":"https://getbootstrap.com/docs/5.3/components/buttons/"},
+  {"id":"w3c","name":"W3C Web Accessibility Initiative","category":"standards","url":"https://www.w3.org/WAI/"},
+  {"id":"nhs","name":"NHS","category":"health","url":"https://www.nhs.uk/"},
+  {"id":"who","name":"World Health Organization","category":"health","url":"https://www.who.int/"},
+  {"id":"nasa","name":"NASA","category":"space","url":"https://www.nasa.gov/"},
+  {"id":"national-gallery","name":"National Gallery","category":"museum","url":"https://www.nationalgallery.org.uk/","replaced":[
+    {"url":"https://www.si.edu/","reason":"HTTP 403"},
+    {"url":"https://www.metmuseum.org/","reason":"HTTP 429"},
+    {"url":"https://www.moma.org/","reason":"HTTP 403"},
+    {"url":"https://www.smithsonianmag.com/","reason":"HTTP 403"}
+  ]},
+  {"id":"mit","name":"Massachusetts Institute of Technology","category":"education","url":"https://www.mit.edu/","replaced":[
+    {"url":"https://www.ox.ac.uk/","reason":"HTTP 403"},
+    {"url":"https://www.washington.edu/","reason":"No eligible flat text"}
+  ]},
+  {"id":"tokyo","name":"University of Tokyo","category":"education","url":"https://www.u-tokyo.ac.jp/ja/"},
+  {"id":"gov-pl","name":"GOV.PL","category":"government","url":"https://www.gov.pl/","replaced":[
+    {"url":"https://www.bundesregierung.de/breg-de","reason":"No eligible flat text"},
+    {"url":"https://www.gnu.org/home.de.html","reason":"Timeout"}
+  ]},
+  {"id":"brasil","name":"GOV.BR","category":"government","url":"https://www.gov.br/pt-br"},
+  {"id":"msf","name":"Médecins Sans Frontières","category":"humanitarian","url":"https://www.msf.org/"},
+  {"id":"un-ar","name":"United Nations (Arabic)","category":"international","url":"https://www.un.org/ar/"},
+  {"id":"bbc","name":"BBC News","category":"news","url":"https://www.bbc.com/news","replaced":[
+    {"url":"https://www.rfi.fr/fr/","reason":"No eligible flat text"},
+    {"url":"https://www.lemonde.fr/","reason":"Redirect"},
+    {"url":"https://www.economist.com/","reason":"HTTP 403"},
+    {"url":"https://www.propublica.org/","reason":"No eligible flat text"}
+  ]},
+  {"id":"thriftbooks","name":"ThriftBooks","category":"retail","url":"https://www.thriftbooks.com/","replaced":[
+    {"url":"https://www.louvre.fr/","reason":"No eligible flat text"},
+    {"url":"https://www.ireland.com/en-us/","reason":"No eligible flat text"}
+  ]},
+  {"id":"rbi","name":"Reserve Bank of India","category":"finance","url":"https://www.rbi.org.in/"},
+  {"id":"gob-mx","name":"Government of Mexico","category":"government","url":"https://www.gob.mx/","replaced":[
+    {"url":"https://www.ecb.europa.eu/home/html/index.en.html","reason":"No eligible flat text"},
+    {"url":"https://www.senado.leg.br/","reason":"Redirect"}
+  ]},
+  {"id":"sncf","name":"SNCF Connect","category":"transport","url":"https://www.sncf-connect.com/","replaced":[
+    {"url":"https://www.sbb.ch/en","reason":"HTTP 403"},
+    {"url":"https://tfl.gov.uk/","reason":"HTTP 403"},
+    {"url":"https://www.transport.nsw.gov.au/","reason":"HTTP 403"},
+    {"url":"https://www.renfe.com/es/es","reason":"HTTP 403"},
+    {"url":"https://www.eurostar.com/uk-en","reason":"No eligible flat text"},
+    {"url":"https://www.ratp.fr/","reason":"HTTP 403"}
+  ]},
+  {"id":"iana","name":"Internet Assigned Numbers Authority","category":"infrastructure","url":"https://www.iana.org/"},
+  {"id":"federal-reserve","name":"Federal Reserve","category":"finance","url":"https://www.federalreserve.gov/","replaced":[
+    {"url":"https://www.bankofcanada.ca/","reason":"HTTP 403"}
+  ]},
+  {"id":"gutenberg","name":"Project Gutenberg","category":"library","url":"https://www.gutenberg.org/","replaced":[
+    {"url":"https://www.loc.gov/","reason":"No eligible flat text"}
+  ]},
+  {"id":"open-library","name":"Open Library","category":"library","url":"https://openlibrary.org/","replaced":[
+    {"url":"https://www.wikipedia.org/","reason":"HTTP 403"},
+    {"url":"https://www.britannica.com/","reason":"HTTP 403"}
+  ]},
+  {"id":"mozilla","name":"Mozilla","category":"software","url":"https://www.mozilla.org/en-US/"}
+]

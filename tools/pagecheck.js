@@ -2305,12 +2305,15 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const {reason, background, backing} = plainInk ? paint(el, rect) : {reason: 'style'};
         if (reason) {
             unread.push([id, reason]);
-            if (!pixels || !readable || !(styled || reason === 'background' || reason === 'effect') ||
+            if (!pixels || !readable || !(styled || reason === 'background' || reason === 'effect' || reason === 'surface') ||
                 (!live || unavailable || pictured.size) && omittedPicture(el, rect)) continue;
-        } else {
+        }
+        // An unspecified canvas is measurable only from this rendering's
+        // actual pixels. Don't infer white, or sample through overlapping ink.
+        if (!reason || reason === 'surface') {
             const blocked = boxes.find(b => (b.extra || !contains(b.el, el)) && meets(b, rect) && (b.extra || !beneath(b, rect, backing)));
             if (blocked) {
-                unread.push([id, blocked.extra ? 'generated' : 'overlap']);
+                if (!reason) unread.push([id, blocked.extra ? 'generated' : 'overlap']);
                 continue;
             }
         }

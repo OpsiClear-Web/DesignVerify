@@ -572,96 +572,181 @@ def _sample_counts(samples, targets, *, sampled_text=None):
     return {"text": text, "targets": targets}
 
 
+# The static and UI-tree captures must ask the same identity question. A locator
+# disambiguates peers; the witness also binds the content and intended action.
+# Only digests leave the browser. Never use an editor's value as either signal.
+_REPAIR_WITNESS_JS = r"""() => {
+    function own(type, name) {
+        const {get, value} = Object.getOwnPropertyDescriptor(type.prototype, name);
+        return Function.prototype.call.bind(get || value);
+    }
+    const nodes = own(Node, 'childNodes'), parent = own(Node, 'parentElement'), root = own(Node, 'getRootNode');
+    const tag = own(Element, 'localName'), attr = own(Element, 'getAttribute'), matches = own(Element, 'matches');
+    const closest = own(Element, 'closest'), visible = own(Element, 'checkVisibility'), query = own(Element, 'querySelector');
+    const visibility = {checkVisibilityCSS: true, checkOpacity: true};
+    const clean = value => (value || '').replace(/\s+/g, ' ').trim();
+    const editing = own(Document, 'designMode')(document) === 'on';
+    const variable = 'input,textarea,select,option,output,script,style,template,noscript,[contenteditable],' +
+        '[role~=textbox i],[role~=searchbox i],[role~=combobox i],[role~=spinbutton i],[role~=slider i]';
+    const actions = 'a[href],area[href],button,input,select,textarea,summary,[role~=button i],[role~=link i],' +
+        '[role~=tab i],[role~=menuitem i],[role~=checkbox i],[role~=switch i],[role~=radio i],[role~=slider i],' +
+        '[role~=textbox i],[role~=searchbox i],[role~=combobox i],[role~=spinbutton i],[role~=treeitem i],' +
+        '[role~=menuitemcheckbox i],[role~=menuitemradio i],[role~=listbox i]';
+    const containers = 'main,nav,header,footer,aside,section,article,li,tr,fieldset,dialog,form,[role],[id],' +
+        '[data-testid],[data-test-id],[data-id],[data-record-id],[data-action],[aria-label],[aria-labelledby],[onclick]';
+    const attributes = own(Element, 'getAttributeNames');
+    const action = /^(?:href|xlink:href|target|download|for|action|method|form(?:action|method|target)?|command(?:for)?|popovertarget(?:action)?|aria-(?:controls|owns|readonly)|readonly|on(?:click|submit|key\w+|pointer\w+|mouse\w+|change|input)|hx-\w+|data-(?:action|id|record-id|href|url|api|endpoint|method))$/;
+    const contexts = new WeakMap(), encoder = new TextEncoder();
+    async function digest(key) {
+        const data = await crypto.subtle.digest('SHA-256', encoder.encode(key));
+        return Array.from(new Uint8Array(data), b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function words(el, deep) {
+        if (editing || closest(el, variable)) return '';
+        let text = '';
+        for (const node of nodes(el)) {
+            if (node.nodeType === Node.TEXT_NODE) text += node.data;
+            else if (deep && node.nodeType === Node.ELEMENT_NODE && visible(node, visibility)) text += words(node, true);
+        }
+        return clean(text);
+    }
+    function labels(el) {
+        const result = [attr(el, 'aria-label'), attr(el, 'alt'), attr(el, 'title')].map(clean);
+        const refs = clean(attr(el, 'aria-labelledby'));
+        if (refs) for (const id of refs.split(' ')) {
+            const scope = root(el);
+            const ref = scope instanceof Document ? Document.prototype.getElementById.call(scope, id) : scope.getElementById(id);
+            if (ref) result.push(words(ref, true));
+        }
+        if (matches(el, 'input,select,textarea,button') && el.labels) {
+            for (const label of el.labels) result.push(words(label, true));
+        }
+        return result.some(Boolean) ? result : null;
+    }
+    function semantics(el) {
+        const attrs = attributes(el).filter(k => action.test(k)).sort().map(k => [k, attr(el, k)]);
+        const type = matches(el, 'input,button') ? el.type : '';
+        if (matches(el, 'button,input:is([type=button i],[type=submit i],[type=reset i])')) {
+            // The declared command payload, not an editable field's value.
+            attrs.push(['command-value', attr(el, 'value')]);
+        }
+        const form = matches(el, 'button,input,textarea,select') && el.form;
+        if (form) attrs.push(['owner', ...['id','action','method','target','onsubmit'].map(k => attr(form, k))]);
+        if (matches(el, 'a[href],area[href],form,[formaction]')) {
+            const base = Document.prototype.querySelector.call(document, 'base[href],base[target]');
+            if (base) attrs.push(['base', attr(base, 'href'), attr(base, 'target')]);
+        }
+        return [tag(el), clean(attr(el, 'role')).toLowerCase(), type, attr(el, 'id'),
+                attr(el, 'name'), attr(el, 'data-testid'), attr(el, 'data-test-id'), attrs];
+    }
+    function context(el) {
+        if (contexts.has(el)) return contexts.get(el);
+        const heading = matches(el, 'section,article,li,tr,fieldset,dialog,form') &&
+            query(el, ':scope > :is(h1,h2,h3,h4,h5,h6,legend,th,[role=heading])');
+        const value = [semantics(el), labels(el), heading && words(heading, true),
+                       matches(el, actions) ? words(el, true) : matches(el, 'li,tr,article') && words(el, false)];
+        contexts.set(el, value);
+        return value;
+    }
+    function identify(el, control) {
+        if (closest(el, '[inert],[aria-hidden=true i],[aria-disabled=true i],button:disabled,select:disabled,' +
+                        'input:disabled,textarea:disabled,noscript')) return;
+        const owner = closest(el, actions);
+        if (owner && getComputedStyle(owner).pointerEvents === 'none') return;
+        const mutable = editing || !!closest(el, variable);
+        if (mutable && !control) return;
+        const head = semantics(el), name = labels(el);
+        const text = mutable ? '' : words(el, control);
+        const id = clean(head[3]), test = clean(head[5]) || clean(head[6]), field = clean(head[4]);
+        const stable = id || test || field;
+        const signal = id ? ['id', id] : test ? ['test', test] : field ? ['name', field] :
+                       text ? ['text', text] : name && ['label', name];
+        if (!signal && !control) return;
+        const key = signal && JSON.stringify([...head.slice(0, 3), signal]);
+        const ancestors = [];
+        for (let up = parent(el); up; up = parent(up)) {
+            if (matches(up, containers) || matches(up, actions)) ancestors.push(context(up));
+        }
+        // A single aggregate string cannot distinguish two different runs
+        // split around a child. Bind each run to its own childNodes index.
+        const parts = [];
+        if (text) {
+            const list = nodes(el);
+            for (let i = 0; i < list.length; i++) {
+                const n = list[i];
+                if (n.nodeType === Node.TEXT_NODE && clean(n.data)) parts.push([i, clean(n.data)]);
+            }
+        }
+        const caption = text || name ? [text, parts, name] : null;
+        const core = ['DesignVerify/site/v2', head, ancestors, control, mutable, control && el.tabIndex < 0];
+        const identity = JSON.stringify([core, caption]);
+        // A newly labelled control may also identify its formerly unnamed
+        // self, but only with an independent locator and unchanged action.
+        const unnamed = control && stable && caption ? JSON.stringify([core, null]) : null;
+        return {key, identity, unnamed, mutable};
+    }
+    return {identify, digest, visible: el => visible(el, visibility), control: el => matches(el, actions)};
+}"""
+
+
 async def _anchors(evaluate, sampled_text, targets, wanted):
     """Disambiguate against the whole state, even when saving only failed sites."""
     places = {path.partition(" [childNodes[")[0] for _, path in sampled_text}
     places.update(targets)
     args = json.dumps([list(places), None if wanted is None else list(wanted)])
-    ids, anchors = await evaluate(r"""(async ([places, wanted]) => {
-        // A named form field can shadow properties on its form.
-        function own(type, name) {
-            const {get, value} = Object.getOwnPropertyDescriptor(type.prototype, name);
-            return Function.prototype.call.bind(get || value);
-        }
-        const children = own(Element, 'children'), nodes = own(Node, 'childNodes'), tag = own(Element, 'localName');
-        const attr = own(Element, 'getAttribute'), closest = own(Element, 'closest'), matches = own(Element, 'matches');
-        const visible = own(Element, 'checkVisibility'), box = own(Element, 'getBoundingClientRect');
-        const visibility = {checkVisibilityCSS: true, checkOpacity: true, contentVisibilityAuto: true};
-        const editing = own(Document, 'designMode')(document) === 'on';
+    return await evaluate(r"""(async ([places, wanted], witness) => {
+        const {identify, digest, visible, control} = witness();
+        const children = Object.getOwnPropertyDescriptor(Element.prototype, 'children').get;
         const measured = new Set(places), keep = wanted && new Set(wanted);
         const counts = samplePage.countIds(Document.prototype.querySelectorAll.call(document, '[id]'));
-        const ids = {}, unique = new Map(), anchors = {};
-        const clean = value => (value || '').replace(/\s+/g, ' ').trim();
-        const privateText = 'input,textarea,select,option,output,script,style,template,noscript,[contenteditable],' +
-            '[role~=textbox i],[role~=searchbox i],[role~=combobox i],[role~=spinbutton i]';
-
-        // Read own static words, or a control's caption through its wrappers.
-        // Never use innerText/textContent of a subtree containing an editor.
-        function words(el, nested) {
-            if (editing || closest(el, privateText)) return '';
-            let text = '';
-            for (const node of nodes(el)) {
-                if (node.nodeType === Node.TEXT_NODE) text += node.data;
-                else if (nested && node.nodeType === Node.ELEMENT_NODE && visible(node, visibility)) text += words(node, true);
-            }
-            return text;
-        }
-        function signal(el) {
-            for (const key of ['data-testid', 'data-test-id', 'name']) {
-                const value = clean(attr(el, key));
-                if (value) return [key, value];
-            }
-            const caption = matches(el, 'button,a[href],summary,[role=button i],[role=link i],[role=tab i],[role=menuitem i]');
-            const text = clean(words(el, caption));
-            if (text) return ['text', text];
-            const label = clean(attr(el, 'aria-label')) || clean(attr(el, 'alt')) ||
-                (matches(el, 'input,textarea,select') && el.labels?.length === 1 && clean(words(el.labels[0], true)));
-            if (label) return ['label', label];
-        }
+        const unique = new Map(), anchors = {}, unnamed = {}, controls = [], mutable = [], pending = [];
         function record(el, path) {
-            const id = attr(el, 'id'), save = !keep || keep.has(path);
-            if (id?.trim() && (!save || counts.get(id) !== 1)) return;
-            // Markup checks can observe visible elements with neither a text
-            // run nor a control box. This does not make them measured controls.
+            const active = control(el), save = !keep || keep.has(path);
+            const id = Element.prototype.getAttribute.call(el, 'id');
+            if (!active && !save && (!keep.size || id?.trim())) return;
             if (!measured.has(path)) {
-                if (closest(el, '[inert],[aria-hidden=true i],noscript') || !visible(el, visibility)) return;
-                const rect = box(el);
+                if (!visible(el)) return;
+                const rect = Element.prototype.getBoundingClientRect.call(el);
                 if (!rect.width || !rect.height) return;
             }
-            if (id?.trim()) {
-                ids[path] = id;
-                return;
+            const site = identify(el, active);
+            if (!site) return;
+            if (active) {
+                site.hash = digest(site.identity);
+                site.blank = !keep && site.unnamed ? digest(site.unnamed) : null;
+                pending.push(Promise.all([site.hash, site.blank]).then(pair => controls.push(pair)));
             }
-            const evidence = signal(el);
-            if (!evidence) return;
-            const role = clean(attr(el, 'role')).toLowerCase(), type = matches(el, 'input,button') ? el.type : '';
-            const key = JSON.stringify([tag(el), role, type, ...evidence]);
-            unique.set(key, save && !unique.has(key) ? path : null);
+            if (!site.key || id?.trim() && counts.get(id) !== 1) return;
+            unique.set(site.key, save && !unique.has(site.key) ? [path, site] : null);
         }
         function visit(parent, path) {
-            const list = children(parent);
+            const list = children.call(parent);
             for (let i = 0; i < list.length; i++) {
                 const el = list[i], site = `${path} > :nth-child(${i + 1})`;
                 record(el, site);
                 visit(el, site);
             }
         }
-        visit(own(Document, 'documentElement')(document), 'html');
-
-        // Only digests leave the isolated world for anonymous elements.
-        const encoder = new TextEncoder(), pending = [];
-        async function hash(key, path) {
-            const bytes = encoder.encode('\0DesignVerify/site/v1:' + key);
-            bytes[0] = 255; // No UTF-8 ID digest can have this input prefix.
-            const digest = await crypto.subtle.digest('SHA-256', bytes);
-            anchors[path] = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+        visit(Object.getOwnPropertyDescriptor(Document.prototype, 'documentElement').get.call(document), 'html');
+        for (const pair of unique.values()) if (pair) {
+            const [path, site] = pair;
+            pending.push((site.hash || digest(site.identity)).then(value => anchors[path] = value));
+            if (site.blank) pending.push(site.blank.then(value => unnamed[path] = value));
+            if (site.mutable) mutable.push(path);
         }
-        for (const [key, path] of unique) if (path) pending.push(hash(key, path));
         await Promise.all(pending);
-        return [ids, anchors];
-    })(""" + args + ")")
-    anchors.update((path, sha256(value.encode("utf-8", "surrogatepass")).hexdigest()) for path, value in ids.items())
-    return anchors
+        return [anchors, unnamed, controls, mutable];
+    })(""" + args + ", " + _REPAIR_WITNESS_JS + ")")
+
+
+def _control_digest(controls, previous=()):
+    """One order-independent digest, preserving repeats without publishing passing controls.
+
+    On replay only, project a new label back to its previously witnessed unnamed
+    control. A control with an existing name has a different, nonempty witness.
+    """
+    tokens = sorted(blank if blank and blank in previous else token for token, blank in controls)
+    return sha256("".join(tokens).encode("ascii")).hexdigest()
 
 
 def _failed_places(findings, state):
@@ -682,12 +767,23 @@ async def _sample_sites(evaluate, samples, report, state, *, private=None, pendi
     report["samples"] = {state: _sample_counts(samples, report["counts"]["targets"], sampled_text=text)}
     if private is not None:
         private["sampled_text"] = text
-    if wanted is not None and not wanted:
+    if wanted is not None and not wanted and not report["counts"]["targets"]:
         return (), (), {}
     targets = {row["where"] for row in report["observations"]["targets"]}
-    anchors = await _anchors(evaluate, text, targets, wanted)
+    anchors, unnamed, controls, mutable = await _anchors(evaluate, text or (), targets, wanted)
+    if controls or targets:
+        report["samples"][state]["controls"] = _control_digest(controls)
     if full:
-        private.update(anchors=anchors, targets=targets)
+        # A measured but unclassified run (e.g. newly marked decorative)
+        # cannot clear the previous direct contrast measurement.
+        indirect = {
+            (scheme, run["id"]) for scheme in ("light", "dark")
+            for screen in samples.get(scheme) or () for run in screen["runs"] if run.get("review")
+        }
+        indirect.update((run["scheme"], run["id"]) for run in report["observations"].get("pixel_runs", ())
+                        if not _direct_pixel(run))
+        private.update(anchors=anchors, unnamed=unnamed, targets=targets, mutable=set(mutable),
+                       indirect=indirect, controls=controls)
     return text, targets, anchors
 
 
@@ -1025,7 +1121,7 @@ def _recheck(samples, report, bounds, *, identical_dark=None):
         identical_dark.update(where for where in measured if ("dark", where) not in ratios)
     if whole:
         obs = report["observations"]
-        obs["page"] = {"language": page["language"], "title": page["title"]}
+        obs["page"] = {key: page[key] for key in ("language", "title", "zoom_locked") if key in page}
         if not gaps & {"styles", "fonts"} and any(screen["runs"] or screen.get("pixel_ids") for screen in samples["light"]):
             obs["layout"] = {
                 mode: {"clipped": len(trial["cut"]), **({"overflow_px": trial["overflow"]} if "overflow" in trial else {})}

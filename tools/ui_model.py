@@ -4,7 +4,6 @@ from __future__ import annotations
 from collections import Counter, defaultdict, deque
 from functools import lru_cache
 from graphlib import CycleError, TopologicalSorter
-from hashlib import sha256
 import math
 from pathlib import Path
 import re
@@ -1157,6 +1156,28 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                 )
 
 
+def _announced(items):
+    return isinstance(items, list) and any(
+        isinstance(item, dict) and item.get("live") in _LIVE_VALUES and nonblank(item.get("text"))
+        for item in items
+    )
+
+
+def _empty_self_loop(tr, snap):
+    if tr["from_state"] != tr["to_state"] or tr.get("outcomes"):
+        return False
+    delta = tr.get("observed_delta") or {}
+    if any(delta.get(key) is True for key in ("document_changed", "route_changed", "dom_changed", "aria_changed")):
+        return False
+    if _announced(delta.get("live_announcements")):
+        return False
+    # Clicking a dead button normally focuses it. Moving focus to another
+    # observed destination (e.g. a search field) is a distinct effect.
+    focus = delta.get("focus_after")
+    return (focus in (None, snap["root_id"], tr.get("control_id"), delta.get("focus_before"))
+            or not any(node["id"] == focus for node in snap["nodes"]))
+
+
 def _check_behavior_and_intents(
     snap_by_state: dict[str, dict],
     first_snapshot: dict | None,
@@ -1228,7 +1249,7 @@ def _check_behavior_and_intents(
             if delta.get("dom_changed") is True and dst_s in snap_by_state:
                 dst_nodes = snap_by_state[dst_s].get("nodes") or ()
                 live_ann = delta.get("live_announcements")
-                announced = isinstance(live_ann, list) and len(live_ann) > 0
+                announced = _announced(live_ann)
                 if dst_flags.get("error") is True:
                     has_err_cue = announced or any(
                         (n.get("visual") or {}).get("visible") is not False
@@ -1343,14 +1364,17 @@ def _check_behavior_and_intents(
                     next_action="Add an idempotency key and disable/lock duplicate submits while pending.",
                 )
 
-            # Prover 12: Focus drop on transition (state-focus-recovery).
-            if delta.get("focus_before") is not None:
+            # Prover 12: A new document starts its own focus chain. A route
+            # change alone (e.g. pushState) does not replace the document.
+            prior_focus = delta.get("focus_at_activation") or delta.get("focus_before")
+            if prior_focus is not None and delta.get("document_changed") is not True:
                 fa = delta.get("focus_after")
                 dst_root = (snap_by_state.get(dst_s) or {}).get("root_id")
                 src_modal = (snap_by_state.get(src_s) or {}).get("active_modal_id")
                 dst_modal = (snap_by_state.get(dst_s) or {}).get("active_modal_id")
                 modal_closed = bool(src_modal and src_modal != dst_modal)
-                if (fa is None or (dst_root and fa == dst_root)) and (modal_closed or delta.get("dom_changed") is True):
+                at_root = (fa is None and delta.get("focus_at_root") is not False) or (dst_root and fa == dst_root)
+                if at_root and (modal_closed or delta.get("dom_changed") is True):
                     emit(
                         rule="state-focus-recovery",
                         audit="focus-drop-on-transition",
@@ -1359,7 +1383,7 @@ def _check_behavior_and_intents(
                         entity_id=tid,
                         state=dst_s,
                         provenance=t_prov,
-                        observed=f"focus moved from {delta['focus_before']!r} to {fa!r} after transition {tid}",
+                        observed=f"focus moved from {prior_focus!r} to {fa!r} after transition {tid}",
                         expected="focus returns to the trigger control, heading, or logical neighbor instead of dropping to document root",
                         next_action="Restore focus explicitly to the originating trigger or next logical element after closing/updating.",
                     )
@@ -1422,15 +1446,7 @@ def _check_behavior_and_intents(
                 trs = by_ctrl.get((sid, cid), ())
                 scoped = f"{sid}::{cid}"
                 if trs:
-                    all_noop = all(
-                        t["from_state"] == t["to_state"]
-                        and not (t.get("outcomes") or ())
-                        and (t.get("observed_delta") or {}).get("route_changed") is not True
-                        and (t.get("observed_delta") or {}).get("dom_changed") is not True
-                        and (t.get("observed_delta") or {}).get("aria_changed") is not True
-                        for t in trs
-                    )
-                    if all_noop:
+                    if all(_empty_self_loop(t, snap) for t in trs):
                         emit(
                             rule="state-dead-controls",
                             audit="dead-control",
@@ -1730,37 +1746,56 @@ def require_valid_audit(report: dict) -> None:
         raise ValueError("UI model validation failed: " + "; ".join(errors))
 
 
-def _node_anchors(snapshots, failed=None):
-    """Match unique observed identities within a state, never by a generated node ID."""
+def _digest(value):
+    return isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value) is not None
+
+
+def _node_anchors(snapshots, failed=None, *, unnamed=None):
+    """A unique locator selects a node, but only its full witness establishes continuity."""
     anchors = {}
     state_counts = Counter(snap["state_id"] for snap in snapshots)
     for snap in snapshots:
-        if snap["framework"] != "web-dom" or snap["provenance"] != "observed" or state_counts[snap["state_id"]] != 1:
+        if (snap["framework"] != "web-dom" or snap["provenance"] != "observed"
+                or state_counts[snap["state_id"]] != 1 or "limit" in snap.get("caveats", ())):
             continue
         candidates = {}
         for node in snap["nodes"]:
-            selector = node.get("selector")
-            if isinstance(selector, str) and selector.startswith("#"):
-                key = selector
-                eligible = len(selector) > 1 and not node.get("ambiguous_id")
-            else:
-                # Legacy excerpts and accessible names do not establish the text's source.
-                key = node.get("dom_identity")
-                if not isinstance(key, str) or not re.fullmatch("[0-9a-f]{64}", key):
-                    continue
-                eligible = node["kind"] in ("UIControl", "UIContent") and "limit" not in snap.get("caveats", ())
-            visible = (node.get("visual") or {}).get("visible") is True
-            hidden = ((node.get("semantics") or {}).get("states") or {}).get("hidden") is True
-            observed = node.get("provenance", "observed") == "observed"
-            unique = eligible and visible and not hidden and observed and key not in candidates
-            candidates[key] = node["id"] if unique else None
-        # Include successful peers in the ambiguity check even when saving failures only.
-        for key, nid in candidates.items():
-            if nid:
-                entity = f"{snap['state_id']}::{nid}"
+            key = node.get("dom_locator")
+            if not _digest(key):
+                continue
+            states = (node.get("semantics") or {}).get("states") or {}
+            eligible = (
+                node["kind"] in ("UIControl", "UIContent") and node.get("provenance", "observed") == "observed"
+                and (node.get("visual") or {}).get("visible") is True and not node.get("ambiguous_id")
+                and not states.get("hidden") and not states.get("disabled") and _digest(node.get("dom_identity"))
+            )
+            candidates[key] = node if eligible and key not in candidates else None
+        for node in candidates.values():
+            if node:
+                entity = f"{snap['state_id']}::{node['id']}"
                 if failed is None or entity in failed:
-                    anchors[entity] = sha256(key.encode("utf-8")).hexdigest() if key.startswith("#") else key
+                    anchors[entity] = node["dom_identity"]
+                    if unnamed is not None and _digest(node.get("dom_unnamed")):
+                        unnamed[entity] = node["dom_unnamed"]
     return anchors
+
+
+def _interaction_evidence(snapshots, behavior):
+    """Keep observed actions even on controls with no failure of their own."""
+    controls = {
+        snap["state_id"]: snap["control_digest"] for snap in snapshots
+        if snap["framework"] == "web-dom" and snap["provenance"] == "observed" and _digest(snap.get("control_digest"))
+    }
+    outcomes = {
+        tr["id"]: value for tr in (behavior or {}).get("transitions", ())
+        if _digest(value := (tr.get("observed_delta") or {}).get("outcome"))
+    }
+    evidence = {}
+    if controls:
+        evidence["controls"] = controls
+    if outcomes:
+        evidence["step_outcomes"] = outcomes
+    return evidence
 
 
 def audit_ui_model(
@@ -1919,6 +1954,7 @@ def audit_ui_model(
             "journeys": len((intents or {}).get("journeys") or ()),
             "asserted_triples": closure["asserted_count"],
             "derived_triples": closure["derived_count"],
+            **_interaction_evidence(snapshots, behavior),
         },
         "counts": {
             "FAIL": fail_count,

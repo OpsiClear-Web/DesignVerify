@@ -178,9 +178,9 @@
 <header class="public-reports-head">
 <p class="site-kicker">Historical snapshots · Public sites and a fictional landing page</p>
 <h2 id="title-public-reports">Public site reports</h2>
-<p class="site-lead">DesignVerify tested AI proposals and mechanical changes on isolated copies with page scripts off. Nothing was deployed. Fewer findings don’t prove a repair.</p>
+<p class="site-lead">DesignVerify measured AI proposals and mechanical changes on isolated copies, not production sites. The main comparison has page scripts off. Each report describes the keyboard checks separately. Fewer findings don’t prove a repair.</p>
 <p>FAIL means a measured fault, REVIEW calls for judgement and UNKNOWN marks missing evidence. One finding can cover several elements. Fractions show text runs measured and controls sized out of those found, excluding skipped text.</p>
-<p>On Git, look for darker headings and underlined links. The light screenshot can’t show dark mode or how image descriptions are read. The original Git archive didn’t retain final contrast ratios.</p>
+<p>On Git, compare the same links in light and dark mode. Check the measured ratios as well as the pictures: a screenshot can’t show how an image description is read.</p>
 </header>
 <ul class="report-list site-rows">
 <li>
@@ -200,6 +200,7 @@
 <div><dt class="site-kicker">Proposed correction (advisory)</dt>
 <dd>Preview: 0 FAIL · 1 REVIEW · 3 UNKNOWN</dd>
 <dd class="site-note">47/47 text runs · 18/18 controls · Skipped text: 1 · Incomplete</dd>
+<dd>Same example (light): 7.58:1 in the preview; minimum 4.5:1.</dd>
 <dd>One proposal: Darken the active See metrics link but preserve the gray disabled Export metrics button. Adjust supporting text for each panel and underline the inline link.</dd>
 <dd class="site-note">One gap: resource blocked or unavailable.</dd>
 </div>
@@ -222,6 +223,7 @@
 <div><dt class="site-kicker">Proposed correction (advisory)</dt>
 <dd>Preview: 0 FAIL · 3 REVIEW · 7 UNKNOWN</dd>
 <dd class="site-note">63/88 text runs (partial) · 53/54 controls (partial) · Skipped text: 24 · Incomplete</dd>
+<dd>Same example (light): 6.09:1 in the preview; minimum 4.5:1.</dd>
 <dd>One proposal: Sponsor roles are informative text on active links, not disabled labels. Replace the translucent grey measuring 3.17:1 with a readable grey still lighter than the bold sponsor names.</dd>
 <dd class="site-note">One gap: 1 control around a picture that was not loaded.</dd>
 </div>
@@ -237,14 +239,15 @@
 </div>
 <dl class="report-pair">
 <div><dt class="site-kicker">Detection</dt>
-<dd>Original: 16 FAIL · 50 REVIEW · 11 UNKNOWN</dd>
-<dd class="site-note">160/160 text runs · 123/124 controls (partial) · Skipped text: 111 · Incomplete</dd>
+<dd>Original: 6 FAIL · 50 REVIEW · 11 UNKNOWN</dd>
+<dd class="site-note">57/156 text runs (partial) · 121/122 controls (partial) · Skipped text: 111 · Incomplete</dd>
 <dd>FAIL example (light): a “Charity Navigator” — 3.77:1; expected at least 4.5:1.</dd>
 </div>
 <div><dt class="site-kicker">Proposed correction (advisory)</dt>
 <dd>Preview: 0 FAIL · 6 REVIEW · 11 UNKNOWN</dd>
-<dd class="site-note">160/160 text runs · 123/124 controls (partial) · Skipped text: 111 · Incomplete</dd>
-<dd>One proposal: The dates in The Latest measure 3.54:1 on white. Darken just the dates, keeping them a quieter grey than the blue author links and leaving the bylines in place.</dd>
+<dd class="site-note">57/156 text runs (partial) · 121/122 controls (partial) · Skipped text: 111 · Incomplete</dd>
+<dd>Same example (light): 6.16:1 in the preview; minimum 4.5:1.</dd>
+<dd>One proposal: Use the surrounding blue for Charity Navigator and underline it so the link remains distinct in the sentence. Deepen the blue only on the four legal links against the darker strip.</dd>
 <dd class="site-note">One gap: clipped or covered target.</dd>
 </div>
 </dl>
@@ -259,13 +262,14 @@
 </div>
 <dl class="report-pair">
 <div><dt class="site-kicker">Detection</dt>
-<dd>Original: 23 FAIL · 2 REVIEW · 5 UNKNOWN</dd>
-<dd class="site-note">41/41 text runs · 20/20 controls · Incomplete</dd>
+<dd>Original: 6 FAIL · 2 REVIEW · 6 UNKNOWN</dd>
+<dd class="site-note">29/64 text runs (partial) · 20/20 controls · Incomplete</dd>
 <dd>FAIL example (light): a “Release Notes” — 3.39:1; expected at least 4.5:1.</dd>
 </div>
 <div><dt class="site-kicker">Proposed correction (advisory)</dt>
-<dd>Preview: 0 FAIL · 0 REVIEW · 5 UNKNOWN</dd>
-<dd class="site-note">41/41 text runs · 20/20 controls · Incomplete</dd>
+<dd>Preview: 0 FAIL · 0 REVIEW · 6 UNKNOWN</dd>
+<dd class="site-note">29/64 text runs (partial) · 20/20 controls · Incomplete</dd>
+<dd>Same example (light): 5.76:1 in the preview; minimum 4.5:1.</dd>
 <dd>One proposal: Deepen the teal used for prose, Release Notes and the search results caption on cream. Preserve the dark theme and leave the search script in charge of when the caption becomes a link.</dd>
 <dd class="site-note">One gap: page scripts were not run.</dd>
 </div>
@@ -281,13 +285,14 @@
 </div>
 <dl class="report-pair">
 <div><dt class="site-kicker">Detection</dt>
-<dd>Original: 0 FAIL · 33 REVIEW · 4 UNKNOWN</dd>
-<dd class="site-note">10/66 text runs (partial) · 47/47 controls · Skipped text: 34 · Incomplete</dd>
+<dd>Original: 0 FAIL · 33 REVIEW · 3 UNKNOWN</dd>
+<dd class="site-note">66/66 text runs · 47/47 controls · Skipped text: 34 · Incomplete</dd>
 <dd>REVIEW example: a “Features” — box 69.078125 × 19 CSS px; expected hit area at least 24 × 24 CSS px.</dd>
 </div>
 <div><dt class="site-kicker">Proposed correction (advisory)</dt>
-<dd>Preview: 0 FAIL · 4 REVIEW · 4 UNKNOWN</dd>
-<dd class="site-note">10/66 text runs (partial) · 48/48 controls · Skipped text: 34 · Incomplete</dd>
+<dd>Preview: 0 FAIL · 4 REVIEW · 3 UNKNOWN</dd>
+<dd class="site-note">66/66 text runs · 48/48 controls · Skipped text: 34 · Incomplete</dd>
+
 <dd>One proposal: Give Common Links entries and the Download and Prior Releases buttons a 24 px minimum target. Keep the version link inline with its date and preserve the nested lists and button styling.</dd>
 <dd class="site-note">One gap: picture, video or embedded content in 1 element.</dd>
 </div>
@@ -303,13 +308,14 @@
 </div>
 <dl class="report-pair">
 <div><dt class="site-kicker">Detection</dt>
-<dd>Original: 241 FAIL · 184 REVIEW · 4 UNKNOWN</dd>
-<dd class="site-note">365/365 text runs · 201/201 controls · Incomplete</dd>
+<dd>Original: 240 FAIL · 181 REVIEW · 4 UNKNOWN</dd>
+<dd class="site-note">362/362 text runs · 200/200 controls · Incomplete</dd>
 <dd>FAIL example (light): span.rank “1.” — 3.54:1; expected at least 4.5:1.</dd>
 </div>
 <div><dt class="site-kicker">Proposed correction (advisory)</dt>
 <dd>Preview: 0 FAIL · 0 REVIEW · 4 UNKNOWN</dd>
-<dd class="site-note">365/365 text runs · 201/201 controls · Incomplete</dd>
+<dd class="site-note">362/362 text runs · 200/200 controls · Incomplete</dd>
+<dd>Same example (light): 6.35:1 in the preview; minimum 4.5:1.</dd>
 <dd>One proposal: The grey ranks, domains, bylines and search caption measure 3.54:1 on ivory. Darken that secondary text and its punctuation, keeping visited titles grey, unread titles black and the orange masthead unchanged.</dd>
 <dd class="site-note">One gap: picture, video or embedded content in 1 element.</dd>
 </div>
@@ -332,6 +338,7 @@
 <div><dt class="site-kicker">Proposed correction (advisory)</dt>
 <dd>Preview: 0 FAIL · 1 REVIEW · 5 UNKNOWN</dd>
 <dd class="site-note">120/121 text runs (partial) · 82/82 controls · Skipped text: 73 · Incomplete</dd>
+
 <dd>One proposal: The directory and support links are separate list items, even where they sit side by side. Raise their 23 px hit height to 24 px and leave the link in the licence sentence inline.</dd>
 <dd class="site-note">One gap: picture, video or embedded content in 15 elements.</dd>
 </div>
