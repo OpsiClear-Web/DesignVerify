@@ -242,16 +242,16 @@ def sample_box_contrast(
         idx = (y * width + x) * 3
         r, g, b = bg_rgb[idx], bg_rgb[idx + 1], bg_rgb[idx + 2]
         if ink_imgs is not None:
-            if black[idx] == white[idx] and black[idx + 1] == white[idx + 1] and black[idx + 2] == white[idx + 2]:
-                # No glyph here. Repainting a gradient can change the last bit
-                # of an 8-bit channel. Larger changes still invalidate the frame.
-                if abs(black[idx] - r) > 1 or abs(black[idx + 1] - g) > 1 or abs(black[idx + 2] - b) > 1:
-                    return None
-                continue
-            # At every ink pixel the actual backing must lie between both fills.
-            if not (black[idx] <= r <= white[idx] and black[idx + 1] <= g <= white[idx + 1]
-                    and black[idx + 2] <= b <= white[idx + 2]):
+            r0, g0, b0 = black[idx], black[idx + 1], black[idx + 2]
+            r1, g1, b1 = white[idx], white[idx + 1], white[idx + 2]
+            # A subpixel can have no ink even when its neighbours do. Only
+            # channels unchanged by both fills allow one step of repaint error.
+            if not ((r0 <= r <= r1 or r0 == r1 and abs(r0 - r) <= 1)
+                    and (g0 <= g <= g1 or g0 == g1 and abs(g0 - g) <= 1)
+                    and (b0 <= b <= b1 or b0 == b1 and abs(b0 - b) <= 1)):
                 return None
+            if r0 == r1 and g0 == g1 and b0 == b1:
+                continue
         bg = r, g, b
         bl = policy.luminance(bg)
         min_lum, max_lum = min(min_lum, bl), max(max_lum, bl)

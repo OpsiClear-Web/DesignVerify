@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from hashlib import sha256
 from html import escape
 import json
+from math import isclose
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
@@ -16,6 +17,7 @@ from playwright.async_api import Error, async_playwright
 
 import chrome
 import field_capture
+import measure
 import pagecheck
 import policy
 from primitives import nonblank, number, parse_json
@@ -71,7 +73,7 @@ def _check_visit(sid, visit):
             raise ValueError(f"{sid}: invalid asset provenance")
 
 
-def _check_reading(case, sample, reading, decision):
+def _check_reading(case, sample, reading, decision, gaps):
     if not isinstance(reading, dict) or not {"dv", "disposition"} <= decision.keys():
         raise ValueError(f"{case}: missing contrast evidence")
     status = _text_status(decision["dv"], decision["disposition"])
@@ -91,6 +93,17 @@ def _check_reading(case, sample, reading, decision):
                 or limit is not None and number(limit, "limit") <= 0
                 or status in ("FAIL", "CLEAR") and (limit is None or (status == "FAIL") != (ratio < limit))):
             raise ValueError(f"{case}: invalid contrast measurement")
+        if status in ("FAIL", "CLEAR"):
+            # Recheck the recorded paint and typography, never the blind flat pair.
+            # Allow JS arithmetic drift, but not a change of side at the threshold.
+            actual = measure.item_contrast(reading)
+            floor = measure.contrast_floor(reading, case)
+            if ("styles" in gaps or reading["reason"] != ("below-limit" if status == "FAIL" else "meets-limit")
+                    or method == "pixel" and (reading.get("mode") != "bg_sample" or len(layers) != 1)
+                    or method == "css" and "mode" in reading
+                    or limit != floor or not isclose(ratio, actual, rel_tol=1e-9)
+                    or (status == "FAIL") != (actual < floor)):
+                raise ValueError(f"{case}: conflicting direct contrast evidence")
     if reading.get("match") != field_capture._match(sample, reading):
         raise ValueError(f"{case}: stale flat-pair comparison")
 
@@ -132,8 +145,8 @@ def _blind_site(site, obs):
             raise ValueError(f"{sid}/{key}: duplicate location or style")
         paths.add(s["where"])
         styles.add(style)
-        _check_reading(f"{sid}/{key}", s, s.get("reading"), s)
-        _check_reading(f"{sid}/{key}", s, s.get("assisted"), s.get("assisted"))
+        _check_reading(f"{sid}/{key}", s, s.get("reading"), s, obs["gaps"])
+        _check_reading(f"{sid}/{key}", s, s.get("assisted"), s.get("assisted"), obs["assisted"]["gaps"])
         if s["reading"]["method"] == "pixel":
             raise ValueError(f"{sid}/{key}: pixel measurement in the direct visit")
         specimen = {k: s[k] for k in _STYLE}
@@ -335,6 +348,31 @@ def _score(labels, results):
             "per_site": {k: _metrics(v, labels, results, 1) for k, v in by_site.items()}}
 
 
+def _assisted_misses(ids, cases):
+    """Partition scored misses only; different paint or typography cannot rescue a flat label."""
+    rendered = {k: [] for k in ("pixel_low", "pixel_clear", "changed_css_low", "changed_css_clear")}
+    incomplete = {k: [] for k in ("missing_styles", "missing_media", "overlap", "other")}
+    decisions = {"clear": [], "exempt": []}
+    for case in ids:
+        outcome = cases[case]["assisted"]
+        reading = cases[case].get("assisted_reading", {})  # Document probes have no text reading.
+        status, reason = reading.get("dv"), reading.get("reason")
+        if outcome in ("CLEAR", "EXEMPT"):
+            decisions[outcome.lower()].append(case)
+        elif reading.get("match") in ("pixel", "style") and status in ("FAIL", "CLEAR"):
+            method = "pixel" if reading["method"] == "pixel" else "changed_css"
+            rendered[method + ("_low" if status == "FAIL" else "_clear")].append(case)
+        elif status in ("REVIEW", "UNKNOWN") and reason == "styles":
+            incomplete["missing_styles"].append(case)
+        elif status == "UNKNOWN" and reason in ("media", "overlap"):
+            incomplete["missing_media" if reason == "media" else "overlap"].append(case)
+        else:
+            incomplete["other"].append(case)
+    return {name: {"count": sum(map(len, groups.values())), "ids": groups}
+            for name, groups in (("different_rendering", rendered), ("incomplete", incomplete),
+                                 ("other_decisions", decisions))}
+
+
 def _capture_coverage(observations, *, assisted=False):
     visits = {k: o["assisted"] for k, o in observations.items()} if assisted else observations
     counts = {k: sum(o["counts"][k] for o in visits.values()) for k in _COUNTS}
@@ -412,6 +450,7 @@ def _gate(root, observations, blind, write_baseline):
     return {"schema_version": "field-benchmark/2", "passed": passed, "sites": len(blind),
             "field": field, "capture_coverage": _capture_coverage(observations), "replay": replay,
             "assisted": enhanced, "assisted_coverage": _capture_coverage(observations, assisted=True),
+            "assisted_misses": _assisted_misses(enhanced["ids"]["fn"], cases),
             "status_agreement": _rate(sum(actual[k] == original[k] for k in labels), len(labels)),
             "cases": cases,
             "gate": {"approved": approved_metrics, "regressions": regressions, "errors": errors}}
@@ -434,6 +473,10 @@ def _summary(report):
         for name, ids in section["ids"].items():
             if ids:
                 print(f'  {name}:', ", ".join(ids) if len(ids) <= 10 else f"{len(ids)} cases (see --json)")
+    print("Assisted misses (different paint or typography earns no flat-pair credit; IDs in --json):")
+    for name, group in report["assisted_misses"].items():
+        counts = ", ".join(f'{key.replace("_", " ")}={len(ids)}' for key, ids in group["ids"].items())
+        print(f'  {name.replace("_", " ")}={group["count"]}: {counts}')
     print("Source-page coverage:", report["capture_coverage"]["counts"])
     print("Assisted coverage:", report["assisted_coverage"]["counts"])
     print("Sites with gaps:", report["capture_coverage"]["sites_with_gap"])

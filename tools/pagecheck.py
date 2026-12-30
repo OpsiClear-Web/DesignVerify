@@ -42,8 +42,9 @@ _GRANTED_CSS_LIMIT = 4 * 1024 * 1024
 _GRANTED_CSS_TOTAL = 8 * 1024 * 1024
 _FONT_LIMIT = 2 * 1024 * 1024
 _IMAGE_LIMIT = 2 * 1024 * 1024
+_IMAGE_AREA = 16_000_000
 _SVG_LIMIT = 512 * 1024
-_IMAGE_TYPES = {"image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff"}
+_IMAGE_TYPES = {"image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff", "image/webp": b"RIFF"}
 _ASSET_LIMIT = 32
 _REMOTE_SECONDS = 15
 _LIMITS = {"stylesheet": (32, "text/css", _CSS_LIMIT), "font": (32, "font/", _FONT_LIMIT)}
@@ -250,7 +251,8 @@ def _remote(home, *, deadline=None):
                         if response.getheader("Content-Encoding", "identity") != "identity":
                             raise Refused("The site insists on compressing the page, which this can't read. Save the page and give its path.")
                         data = response.read(limit + 1)
-                        if mime == "image/" and not data.startswith(_IMAGE_TYPES[kind]):
+                        if mime == "image/" and (not data.startswith(_IMAGE_TYPES[kind])
+                                                 or kind == "image/webp" and not data.startswith(b"WEBP", 8)):
                             raise Refused("The image does not match its media type.")
                         return data
 
@@ -310,6 +312,65 @@ def _asset_reader(deadline, source=None):
     return read
 
 
+def _webp_size(data):
+    """Walk the ordered chunks of a single still. Never trust a VP8X canvas alone."""
+    def uint(pos, size):
+        return int.from_bytes(data[pos:pos + size], "little")
+
+    if data[8:12] != b"WEBP" or uint(4, 4) != len(data) - 8:
+        raise ValueError("Invalid WebP container")
+    pos = 12
+
+    def chunk(tag):
+        nonlocal pos
+        start, size = pos + 8, uint(pos + 4, 4)
+        end = start + size + (size & 1)
+        if (not data.startswith(tag, pos) or not size or end > len(data)
+                or size & 1 and data[end - 1]):
+            raise ValueError("Missing or malformed WebP chunk")
+        pos = end
+        return start, size
+
+    flags, canvas = 0, None
+    if data.startswith(b"VP8X", pos):
+        start, size = chunk(b"VP8X")
+        if size != 10 or uint(start, 4) & ~0x3c:  # Only ICC, alpha, EXIF and XMP; no animation.
+            raise ValueError("Unsupported WebP features")
+        flags = data[start]
+        canvas = uint(start + 4, 3) + 1, uint(start + 7, 3) + 1
+        if flags & 0x20:
+            chunk(b"ICCP")
+
+    if data.startswith(b"VP8L", pos):
+        start, size = chunk(b"VP8L")
+        if size <= 5 or data[start] != 0x2f or data[start + 4] & 0xe0:
+            raise ValueError("Invalid VP8L header")
+        bits = uint(start + 1, 4)
+        width, height = (bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1
+    else:
+        if flags & 0x10:
+            start, size = chunk(b"ALPH")
+            if (size <= 1 or data[start] & 0xe2
+                    or not data[start] & 1 and size != 1 + canvas[0] * canvas[1]):
+                raise ValueError("Invalid WebP alpha plane")
+        start, size = chunk(b"VP8 ")
+        # A visible keyframe, valid version, sync code and bounded first partition.
+        tag = uint(start, 3)
+        if (tag & 0x19 != 0x10 or data[start + 3:start + 6] != b"\x9d\x01\x2a"
+                or not 0 < tag >> 5 < size - 10):
+            raise ValueError("Invalid VP8 keyframe")
+        width, height = uint(start + 6, 2), uint(start + 8, 2)
+        if width > 0x3fff or height > 0x3fff:
+            raise ValueError("Unsupported VP8 scaling")
+    if flags & 0x08:
+        chunk(b"EXIF")
+    if flags & 0x04:
+        chunk(b"XMP ")
+    if pos != len(data) or canvas and canvas != (width, height):
+        raise ValueError("Unexpected WebP data or inconsistent dimensions")
+    return width, height
+
+
 def _raster(data):
     """Bound decoded dimensions before handing compressed bytes to Chrome's decoder."""
     if data.startswith(_IMAGE_TYPES["image/png"] + b"\0\0\0\rIHDR"):
@@ -333,15 +394,75 @@ def _raster(data):
         else:
             raise ValueError("Missing JPEG dimensions")
         mime = "image/jpeg"
+    elif data.startswith(_IMAGE_TYPES["image/webp"]):
+        width, height = _webp_size(data)
+        mime = "image/webp"
     else:
-        raise ValueError("Expected a PNG or JPEG")
-    if not 0 < width * height <= 16_000_000:
+        raise ValueError("Expected a PNG, JPEG or WebP")
+    if not 0 < width * height <= _IMAGE_AREA:
         raise ValueError("Invalid or oversized raster")
     return mime, width * height
 
 
-def _svg_size(data):
-    """Preserve only a simple intrinsic ratio. No source markup reaches the browser."""
+_PATH_ARITY = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "Z": 0}
+_PATH_TOKEN = re.compile(r"([MmLlHhVvCcSsQqTtZz])|[+-]?(?:[0-9]{1,6}(?:\.[0-9]{1,6})?|\.[0-9]{1,6})(?![0-9])")
+
+
+def _svg_path(d):
+    """Require complete command groups; browsers also paint partially parsed paths."""
+    if not d.isascii() or not d.startswith(("M", "m")):
+        return False
+    pos = arity = count = 0
+    for token in _PATH_TOKEN.finditer(d):
+        separator = d[pos:token.start()].strip()
+        if token[1]:
+            if separator or arity and (not count or count % arity):
+                return False
+            arity, count = _PATH_ARITY[token[1].upper()], 0
+        else:
+            if not arity or separator and (not count or separator != ","):
+                return False
+            count += 1
+        pos = token.end()
+    return pos == len(d) and (not arity or count > 0 and count % arity == 0)
+
+
+# These class rules cannot resize the root. Discard the entire drawing, CSS included.
+_SVG_NUMBER = r"(?:[0-9]{1,6}(?:\.[0-9]{1,6})?|\.[0-9]{1,6})"
+_SVG_CLASS_STYLE = re.compile(
+    r"\s*(?:\.[\w-]+(?:\s*,\s*\.[\w-]+)*\s*\{\s*"
+    r"(?:(?:(?:fill|stroke)\s*:\s*(?:none|#(?:[a-fA-F0-9]{3,4}|[a-fA-F0-9]{6}|[a-fA-F0-9]{8}))"
+    rf"|stroke-width\s*:\s*{_SVG_NUMBER}(?:px)?|stroke-miterlimit\s*:\s*{_SVG_NUMBER})"
+    r"\s*(?:;\s*|(?=\})))+\}\s*)*"
+)
+
+
+_SVG_HREF = ("href", "{http://www.w3.org/1999/xlink}href")
+_SVG_FRAGMENT = r"#[A-Za-z_][\w.-]*"
+
+
+def _svg_references(node, tag, fixed):
+    """Only fixed-size placeholders may discard linked gradients and embedded PNGs."""
+    if tag == "image" and not any(name in node.attrib for name in _SVG_HREF):
+        raise ValueError("Unsupported SVG image")
+    for name, value in node.attrib.items():
+        if fixed and name in _SVG_HREF:
+            if tag in ("linearGradient", "radialGradient") and re.fullmatch(_SVG_FRAGMENT, value):
+                continue
+            # Inspect the URI spelling only. Never unpack or serve embedded bytes.
+            if tag == "image" and re.fullmatch(r"data:image/png;base64,iVBORw0KGgo[A-Za-z0-9+/ \t\r\n]+={0,2}", value):
+                continue
+        if fixed and name in ("fill", "stroke", "filter") and re.fullmatch(rf"url\({_SVG_FRAGMENT}\)", value):
+            continue
+        if (name.startswith(("on", "{")) or name.endswith("href") or "\\" in value
+                or "(" in value and re.search(r"url\s*\(", value, re.I)):
+            raise ValueError("Unsupported SVG attribute")
+
+
+def _svg_size(data, remaining=_IMAGE_AREA):
+    """Rebuild intrinsic geometry and, only for bounded literal paths, paint. Never serve source XML."""
+    from decimal import Decimal
+    from math import ceil
     import xml.etree.ElementTree as ET
 
     text = data.decode("utf-8")
@@ -352,30 +473,74 @@ def _svg_size(data):
     except ET.ParseError:
         raise ValueError("Invalid SVG") from None
     ns = "{http://www.w3.org/2000/svg}"
+    box = root.get("viewBox")
+    # SVG is XML. Lowercase viewbox supplies no ratio; two explicit lengths still do.
+    fixed = box is None or "width" in root.attrib or "height" in root.attrib
+    allowed = ("id", "class", "role", "version", "viewBox" if box is not None else "viewbox")
+    if fixed:
+        allowed += ("width", "height", "fill", "enable-background")
+        if root.get("enable-background", "new") != "new":
+            raise ValueError("Unsupported SVG background")
     if root.tag != ns + "svg" or any(
-        name not in ("viewBox", "id", "class", "role", "version") and not name.startswith(("data-", "aria-"))
+        name not in allowed and not name.startswith(("data-", "aria-"))
         for name in root.attrib
     ):
-        raise ValueError("Expected an SVG sized by its viewBox alone")
-    box = root.get("viewBox", "")
-    fields = box.split()
-    if not box.isascii() or len(fields) != 4 or not all(re.fullmatch(r"-?[0-9]{1,6}(?:\.[0-9]{1,6})?", f) for f in fields):
-        raise ValueError("Expected a numeric SVG viewBox")
-    width, height = map(float, fields[2:])
+        raise ValueError("Unsupported SVG sizing")
+    fields = box.split() if box is not None else []
+    lengths = [root.get("width", ""), root.get("height", "")] if fixed else []
+    if ((box is not None and (not box.isascii() or len(fields) != 4))
+            or not all(re.fullmatch(r"-?[0-9]{1,6}(?:\.[0-9]{1,6})?", f) for f in fields + lengths)):
+        raise ValueError("Expected numeric SVG dimensions")
+    width, height = map(Decimal, lengths or fields[2:])
     if width <= 0 or height <= 0:
         raise ValueError("Invalid SVG dimensions")
-    # Reject resizing, animation, external references and CSS other than simple class fills.
+    if lengths:
+        if not re.fullmatch(r"none|#[a-fA-F0-9]{3}(?:[a-fA-F0-9]{3})?", root.get("fill", "none")):
+            raise ValueError("Unsupported SVG fill")
+        if fields:
+            # Keep only the intrinsic lengths when both sources specify the same ratio.
+            vw, vh = map(Decimal, fields[2:])
+            if vw <= 0 or width * vh != height * vw:
+                raise ValueError("Inconsistent SVG dimensions")
+        size = f'width="{lengths[0]}" height="{lengths[1]}"'
+    else:
+        size = f'viewBox="{" ".join(fields)}"'
+    start = f'<svg xmlns="http://www.w3.org/2000/svg" {size}'
+    pixels = ceil(width) * ceil(height)
+    # Keep complex drawings geometry-only. Never paint selected parts of one.
+    paths = [] if (not fixed and pixels <= min(remaining, _IMAGE_AREA)
+                   and len(data) <= 16 * 1024 and len(root) <= 64 and not (root.text or "").strip()) else None
     shapes = ("g", "defs", "title", "desc", "path", "rect", "circle", "ellipse", "polygon", "polyline", "line", "style")
+    if fixed:
+        shapes += ("linearGradient", "radialGradient", "stop", "image", "filter", "feColorMatrix",
+                   "feComposite", "feGaussianBlur", "feBlend", "feConvolveMatrix")
     for node in root.iter():
-        if node is not root and (not node.tag.startswith(ns) or node.tag[len(ns):] not in shapes):
+        tag = node.tag[len(ns):]
+        if node is not root and (not node.tag.startswith(ns) or tag not in shapes):
             raise ValueError("Unsupported SVG content")
-        if any(name.startswith("on") or name.endswith("href") or name == "style" for name in node.attrib):
-            raise ValueError("Unsupported SVG attribute")
-        if node.tag == ns + "style" and (len(node) or not re.fullmatch(
-            r"\s*(?:\.[\w-]+\s*\{\s*fill\s*:\s*#[a-fA-F0-9]{3,8}\s*(?:;\s*)?\}\s*)*", node.text or ""
-        )):
+        _svg_references(node, tag, fixed)
+        if node is root:
+            continue
+        fill = node.get("fill", "")
+        if "style" in node.attrib:
+            literal = re.fullmatch(r"\s*fill\s*:\s*(#[a-fA-F0-9]{3}(?:[a-fA-F0-9]{3})?)\s*(?:;\s*)?",
+                                   node.get("style"), re.ASCII)
+            if node.tag != ns + "path" or not literal or "fill" in node.attrib:
+                raise ValueError("Unsupported SVG style")
+            fill = literal[1]
+        if node.tag == ns + "style" and (len(node) or not _SVG_CLASS_STYLE.fullmatch(node.text or "")):
             raise ValueError("Unsupported SVG style")
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}"/>'
+        if paths is not None:
+            d = node.get("d", "").strip(" \t\r\n")
+            if (node.tag != ns + "path" or len(node) or (node.text or "").strip() or (node.tail or "").strip()
+                    or any(name not in ("d", "fill", "style", "data-name") for name in node.attrib)
+                    or not re.fullmatch(r"#[a-fA-F0-9]{3}(?:[a-fA-F0-9]{3})?", fill) or not _svg_path(d)):
+                paths = None
+            else:
+                paths.append(f'<path d="{d}" fill="{fill}"/>')
+    if paths:
+        return f'{start}>{"".join(paths)}</svg>', pixels
+    return start + "/>", 0
 
 
 class _AssetReader:
@@ -384,10 +549,10 @@ class _AssetReader:
         page, _, self.base = source
         self.host = _https(page).netloc
         self.kinds = dict.fromkeys(urls)
-        self.sizes = {url for url in urls if urlsplit(url).path.lower().endswith(".svg")}
+        self.svgs = {url for url in urls if urlsplit(url).path.lower().endswith(".svg")}
         # An @import can first appear inside a linked sheet. CSP lets those requests
         # reach the offline route; only the exact grant and matching MIME can supply one.
-        hosts = {urlsplit(url).netloc for url in urls if url not in self.sizes}
+        hosts = {urlsplit(url).netloc for url in urls if url not in self.svgs}
         self.origins = sorted("https://" + host for host in hosts if host != self.host)
         self.read = read
         self.cache, self.digests, self.images = {}, {}, {}
@@ -397,7 +562,7 @@ class _AssetReader:
 
     def accepts(self, url, kind):
         return (url in self.kinds and self.kinds[url] in (None, kind)
-                and (kind == "image" or kind == "stylesheet" and url not in self.sizes))
+                and (kind == "image" or kind == "stylesheet" and url not in self.svgs))
 
     def __call__(self, url, mime, limit):
         if mime == "font/" or mime == "text/css" and url not in self.kinds:
@@ -405,7 +570,7 @@ class _AssetReader:
                 raise ValueError("Unapproved resource")
             return self.base(url, mime, limit)
         kind = "stylesheet" if mime == "text/css" else "image"
-        if not self.accepts(url, kind) or kind == "image" and mime != ("image/svg+xml" if url in self.sizes else "image/"):
+        if not self.accepts(url, kind) or kind == "image" and mime != ("image/svg+xml" if url in self.svgs else "image/"):
             raise ValueError("Unapproved resource")
         if url not in self.cache:
             self.kinds[url] = kind
@@ -418,14 +583,19 @@ class _AssetReader:
             if kind == "stylesheet":
                 self.css_left -= min(limit, len(data))
             if len(data) <= limit:
-                if mime == "image/":
-                    content_type, pixels = _raster(data)
+                body = data
+                if kind == "image":
+                    if mime == "image/svg+xml":
+                        body, pixels = _svg_size(data, self.remaining)
+                    else:
+                        mime, pixels = _raster(data)
                     if pixels > self.remaining:
                         raise ValueError("Image area budget exceeded")
-                    self.remaining -= pixels
-                    self.images[url] = content_type
+                    if pixels:
+                        self.remaining -= pixels
+                        self.images[url] = mime
                 self.digests[url] = sha256(data).hexdigest()
-                self.cache[url] = _svg_size(data) if mime == "image/svg+xml" else data
+                self.cache[url] = body
         if self.cache[url] is None:
             raise ValueError("Asset unavailable")
         return self.cache[url]
@@ -603,7 +773,7 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
     ink_imgs = tuple(map(pixelcheck.decode_png, masks)) if masks else None
     resolved = []
     for cand, stable in zip(cands, frame["valid"]):
-        if not stable:
+        if not stable or (ink_imgs is None and not cand["needs_fg_diff"]):
             continue
         worst = None
         for rect in cand["fragments"]:
@@ -712,13 +882,51 @@ async def _decodes(frame, data, mime):
         return False
 
 
+class _AssetPlan:
+    """Private, bounded observations only. Never resolve a name or turn a candidate into a grant."""
+
+    def __init__(self):
+        self.candidates = {"stylesheet": {}, "image": {}}
+        self.failed_grants = {"stylesheet": {}, "image": {}}
+
+    def missing(self, kind, url, *, granted):
+        if kind not in self.candidates:
+            return
+        group = (self.failed_grants if granted else self.candidates)[kind]
+        # One extra per kind detects truncation without retaining the whole request log.
+        if url in group or len(group) > _ASSET_LIMIT:
+            return
+        try:
+            _asset_urls((url,))
+        except Refused:
+            return
+        dest = urlsplit(url)
+        host = dest.hostname.rstrip(".")
+        if ("." not in host and ":" not in host) or (kind == "stylesheet" and dest.path.lower().endswith(".svg")):
+            return
+        group[url] = None
+
+    def result(self, resources):
+        # A cancelled request can also have a successful copy. A new sheet can
+        # reveal more dependencies, so reserve room for styles before pictures.
+        styles = [url for url in self.candidates["stylesheet"] if resources.get(("text/css", url)) is None]
+        images = list(self.candidates["image"])
+        truncated = len(styles) + len(images) > _ASSET_LIMIT
+        if truncated:
+            del styles[_ASSET_LIMIT:]
+            del images[_ASSET_LIMIT - len(styles):]
+        return dict(schema_version="asset-plan/1", candidates=dict(stylesheet=styles, image=images),
+                    failed_grants={kind: list(urls) for kind, urls in self.failed_grants.items()}, truncated=truncated)
+
+
 class _StaticCapture:
     """Serve one bounded, script-free source to either static inspector."""
 
     _GAPS = {"stylesheet": "styles", "font": "fonts", "image": "media", "media": "media"}
 
-    def __init__(self, source):
+    def __init__(self, source, *, plan=False):
         _, self.body, self.read = source
+        self.plan = _AssetPlan() if plan else None
         self.sources = [self.body]
         self.resources = {}
         self.gaps = set()
@@ -759,18 +967,18 @@ class _StaticCapture:
             self.pending.remove(request)
             self.loaded.add(request.url)
             if request.resource_type == "image" and request.url not in self.lost:
-                if request.url in self.assets.sizes:
-                    self.sized_images.add(request.url)
-                else:
+                if request.url in self.assets.images:
                     self.available_images.add(request.url)
+                else:
+                    self.sized_images.add(request.url)
 
     def asset_counts(self):
         if not self.assets:
             return None
         loaded = self.loaded - self.lost
         images = sum(self.assets.kinds[url] == "image" for url in loaded)
-        sized = len(loaded & self.assets.sizes)
-        return dict(granted=len(self.assets.kinds), stylesheets=len(loaded) - images, images=images - sized, sized=sized,
+        painted = sum(url in self.assets.images for url in loaded)
+        return dict(granted=len(self.assets.kinds), stylesheets=len(loaded) - images, images=painted, sized=images - painted,
                     failed=len(self.lost), unused=len(self.assets.kinds) - len(loaded) - len(self.lost))
 
     def asset_digest(self):
@@ -781,6 +989,13 @@ class _StaticCapture:
                 for url, kind in self.assets.kinds.items()]
         return sha256(json.dumps(rows, separators=(",", ":")).encode("ascii")).hexdigest()
 
+    def lost_asset(self, kind, url):
+        self.available_images.discard(url)
+        self.sized_images.discard(url)
+        self.lost.add(url)
+        if self.plan:
+            self.plan.missing(kind, url, granted=True)
+
     # The page's own policy can stop requests before serve sees them.
     def failed(self, request):
         # A failed main navigation stops the visit. Each sampler records
@@ -789,9 +1004,9 @@ class _StaticCapture:
             self.gaps.add(self._GAPS.get(request.resource_type, "resources"))
         if self.assets and self.assets.accepts(request.url, request.resource_type):
             self.pending.discard(request)
-            self.available_images.discard(request.url)
-            self.sized_images.discard(request.url)
-            self.lost.add(request.url)
+            self.lost_asset(request.resource_type, request.url)
+        elif self.plan and request.method == "GET" and not (self.assets and request.url in self.assets.kinds):
+            self.plan.missing(request.resource_type, request.url, granted=False)
 
     async def serve(self, route):
         request = route.request
@@ -807,7 +1022,7 @@ class _StaticCapture:
         approved = self.assets and self.assets.accepts(request.url, kind)
         if approved and kind == "image":
             count = _ASSET_LIMIT
-            mime, limit = ("image/svg+xml", _SVG_LIMIT) if request.url in self.assets.sizes else ("image/", _IMAGE_LIMIT)
+            mime, limit = ("image/svg+xml", _SVG_LIMIT) if request.url in self.assets.svgs else ("image/", _IMAGE_LIMIT)
         else:
             count, mime, limit = _LIMITS.get(kind, (0, "", 0))
             if approved:
@@ -822,7 +1037,8 @@ class _StaticCapture:
                     content_type = "text/css; charset=utf-8" if kind == "stylesheet" else "font/woff2"
                 elif mime == "image/svg+xml":
                     data = self.read(request.url, mime, limit)
-                    self.gaps.add("media")  # Geometry only, not the missing paint.
+                    if request.url not in self.assets.images:
+                        self.gaps.add("media")  # Geometry only, not the missing paint.
                     content_type = mime
                 else:
                     data = self.read(request.url, mime, limit)
@@ -1166,12 +1382,13 @@ async def _observe(
     inject_steps=None,
     keyboard=False,
     inject_result=None,
+    asset_plan=None,
 ):
     """Observe and judge a static page, including any looks the design claims."""
     url, body, _ = source
     steps = tuple(inject_steps) if inject_steps else ((inject_js_patch, inject_css),)
     world = None
-    capture = _StaticCapture(source)
+    capture = _StaticCapture(source, plan=asset_plan is not None)
     await context.route("**/*", capture.serve)
     page = await context.new_page()
     page.on("requestfailed", capture.failed)
@@ -1202,15 +1419,55 @@ async def _observe(
                 options["sizedImages"] = sorted(capture.sized_images)
         return await evaluate(f"samplePage(globalThis, {json.dumps(options)})")
 
+    # Only wait for an opening fade, never past a concurrent exit. The browser
+    # must finish it itself; retain the actual animation, not a guessed final style.
+    entrances = r"""(async () => {
+        delete samplePage.entrances;
+        const active = Document.prototype.getAnimations.call(document);
+        if (!active.length) return;
+        const budget = 2000;
+        const fields = new Set(['offset', 'computedOffset', 'easing', 'composite', 'opacity', 'translate', 'transform']);
+        for (const a of active) {
+            if (!(a instanceof CSSAnimation) || !(a.timeline instanceof DocumentTimeline) ||
+                a.playState !== 'running' || a.playbackRate !== 1 || a.effect.pseudoElement || a.effect.composite !== 'replace') return;
+            const t = a.effect.getComputedTiming();
+            if (t.iterations !== 1 || t.direction !== 'normal' || t.delay < 0 || !t.duration || t.endTime >= budget) return;
+            const frames = a.effect.getKeyframes();
+            if (frames.length !== 2 || frames[0].computedOffset !== 0 || frames[0].opacity !== '0' ||
+                frames[1].computedOffset !== 1 || frames[1].opacity !== '1') return;
+            for (const frame of frames) {
+                if (Object.keys(frame).some(key => !fields.has(key)) || !['auto', 'replace'].includes(frame.composite) ||
+                    frame.transform && !/^(?:none|translate(?:[XYZ]|3d)?\([^()]+\))$/.test(frame.transform)) return;
+            }
+            const el = a.effect.target;
+            if (getComputedStyle(el).animationName !== a.animationName ||
+                !Element.prototype.checkVisibility.call(el, {checkVisibilityCSS:true, contentVisibilityAuto:true})) return;
+        }
+        const finished = async () => {
+            const results = await Promise.allSettled(active.map(a => a.finished));
+            if (results.some(result => result.status !== 'fulfilled')) return false;
+            await new Promise(requestAnimationFrame);
+            return true;
+        };
+        let timer;
+        const painted = await Promise.race([finished(), new Promise(done => { timer = setTimeout(done, budget); })]);
+        clearTimeout(timer);
+        if (painted) {
+            samplePage.entrances = new WeakMap();
+            for (const a of active) samplePage.entrances.set(a.effect.target, a);
+        }
+    })()"""
+
     # Fonts start loading only once layout needs them.
-    async def settle():
+    async def settle(*, opening=False):
         # On a busy computer a font can take a while. One that can't be had fails at once.
         deadline = monotonic() + 20
         if capture.assets and any(kind != "stylesheet" for kind in capture.assets.kinds.values()):
             # Crossing a lazy-load threshold can schedule a request only on the next layout.
-            await evaluate_await("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+            layout = "new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
         else:
-            await evaluate("scrollY")
+            layout = "scrollY"
+        await evaluate_await(f"{entrances}.then(() => {layout})" if opening else layout)
         fonts = "Object.getOwnPropertyDescriptor(Document.prototype, 'fonts').get.call(document).status"
         while (capture.pending or await evaluate(fonts) != "loaded") and monotonic() < deadline:
             await asyncio.sleep(0.05)
@@ -1233,8 +1490,7 @@ async def _observe(
             })(""" + json.dumps(urls) + ")")
             for index in failed:
                 capture.gaps.add("media")
-                capture.available_images.discard(urls[index])
-                capture.lost.add(urls[index])
+                capture.lost_asset("image", urls[index])
 
     async def look():
         """Read the whole page as it opens. Call it before anything scrolls."""
@@ -1289,7 +1545,7 @@ async def _observe(
         world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
         await evaluate("\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in _SCRIPTS))
         await apply_patches()
-        await settle()
+        await settle(opening=True)
         if pictures:
             moved = inject_result.get("moved", {})
             paths = [moved.get(p, p) for p in pictures] if moved else pictures
@@ -1357,17 +1613,17 @@ async def _observe(
     spacing = await sample(spacing=True)
     zoom = await sample(zoom=True)
     await page.set_viewport_size({"width": 320, "height": 800})
-    await settle()
+    await settle(opening=True)
     reflow = await sample(reflow=True)
     await page.set_viewport_size({"width": 568, "height": 320})
-    await settle()
+    await settle(opening=True)
     orientation = await sample(reflow=True)
     # Reload rather than switch in place: a colour transition would be sampled midway.
     await page.set_viewport_size({"width": 1280, "height": 800})
     keyboard_findings = []
     if keyboard:
         await evaluate("scrollTo({top: 0, behavior: 'instant'})")
-        await settle()
+        await settle(opening=True)
         keyboard_findings = await live_probes._probe_keyboard(page, send, evaluate_await)
         await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur()")
     for name, feature, value in _REQUESTS if "glass" in looks and day["layers"] else ():
@@ -1463,6 +1719,8 @@ async def _observe(
     _save_anchors(report, "initial", sites, report["findings"])
     if capture.assets:
         report.update(asset_counts=capture.asset_counts(), asset_digest=capture.asset_digest())
+    if asset_plan is not None:
+        asset_plan.update(capture.plan.result(capture.resources))
     return report, blueprint, has, dark is not None, ax_data, screenshot_b64, screenshot_size, screenshot_mime
 
 
@@ -1609,6 +1867,7 @@ async def _inspect(
     inject_steps=None,
     keyboard=False,
     inject_result=None,
+    asset_plan=None,
 ):
     context = await browser.new_context(offline=True, java_script_enabled=False, service_workers="block",
                                         accept_downloads=False, has_touch=touch, color_scheme="light",
@@ -1619,7 +1878,7 @@ async def _inspect(
             visuals=visuals, force_dark=force_dark, full_page=full_page, max_shot_height=max_shot_height,
             shot_format=shot_format,
             inject_css=inject_css, inject_js_patch=inject_js_patch,
-            inject_steps=inject_steps, keyboard=keyboard, inject_result=inject_result,
+            inject_steps=inject_steps, keyboard=keyboard, inject_result=inject_result, asset_plan=asset_plan,
         )
     finally:
         await context.close()
@@ -1663,7 +1922,7 @@ async def _inspect(
 
 
 async def _visit(target, root, bounds, touch, decompose, looks, pixels=False, ax=False, screenshot=False,
-                 full_page=False, max_shot_height=4800, shot_format="png", assets=()):
+                 full_page=False, max_shot_height=4800, shot_format="png", assets=(), asset_plan=None):
     from playwright.async_api import Error, async_playwright
 
     deadline = monotonic() + _REMOTE_SECONDS
@@ -1677,7 +1936,7 @@ async def _visit(target, root, bounds, touch, decompose, looks, pixels=False, ax
         except Error:
             raise ValueError("Google Chrome didn't start, so nothing was measured. Check that it is installed and opens.") from None
         return await _inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks,
-                              pixels=pixels, ax=ax, screenshot=screenshot,
+                              pixels=pixels, ax=ax, screenshot=screenshot, asset_plan=asset_plan,
                               full_page=full_page, max_shot_height=max_shot_height, shot_format=shot_format)
     finally:
         # This closes Chrome and waits until it has ended. On Windows that can take minutes, and `end` is quicker.
@@ -1705,7 +1964,8 @@ def _work():
     folder = mkdtemp(prefix="designverify-")
     os.environ.update(TEMP=folder, TMP=folder, TMPDIR=folder)
     loop = asyncio.new_event_loop()
-    visit = loop.create_task(_visit(**json.loads(sys.stdin.readline())))
+    request = json.loads(sys.stdin.readline())
+    visit = loop.create_task(_visit(**request))
 
     def leave():
         # The caller closes this once it has its answer or has waited long enough. If it is killed, the system does.
@@ -1724,7 +1984,10 @@ def _work():
     cleanup.start()
     with ExitStack() as stack:
         try:
-            print(json.dumps(_answer(lambda: loop.run_until_complete(visit), stack)), flush=True)
+            reply = _answer(lambda: loop.run_until_complete(visit), stack)
+            if "asset_plan" in request and "report" in reply:
+                reply["asset_plan"] = request["asset_plan"]
+            print(json.dumps(reply), flush=True)
         finally:
             # Something unexpected leaves no answer. Don't let the caller wait for one.
             os.close(1)
@@ -1734,15 +1997,19 @@ def _work():
 
 
 def inspect_page(target, profile, *, touch=False, decompose=False, root=None, looks=(), pixels=False, ax=False,
-                 screenshot=False, full_page=False, max_shot_height=4800, shot_format="png", assets=()):
+                 screenshot=False, full_page=False, max_shot_height=4800, shot_format="png", assets=(), _asset_plan=None):
     request = dict(target=os.fspath(target), root=root and os.fspath(root), touch=touch, decompose=decompose,
                    looks=list(looks), pixels=bool(pixels), ax=bool(ax), screenshot=bool(screenshot),
                    full_page=bool(full_page), max_shot_height=int(max_shot_height), shot_format=str(shot_format),
                    bounds=limits(profile["targets"], touch=touch))
-    if assets:
+    if assets or _asset_plan is not None:
         if not pixels or decompose or root is not None or not request["target"].lower().startswith("https://"):
-            raise Refused("--asset requires a static check of a public HTTPS page with --pixels and without --root.")
-        request["assets"] = _asset_urls(assets)
+            option = "--asset-plan" if _asset_plan is not None else "--asset"
+            raise Refused(f"{option} requires a static check of a public HTTPS page with --pixels and without --root.")
+        if assets:
+            request["assets"] = _asset_urls(assets)
+        if _asset_plan is not None:
+            request["asset_plan"] = {}
     try:
         if version("playwright") != "1.56.0":
             raise ValueError("Page checks require Playwright 1.56.0.")
@@ -1773,6 +2040,8 @@ def inspect_page(target, profile, *, touch=False, decompose=False, root=None, lo
         listener.join(10)
     if "error" in reply:
         raise ValueError(reply["error"])
+    if _asset_plan is not None:
+        _asset_plan.update(reply["asset_plan"])
     return reply["report"]
 
 

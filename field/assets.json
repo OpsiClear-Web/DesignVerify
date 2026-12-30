@@ -1,4 +1,11 @@
 {
+  "jma": [
+    "https://www.jma.go.jp/jma/jma_top/image/bosai_earthquake.svg",
+    "https://www.jma.go.jp/jma/jma_top/image/bosai_forecast.svg",
+    "https://www.jma.go.jp/jma/jma_top/image/bosai_heavy_rain.svg",
+    "https://www.jma.go.jp/jma/jma_top/image/bosai_heavy_snow.svg",
+    "https://www.jma.go.jp/jma/jma_top/image/bosai_warning17.svg"
+  ],
   "mantine": [
     "https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap"
   ],
@@ -49,5 +56,166 @@
     "https://framework-gb.cdn.gob.mx/assets/styles/main.css",
     "https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css",
     "https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap"
+  ],
+  "cambridge": [
+    "https://fonts.googleapis.com/css?family=Lato:300,400,700&display=swap",
+    "https://www.cam.ac.uk/themes/custom/fresh/images/interface/cambridge_university2.svg"
+  ],
+  "python": [
+    "https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/themes/smoothness/jquery-ui.css"
+  ],
+  "unicef": [
+    "https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap"
+  ],
+  "african-union": [
+    "https://au.int/sites/default/files/styles/cropped_medium/public/au-placeholder.jpg.webp?itok=zlt7SODl",
+    "https://au.int/themes/custom/au/img/bg-transparent-dark.png",
+    "https://au.int/sites/default/files/styles/medium/public/promos/46040-img-Theme2026_SMPost_English_1.png.webp?itok=o7EIwPSG",
+    "https://au.int/sites/default/files/auweblogo-en-2x.webp",
+    "https://au.int/sites/default/files/auweblogo-w-en.png",
+    "https://au.int/sites/default/files/styles/banner_top/public/slides/46067-slide-Theme2026_1280x175_English_1.png.webp?itok=U-XOOLbv",
+    "https://au.int/sites/default/files/styles/cropped_large/public/trending/00_Doral_Declaration_Cover.png.webp?itok=-RAHo2M9",
+    "https://au.int/sites/default/files/styles/cropped_large/public/trending/40AUSummit_Trending_English.png.webp?itok=iaWmpIh8",
+    "https://au.int/sites/default/files/styles/cropped_large/public/trending/46064-img-Theme2026_Trending_English_2_copy.png.webp?itok=su97jcsO",
+    "https://au.int/sites/default/files/styles/cropped_large/public/trending/4th-InterRegional-Dialogue_SMPost_Generic-2560x2560px-01.jpg.webp?itok=fNubvjqQ",
+    "https://au.int/sites/default/files/styles/cropped_large/public/trending/PAYF%20%5BWebpage%20Tile%5D.png.webp?itok=JqXXSTGs",
+    "https://au.int/sites/default/files/styles/thumbnail/public/blocks/menublocks-img-President_William_Samoei_Ruto_.png.webp?itok=vUwJfuYt",
+    "https://au.int/sites/default/files/styles/thumbnail/public/blocks/menublocks-img-agenda_2063_1.png.webp?itok=uqfUeqXl",
+    "https://au.int/sites/default/files/styles/thumbnail/public/blocks/menublocks-img-news_and_media_1.png.webp?itok=OX-RwF3B",
+    "https://au.int/sites/default/files/styles/thumbnail/public/blocks/menublocks-img-resources_1.png.webp?itok=0Ru4i3Ez",
+    "https://au.int/sites/default/files/styles/thumbnail/public/blocks/menublocks-img-treaties_0.png.webp?itok=vnogoepC",
+    "https://au.int/sites/default/files/styles/thumbnail/public/blocks/menublocks-img-what_we_do.png.webp?itok=QtpfPZOU",
+    "https://au.int/sites/default/files/styles/thumbnail/public/blocks/menublocks-img-who_we_are_1.png.webp?itok=pORSCkTR",
+    "https://au.int/sites/default/files/styles/thumbnail/public/blocks/menublocks-img-work_with_us.png.webp?itok=ohz5vDd0",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/newsevents/images/Media-Advisory_STC8.png.webp?itok=HwDlU4-L",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/pressreleases/40thAUSummit.jpg.webp?itok=OdqTH-xq",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/pressreleases/IMGL1331.JPG.webp?itok=wrd6CxRC",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/pressreleases/Photo-de-groupe-devant-une-visioconference.png.webp?itok=F_iFUbwq",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/pressreleases/Picture601.jpg.webp?itok=OsYDLiXn",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/pressreleases/Picture914.jpg.webp?itok=dNiJeFJk",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/pressreleases/WhatsApp-Image-2026-12-17-at-21.15.26-1.jpeg.webp?itok=z4x4Zkgi",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/pressreleases/WhatsApp-Image-2026-12-21-at-15.50.23-1.jpeg.webp?itok=ly_mdUOi",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/pressreleases/WhatsApp-Image-2026-12-24-at-15.43.25.jpeg.webp?itok=I01dta0Q",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/videos/786ec342-8059-4bc7-83a2-8acf8011b8c2.jpg.webp?itok=0k1g_UqK",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/videos/Screenshot-2026-11-16-at-1.23.07-AM.png.webp?itok=1_x74d5K",
+    "https://au.int/sites/default/files/styles/cropped_medium/public/videos/Screenshot-2026-11-25-at-10.53.32-PM.png.webp?itok=nvSvkzrC"
+  ],
+  "nsw-design": [
+    "https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap",
+    "https://fonts.googleapis.com/css?family=Material+Icons|Material+Icons+Outlined|Material+Icons+Two+Tone",
+    "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined",
+    "https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.0.1/dist/cookieconsent.css",
+    "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/10.5.0/styles/atom-one-light.min.css"
+  ],
+  "abebooks": [
+    "https://assets.brightspot.abebooks.a2z.com/resource/00000179-3cdd-d40f-a779-bedf7f820000/styleguide/All.min.c25157ffadcf2ec82f81102390f3724d.css"
+  ],
+  "paho": [
+    "https://cdn.jsdelivr.net/npm/entreprise7pro-bootstrap@3.4.10/dist/css/bootstrap.min.css",
+    "https://cdn.jsdelivr.net/npm/@unicorn-fail/drupal-bootstrap-styles@0.0.2/dist/3.4.0/8.x-3.x/drupal-bootstrap.min.css"
+  ],
+  "boj": [
+    "https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100;300;400;500;700;900&display=swap",
+    "https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600&display=swap"
+  ],
+  "india": [
+    "https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap"
+  ],
+  "go": [
+    "https://fonts.googleapis.com/css?family=Material+Icons"
+  ],
+  "cancer": [
+    "https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600;1,700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=Roboto+Mono:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap"
+  ],
+  "uk-rail": [
+    "https://images.nationalrail.co.uk/e8xgegruud3g/uCN10WlfiKboigUP6paoB/3266968ee2ff59337c4595274ebf2ad9/Christmas-25-homepage-hero.png?w=1920&q=75&fm=webp",
+    "https://images.nationalrail.co.uk/e8xgegruud3g/6PW6rjXST38APdJ49Og4uy/c87345a42e333defba267acade21faa0/aa-NationalRailLogo-noBeta.svg"
+  ],
+  "webaim": [
+    "https://fonts.googleapis.com/css?family=Roboto:400",
+    "https://fonts.googleapis.com/css?family=Kameron:400,700",
+    "https://fonts.googleapis.com/css?family=Open+Sans:400,400i,700"
+  ],
+  "argentina": [
+    "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css",
+    "https://fonts.googleapis.com/css2?family=Encode+Sans:wght@100;200;300;400;500;600;700;800;900&display=swap",
+    "https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Montserrat:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+  ],
+  "ubuntu": [
+    "https://ubuntu.com/static/css/styles.css?v=16f600e"
+  ],
+  "harvard": [
+    "https://www.harvard.edu/wp-content/themes/core/assets/css/dist/theme/master.min.css?ver=64c78fdba1ff4584e68eec3aa7cf2533f2394d6f4cee8c9417d7710a6beeacd2840762e171258c66f76c24967d23ba04b347002299d1bd6700646a7dab57281c",
+    "https://www.harvard.edu/wp-content/themes/core/assets/img/theme/shims/core-full.png"
+  ],
+  "arxiv": [
+    "https://static.arxiv.org/static/design-system/latest/design-system-components.css",
+    "https://static.arxiv.org/static/design-system/latest/fonts.css"
+  ],
+  "material": [
+    "https://mui.com/static/images/buttons/breakfast.jpg"
+  ],
+  "chile": [
+    "https://use.fontawesome.com/releases/v5.5.0/css/all.css"
+  ],
+  "sweden-uni": [
+    "https://www.lu.se/sites/www.lu.se/files/css/css_UZ_eEOVemIiHvzElRR27OH42IMfOsSh93oVFJtgqIeg.css?delta=0&language=sv&theme=lu_theme&include=eJyFk2GO4yAMhS-UNkdCDrgJW4ORbabTOf0yTbUhqNJK-eH32djyI3gC1ee8gOLk9zihKqyok2e-R3Ses2E2txD7O8q848sbX964VQvOQWoBusIf-N5BZklA8QcnrO5fw1QoQvY4f4JuAcHp1trDA5UTzl18feDyK_W_BVfdYpqoOtuwlbiVeAE6wAL-7ozbVzrI4dkrNjWB4hwQin3MxFyqXVbhWj7mE4fTWOGHori3y12imnE-tAcJu7kdM7gs_H2AIFwCP7pjtza53cag27hceyjJIbWw3SvBgjTkFEH81sFKNPTYEEI_aNeuSEwgnYnR91u15IrjWi942ivmGw-guXxIirk734Ld1nZNXMMp8bvOCRDkEPPqysn9BDEPCyYMEXqZ2-HqBLVw1viFQ32pC0XdnBpY11lUD7H76qAav3547CsVvUXOzo3W6sZivtow0JipvZVJn2qYXm_4L1FFfqU"
+  ],
+  "brooklyn": [
+    "https://www.bklynlibrary.org/assets/css/css_1jtk-RNovv7aRj4MRR2lX-KwA_wQWf6lB_l4bhJtr3Y.css?delta=1&language=en&theme=bklyn&include=eJx9kFtywyAMRTdEzF-3wwiQGTUCeZBix7uvyaPTTNr-COncq8cQz7w3P0NLe5Sri_dSmsGGKhXDx4MVlgh8UtuZWnFR5Myk5p_JIKbWYQkReif5peNVb5LRxYVDx0JDMZLmfxZhll7DGIDq0hkzmfQAKUnPw_udTXM_TsaWHcMuFwuZNMmKfffSMAk73dWw-giKzmKoWKBiu7yDx7aVcFN_i1OVfGF8QR11kaa04ql0ym7DOG71j3eCT7i-QWQ8VtiU0YBYJ5NSjrl_2SqqQnnXR3jCkJgOr1LGsAJTvn_iv-pEM34BvTDGmg"
+  ],
+  "save-children": [
+    "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css",
+    "https://cdn.jsdelivr.net/npm/intl-tel-input@23.8.0/build/css/intlTelInput.css",
+    "https://cdn.jsdelivr.net/npm/swiper@14.3.0/swiper-bundle.min.css"
+  ],
+  "portland": [
+    "https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap"
+  ],
+  "fedora": [
+    "https://fedoraproject.org/assets/marks/workstation.webp"
+  ],
+  "scot": [
+    "https://maxcdn.bootstrapcdn.com/font-awesome/4.4.0/css/font-awesome.min.css"
+  ],
+  "tate": [
+    "https://www.tate.org.uk/static/css/styles.ac9c3e6f38d0.css",
+    "https://www.tate.org.uk/static/images/tate-logo.21bf83bab79c.svg",
+    "https://media.tate.org.uk/aztate-prd-ew-dg-wgtail-st1-ctr-data/images/Tate_Liverpool_Capital_Project_E.width-1440.format-webp.webp",
+    "https://media.tate.org.uk/aztate-prd-ew-dg-wgtail-st1-ctr-data/images/Tate_Liverpool_Capital_Project_Ev.width-840.format-webp.webp",
+    "https://media.tate.org.uk/aztate-prd-ew-dg-wgtail-st1-ctr-data/images/Ana_Mendieta_lead_img.width-420.format-webp.webp"
+  ],
+  "ruby": [
+    "https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&family=Noto+Sans+KR:wght@100..900&family=Noto+Sans+SC:wght@100..900&family=Noto+Sans+TC:wght@100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Material+Icons&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,200..700,0,0&display=swap",
+    "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap",
+    "https://www.ruby-lang.org/images/home/why_ruby/line.svg"
+  ],
+  "usa-education": [
+    "https://a-us.storyblok.com/f/1023936/800x534/0d3bd7d14c/karen-liu-800w.jpg/m/800x0/filters:quality(60)",
+    "https://a-us.storyblok.com/f/1023936/800x534/af4665305f/lawn-guitar-800w.jpg/m/800x0/filters:quality(60)"
+  ],
+  "uk-ticket": [
+    "https://tfw.wales/sites/default/files/css/css_6Voqe902ANFqPwn4tgMgD3Olj7lHEopwDH7NtwsnxMo.css?delta=1&language=en&theme=one_domain&include=eJxNjVEKAyEMRC9k1yNJ1OCmZI1NYqm3b5eytF_DmwczRRRj1TmAN7jDKzAsmZ4qWZEn6orSsQiHT6QqB1CPjSUD38wXU2-n-YpEBzTq6OnhHv8hnVNKFS0MUGgKY7fr9tdss4-ZmWzHGmyZ4xEzGL4BLwxBgA"
+  ],
+  "emergency": [
+    "https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,700,700i|Roboto:300,400,400i,700,700i,900,900i&subset=latin-ext"
+  ],
+  "ku-kyoto": [
+    "https://fonts.googleapis.com/css2?family=Lora:wght@500&family=Noto+Sans+JP:wght@400;500&display=swap",
+    "https://fonts.googleapis.com/css2?family=Material+Icons",
+    "https://www.kyoto-u.ac.jp/themes/custom/camphor/images/header-logo-horizontal-1x.png",
+    "https://www.kyoto-u.ac.jp/themes/custom/camphor/images/header-logo-vertical.svg"
+  ],
+  "open-hardware": [
+    "https://cdn-shop.adafruit.com/content_cards/adafruit_holiday_gift_guide_sale_2026_640x440.jpg",
+    "https://cdn-shop.adafruit.com/home-ads/20250317-124421-12.jpg",
+    "https://cdn-learn.adafruit.com/groups/images/000/000/030/original/CNC_Explore.png?1655393228",
+    "https://cdn-shop.adafruit.com/310x233/6354-06.jpg",
+    "https://cdn-shop.adafruit.com/310x233/6556-00.jpg",
+    "https://cdn-shop.adafruit.com/310x233/6558-00.jpg",
+    "https://cdn-shop.adafruit.com/310x233/6583-00.jpg",
+    "https://cdn-shop.adafruit.com/heroes/adafruit_showtell_askengineer_hero(1).jpg",
+    "https://cdn-shop.adafruit.com/product-videos/320x240/6178-04.jpg",
+    "https://cdn-shop.adafruit.com/product-videos/320x240/6353-05.jpg"
   ]
 }

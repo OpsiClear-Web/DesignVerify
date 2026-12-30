@@ -112,22 +112,29 @@ uv run designverify self-verify --with-benchmark
 
 In a checkout with Chrome, run `uv run --locked tools/field_benchmark.py` offline. It scores [saved observations](../field/observations.json) against [blind labels](../field/review.json), then renders isolated specimens and checks each replay outcome against the [reviewed baseline](../field/baseline.json). A gain elsewhere cannot offset a regression. **Replay tests the detectors, not field recall.**
 
-**2026-12-30 field sample.** We remeasured frozen HTML and same-origin CSS offline in script-free Chrome, at the same sample locations for both visits. The assisted visit added `--pixels` and the 31 [originally approved resource grants](../field/assets.json) for 10 named sites. The [roster](../field/sites.json) covers the original 30 sites plus 70 more: 100 unique host–document pairs across 27 categories, with 171 documented exclusions. This convenience sample is not the held-out Gate #4 corpus. We did not test live deployments or scripted behaviour.
+**2026-12-30 field sample.** The [roster](../field/sites.json) covers 100 unique host–document pairs across 27 categories, with 171 documented exclusions. Each comparison uses the same frozen HTML, same-origin CSS and locations in script-free Chrome. The assisted visit adds `--pixels` and [exact resource grants](../field/assets.json) on 43 sites. Of 133 grants, 67 stylesheets and 54 images loaded, ten supplied only dimensions and two image requests were cancelled. This convenience sample is not the held-out Gate #4 corpus or a test of scripted behaviour.
 
-Two AI reviewers independently agreed on 1,290 of 1,290 pseudonymous cases without detector information. No humans reviewed them. These were 990 of 1,515 eligible text styles and contexts plus 300 document probes. The labels were:
+Compared with the [earlier observations](https://github.com/OpsiClear-Web/DesignVerify/tree/e31e28dfde75e4d634bebb8b133c5ff953b369f8/field), 90 sites were remeasured: 63 had identical HTML and CSS digests and 27 had new HTML but identical CSS, document facts, text paths and sampled styles. Ten retained their earlier observations: Delhi University timed out and nine others no longer matched the inputs. The 12 additional exact detections include seven on identical source digests. The comparison includes new grants, not just detector changes.
+
+Two AI reviewers independently agreed on all 1,290 pseudonymous cases without detector information. All questions, labels and isolated replay outcomes matched the previous panel. No humans reviewed them. These were 990 of 1,515 eligible text styles and contexts plus 300 document probes. The labels were:
 
 - 1,209 clear and 73 faults: 69 low-contrast flat colour pairs, three missing root `lang` attributes and one zoom restriction. There were no title faults, so title recall is unknown.
 - Four unknown viewport settings, two low-contrast samples with unresolved decorative status and two native disabled exemptions. Both exemptions were retained.
 
 | Observation | Faults detected | Contrast detected | Missed (REVIEW / UNKNOWN) | False alarms | Confirmed clear |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Field, default | 19 / 73 | 15 / 69 | 27 / 27 | 0 | 663 / 1,209 |
-| Field, pixels and approved resources | 23 / 73 | 19 / 69 | 23 / 27 | 0 | 710 / 1,209 |
+| Field, default | 19 / 73 | 15 / 69 | 30 / 24 | 0 | 660 / 1,209 |
+| Field, pixels and approved resources | 35 / 73 | 31 / 69 | 5 / 33 | 0 | 895 / 1,209 |
 | Isolated offline replay | 73 / 73 | 69 / 69 | 0 / 0 | 0 | 1,207 / 1,209 |
 
-Both field visits detected all four document faults. Every miss concerned contrast. In the assisted visit, missing styles left 23 faults at REVIEW. Of the 27 UNKNOWN, 15 lacked media, five involved overlap and seven had pixel readings not comparable to the labelled flat pair. Inspect `field_reading` and `assisted_reading` in `--json`: actual paint over an image cannot validate a different flat background. Neither REVIEW nor UNKNOWN counts as confirmed clear.
+Both visits detected all four document faults. The assisted visit retained every previous direct decision. Three previously clear JMA samples now require image dimensions to rule out shadows; they remain UNKNOWN by default and were confirmed clear with the approved files.
 
-Assisted coverage, including unsampled runs, was 14,124 of 20,999 text runs and 5,793 of 11,313 controls. No site was measured completely. Of the previous 381 cases, 377 matched by facts and path and had identical replay outcomes. Four contexts changed from hidden hints to active links and were reviewed again. These are not detector gains.
+Use `assisted_misses` in `--json` to distinguish two reasons for the 38 unmatched fault labels:
+
+- **Different rendering (31).** Six pixel measurements were below the limit, 14 met it, and 11 changed CSS pairs met it. These readings describe the actual sampled rendering, not the labelled flat pair. None earns credit against a different reference.
+- **Incomplete evidence (7).** Two missing styles, two symbols needing interpretation, two skipped text nodes and one overlapping graphic. Inspect `field_reading` and `assisted_reading` by case ID. Neither REVIEW nor UNKNOWN means confirmed clear.
+
+Assisted coverage, including unsampled runs, was 13,944 of 20,360 text runs and 7,698 of 10,779 controls. No site was measured completely.
 
 **Refresh the evidence.** Work in a separate checkout, retaining the approved baseline for comparison.
 

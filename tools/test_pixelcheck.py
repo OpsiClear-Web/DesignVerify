@@ -134,6 +134,25 @@ class PixelCheckTests(unittest.TestCase):
         changed_stroke = (2, 1, b"\x01\0\0\x38\x32\x20")
         self.assertIsNone(pixelcheck.sample_box_contrast(backdrop, "#000000", rect, ink_imgs=(changed_stroke, light)))
 
+    def test_subpixel_roundoff_only_applies_to_channels_without_ink(self):
+        rect = {"x": 0, "y": 0, "w": 1, "h": 1}
+        hidden = (1, 1, bytes.fromhex("665561"))
+
+        def sample(black, white):
+            masks = (1, 1, bytes.fromhex(black)), (1, 1, bytes.fromhex(white))
+            return pixelcheck.sample_box_contrast(hidden, "#665561", rect, ink_imgs=masks)
+
+        # Image-backed button: only blue stayed at 0x60. Use the actual hidden
+        # colour for contrast, not the value from either mask.
+        for black, white in (("384960", "d7a060"), ("675460", "6754ff")):
+            with self.subTest(black=black, white=white):
+                run = sample(black, white)
+                self.assertEqual((run["samples_n"], run["worst_bg"], run["min_ratio"]), (1, "#665561", 1))
+        self.assertIsNone(sample("674960", "d7a060"))  # red below its lower bound by one
+        self.assertIsNone(sample("384960", "d75460"))  # green above its upper bound by one
+        self.assertIsNone(sample("38495f", "d7a05f"))  # stationary blue off by two
+        self.assertIsNone(sample("384962", "d7a060"))  # reversed blue bounds
+
     def test_missing_ink_or_incompatible_frames_cannot_settle_contrast(self):
         white = (2, 2, b"\xff" * 12)
         black = (2, 2, b"\0" * 12)

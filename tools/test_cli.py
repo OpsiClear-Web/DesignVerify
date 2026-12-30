@@ -240,15 +240,54 @@ class CommandTests(unittest.TestCase):
     def test_grants_require_static_public_pixel_checks_without_echoing_urls(self):
         asset = "https://cdn.invalid/theme?key=private-canary"
         target = "https://page.invalid/"
-        for flags in ((), ("--pixels", "--live")):
-            errors = StringIO()
-            with redirect_stderr(errors), self.assertRaises(SystemExit):
-                cli.main(["check", target, "--asset", asset, *flags])
-            self.assertNotIn("private-canary", errors.getvalue())
+        for option in (("--asset", asset), ("--asset-plan", "private-canary.json")):
+            for flags in ((), ("--pixels", "--live")):
+                errors = StringIO()
+                with redirect_stderr(errors), self.assertRaises(SystemExit):
+                    cli.main(["check", target, *option, *flags])
+                self.assertNotIn("private-canary", errors.getvalue())
         for source, url in (("local.html", asset), (target, "https://private-canary@cdn.invalid/logo.png")):
             error = self.command("check", source, "--pixels", "--asset", url, "--json", invalid=True)
             self.assertIn("--asset", error)
             self.assertNotIn("private-canary", error)
+
+    def test_asset_plan_requires_a_remote_static_page_and_a_new_private_file(self):
+        folder = self._folder()
+        plan = folder / "private-canary.json"
+        for source, args in (("local.html", ()), ("http://page.invalid/", ()), ("https://page.invalid/", ("--root", "."))):
+            error = self.command("check", source, "--pixels", "--asset-plan", str(plan), *args, "--json", invalid=True)
+            self.assertIn("--asset-plan", error)
+            self.assertNotIn("private-canary", error)
+            self.assertFalse(plan.exists())
+        plan.write_bytes(b"private-canary")
+        for name in (str(plan), str(plan.with_suffix(".txt")), r"\\private-canary\share\plan.json"):
+            error = self.command("check", "https://page.invalid/", "--pixels", "--asset-plan", name, "--json", invalid=True)
+            self.assertIn("local", error)
+            self.assertNotIn("private-canary", error)
+        self.assertEqual(plan.read_bytes(), b"private-canary")
+
+    def test_asset_plan_keeps_queries_out_of_reports_and_cannot_overwrite_a_racing_file(self):
+        folder = self._folder()
+        plan, report = folder / "private-canary.json", folder / "check.html"
+        url = "https://cdn.invalid/stylesheet?key=private-canary"
+        args = ("check", "https://page.invalid/", "--pixels", "--asset-plan", str(plan), "--json", "--include-names")
+
+        def inspect(*_, _asset_plan, **options):
+            _asset_plan.update(candidates=dict(stylesheet=[url], image=[]))
+            if not options.get("screenshot"):
+                plan.write_bytes(b"concurrent writer")
+            return dict(scope="Static", counts=dict(FAIL=1, UNKNOWN=0, REVIEW=0, text_runs=1, targets=0),
+                        looks=[], names={}, findings=[dict(status="FAIL", rule="color-contrast", where="p",
+                                                         observed="2:1", expected="4.5:1", next="Darken the text.")])
+
+        with patch("pagecheck.inspect_page", inspect):
+            raw = self.command(*args, "--report", str(report), expected=1)
+            self.assertNotIn("private-canary", raw + report.read_text(encoding="utf-8"))
+            self.assertEqual(json.loads(raw)["verdict"], "failed")
+            self.assertEqual(json.loads(plan.read_text(encoding="utf-8"))["candidates"]["stylesheet"], [url])
+            plan.unlink()
+            self.assertNotIn("private-canary", self.command(*args, invalid=True))
+            self.assertEqual(plan.read_bytes(), b"concurrent writer")
 
     def test_saved_grants_do_not_authorize_a_recheck(self):
         folder = self._folder()

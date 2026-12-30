@@ -389,6 +389,67 @@ class FieldBenchmarkTests(unittest.TestCase):
                                       weight=400, dv="FAIL", disposition="violation") | change
             self.assertEqual(field_benchmark._outcomes(obs, assisted=True), {"test/t01": "UNKNOWN"})
 
+    def test_assisted_misses_separate_rendered_alarms_from_incomplete_evidence(self):
+        flat = self._observation()["samples"][0]["assisted"]
+        pixel = dict(flat, method="pixel", match="pixel", mode="bg_sample")
+        clear = dict(dv="CLEAR", disposition=None, reason="meets-limit")
+        unknown = dict(method="none", match="unmeasured", dv="UNKNOWN", disposition="unresolved")
+        readings = {
+            "image": dict(pixel, background=["#eeeeee"], ratio=policy.contrast("#888888", "#eeeeee")),
+            "dark": dict(pixel, background=["#000000"], ratio=policy.contrast("#888888", "#000000"), **clear),
+            "bold": dict(flat, match="style", weight=700),
+            "large": dict(flat, match="style", text_px=24, limit=3, **clear),
+            "styles": dict(flat, dv="REVIEW", disposition="unresolved", reason="styles"),
+            "provisional": dict(flat, match="style", foreground="#000000", ratio=21, limit=None,
+                                dv="UNKNOWN", disposition=None, reason="styles"),
+            "media": dict(unknown, reason="media"),
+            "overlap": dict(unknown, reason="overlap"),
+            "estimate": dict(pixel, mode="fg_diff", dv="REVIEW", disposition="unresolved", reason="effect"),
+            "hit": flat,
+            "unlabelled": pixel,
+        }
+        cases, labels, results = {}, {}, {}
+        for sid, reading in readings.items():
+            obs = self._observation()
+            obs["id"] = sid
+            obs["samples"][0]["assisted"] = reading
+            field_benchmark._blind_site({"id": sid}, obs)
+            key = f"{sid}/t01"
+            labels[key] = "unknown" if sid == "unlabelled" else "fault"
+            results[key] = field_benchmark._outcomes(obs, assisted=True)[key]
+            cases[key] = {"assisted": results[key], "assisted_reading": reading}
+        labels["image/lang"] = "fault"
+        results["image/lang"] = "CLEAR"
+        cases["image/lang"] = {"assisted": "CLEAR"}
+        score = field_benchmark._score(labels, results)
+        self.assertEqual(score["aggregate"]["rates"]["recall"]["value"], 1 / 11)
+        self.assertEqual(field_benchmark._assisted_misses(score["ids"]["fn"], cases), {
+            "different_rendering": {"count": 4, "ids": {
+                "pixel_low": ["image/t01"], "pixel_clear": ["dark/t01"],
+                "changed_css_low": ["bold/t01"], "changed_css_clear": ["large/t01"]}},
+            "incomplete": {"count": 5, "ids": {
+                "missing_styles": ["styles/t01", "provisional/t01"], "missing_media": ["media/t01"],
+                "overlap": ["overlap/t01"], "other": ["estimate/t01"]}},
+            "other_decisions": {"count": 1, "ids": {"clear": ["image/lang"], "exempt": []}},
+        })
+
+    def test_direct_readings_require_consistent_rendered_evidence(self):
+        obs = self._observation()
+        sample = obs["samples"][0]
+        pixel = dict(sample["assisted"], method="pixel", match="pixel", mode="bg_sample")
+        for change in ({"mode": None}, {"mode": "fg_diff"}, {"reason": "effect"}, {"ratio": 2},
+                       {"limit": 5}, {"text_px": 24}, {"background": ["#000000"]},
+                       {"background": ["#000000", "#ffffff"]}, {"background": ["#ffffff80"]},
+                       {"match": "style", "method": "css", "weight": 700},
+                       {"dv": "CLEAR", "disposition": None, "reason": "meets-limit", "ratio": 21}):
+            sample["assisted"] = pixel | change
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                field_benchmark._blind_site({"id": "store"}, obs)
+        sample["assisted"] = pixel
+        obs["assisted"]["gaps"] = ["styles"]
+        with self.assertRaisesRegex(ValueError, "conflicting direct"):
+            field_benchmark._blind_site({"id": "store"}, obs)
+
     def test_field_grants_only_change_the_assisted_visit_not_sample_selection(self):
         url, sheet, extra = "https://source.example/", "https://source.example/site.css", "https://cdn.example/extra.css"
         body = (f'<!doctype html><html lang="en"><title>Orders</title><link rel="stylesheet" href="{sheet}">'

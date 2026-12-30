@@ -135,8 +135,12 @@ def _arguments(argv):
                              help="attach deductive, inductive, abductive and analogical diagnosis")
     check.add_argument("--asset", dest="assets", action="append", metavar="HTTPS_URL",
                        help="with --pixels on public HTTPS, allow one exact linked or imported stylesheet "
-                            "(4 MiB each, 8 MiB granted CSS total), static PNG/JPEG or simple SVG viewBox (size only); "
-                            "repeat for each URL (up to 32, no credentials, ports, fragments or wildcards)")
+                            "(4 MiB each, 8 MiB granted CSS total), static PNG/JPEG/WebP or simple path SVG "
+                            "(other supported SVGs: size only); repeat for each URL "
+                            "(up to 32, no credentials, ports, fragments or wildcards)")
+    check.add_argument("--asset-plan", metavar="FILE.json",
+                       help="with --pixels on public HTTPS, write missing stylesheet and image URLs to a new local file; "
+                            "keep query strings private, review before using --asset. Grants nothing.")
     check.add_argument("--no-observations", action="store_true",
                        help="omit raw `observations` from --json output")
     check.add_argument("--summary", action="store_true",
@@ -368,8 +372,9 @@ def _arguments(argv):
     if args.command == "check":
         if args.steps and not args.live:
             check.error("--steps requires --live")
-        if args.assets and (args.live or not args.pixels):
-            check.error("--asset requires --pixels and cannot be used with --live")
+        if (args.assets or args.asset_plan is not None) and (args.live or not args.pixels):
+            option = "--asset-plan" if args.asset_plan is not None else "--asset"
+            check.error(f"{option} requires --pixels and cannot be used with --live")
     if args.command == "diagnose":
         if args.steps and not args.live:
             diagnose_cmd.error("--steps requires --live")
@@ -453,6 +458,10 @@ def main(argv=None):
             import mcp_server
 
             return mcp_server.main()
+        plan_output = None
+        if args.command == "check" and args.asset_plan is not None:
+            plan_output = _file(args.asset_plan, (".json",), new=True)
+            args._asset_plan = {}
         report, code = dispatch_report(args)
         if isinstance(report, bytes):
             if args.output is not None:
@@ -486,6 +495,8 @@ def main(argv=None):
                     rules_meta=report.get("rules"),
                 )
             _save(out_path, html_out.encode("utf-8"))
+        if plan_output is not None:
+            _save(plan_output, json.dumps(args._asset_plan, indent=2, allow_nan=False).encode("utf-8"))
         if getattr(args, "sarif", False):
             import ci_report
 

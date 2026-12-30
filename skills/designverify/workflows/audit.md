@@ -14,7 +14,8 @@ Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every 
    - If it uses files from above its folder, such as `../site.css`, add `--root SITE_FOLDER` to every `check` and `audit`.
    - Extend static checks when needed:
      - `--pixels` samples rendered gradients, CSS effects and the actual browser canvas. Static checks leave text over omitted images unmeasured.
-     - For a public HTTPS `check --pixels`, add `--asset URL` for each authorized stylesheet or PNG/JPEG needed to reproduce the background. Never grant a URL just because the page names it. Check the actual loads, not just the requested URLs. No scripts run in this mode.
+     - For public HTTPS, `uv run designverify check URL --pixels --asset-plan assets.json` lists eligible missing stylesheets and images in a new local file, separate from the report. Keep it private: queries can be sensitive. Discovery grants nothing, makes no extra requests and leaves rendering script-free.
+     - Have the user review the exact URLs. Retry with `--asset URL` only for explicitly approved public, non-sensitive files (32 total). Never grant the whole list automatically. Use a fresh plan for newly revealed imports. Check actual loads and failed grants: static PNG, JPEG, WebP and some simple path SVGs can supply pixels; other supported SVGs supply geometry only. Report missing paint as unmeasured. See [asset limits](../../../docs/measurements.md#inspect-one-page).
      - `uv run designverify check page.html --ax` inspects Chrome's full accessibility tree via CDP (catches shadow DOM and complex ARIA gaps).
      - `--sarif` writes SARIF 2.1.0 JSON for CI code scanning, `--baseline PREV.json` filters a regression-only comparison, and `--report OUT.html` writes a self-contained annotated HTML report. Keep the unfiltered report for the audit.
      - `--summary` (on `check --json`) omits bulky raw `observations` and rule metadata to guard agent context.

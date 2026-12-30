@@ -137,6 +137,8 @@ def _measure(args, target, profile, *, touch, root, looks, steps):
             options["ax"] = True
         if getattr(args, "assets", None):
             options["assets"] = args.assets
+        if getattr(args, "_asset_plan", None) is not None:
+            options["_asset_plan"] = args._asset_plan
         if getattr(args, "report", None) and not getattr(args, "start", None):
             options["screenshot"] = True
         report = pagecheck.inspect_page(target, profile, **options)
