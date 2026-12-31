@@ -2631,19 +2631,76 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         }
         return sharedSize(parent);
     });
-    function localScrim(box, el, s) {
+    const straightFlow = once(el => {
+        const s = getComputedStyle(el), style = sizing(el), width = style?.get('width');
+        return inFlow(el) && s.cssFloat === 'none' && !(parseFloat(s.marginLeft) < 0 || parseFloat(s.marginRight) < 0) &&
+            (width?.value === 'auto' || definite(width)) && stableLimit(style, 'width') && !contained(el) &&
+            s.columnCount === 'auto' && s.columnWidth === 'auto' && s.contentVisibility === 'visible' &&
+            s.perspective === 'none' && s.transformStyle === 'flat' && s.backgroundImage === 'none' &&
+            s.backgroundAttachment === 'scroll' && fragmentsOf(el).length === 1 && !Element.prototype.getAnimations.call(el).length;
+    });
+    // The clip must belong to a block around the missing file, not to the
+    // replaced element itself. No positioned descendant may escape that clip.
+    function clippedPicture(el) {
+        const outer = getComputedStyle(el);
+        if (matches(el, photos) || !/^(?:hidden|clip)$/.test(outer.overflowY) || !clips(outer, 'Y')) return false;
+        for (;;) {
+            const s = getComputedStyle(el), held = pictured.get(el);
+            if (s.display !== 'block' || s.position !== 'static' || !straightFlow(el) || s.filter !== 'none' ||
+                s.boxShadow !== 'none' || s.outlineStyle !== 'none' || s.webkitBoxReflect !== 'none') return false;
+            if (!held.size) return tagOf(el) === 'img';
+            if (childrenOf(el).length !== 1) return false;
+            el = held.keys().next().value;
+        }
+    }
+    // A single earlier block may change height, translating a whole card.
+    // Prove its width through to the root and its height independently: fixed
+    // or a share of a width-sized CSS aspect box, never a file's fallback ratio.
+    const belowClippedPicture = once(base => {
+        const height = sizing(base)?.get('height');
+        if (!definite(height)) return false;
+        const ratioBox = height.unit === 'percent' && parentOf(base);
+        let earlier = false;
+        for (let at = base; at; at = parentOf(at)) {
+            if (!straightFlow(at)) return false;
+            const s = getComputedStyle(at), style = sizing(at), min = style.get('min-height');
+            if (s.maxHeight !== 'none' || min.value !== 'auto' && min.unit !== 'px') return false;
+            if (at === base) {
+                if (s.position !== 'relative' || !/^(?:block|flex)$/.test(s.display)) return false;
+            } else if (style.get('height').value !== 'auto' ||
+                !/^(?:block|list-item|grid)$/.test(s.display) && !(earlier && s.display === 'flex')) return false;
+            if (at === ratioBox ? !definite(style.get('width')) || !/^\d/.test(s.aspectRatio) : s.aspectRatio !== 'auto') return false;
+            const held = pictured.get(at);
+            if (!held?.size) continue;
+            if (held.size !== 1) return false;
+            const [first, reach] = held.entries().next().value;
+            if (reach) return false;
+            if (earlier) continue;
+            if (at === ratioBox || s.display !== 'block' || sharedSize(at) ||
+                Node.prototype.compareDocumentPosition.call(first, base) !== Node.DOCUMENT_POSITION_FOLLOWING ||
+                !clippedPicture(first)) return false;
+            earlier = true;
+        }
+        return earlier;
+    });
+    function localScrim(box, el, s, line) {
         const other = box.el;
         if (!(other instanceof HTMLElement)) return false;
         const within = contains(other, el);
         const parent = within ? other : parentOf(other), base = within ? other : offsetParent(other);
-        if (!base || !contains(parent, el) || !contains(base, parent) || pictured.has(base) || sharedSize(base)) return false;
+        if (!base || !contains(parent, el) || !contains(base, parent) || pictured.has(base)) return false;
         if (within ? !box.extra || s.position !== 'relative'
             : s.position === 'absolute' ? parent !== base : !box.extra || s.position !== 'static') return false;
+        const shared = sharedSize(base);
+        if (shared && (live || box.extra || !loadedPhoto(other) || !still(s) || s.offsetPath !== 'none' ||
+            s.backgroundAttachment !== 'scroll' || s.backgroundImage !== 'none' || s.opacity !== '1' || s.filter.includes('opacity(') ||
+            !/^rgb\(/.test(s.backgroundColor) && !/^rgb\(/.test(getComputedStyle(base).backgroundColor) ||
+            !covers(box.rect, line) || !covers(rectOf(base), line) || !belowClippedPicture(base))) return false;
         // The hit stack identifies a pseudo-element by its host. Prove that
         // the label's positive context isn't trapped beneath the decoration.
         let raised = false;
         for (let at = el; at !== parent; at = parentOf(at)) {
-            if (anchor(at) === root) return false;
+            if (anchor(at) === root || shared && !straightFlow(at)) return false;
             if (!box.extra) continue;
             const text = getComputedStyle(at);
             if (raised && (text.position !== 'static' || text.zIndex !== 'auto' || text.isolation !== 'auto' ||
@@ -2668,7 +2725,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         // are in the screenshot. Never use that to excuse a missing layer.
         if (reason && (reason !== 'effect' || ancestorReason(parentOf(other)) || complexEffect(s, other) ||
             native(other, s) || !pointFilter.test(s.filter))) return false;
-        if ((reason || box.extra) && (!localScrim(box, el, s) || Element.prototype.getAnimations.call(other).length)) return false;
+        if ((reason || box.extra) && (!localScrim(box, el, s, line) || Element.prototype.getAnimations.call(other).length)) return false;
         if (s.pointerEvents !== 'none') return beneath(box, line, el);
         // Include a pointer-transparent layer in hit testing without changing [style]
         // selectors. Absence from the resulting stack isn't evidence that it's below.
@@ -2852,24 +2909,30 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const style = sheet.cssRules[0].style, dpr = win.devicePixelRatio;
         const paintedFrame = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
         const valid = ink.map(() => true);
-        function checkFrame(fill) {
+        function checkFrame(fill, stable = valid) {
             if (innerWidth !== win.innerWidth || innerHeight !== win.innerHeight || scrollX !== win.scrollX ||
-                scrollY !== win.scrollY || dpr !== win.devicePixelRatio || contrastOnly && !contrastOnly.stable()) return valid.fill(false);
+                scrollY !== win.scrollY || dpr !== win.devicePixelRatio || contrastOnly && !contrastOnly.stable()) return stable.fill(false);
             for (let i = 0; i < ink.length; i++) {
-                if (!valid[i]) continue;
+                if (!stable[i]) continue;
                 const {node, el, lines, text} = ink[i], cand = pixelCandidates[i];
                 const s = getComputedStyle(el), now = linesOf(node, el);
-                valid[i] = node.isConnected && parentOf(node) === el && node.data === text && hex(s.color) === cand.foreground &&
+                stable[i] = node.isConnected && parentOf(node) === el && node.data === text && hex(s.color) === cand.foreground &&
                     parseFloat(s.fontSize) === cand.text_px && Number(s.fontWeight) === cand.weight &&
-                    hex(s.webkitTextFillColor) === fill && s.textShadow === 'none' && lines.length === now.length &&
+                    hex(s.webkitTextFillColor) === (fill ?? cand.foreground) && s.textShadow === 'none' && lines.length === now.length &&
                     lines.every((r, j) => covers(r, now[j]) && covers(now[j], r)) && (!ink[i].partial || ink[i].partial.stable());
             }
         }
-        let previous;
-        samplePage.ink = async fill => {
+        let previous, original;
+        samplePage.ink = async (fill, verifyOriginal = false) => {
             if (fill) {
                 if (previous) checkFrame(previous);
-                else sheets.push(sheet);
+                else {
+                    if (verifyOriginal) {
+                        original = valid.slice();
+                        checkFrame(null, original);
+                    }
+                    sheets.push(sheet);
+                }
                 style.setProperty('-webkit-text-fill-color', fill, 'important');
                 style.setProperty('text-shadow', 'none', 'important');
                 await paintedFrame();
@@ -2889,7 +2952,15 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 delete samplePage.ink;
                 await paintedFrame();
             }
-            return {valid, dpr, width: clip?.width ?? innerWidth, height: clip?.height ?? innerHeight};
+            // Without an earlier original, the caller can check one restored exposure.
+            // Its stability affects only the optional stroke, not the preceding masks.
+            if (verifyOriginal && !clip && valid.some(Boolean)) samplePage.ink = () => {
+                delete samplePage.ink;
+                checkFrame(null);
+                return valid;
+            };
+            return {valid, dpr, width: clip?.width ?? innerWidth, height: clip?.height ?? innerHeight,
+                ...!clip && {scroll_x: scrollX, scroll_y: scrollY, original}};
         };
     }
     if (contrastOnly) return {runs, unread, pixel_candidates: pixelCandidates, clip};

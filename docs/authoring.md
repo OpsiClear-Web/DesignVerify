@@ -112,13 +112,13 @@ uv run designverify self-verify --with-benchmark
 
 In a checkout with Chrome, run `uv run --locked tools/field_benchmark.py` offline. It scores [saved observations](../field/observations.json) against [blind labels](../field/review.json), then renders isolated specimens and checks each replay outcome against the [reviewed baseline](../field/baseline.json). A gain elsewhere cannot offset a regression. **Replay tests the detectors, not field recall.**
 
-**2026-12-30 field capture.** The [roster](../field/sites.json) covers 100 unique host–document pairs across 27 categories, with 171 documented exclusions. This convenience sample is not the held-out Gate #4 corpus or a test of scripted behaviour. Each pair of visits uses the same frozen HTML, same-origin CSS and locations in script-free Chrome. The assisted visit adds `--pixels` and, on 44 sites, 138 [exact resource grants](../field/assets.json): 69 stylesheets, one explicitly approved redirect destination, two font loads and 66 images. Of the images, 54 painted, ten supplied only dimensions and two requests failed or were cancelled.
+**Field captures, 2026-12-30 and 2026-12-31.** The [roster](../field/sites.json) covers 100 unique host–document pairs across 27 categories, with 171 documented exclusions. This convenience sample is not the held-out Gate #4 corpus or a test of scripted behaviour. Each pair of visits uses the same frozen HTML, same-origin CSS and locations in script-free Chrome. The assisted visit adds `--pixels` and, on 44 sites, 138 [exact resource grants](../field/assets.json): 69 stylesheets, one explicitly approved redirect destination, two font loads and 66 images. Of the images, 54 painted, ten supplied only dimensions and two requests failed or were cancelled.
 
-Compared with the [previous capture](https://github.com/OpsiClear-Web/DesignVerify/tree/dbaa581940fb9da27606a37553274706c9c7f7fc/field), 13 sites had new paired visits: every site with skipped text, a symbol or an overlap in any selected assisted case, plus Delhi University. Nine had identical HTML and CSS hashes. Four had new HTML but unchanged CSS, document facts, text paths and sampled styles.
+Both visits were repeated for all ten sites with stored assisted pixel readings (118 samples, including 22 pixel readings). Compared with the [previous capture](https://github.com/OpsiClear-Web/DesignVerify/tree/a599dbd66f0c4942a54020729f288dde009f07c2/field), five had identical HTML and CSS hashes. That includes only the verified archived version of Adafruit, as the live page had rotated its product images. The other five had new HTML but unchanged CSS hashes, document facts, text paths and sampled styles. Approved asset hashes and availability matched on all ten. Scores, case decisions and coverage were unchanged.
 
 Across all 100 sites, including cases not selected for scoring, the assisted visit measured 13,955 of 20,363 text runs and 7,918 of 10,584 controls. That left 6,408 runs and 2,666 controls unmeasured. No site was measured completely.
 
-**Scored cases.** Two fresh AI reviewers independently agreed on all 1,290 pseudonymous cases without seeing detector results. All questions and labels matched the previous panel. No humans reviewed them. The cases covered 990 of 1,515 eligible text styles and contexts plus 300 document probes. The labels were:
+**Scored cases.** Two new AI reviewers independently matched the previous labels on all 1,290 pseudonymous cases without seeing detector results. No humans reviewed them. The cases covered 990 of 1,515 eligible text styles and contexts plus 300 document probes. The labels were:
 
 - 1,209 clear and 73 faults: 69 low-contrast flat colour pairs, three missing root `lang` attributes and one zoom restriction. There were no title faults, so title recall is unknown.
 - Four unknown viewport settings, two low-contrast samples with unresolved decorative status and two native disabled exemptions. Both exemptions were retained.
@@ -129,16 +129,18 @@ Across all 100 sites, including cases not selected for scoring, the assisted vis
 | Field, pixels and approved resources | 38 / 73 | 34 / 69 | 3 / 32 | 0 | 906 / 1,209 |
 | Isolated offline replay | 73 / 73 | 69 / 69 | 0 / 0 | 0 | 1,207 / 1,209 |
 
-Both visits detected all four document faults. Default and replay scores were unchanged. The assisted visit retained every previous direct decision, increasing exact detections from 35 to 38 and confirmed clear cases from 895 to 906.
+**Rendered failures and reference matches.** The 38 assisted detections are 34 contrast matches plus all four document faults. In `--json`, `rendered_failures` indexes all 40 direct text contrast failures among the selected assisted samples, not every failure on the pages. Its `exact` and `not_comparable` groups each give a `count` and `ids`:
 
-Three of the seven previously incomplete cases now match the labelled faults, all on unchanged HTML and CSS hashes:
+- **`exact` (34).** The measured colours matched the labelled pair. For `ruby/t01`, only unobstructed ink measured 2.04:1 against 3:1. Independent checks confirmed the background, glyph masks, typography and colours. The overlapping area remains UNKNOWN.
+- **`not_comparable` (6).** The rendered text failed against a different background. These are not extra reference detections. The plain-text report lists them too. Separate captures isolating one text node at a time confirmed at least one fully painted stroke pixel below the limit in each case.
 
-- **Delhi University.** With both the original stylesheet URL and its versioned redirect destination approved, two text samples measured 1.97:1 and 2.12:1 against 4.5:1.
-- **`ruby/t01`.** Visible, uncovered ink measured 2.04:1 against 3:1. This partial pixel measurement counted only because independent checks confirmed the CSS background, glyph masks, typography and an exact match to the labelled colours. The overlapping area remains UNKNOWN.
+Locate the text with `rendered_failures.references[case_id].where` and compare the original typography with `cases[case_id].assisted_reading`. Its [`ink_witness`](measurements.md#inspect-one-page), when present, shows one failing stroke pixel, not necessarily the minimum across antialiased edges.
 
-In `--json`, `assisted_misses` groups the 35 unmatched fault labels. None remains in the incomplete evidence group. Inspect `field_reading` and `assisted_reading` by case ID. Neither REVIEW nor UNKNOWN means confirmed clear.
+For example, `material/t01` was labelled white on white. The rendered minimum was about 3.05:1 against 4.5:1. In the fragment with that minimum, 23 of 74 solid stroke pixels fell below the limit, including white on `#899194` at about 3.21:1. The rendering fails, but the original flat pair remains UNKNOWN in the field score.
 
-- **Different rendering (31).** Six pixel measurements were below the limit, 14 met it, and 11 changed CSS pairs met it. These readings describe the actual sampled rendering, not the labelled flat pair. None earns credit against a different reference.
+**Unmatched references.** In `--json`, `assisted_misses` groups the 35 unmatched fault labels. Neither REVIEW nor UNKNOWN means confirmed clear.
+
+- **Different rendering (31).** These include the six failures above, 14 pixel readings that met the limit and 11 changed CSS pairs that met it. None measures the labelled flat pair.
 - **Non-rendered text (2, `nonrendered`).** `harvard/t01` had a 0 px font size and no positive area. An ancestor of `brooklyn/t02` had `display: none`.
 - **Custom symbols (2, `custom_glyph`).** The `go/t06` arrow measured 4.48:1 and the `nsw-design/t01` check mark 2.74:1. The 3:1 limit applies only if the symbol is essential. Separate visual inspection found that each repeated adjacent words describing the action or guidance in this state. That observation does not grant an automatic exemption or change the REVIEW / UNKNOWN scores.
 

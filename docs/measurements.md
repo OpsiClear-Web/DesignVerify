@@ -35,6 +35,11 @@ A static capture can wait up to two seconds for a simple CSS fade-in or slide-in
 Opt-in flags extend `check` beyond static flat-colour checks:
 
 - `--pixels` samples rendered backgrounds such as gradients, CSS effects and the browser canvas (`color-contrast`, `audit: pixel-contrast`). When a page supplies no opaque backing, this measures the pixels behind the text in that rendering; it doesn't assume a white background. Text that depends on an omitted image stays unmeasured. If a loaded image covers the bottom of the letters, unobstructed ink above it can establish a contrast **FAIL**, never a pass. With `partial: true`, the rest still counts as unmeasured.
+
+  **Find a failing stroke.** Only a direct **FAIL** can include `ink_witness` in JSON. The reported worst contrast can be lower than the witness `ratio` because the checker also samples backgrounds under partially painted letter edges. The witness marks a solid stroke pixel below the limit. It shows the original opaque `ink` unchanged and responds to black and white test fills. Hiding the ink reveals the `background` at that exact spot.
+
+  In the `width` × `height` viewport screenshot at `dpr`, count `x` device pixels right and `y` down from the top left (0, 0). The scroll offsets `scroll_x`, `scroll_y` are in CSS pixels. For the fragment with the worst reading, `solid_pixels` counts solid stroke pixels and `below_pixels` counts those below the limit. One confirms a fault. Neither count measures coverage of the whole label or page. A missing witness isn't a pass.
+
 - For a **public HTTPS page**, use `check URL --pixels --asset-plan FILE.json` to find missing stylesheets, fonts and images. The plan makes no extra requests, grants no permissions and doesn't change how the page renders. It goes in a **new local file**, not the normal report. Existing files won't be overwritten. Keep it private: exact URLs can include sensitive query strings.
 
   ```sh

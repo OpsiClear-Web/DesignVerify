@@ -11,6 +11,7 @@ import asyncio
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+from math import isclose
 from pathlib import Path
 import re
 
@@ -18,8 +19,10 @@ from playwright.async_api import Error, async_playwright
 
 import catalog
 import chrome
+import measure
 import pagecheck
-from primitives import nonblank, parse_json
+import policy
+from primitives import nonblank, number, parse_json, same_state
 
 
 _FIELD = Path(__file__).resolve().parents[1] / "field"
@@ -28,6 +31,8 @@ _TAGS = ("a|abbr|address|article|aside|b|blockquote|button|caption|cite|dd|div|d
          "header|i|label|legend|li|main|mark|nav|p|q|section|small|span|strong|sub|summary|sup|td|th|time|u")
 _COUNT_KEYS = ("text_runs", "text_unmeasured", "text_skipped", "targets", "targets_unmeasured",
                "FAIL", "REVIEW", "UNKNOWN", "complete")
+_INK_INTS = ("x", "y", "width", "height", "solid_pixels", "below_pixels")
+_INK_FIELDS = {*_INK_INTS, "dpr", "scroll_x", "scroll_y", "ink", "background", "black", "white", "ratio"}
 
 
 def _nonrendered(row, where):
@@ -56,6 +61,28 @@ def _partial_ink(row, background):
             and ("css_background" not in row or row["css_background"] == background))
 
 
+def _ink_witness(reading):
+    """A solid stroke can corroborate a low minimum without being its worst pixel."""
+    w, n = reading.get("ink_witness"), reading.get("samples_n")
+    worst = reading["background"][0]
+    if (not isinstance(w, dict) or w.keys() != _INK_FIELDS or type(n) is not int
+            or any(type(w[k]) is not int for k in _INK_INTS)
+            or not (0 <= w["x"] < w["width"] and 0 <= w["y"] < w["height"])
+            or not 0 < w["below_pixels"] <= w["solid_pixels"] <= n <= w["width"] * w["height"]
+            or w["black"] != "#000000" or w["white"] != "#ffffff" or w["ink"] != reading["foreground"]
+            or any(not nonblank(c) or not re.fullmatch("#[a-f0-9]{6}", c) for c in (w["ink"], w["background"], worst))
+            or (reading.get("partial") or n == w["solid_pixels"]) and w["background"] != worst
+            or "css_background" in reading and w["below_pixels"] != w["solid_pixels"]):
+        return False
+    number(w["dpr"], "ink_witness.dpr", positive=True)
+    number(w["scroll_x"], "ink_witness.scroll_x")
+    number(w["scroll_y"], "ink_witness.scroll_y")
+    ratio = number(w["ratio"], "ink_witness.ratio")
+    actual = policy.contrast(w["ink"], w["background"])
+    return (1 <= ratio < reading["limit"] and actual < reading["limit"] and isclose(ratio, actual, rel_tol=1e-9)
+            and (ratio >= reading["ratio"] or isclose(ratio, reading["ratio"], rel_tol=1e-9)))
+
+
 def _reading(run, pixel, finding, unstyled):
     """Keep the detector's own reading even when it isn't a reading of the labelled pair."""
     if not run and not pixel:
@@ -70,18 +97,26 @@ def _reading(run, pixel, finding, unstyled):
         direct = not unstyled and pagecheck._direct_pixel(run) and run["mode"] == "bg_sample"
         reason = "styles" if unstyled or run["unstyled"] else run.get("review") or "effect"
         evidence = dict(method="pixel", mode=run["mode"], background=[run["worst_bg"]])
-        if any(k in run or k in finding for k in ("partial", "css_background")):
-            # The masked portion witnesses a failure only. Neither a passing
-            # pixel nor a finding for a different sample can certify the run.
-            if (not direct or ratio >= limit or finding.get("status") != "FAIL"
-                    or finding.get("disposition") != "violation" or finding.get("review") is not None
-                    or not _partial_ink(run, evidence["background"]) or not _partial_ink(finding, evidence["background"])
-                    or any(finding.get(k) != run.get(k) for k in
-                           ("samples_n", "foreground", "worst_bg", "min_ratio", "limit", "css_background"))):
+        partial = any(k in run or k in finding for k in ("partial", "css_background"))
+        witnessed = "ink_witness" in run or "ink_witness" in finding
+        if partial or witnessed:
+            # Neither a passing pixel nor a finding for a different sample can certify the run.
+            if (not direct or not 1 <= number(ratio, "min_ratio") < number(limit, "limit")
+                    or finding.get("status") != "FAIL" or finding.get("disposition") != "violation"
+                    or finding.get("review") is not None
+                    or any(not same_state(finding.get(k), run.get(k)) for k in
+                           ("mode", "samples_n", "foreground", "worst_bg", "min_ratio", "limit",
+                            "median_ratio", "bg_spread", "css_background", "ink_witness"))):
+                raise ValueError("Conflicting pixel evidence")
+            evidence["samples_n"] = run.get("samples_n")
+        if partial:
+            if not _partial_ink(run, evidence["background"]) or not _partial_ink(finding, evidence["background"]):
                 raise ValueError("Conflicting partial pixel evidence")
-            evidence.update(partial=True, samples_n=run["samples_n"])
+            evidence["partial"] = True
             if "css_background" in run:
                 evidence["css_background"] = run["css_background"]
+        if witnessed:
+            evidence["ink_witness"] = run.get("ink_witness")
     else:
         ratio, limit = run["ratio"], run["minimum_ratio"]
         direct = not unstyled and limit is not None
@@ -99,6 +134,11 @@ def _reading(run, pixel, finding, unstyled):
                 evidence["icon_ligature"] = run["icon_ligature"]
     evidence.update(foreground=run["foreground"], text_px=run["text_px"], weight=run["weight"],
                     ratio=ratio, limit=limit)
+    if "ink_witness" in evidence:
+        actual = measure.item_contrast(evidence)
+        if (not _ink_witness(evidence) or limit != measure.contrast_floor(evidence, run["id"])
+                or actual >= limit or not isclose(ratio, actual, rel_tol=1e-9)):
+            raise ValueError("Conflicting ink witness")
     if direct and ratio >= limit:
         return dict(evidence, dv="CLEAR", disposition=None, reason="meets-limit")
     if finding.get("status") == ("FAIL" if direct else "REVIEW"):

@@ -37,9 +37,8 @@ _STATUSES = ("FAIL", "CLEAR", "REVIEW", "UNKNOWN")
 _LABELS = ("fault", "clear", "exempt", "review", "unknown")
 _READING = {"method", "match", "reason", "dv", "disposition"}
 _MEASURED = _READING | {"background", "foreground", "text_px", "weight", "ratio", "limit"}
-_PARTIAL = {"partial", "samples_n", "css_background"}
 _READING_FIELDS = {"none": _READING | {"nonrendered_text"}, "css": _MEASURED | {"icon_ligature"},
-                   "pixel": _MEASURED | {"mode"} | _PARTIAL}
+                   "pixel": _MEASURED | {"mode", "partial", "css_background", "samples_n", "ink_witness"}}
 
 
 def _digest(value):
@@ -106,8 +105,12 @@ def _check_reading(case, sample, reading, decision, gaps):
                 or limit is not None and number(limit, "limit") <= 0
                 or status in ("FAIL", "CLEAR") and (limit is None or (status == "FAIL") != (ratio < limit))):
             raise ValueError(f"{case}: invalid contrast measurement")
-        if not _PARTIAL.isdisjoint(reading) and (status != "FAIL" or not field_capture._partial_ink(reading, layers)):
-            raise ValueError(f"{case}: conflicting partial pixel evidence")
+        witnessed = "ink_witness" in reading
+        if witnessed and (status != "FAIL" or not field_capture._ink_witness(reading)):
+            raise ValueError(f"{case}: conflicting ink witness")
+        if "partial" in reading or "css_background" in reading or "samples_n" in reading and not witnessed:
+            if status != "FAIL" or not field_capture._partial_ink(reading, layers):
+                raise ValueError(f"{case}: conflicting partial pixel evidence")
         glyph = "icon_ligature" in reading
         if glyph and (status != "REVIEW" or reading["reason"] != "symbol"
                       or not field_capture._icon_ligature(reading["icon_ligature"])):
@@ -183,7 +186,7 @@ def _blind_site(site, obs):
         hidden = sum("nonrendered_text" in s[key] for s in samples.values())
         if (hidden > counts["text_skipped"]
                 or sum("icon_ligature" in s[key] for s in samples.values()) + bool(hidden) > counts["REVIEW"]
-                or sum("partial" in s[key] for s in samples.values()) > counts["FAIL"]):
+                or sum("partial" in s[key] or "ink_witness" in s[key] for s in samples.values()) > counts["FAIL"]):
             raise ValueError(f"{sid}: more contrast evidence than captured runs or findings")
     # Commit to the complete capture (including provenance and results), but never show
     # the reviewer findings, dispositions, coverage, ratios or detector-selected subsets.
@@ -409,6 +412,24 @@ def _assisted_misses(ids, cases):
                                  ("custom_glyph", glyph), ("incomplete", incomplete), ("other_decisions", decisions))}
 
 
+def _add_readings(observations, cases):
+    """Attach readings and index direct assisted failures before flat-pair exclusions."""
+    exact, other, references = [], [], {}
+    for sid, obs in observations.items():
+        for s in obs["samples"]:
+            case = f'{sid}/{s["id"]}'
+            reading = s["assisted"]
+            cases[case].update(field_reading=dict(s["reading"], dv=s["dv"], disposition=s["disposition"]),
+                               assisted_reading=reading)
+            # Validation requires a direct CSS or background measurement for FAIL.
+            if reading["dv"] == "FAIL":
+                group = exact if reading["match"] == "exact" else other
+                group.append(case)
+                references[case] = {k: s[k] for k in _STYLE if k != "id"}
+    return {"count": len(references), "references": references,
+            "exact": {"count": len(exact), "ids": exact}, "not_comparable": {"count": len(other), "ids": other}}
+
+
 def _capture_coverage(observations, *, assisted=False):
     visits = {k: o["assisted"] for k, o in observations.items()} if assisted else observations
     counts = {k: sum(o["counts"][k] for o in visits.values()) for k in _COUNTS}
@@ -479,17 +500,47 @@ def _gate(root, observations, blind, write_baseline):
             json.dump(_baseline(blind, reviews, actual), output, indent=2, sort_keys=True)
             output.write("\n")
     cases = {k: {"field": original[k], "assisted": assisted[k], "replay": actual[k], "label": labels[k]} for k in labels}
-    for sid, obs in observations.items():
-        for s in obs["samples"]:
-            cases[f'{sid}/{s["id"]}'].update(field_reading=dict(s["reading"], dv=s["dv"], disposition=s["disposition"]),
-                                             assisted_reading=s["assisted"])
+    rendered = _add_readings(observations, cases)
     return {"schema_version": "field-benchmark/2", "passed": passed, "sites": len(blind),
             "field": field, "capture_coverage": _capture_coverage(observations), "replay": replay,
             "assisted": enhanced, "assisted_coverage": _capture_coverage(observations, assisted=True),
             "assisted_misses": _assisted_misses(enhanced["ids"]["fn"], cases),
+            "rendered_failures": rendered,
             "status_agreement": _rate(sum(actual[k] == original[k] for k in labels), len(labels)),
             "cases": cases,
             "gate": {"approved": approved_metrics, "regressions": regressions, "errors": errors}}
+
+
+def _rendered_summary(failures, cases):
+    from pixelcheck import shown_ratio
+
+    other = failures["not_comparable"]
+    print(f'Assisted rendered contrast FAILs on sampled nodes: {failures["count"]} '
+          f'({failures["exact"]["count"]} exact, {other["count"]} not comparable). '
+          'Not extra flat-pair detections or an accuracy measure.')
+    print('  See --json rendered_failures.references for text paths; cases[id].assisted_reading for measurements '
+          'and any ink_witness.')
+    if other["count"]:
+        print("  Not comparable to the reference:")
+    for case in other["ids"][:10]:
+        reading = cases[case]["assisted_reading"]
+        ref = failures["references"][case]
+        actual = f'{reading["foreground"]} on {", ".join(reading["background"])}'
+        reference = ref["bg"] if reading["foreground"] == ref["fg"].lower() else f'{ref["fg"]} on {ref["bg"]}'
+        if reading["text_px"] != ref["px"] or reading["weight"] != ref["weight"]:
+            actual += f' {reading["text_px"]}px/{reading["weight"]}'
+            reference += f' {ref["px"]}px/{ref["weight"]}'
+        ratio = shown_ratio(reading["ratio"], policy.LIMITS)
+        detail = ""
+        if ink := reading.get("ink_witness"):
+            detail = (f'; solid ink {shown_ratio(ink["ratio"], policy.LIMITS)} on {ink["background"]} '
+                      f'at viewport pixel ({ink["x"]}, {ink["y"]})')
+            if ink["scroll_x"] or ink["scroll_y"]:
+                detail += f', scroll ({ink["scroll_x"]}, {ink["scroll_y"]}) CSS px'
+        print(f'    {case} ({reading["method"]}): min {ratio} (limit {reading["limit"]:g}:1) {actual} '
+              f'vs reference {reference} ({cases[case]["label"]}){detail}')
+    if other["count"] > 10:
+        print(f'  {other["count"] - 10} more not comparable (see --json)')
 
 
 def _summary(report):
@@ -515,6 +566,7 @@ def _summary(report):
     for name, group in report["assisted_misses"].items():
         counts = ", ".join(f'{key.replace("_", " ")}={len(ids)}' for key, ids in group["ids"].items())
         print(f'  {name.replace("_", " ")}={group["count"]}: {counts}')
+    _rendered_summary(report["rendered_failures"], report["cases"])
     print("Source-page coverage:", report["capture_coverage"]["counts"])
     print("Assisted coverage:", report["assisted_coverage"]["counts"])
     print("Sites with gaps:", report["capture_coverage"]["sites_with_gap"])

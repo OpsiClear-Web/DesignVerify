@@ -417,27 +417,55 @@ class FieldBenchmarkTests(unittest.TestCase):
             "faint": dict(symbol, match="style", icon_ligature=dict(glyph, aria_hidden=True),
                           foreground="#aaaaaa", ratio=policy.contrast("#aaaaaa", "#ffffff")),
             "fallback": symbol,
-            "hit": flat,
+            "hit": dict(pixel, match="exact", partial=True, samples_n=8, css_background=["#ffffff"]),
             "unlabelled": pixel,
+            "smaller": dict(pixel, samples_n=14, ink_witness=dict(
+                x=75, y=19, width=800, height=600, dpr=1, scroll_x=0, scroll_y=200, ink="#888888",
+                background="#281f28", black="#000000", white="#ffffff", ratio=policy.contrast("#888888", "#281f28"),
+                solid_pixels=10, below_pixels=9)),
         }
-        cases, labels, results = {}, {}, {}
+        observations, cases, labels, results = {}, {}, {}, {}
         for sid, reading in readings.items():
             obs = self._observation()
             obs["id"] = sid
             obs["samples"][0]["assisted"] = reading
+            if sid == "smaller":
+                # Originally large, clear text; assisted typography needs a higher floor.
+                obs["samples"][0].update(px=24, dv="CLEAR", disposition=None)
+                obs["samples"][0]["reading"].update(text_px=24, limit=3, reason="meets-limit")
+                obs["counts"] = dict(obs["counts"], FAIL=0)
             if reading["dv"] == "REVIEW":
                 obs["assisted"]["counts"] = dict(obs["counts"], REVIEW=1, FAIL=0,
                                                   text_runs=int(reading["method"] != "none"),
                                                   text_skipped=int(reading["reason"] == "skipped"))
             field_benchmark._blind_site({"id": sid}, obs)
             key = f"{sid}/t01"
-            labels[key] = "unknown" if sid == "unlabelled" else "fault"
+            observations[sid] = obs
+            labels[key] = {"unlabelled": "unknown", "smaller": "clear"}.get(sid, "fault")
             results[key] = field_benchmark._outcomes(obs, assisted=True)[key]
-            cases[key] = {"assisted": results[key], "assisted_reading": reading}
+            cases[key] = {"assisted": results[key], "label": labels[key]}
         labels["image/lang"] = "fault"
         results["image/lang"] = "CLEAR"
         cases["image/lang"] = {"assisted": "CLEAR"}
         score = field_benchmark._score(labels, results)
+        failures = field_benchmark._add_readings(observations, cases)
+        self.assertEqual(failures["exact"], {"count": 1, "ids": ["hit/t01"]})
+        self.assertEqual(failures["not_comparable"], {
+            "count": 4, "ids": ["image/t01", "bold/t01", "unlabelled/t01", "smaller/t01"]})
+        self.assertEqual(failures["count"], 5)
+        self.assertEqual(set(failures["references"]), {"hit/t01", "image/t01", "bold/t01", "unlabelled/t01", "smaller/t01"})
+        self.assertEqual(failures["references"]["smaller/t01"], {
+            "where": sample["where"], "tag": "p", "context": "text", "fg": "#888888", "bg": "#ffffff",
+            "weight": 400, "px": 24})
+        self.assertEqual(cases["smaller/t01"]["assisted"], "UNKNOWN")
+        self.assertEqual((score["aggregate"]["tp"], score["aggregate"]["fp"]), (1, 0))
+        out = StringIO()
+        with redirect_stdout(out):
+            field_benchmark._rendered_summary(failures, cases)
+        line = next(line for line in out.getvalue().splitlines() if "smaller/t01" in line)
+        for fact in (f'min {pixel["ratio"]:.2f}:1 (limit 4.5:1)', "#888888 on #ffffff 16px/400",
+                     "reference #ffffff 24px/400", "solid ink <4.5:1 on #281f28", "(75, 19)", "scroll (0, 200)"):
+            self.assertIn(fact, line)
         self.assertEqual(score["aggregate"]["rates"]["recall"]["value"], 1 / 17)
         self.assertEqual((results["hidden/t01"], results["glyph/t01"], results["faint/t01"]),
                          ("REVIEW", "REVIEW", "UNKNOWN"))
@@ -523,6 +551,93 @@ class FieldBenchmarkTests(unittest.TestCase):
             field_benchmark._blind_site({"id": "store"}, obs)
         report["findings"] = []
         self.assertNotIn("icon_ligature", field_capture._readings(report, {path})[path])
+
+    @staticmethod
+    def _ink_witness():
+        return dict(x=0, y=15, width=20, height=16, dpr=1.25, scroll_x=-.5, scroll_y=120,
+                    ink="#888888", background="#ffffff", black="#000000", white="#ffffff",
+                    ratio=policy.contrast("#888888", "#ffffff"), solid_pixels=3, below_pixels=3)
+
+    def test_ink_witness_requires_the_same_light_pixel_failure_and_never_supplies_flat_proof(self):
+        obs = self._observation()
+        sample = obs["samples"][0]
+        path, ink = sample["where"], self._ink_witness()
+        paint = dict(scheme="light", foreground=sample["fg"], worst_bg=sample["bg"], limit=4.5,
+                     min_ratio=ink["ratio"], mode="bg_sample", samples_n=5)
+        run = dict(paint, id=path, text_px=16, weight=400, review=None, needs_fg_diff=False, unstyled=False)
+        finding = dict(paint, rule="color-contrast", audit="pixel-contrast", where=path,
+                       status="FAIL", disposition="violation")
+
+        def extract(pixel, fail):
+            report = {"observations": {"text_runs": [], "pixel_runs": [pixel]}, "findings": [fail]}
+            reading = field_capture._readings(report, {path})[path]
+            reading["match"] = field_capture._match(sample, reading)
+            return reading
+
+        plain = extract(run, finding)
+        self.assertEqual((plain["dv"], plain["match"]), ("FAIL", "pixel"))
+        self.assertNotIn("ink_witness", plain)
+        self.assertNotIn("samples_n", plain)
+        run["ink_witness"] = finding["ink_witness"] = ink
+        for scope in ({}, {"partial": True}, {"partial": True, "css_background": [sample["bg"]]}):
+            reading = extract(run | scope, finding | scope)
+            sample["assisted"] = reading
+            blind = field_benchmark._blind_site({"id": "store"}, obs)
+            self.assertNotIn("ink_witness", json.dumps(blind))
+            self.assertEqual((reading["ink_witness"], reading["samples_n"]), (ink, 5))
+            self.assertEqual(field_benchmark._outcomes(obs, assisted=True)["store/t01"],
+                             "FAIL" if "css_background" in scope else "UNKNOWN")
+        for change in ({"where": path.replace("[0]", "[1]")}, {"scheme": "dark"}, {"status": "REVIEW"},
+                       {"review": "symbol"}, {"disposition": "unresolved"}, {"samples_n": 4}, {"mode": "fg_diff"},
+                       {"worst_bg": "#eeeeee"}, {"ink_witness": dict(ink, x=1)}, {"ink_witness": dict(ink, x=False)}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                extract(run, finding | change)
+        for change in ({"min_ratio": 1}, {"limit": 5}, {"ink_witness": dict(ink, text="private")},
+                       {"partial": True, "css_background": [sample["bg"]], "ink_witness": dict(ink, below_pixels=1)}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                extract(run | change, finding | change)
+        del finding["ink_witness"]
+        with self.assertRaises(ValueError):
+            extract(run, finding)
+
+    def test_ink_witness_rechecks_the_stroke_not_just_the_worst_background(self):
+        obs = self._observation()
+        sample = obs["samples"][0]
+        ink = self._ink_witness()
+        # A responsive fringe can have a lower minimum than any solid pixel.
+        pixel = dict(sample["assisted"], method="pixel", match="pixel", mode="bg_sample",
+                     background=["#eeeeee"], ratio=policy.contrast("#888888", "#eeeeee"), samples_n=5)
+        reading = dict(pixel, ink_witness=ink)
+        sample["assisted"] = reading
+        field_benchmark._blind_site({"id": "store"}, obs)
+        self.assertEqual(field_benchmark._outcomes(obs, assisted=True)["store/t01"], "UNKNOWN")
+        for change in ({"x": False}, {"x": -1}, {"x": 20}, {"y": 16}, {"width": 0}, {"height": 16.0},
+                       {"dpr": True}, {"dpr": 0}, {"scroll_x": float("inf")}, {"scroll_y": None},
+                       {"ink": "#999999"}, {"background": "#FFFFFF"}, {"background": "#ffffffff"},
+                       {"black": "#000001"}, {"white": "#fffffe"}, {"ratio": True}, {"ratio": pixel["ratio"]},
+                       {"solid_pixels": 6}, {"below_pixels": True}, {"below_pixels": 0}, {"below_pixels": 4},
+                       {"width": 1, "height": 4, "y": 0}, {"text": "private"},
+                       {"background": "#dddddd", "ratio": policy.contrast("#888888", "#dddddd")},
+                       {"background": "#000000", "ratio": policy.contrast("#888888", "#000000")}):
+            sample["assisted"] = dict(pixel, ink_witness=ink | change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                field_benchmark._blind_site({"id": "store"}, obs)
+        for change in ({"ink_witness": None}, {"samples_n": True}, {"samples_n": 3}, {"partial": True},
+                       {"css_background": ["#eeeeee"]}, {"match": "exact"}, {"foreground": "#88888880"},
+                       {"mode": "fg_diff"}, {"dv": "REVIEW", "disposition": "unresolved"}):
+            sample["assisted"] = reading | change
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                field_benchmark._blind_site({"id": "store"}, obs)
+        for invalid in (pixel, dict(sample["reading"], dv="FAIL", disposition="violation", ink_witness=ink),
+                        dict(method="none", match="unmeasured", dv="UNKNOWN", disposition=None,
+                             reason="no-measurement", ink_witness=ink)):
+            sample["assisted"] = invalid
+            with self.assertRaises(ValueError):
+                field_benchmark._blind_site({"id": "store"}, obs)
+        sample["assisted"] = reading
+        obs["assisted"]["counts"] = dict(obs["counts"], FAIL=0)
+        with self.assertRaises(ValueError):
+            field_benchmark._blind_site({"id": "store"}, obs)
 
     def test_partial_ink_only_credits_a_failure_on_the_independently_matched_pair(self):
         obs = self._observation()

@@ -815,31 +815,57 @@ def _inside_pixels(rect, dpr):
                 h=floor((rect["y"] + rect["h"]) * dpr) - y)
 
 
-def _partial_failure(row):
+def _direct_failure(row):
     return (_direct_pixel(row) and row["mode"] == "bg_sample" and row["samples_n"] > 0
             and row["min_ratio"] < row["limit"])
 
 
-def _visible_ink(row, rect, css, original, hidden, masks):
-    """Anchor the measured minimum in a fully responding stroke of the original ink."""
+def _visible_ink(row, rect, cand, original, hidden, masks, frame):
+    """Locate the lowest solid stroke, which need not be the antialiased minimum."""
     if original[:2] != hidden[:2]:
-        return False
-    stride = 3 * hidden[0]
-    start = rect["y"] * stride + 3 * rect["x"]
-    rows = range(start, start + rect["h"] * stride, stride)
+        return
+    partial = cand.get("partial")
+    width, height, bg = hidden
+    x0, y0, x1, y1 = pixelcheck._box_coords(width, height, rect, 1 if partial else frame["dpr"], inset=False)
+    stride = 3 * width
+    rows = range(y0 * stride + 3 * x0, y1 * stride + 3 * x0, stride)
     ink, backing = bytes.fromhex(row["foreground"][1:]), bytes.fromhex(row["worst_bg"][1:])
-    black, white = masks
-    if not any(black[2].startswith(b"\0\0\0", i) and white[2].startswith(b"\xff\xff\xff", i)
-               and original[2].startswith(ink, i) and hidden[2].startswith(backing, i)
-               for offset in rows for i in range(offset, offset + 3 * rect["w"], 3)):
-        return False
-    row["partial"] = True
-    # A matching worst pixel alone cannot establish the original CSS layer.
-    if css == [row["worst_bg"]]:
-        scan = backing * rect["w"]
-        if all(hidden[2].startswith(scan, offset) for offset in rows):
-            row["css_background"] = css
-    return True
+    black, white = masks[0][2], masks[1][2]
+    luminance = policy.luminance(row["foreground"])
+    best, index = row["limit"], None
+    solid = below = 0
+    last = None
+    for offset in rows:
+        i, end = offset, offset + 3 * (x1 - x0)
+        while (i := black.find(b"\0\0\0", i, end)) >= 0:
+            if i % 3 == 0 and white.startswith(b"\xff\xff\xff", i) and original[2].startswith(ink, i):
+                solid += 1
+                if last is None or not bg.startswith(last, i):
+                    last = bg[i:i + 3]
+                    ratio = policy.luminance_ratio(luminance, policy.luminance(tuple(last)))
+                if ratio < row["limit"]:
+                    below += 1
+                    # A cropped strip must still anchor the exact measured minimum.
+                    if ratio < best and (not partial or last == backing):
+                        best, index = ratio, i
+            i += 3 - i % 3  # A run of zero bytes can start between pixels.
+    if index is None:
+        return
+    y, x = divmod(index // 3, width)
+    row["ink_witness"] = dict(
+        x=x, y=y, width=width, height=height, dpr=frame["dpr"], scroll_x=frame["scroll_x"], scroll_y=frame["scroll_y"],
+        ink="#" + original[2][index:index + 3].hex(), background="#" + bg[index:index + 3].hex(),
+        black="#" + black[index:index + 3].hex(), white="#" + white[index:index + 3].hex(),
+        ratio=best, solid_pixels=solid, below_pixels=below,
+    )
+    if partial:
+        row["partial"] = True
+        # A matching worst pixel alone cannot establish the original CSS layer.
+        css = cand.get("css_background")
+        if css == [row["worst_bg"]]:
+            scan = backing * rect["w"]
+            if all(bg.startswith(scan, offset) for offset in rows):
+                row["css_background"] = css
 
 
 async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
@@ -852,70 +878,84 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
         shot = await send("Page.captureScreenshot", {"format": "png", "fromSurface": True, "optimizeForSpeed": True})
         return base64.b64decode(shot["data"])
 
+    # Clips used for live state comparisons are not viewport coordinates.
+    witness = not unstyled and not screen.get("clip") and any(
+        not c["needs_fg_diff"] and c.get("review") is None and policy.colour(c["foreground"]) for c in cands)
     # Real foreground differences are review-only. For known ink, two contrasting
     # fills locate the actual glyphs even where the original ink was invisible.
+    masks = None
     try:
         fg = await screenshot() if any(c["needs_fg_diff"] or c.get("partial") for c in cands) else None
-        hidden = await evaluate("samplePage.ink('#00000000')")
+        hidden = await evaluate("samplePage.ink('#00000000', true)" if fg and witness else "samplePage.ink('#00000000')")
         if not hidden["active"]:
             return []
         bg = await screenshot()
-        masks = None
         if hidden["direct"] and (await evaluate("samplePage.ink('#000000')"))["direct"]:
             black = await screenshot()
             if (await evaluate("samplePage.ink('#ffffff')"))["direct"]:
                 masks = black, await screenshot()
     finally:
-        frame = await evaluate("samplePage.ink(null)")
+        deferred = masks is not None and witness and fg is None
+        frame = await evaluate("samplePage.ink(null, true)" if deferred else "samplePage.ink(null)")
     if not any(frame["valid"]):
         return []
-    dpr = frame["dpr"]
-    bg_img = pixelcheck.decode_png(bg)
-    if bg_img[:2] != (round(frame["width"] * dpr), round(frame["height"] * dpr)):
-        return []
-    fg_img = pixelcheck.decode_png(fg) if fg is not None else None
-    ink_imgs = tuple(map(pixelcheck.decode_png, masks)) if masks else None
     resolved = []
-    for cand, stable in zip(cands, frame["valid"]):
-        if not stable or (ink_imgs is None and not cand["needs_fg_diff"]):
-            continue
-        partial = cand.get("partial")
-        if partial and (unstyled or cand["needs_fg_diff"] or cand.get("review") is not None):
-            continue
-        worst = None
-        for rect in cand["fragments"]:
-            if partial:
-                rect = _inside_pixels(rect, dpr)
-            res = pixelcheck.sample_box_contrast(
-                bg_img, cand["foreground"], rect, dpr=1 if partial else dpr,
-                fg_img=fg_img if cand["needs_fg_diff"] else None,
-                ink_imgs=None if cand["needs_fg_diff"] else ink_imgs,
-            )
-            if res is None:
-                worst = None
-                break
-            if worst is None or res["min_ratio"] < worst["min_ratio"]:
-                worst = res
-        if worst is None:
-            continue
-        floor = pixelcheck.contrast_floor(cand["text_px"], cand["weight"], bounds)
-        row = {
-            "id": cand["id"],
-            "where": cand["where"],
-            "scheme": scheme,
-            "foreground": cand["foreground"],
-            "text_px": cand["text_px"],
-            "weight": cand["weight"],
-            "limit": floor,
-            "review": cand.get("review"),
-            "needs_fg_diff": cand["needs_fg_diff"],
-            "unstyled": unstyled,
-            **worst,
-        }
-        if partial and (not _partial_failure(row) or
-                        not _visible_ink(row, rect, cand.get("css_background"), fg_img, bg_img, ink_imgs)):
-            continue
-        resolved.append(row)
+    try:
+        dpr = frame["dpr"]
+        bg_img = pixelcheck.decode_png(bg)
+        if bg_img[:2] != (round(frame["width"] * dpr), round(frame["height"] * dpr)):
+            return []
+        fg_img = pixelcheck.decode_png(fg) if fg is not None else None
+        ink_imgs = tuple(map(pixelcheck.decode_png, masks)) if masks else None
+        for i, (cand, stable) in enumerate(zip(cands, frame["valid"])):
+            if not stable or (ink_imgs is None and not cand["needs_fg_diff"]):
+                continue
+            partial = cand.get("partial")
+            if partial and (unstyled or cand["needs_fg_diff"] or cand.get("review") is not None):
+                continue
+            worst = None
+            for rect in cand["fragments"]:
+                if partial:
+                    rect = _inside_pixels(rect, dpr)
+                res = pixelcheck.sample_box_contrast(
+                    bg_img, cand["foreground"], rect, dpr=1 if partial else dpr,
+                    fg_img=fg_img if cand["needs_fg_diff"] else None,
+                    ink_imgs=None if cand["needs_fg_diff"] else ink_imgs,
+                )
+                if res is None:
+                    worst = None
+                    break
+                if worst is None or res["min_ratio"] < worst["min_ratio"]:
+                    worst, fragment = res, rect
+            if worst is None:
+                continue
+            row = {
+                "id": cand["id"],
+                "where": cand["where"],
+                "scheme": scheme,
+                "foreground": cand["foreground"],
+                "text_px": cand["text_px"],
+                "weight": cand["weight"],
+                "limit": pixelcheck.contrast_floor(cand["text_px"], cand["weight"], bounds),
+                "review": cand.get("review"),
+                "needs_fg_diff": cand["needs_fg_diff"],
+                "unstyled": unstyled,
+                **worst,
+            }
+            if witness and _direct_failure(row) and policy.colour(row["foreground"]):
+                if deferred:
+                    # Only a direct low reading needs the restored viewport. Reuse it for this screen.
+                    fg = await screenshot()
+                    frame["original"] = await evaluate("samplePage.ink()")
+                    deferred = False
+                    fg_img = pixelcheck.decode_png(fg)
+                if frame["original"][i]:
+                    _visible_ink(row, fragment, cand, fg_img, bg_img, ink_imgs, frame)
+            if not partial or row.get("partial"):
+                resolved.append(row)
+    finally:
+        if deferred:
+            await evaluate("delete samplePage.ink")
     # A demonstrated fault in part of the ink never settles the covered part.
     if ids := [row["id"] for row in resolved if not row.get("partial")]:
         screen["pixel_ids"] = ids
@@ -949,8 +989,10 @@ def merge_pixel_runs(report, pixel_runs, bounds):
     dedup = {}
     for row in pixel_runs:
         # A stylesheet can be reported missing after the screenshots.
-        if row.get("partial") and not _partial_failure(row):
-            continue
+        if (row.get("partial") or "ink_witness" in row) and not _direct_failure(row):
+            row.pop("ink_witness", None)
+            if row.get("partial"):
+                continue
         key = row["scheme"], row["id"]
         if key not in dedup or priority(row) < priority(dedup[key]):
             dedup[key] = row
@@ -966,16 +1008,25 @@ def merge_pixel_runs(report, pixel_runs, bounds):
         med = pixelcheck.shown_ratio(row["median_ratio"], bounds)
         prefix = "dark scheme: " if row["scheme"] == "dark" else ""
         scope = "minimum on the visible portion only" if row.get("partial") else "worst-case pixel"
+        observed = f"{prefix}{scope} {shown} (median {med} over {row['samples_n']} px)"
+        witness = row.get("ink_witness")
+        if witness:
+            stroke = pixelcheck.shown_ratio(witness["ratio"], bounds)
+            observed += (f"; solid ink {stroke} at viewport pixel ({witness['x']}, {witness['y']}), "
+                         f"scroll ({witness['scroll_x']}, {witness['scroll_y']}) CSS px; "
+                         f"{witness['below_pixels']} of {witness['solid_pixels']} solid pixels below the limit")
         report["findings"].append({
             "status": status,
             "rule": "color-contrast",
             "audit": "pixel-contrast",
             **({"review": review} if review else {}),
-            **({"partial": True, "mode": row["mode"], "samples_n": row["samples_n"]} if row.get("partial") else {}),
+            **({"partial": True} if row.get("partial") else {}),
+            **({"mode": row["mode"], "samples_n": row["samples_n"]} if witness or row.get("partial") else {}),
+            **({"ink_witness": witness} if witness else {}),
             **({"css_background": row["css_background"]} if "css_background" in row else {}),
             "where": row["id"],
             "scheme": row["scheme"],
-            "observed": f"{prefix}{scope} {shown} (median {med} over {row['samples_n']} px)",
+            "observed": observed,
             "expected": f"at least {row['limit']:g}:1",
             "next": _PIXEL_NEXT[review],
             "min_ratio": row["min_ratio"],

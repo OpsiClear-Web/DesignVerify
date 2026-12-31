@@ -1408,6 +1408,7 @@ class PageObservationTests(LocalPage):
         self.assertEqual((dark["scheme"], light["scheme"]), ("dark", "light"))
         self.assertLess(light["min_ratio"], 4.5)
         self.assertGreater(dark["min_ratio"], 4.5)
+        self.assertNotIn("ink_witness", dark)
         self.assertEqual([f["scheme"] for f in self.found(report, "color-contrast", "FAIL")], ["light"])
 
     def test_unclear_input_purposes_prompt_one_review_per_field_without_disclosure(self):
@@ -2640,6 +2641,72 @@ class PageObservationTests(LocalPage):
         self.assertEqual(pix["counts"]["text_unmeasured"], 0)
         self.assertEqual(pix["counts"]["text_coverage"], 1.0)
 
+    def test_pixel_witness_distinguishes_a_solid_stroke_from_a_lower_antialiased_edge(self):
+        from pixelcheck import decode_png
+        from policy import contrast
+
+        tab = self.wait(self.wait(self.browser.new_context(offline=True, viewport=dict(width=240, height=96))).new_page())
+        self.addCleanup(lambda: self.wait(tab.context.close()))
+        self.wait(tab.set_content(page("body {margin:0; height:200px} div {color:black; font:bold 40px/64px Arial}",
+                                       "<div>Observe</div>")))
+        source = "\n".join((ROOT / "tools" / name).read_text(encoding="utf-8") for name in ("colour.js", "pagecheck.js"))
+        self.wait(tab.evaluate("() => {" + source + "\nglobalThis.samplePage = samplePage;}"))
+        session = self.wait(tab.context.new_cdp_session(tab))
+        bounds = pagecheck.limits(TARGETS)
+
+        # Use Chrome's actual glyph geometry, not font- or OS-specific coordinates.
+        width, height, rgb = decode_png(self.wait(tab.screenshot()))
+        pixels = [(x, y) for y in range(12, 52) for x in range(140)]
+        edge = next(p for p in pixels if 32 < rgb[3 * (p[1] * width + p[0])] < 224)
+        cores = [p for p in pixels if rgb.startswith(b"\0\0\0", 3 * (p[1] * width + p[0]))]
+
+        def spot(point, colour):
+            x, y = point
+            return f"linear-gradient({colour},{colour}) {x}px {y}px/1px 1px no-repeat,"
+
+        def read(spots, *, change=None):
+            self.wait(tab.locator("div").evaluate("(el, bg) => {el.style.color = '#eee'; el.style.background = bg}", spots + "black"))
+            screen = self.wait(tab.evaluate("samplePage(window, {floor:24, pixels:true})"))
+
+            async def send(method, options):
+                if change and await tab.evaluate("getComputedStyle(document.querySelector('div')).webkitTextFillColor === 'rgb(238, 238, 238)'"):
+                    # Disturb the original exposure only, not the earlier mask measurement.
+                    if change == "paint":
+                        await tab.evaluate("document.body.style.opacity = '0.5'")
+                        image = await session.send(method, options)
+                        await tab.evaluate("document.body.style.opacity = ''")
+                        return image
+                    await tab.evaluate("scrollBy(0, 1)")
+                return await session.send(method, options)
+
+            row, = self.wait(pagecheck.capture_pixel_runs(send, tab.evaluate, screen, "light", bounds, False))
+            self.assertEqual((row["min_ratio"], row["worst_bg"]), (1, "#eeeeee"))
+            return row
+
+        fringe = spot(edge, "#eee")
+        self.assertNotIn("ink_witness", read(fringe))
+        spots = fringe + spot(cores[0], "#aaa") + spot(cores[-1], "#bbb")
+        row = read(spots)
+        witness = row["ink_witness"]
+        self.assertEqual((witness["x"], witness["y"]), cores[-1])
+        self.assertEqual((witness["width"], witness["height"], witness["dpr"]), (width, height, 1))
+        self.assertEqual((witness["ink"], witness["background"], witness["black"], witness["white"]),
+                         ("#eeeeee", "#bbbbbb", "#000000", "#ffffff"))
+        self.assertEqual(witness["ratio"], contrast("#eeeeee", "#bbbbbb"))
+        self.assertGreater(witness["ratio"], row["min_ratio"])
+        self.assertEqual(witness["below_pixels"], 2)
+        self.assertGreater(witness["solid_pixels"], 2)
+        self.assertLessEqual(witness["solid_pixels"], row["samples_n"])
+        self.assertNotIn("ink_witness", read(spots, change="paint"))
+        self.assertNotIn("ink_witness", read(spots, change="scroll"))
+
+        # A missing sheet discovered later invalidates the provisional stroke.
+        report = dict(observations={}, findings=[], counts={"REVIEW": 0})
+        pagecheck.merge_pixel_runs(report, [dict(row, unstyled=True)], bounds)
+        self.assertNotIn("ink_witness", report["observations"]["pixel_runs"][0])
+        self.assertNotIn("ink_witness", report["findings"][0])
+        self.assertEqual(report["findings"][0]["status"], "REVIEW")
+
     def test_pixel_contrast_uses_the_loaded_sibling_picture_and_scrim(self):
         black = make_png(1, 1, [(0, 0, 0)])
         html = page("""
@@ -2823,6 +2890,40 @@ class PageObservationTests(LocalPage):
                 self.assertEqual(report["counts"]["text_unmeasured"], 1)
                 self.assertFalse(report["observations"].get("pixel_runs"))
 
+    def test_an_earlier_clipped_picture_can_translate_but_not_resize_an_independent_card(self):
+        url = "https://cdn.invalid/card.png"
+        files = {url: make_png(1, 1, [(255, 255, 255)])}
+        css = """
+            main {display:flex; flex-direction:column; min-height:100vh}
+            article {width:100%; max-width:320px}
+            header {overflow:hidden}
+            header div {max-height:90px}
+            header img {display:block; width:100%; height:auto}
+            section {display:grid; margin-top:20px}
+            section div {width:100%; aspect-ratio:4/1}
+            a {display:flex; position:relative; overflow:hidden; width:100%; height:100%}
+            a img {position:absolute; inset:0; width:100%; height:100%; background:black; filter:brightness(.6)}
+            b {position:relative; color:white; font:700 24px/48px Arial}
+        """
+        body = f"""
+            <main><article>
+            <header><div><img alt="" width="500" height="100" src="missing.jpg"></div></header>
+            <section><div><a href="/offer"><img alt="" src="{url}"><b>See offer</b></a></div></section>
+            </article></main>
+        """
+        report, _ = self._granted(page(css, body), [url], files)
+        pixel, = report["observations"]["pixel_runs"]
+        fault, = self.found(report, "color-contrast", "FAIL")
+        self.assertEqual((fault["where"], pixel["ink_witness"]["background"]), (pixel["id"], "#999999"))
+        self.assertFalse(report["counts"]["complete"])  # The earlier picture is still missing.
+        for change in ("header {overflow:visible}", "header div {float:left; width:100%}",
+                       "article {width:fit-content}", "section div {height:100%; min-height:80px; aspect-ratio:auto}",
+                       "section div {transform:translateY(8px)}", "a img {background:linear-gradient(black,white) fixed}"):
+            with self.subTest(change):
+                report, _ = self._granted(page(css + change, body), [url], files)
+                self.assertEqual(report["counts"]["text_unmeasured"], 1)
+                self.assertFalse(report["observations"].get("pixel_runs"))
+
     def test_an_ancestor_decoration_needs_an_unbroken_positive_label_context(self):
         html = page("""
             section {display:flex;position:relative;height:64px;background:white}
@@ -2910,6 +3011,10 @@ class PageObservationTests(LocalPage):
             self.assertEqual((fault["mode"], fault["samples_n"]), (run["mode"], run["samples_n"]))
             self.assertEqual(fault["min_ratio"], run["min_ratio"])
             self.assertLess(fault["min_ratio"], fault["limit"])
+            witness = run["ink_witness"]
+            self.assertEqual(fault["ink_witness"], witness)
+            self.assertEqual((witness["background"], witness["ratio"]), (run["worst_bg"], run["min_ratio"]))
+            self.assertEqual(witness["solid_pixels"], witness["below_pixels"])
         self.assertEqual((report["counts"]["text_runs"], report["counts"]["text_unmeasured"]), (0, 5))
         self.assertFalse(report["counts"]["complete"])
         overlap, = [f for f in self.found(report, "color-contrast", "UNKNOWN") if f.get("reason") == "overlap"]
@@ -2945,16 +3050,21 @@ class PageObservationTests(LocalPage):
     def test_pixel_contrast_checks_every_line_and_preserves_current_color(self):
         html = page("""
             p {margin:0; white-space:pre-line; color:white; background:linear-gradient(black 24px, white 24px)}
+            .first {font:bold 28px/40px Arial; background:linear-gradient(white 40px, black 40px)}
             .same {color:black; background:linear-gradient(currentColor,currentColor); transition:all 5s}
             .edge {color:#6c7b67; background:linear-gradient(white,white)}
-            """, '<p>Readable\nInvisible</p><p class="same">Black on black</p><p class="edge">Near miss</p>')
+            .tint {color:#0001; background:linear-gradient(white,white)}
+            """, '<p class="first">Invisible\nReadable</p><p>Readable\nInvisible</p>'
+                 '<p class="same">Black on black</p><p class="edge">Near miss</p><p class="tint">Pale</p>')
         report = self.check(html, pixels=True)
-        lines, same, edge = report["observations"]["pixel_runs"]
+        first, lines, same, edge, tint = report["observations"]["pixel_runs"]
         self.assertEqual((lines["min_ratio"], lines["worst_bg"]), (1, "#ffffff"))
+        self.assertLess(first["ink_witness"]["y"], 16 + 40)
         self.assertEqual((same["min_ratio"], same["worst_bg"]), (1, "#000000"))
         self.assertLess(edge["min_ratio"], 4.5)
+        self.assertNotIn("ink_witness", tint)
         self.assertEqual({f["where"] for f in self.found(report, "color-contrast", "FAIL")},
-                         {r["id"] for r in (lines, same, edge)})
+                         {r["id"] for r in (first, lines, same, edge, tint)})
 
     def test_pixel_contrast_does_not_promote_fancy_ink_or_bypass_effects(self):
         html = page("""
@@ -2966,19 +3076,29 @@ class PageObservationTests(LocalPage):
         report = self.check(html, pixels=True)
         faded, = report["observations"]["pixel_runs"]
         self.assertTrue(faded["needs_fg_diff"])
+        self.assertNotIn("ink_witness", faded)
         self.assertEqual(report["counts"]["text_unmeasured"], 2)
         self.assertEqual([f["status"] for f in report["findings"] if f.get("audit") == "pixel-contrast"], ["REVIEW"])
 
     def test_pixel_contrast_keeps_the_worst_screen_and_doubts(self):
         html = page("""
             body {height:1600px; background:linear-gradient(black 800px, white 800px)}
-            p {position:fixed; left:40px; top:160px; color:white}
+            p {position:fixed; left:40px; top:160px; margin:0; color:white; font:bold 28px/32px Arial}
             button {background:linear-gradient(white,white); color:white; border:none}
             """, '<p>Fixed label</p><button aria-disabled="true">Maybe inactive</button>'
                  '<button disabled>Inactive</button>')
         report = self.check(html, pixels=True)
         fixed, pending = report["observations"]["pixel_runs"]
         self.assertEqual((fixed["min_ratio"], pending["review"]), (1, "aria-disabled"))
+        witness = fixed["ink_witness"]
+        self.assertEqual((witness["scroll_x"], witness["scroll_y"]), (0, 700))
+        self.assertTrue(160 <= witness["y"] < 192)
+        self.assertEqual((witness["ink"], witness["background"], witness["ratio"]), ("#ffffff", "#ffffff", 1))
+        self.assertNotIn("ink_witness", pending)
+        fail, = self.found(report, "color-contrast", "FAIL")
+        self.assertEqual((fail["ink_witness"], fail["mode"], fail["samples_n"]), (witness, fixed["mode"], fixed["samples_n"]))
+        self.assertIn(f"viewport pixel ({witness['x']}, {witness['y']})", fail["observed"])
+        self.assertIn("scroll (0, 700) CSS px", fail["observed"])
         self.assertEqual([(f["where"], f["status"]) for f in report["findings"] if f.get("audit") == "pixel-contrast"],
                          [(fixed["id"], "FAIL"), (pending["id"], "REVIEW")])
 
