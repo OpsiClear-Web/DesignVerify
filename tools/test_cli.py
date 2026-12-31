@@ -269,11 +269,15 @@ class CommandTests(unittest.TestCase):
     def test_asset_plan_keeps_queries_out_of_reports_and_cannot_overwrite_a_racing_file(self):
         folder = self._folder()
         plan, report = folder / "private-canary.json", folder / "check.html"
-        url = "https://cdn.invalid/stylesheet?key=private-canary"
-        args = ("check", "https://page.invalid/", "--pixels", "--asset-plan", str(plan), "--json", "--include-names")
+        sheet = "https://cdn.invalid/stylesheet?key=private-canary"
+        target = "https://cdn.invalid/v2/stylesheet?key=target-canary"
+        font = "https://cdn.invalid/face.ttf?key=font-canary"
+        args = ("check", "https://page.invalid/", "--pixels", "--asset", sheet, "--asset-plan", str(plan),
+                "--json", "--include-names")
 
         def inspect(*_, _asset_plan, **options):
-            _asset_plan.update(candidates=dict(stylesheet=[url], image=[]))
+            _asset_plan.update(candidates=dict(stylesheet=[target], font=[font], image=[]),
+                               failed_grants=dict(stylesheet=[sheet], font=[], image=[]))
             if not options.get("screenshot"):
                 plan.write_bytes(b"concurrent writer")
             return dict(scope="Static", counts=dict(FAIL=1, UNKNOWN=0, REVIEW=0, text_runs=1, targets=0),
@@ -282,9 +286,11 @@ class CommandTests(unittest.TestCase):
 
         with patch("pagecheck.inspect_page", inspect):
             raw = self.command(*args, "--report", str(report), expected=1)
-            self.assertNotIn("private-canary", raw + report.read_text(encoding="utf-8"))
+            self.assertNotIn("-canary", raw + report.read_text(encoding="utf-8"))
             self.assertEqual(json.loads(raw)["verdict"], "failed")
-            self.assertEqual(json.loads(plan.read_text(encoding="utf-8"))["candidates"]["stylesheet"], [url])
+            private = json.loads(plan.read_text(encoding="utf-8"))
+            self.assertEqual(private["candidates"], dict(stylesheet=[target], font=[font], image=[]))
+            self.assertEqual(private["failed_grants"]["stylesheet"], [sheet])
             plan.unlink()
             self.assertNotIn("private-canary", self.command(*args, invalid=True))
             self.assertEqual(plan.read_bytes(), b"concurrent writer")

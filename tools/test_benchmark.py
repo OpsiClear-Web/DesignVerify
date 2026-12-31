@@ -390,8 +390,13 @@ class FieldBenchmarkTests(unittest.TestCase):
             self.assertEqual(field_benchmark._outcomes(obs, assisted=True), {"test/t01": "UNKNOWN"})
 
     def test_assisted_misses_separate_rendered_alarms_from_incomplete_evidence(self):
-        flat = self._observation()["samples"][0]["assisted"]
+        sample = self._observation()["samples"][0]
+        flat = sample["assisted"]
         pixel = dict(flat, method="pixel", match="pixel", mode="bg_sample")
+        skipped = dict(method="none", match="unmeasured", dv="REVIEW", disposition="unresolved", reason="skipped")
+        hidden = dict(where=sample["where"], scheme="light", positive_rects=0)
+        symbol = dict(flat, dv="REVIEW", disposition="unresolved", reason="symbol", limit=3)
+        glyph = dict(glyphs=1, custom=True, token_length=9, aria_hidden=False)
         clear = dict(dv="CLEAR", disposition=None, reason="meets-limit")
         unknown = dict(method="none", match="unmeasured", dv="UNKNOWN", disposition="unresolved")
         readings = {
@@ -405,6 +410,13 @@ class FieldBenchmarkTests(unittest.TestCase):
             "media": dict(unknown, reason="media"),
             "overlap": dict(unknown, reason="overlap"),
             "estimate": dict(pixel, mode="fg_diff", dv="REVIEW", disposition="unresolved", reason="effect"),
+            "collapsed": dict(skipped, nonrendered_text=dict(hidden, reason="zero-font-size", text_px=0)),
+            "hidden": dict(skipped, nonrendered_text=dict(hidden, reason="display-none", display="none", rects=0)),
+            "skipped": skipped,
+            "glyph": dict(symbol, icon_ligature=glyph),
+            "faint": dict(symbol, match="style", icon_ligature=dict(glyph, aria_hidden=True),
+                          foreground="#aaaaaa", ratio=policy.contrast("#aaaaaa", "#ffffff")),
+            "fallback": symbol,
             "hit": flat,
             "unlabelled": pixel,
         }
@@ -413,6 +425,10 @@ class FieldBenchmarkTests(unittest.TestCase):
             obs = self._observation()
             obs["id"] = sid
             obs["samples"][0]["assisted"] = reading
+            if reading["dv"] == "REVIEW":
+                obs["assisted"]["counts"] = dict(obs["counts"], REVIEW=1, FAIL=0,
+                                                  text_runs=int(reading["method"] != "none"),
+                                                  text_skipped=int(reading["reason"] == "skipped"))
             field_benchmark._blind_site({"id": sid}, obs)
             key = f"{sid}/t01"
             labels[key] = "unknown" if sid == "unlabelled" else "fault"
@@ -422,16 +438,145 @@ class FieldBenchmarkTests(unittest.TestCase):
         results["image/lang"] = "CLEAR"
         cases["image/lang"] = {"assisted": "CLEAR"}
         score = field_benchmark._score(labels, results)
-        self.assertEqual(score["aggregate"]["rates"]["recall"]["value"], 1 / 11)
+        self.assertEqual(score["aggregate"]["rates"]["recall"]["value"], 1 / 17)
+        self.assertEqual((results["hidden/t01"], results["glyph/t01"], results["faint/t01"]),
+                         ("REVIEW", "REVIEW", "UNKNOWN"))
         self.assertEqual(field_benchmark._assisted_misses(score["ids"]["fn"], cases), {
             "different_rendering": {"count": 4, "ids": {
                 "pixel_low": ["image/t01"], "pixel_clear": ["dark/t01"],
                 "changed_css_low": ["bold/t01"], "changed_css_clear": ["large/t01"]}},
-            "incomplete": {"count": 5, "ids": {
+            "nonrendered": {"count": 2, "ids": {"display_none": ["hidden/t01"], "zero_font_size": ["collapsed/t01"]}},
+            "custom_glyph": {"count": 2, "ids": {"below_ui": ["faint/t01"], "at_or_above_ui": ["glyph/t01"]}},
+            "incomplete": {"count": 7, "ids": {
                 "missing_styles": ["styles/t01", "provisional/t01"], "missing_media": ["media/t01"],
-                "overlap": ["overlap/t01"], "other": ["estimate/t01"]}},
+                "overlap": ["overlap/t01"], "other": ["estimate/t01", "skipped/t01", "fallback/t01"]}},
             "other_decisions": {"count": 1, "ids": {"clear": ["image/lang"], "exempt": []}},
         })
+
+    def test_skipped_evidence_requires_the_same_hidden_node_not_an_exemption(self):
+        obs = self._observation()
+        sample = obs["samples"][0]
+        path = sample["where"]
+        other = path.replace("[0]", "[1]")
+        row = dict(where=path, scheme="light", reason="display-none", display="none", rects=0, positive_rects=0)
+        skipped = dict(rule="color-contrast", scheme="light", where=other, places=[other, path],
+                       reason="skipped", status="REVIEW", disposition="unresolved")
+        report = {"observations": {"text_runs": [], "nonrendered_text": [row, dict(row, where=other, scheme="dark")]},
+                  "findings": [skipped]}
+        readings = field_capture._readings(report, {path, other})
+        self.assertNotIn("nonrendered_text", readings[other])
+        reading = dict(readings[path], match="unmeasured")
+        self.assertEqual(reading["nonrendered_text"], row)
+        report["findings"] = [dict(skipped, disposition="exempt")]
+        self.assertNotIn("nonrendered_text", field_capture._readings(report, {path})[path])
+        report["findings"] = [skipped, dict(skipped, status="UNKNOWN", reason="styles", places=["document"])]
+        self.assertNotIn("nonrendered_text", field_capture._readings(report, {path})[path])
+        obs["assisted"]["counts"] = dict(obs["counts"], text_runs=0, text_skipped=1, FAIL=0, REVIEW=1)
+        for change in ({"where": other}, {"scheme": "dark"}, {"positive_rects": False}, {"positive_rects": 1},
+                       {"display": "inline"}, {"rects": 1}, {"reason": "zero-font-size", "text_px": 0}):
+            sample["assisted"] = dict(reading, nonrendered_text=row | change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                field_benchmark._blind_site({"id": "store"}, obs)
+        for change in ({"reason": "media"}, {"disposition": "exempt"}, {"dv": "UNKNOWN"}):
+            sample["assisted"] = reading | change
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                field_benchmark._blind_site({"id": "store"}, obs)
+        sample["assisted"] = reading
+        obs["assisted"]["gaps"] = ["styles"]
+        with self.assertRaises(ValueError):
+            field_benchmark._blind_site({"id": "store"}, obs)
+        obs["assisted"]["gaps"] = []
+        obs["assisted"]["counts"]["text_skipped"] = 0
+        with self.assertRaises(ValueError):
+            field_benchmark._blind_site({"id": "store"}, obs)
+
+    def test_custom_glyph_requires_browser_proof_and_an_unresolved_ui_comparison(self):
+        obs = self._observation()
+        sample = obs["samples"][0]
+        path = sample["where"]
+        glyph = dict(glyphs=1, custom=True, token_length=9, aria_hidden=False)
+        paint = dict(foreground="#888888", background=["#ffffff"], ratio=policy.contrast("#888888", "#ffffff"))
+        run = dict(paint, where=path, scheme="light", text_px=16, weight=400, minimum_ratio=None, icon_ligature=glyph)
+        finding = dict(paint, rule="color-contrast", scheme="light", where=path, status="REVIEW",
+                       disposition="unresolved", review="symbol", limit=3)
+        report = {"observations": {"text_runs": [run]}, "findings": [finding]}
+        reading = dict(field_capture._readings(report, {path})[path], match="exact")
+        sample["assisted"] = reading
+        obs["assisted"]["counts"] = dict(obs["counts"], REVIEW=1, FAIL=0)
+        blind = field_benchmark._blind_site({"id": "store"}, obs)
+        self.assertNotIn("icon_ligature", json.dumps(blind))
+        self.assertEqual(reading["icon_ligature"], glyph)
+        for change in ({"glyphs": 2}, {"glyphs": True}, {"custom": False}, {"token_length": 1},
+                       {"aria_hidden": 0}, {"token": "private"}):
+            sample["assisted"] = dict(reading, icon_ligature=glyph | change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                field_benchmark._blind_site({"id": "store"}, obs)
+        for change in ({"ratio": 2}, {"limit": 4.5}, {"reason": "unclassified"}, {"dv": "UNKNOWN"},
+                       {"dv": "CLEAR", "disposition": None, "reason": "meets-limit"},
+                       {"method": "pixel", "mode": "bg_sample", "match": "pixel"}):
+            sample["assisted"] = reading | change
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                field_benchmark._blind_site({"id": "store"}, obs)
+        sample["assisted"] = reading
+        obs["assisted"]["gaps"] = ["styles"]
+        with self.assertRaises(ValueError):
+            field_benchmark._blind_site({"id": "store"}, obs)
+        report["findings"] = []
+        self.assertNotIn("icon_ligature", field_capture._readings(report, {path})[path])
+
+    def test_partial_ink_only_credits_a_failure_on_the_independently_matched_pair(self):
+        obs = self._observation()
+        sample = obs["samples"][0]
+        path = sample["where"]
+        paint = dict(scheme="light", foreground=sample["fg"], worst_bg=sample["bg"], limit=4.5,
+                     min_ratio=sample["assisted"]["ratio"], mode="bg_sample", partial=True, samples_n=5)
+        run = dict(paint, id=path, text_px=16, weight=400, review=None, needs_fg_diff=False, unstyled=False)
+        finding = dict(paint, rule="color-contrast", audit="pixel-contrast", where=path,
+                       status="FAIL", disposition="violation")
+        report = {"observations": {"text_runs": [], "pixel_runs": [run]}, "findings": [finding]}
+        for backed in (False, True):
+            if backed:
+                run["css_background"] = finding["css_background"] = [sample["bg"]]
+            reading = field_capture._readings(report, {path})[path]
+            reading["match"] = field_capture._match(sample, reading)
+            self.assertEqual(reading["method"], "pixel")
+            sample["assisted"] = reading
+            field_benchmark._blind_site({"id": "store"}, obs)
+            self.assertEqual(field_benchmark._outcomes(obs, assisted=True)["store/t01"], "FAIL" if backed else "UNKNOWN")
+        report["observations"]["page"] = dict(title=True, language=True, zoom_locked=False)
+        with self.assertRaisesRegex(ValueError, "offline specimen"):
+            field_benchmark._outcomes(obs, report)
+        for change in ({"weight": 500}, {"text_px": 17}, {"foreground": "#999999",
+                       "ratio": policy.contrast("#999999", "#ffffff")}):
+            sample["assisted"] = dict(reading, match="pixel") | change
+            field_benchmark._blind_site({"id": "store"}, obs)
+            self.assertEqual(field_benchmark._outcomes(obs, assisted=True)["store/t01"], "UNKNOWN")
+        for change in ({"partial": False}, {"mode": "fg_diff"}, {"samples_n": True}, {"samples_n": 0},
+                       {"css_background": ["#ffffff80"]}, {"css_background": ["#000000"]}, {"method": "css"},
+                       {"dv": "CLEAR", "reason": "meets-limit", "disposition": None, "match": "pixel",
+                        "foreground": "#000000", "ratio": 21}):
+            sample["assisted"] = reading | change
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                field_benchmark._blind_site({"id": "store"}, obs)
+        for change in ({"samples_n": 6}, {"css_background": ["#000000"]}, {"where": "document"}):
+            report["findings"] = [finding | change]
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                field_capture._readings(report, {path})
+
+    def test_successful_fonts_and_redirects_consume_distinct_grants(self):
+        obs = self._observation()
+        counts = dict(granted=3, stylesheets=1, images=0, failed=0, sized=0, unused=0, fonts=1, redirects=1)
+        obs["assisted"].update(asset_digest="c" * 64, asset_counts=counts)
+        original = field_benchmark._blind_site({"id": "store"}, obs)
+        obs["assisted"]["asset_counts"] = dict(granted=3, stylesheets=1, images=0, failed=1, sized=0, unused=1)
+        changed = field_benchmark._blind_site({"id": "store"}, obs)
+        self.assertEqual(original["samples"], changed["samples"])
+        self.assertNotEqual(original["evidence_sha256"], changed["evidence_sha256"])
+        for change in ({"granted": 2}, {"fonts": True}, {"redirects": 2, "stylesheets": 0},
+                       {"fonts": 0, "unused": 1}, {"url": "private"}):
+            obs["assisted"]["asset_counts"] = counts | change
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "asset provenance"):
+                field_benchmark._blind_site({"id": "store"}, obs)
 
     def test_direct_readings_require_consistent_rendered_evidence(self):
         obs = self._observation()

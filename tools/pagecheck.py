@@ -24,7 +24,7 @@ import sys
 from tempfile import mkdtemp
 from threading import Thread, main_thread
 from time import monotonic
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 import axcheck
 import chrome
@@ -41,6 +41,10 @@ _CSS_LIMIT = 512 * 1024
 _GRANTED_CSS_LIMIT = 4 * 1024 * 1024
 _GRANTED_CSS_TOTAL = 8 * 1024 * 1024
 _FONT_LIMIT = 2 * 1024 * 1024
+_GRANTED_FONT_TOTAL = 8 * 1024 * 1024
+_GRANTED_FONTS = {"font/ttf": b"\x00\x01\x00\x00", "font/woff2": b"wOF2"}
+# A fulfilled request keeps its original URL in Chrome. Don't rebase a sheet's dependencies.
+_REDIRECT_REFS = re.compile(rb"\\|\x00|@import|url|image-set|(?:src|image)\s*\(", re.I)
 _IMAGE_LIMIT = 2 * 1024 * 1024
 _IMAGE_AREA = 16_000_000
 _SVG_LIMIT = 512 * 1024
@@ -214,6 +218,49 @@ def _endpoint(host):
     return family, address
 
 
+class _StyleRedirect(Refused):
+    """An observed location, not permission to open it."""
+
+    def __init__(self, target):
+        super().__init__("That stylesheet leads to another address.")
+        self.target = target
+
+
+def _style_target(url, location):
+    # urljoin strips control characters and can reinterpret a malformed authority as a path.
+    if (not location or not location.isascii() or not location.isprintable() or " " in location
+            or "\\" in location or "#" in location or location.endswith("?")):
+        raise Refused("Invalid stylesheet redirect.")
+    ref = urlsplit(location)
+    if "//" in ref.path or (ref.scheme or location.startswith("//")) and not ref.netloc:
+        raise Refused("Ambiguous stylesheet redirect.")
+    target, = _asset_urls((urljoin(url, location),))
+    if target == url or urlsplit(target).netloc != urlsplit(url).netloc:
+        raise Refused("That stylesheet doesn't lead to another file on the same site.")
+    return target
+
+
+def _response_type(url, mime, status, headers):
+    identity = headers.get_all("Content-Encoding", ["identity"]) == ["identity"]
+    if 300 <= status < 400:
+        locations = headers.get_all("Location", [])
+        if mime == "text/css" and status in (301, 302, 303, 307, 308) and identity and len(locations) == 1:
+            raise _StyleRedirect(_style_target(url, locations[0]))
+        raise Refused("That address leads on to another one. Open it in a browser and give the address that shows there.")
+    if status != 200:
+        raise Refused(f"The site answered with error {status} instead of a page.")
+    kind = headers.get_content_type()
+    known = (kind in _IMAGE_TYPES if mime == "image/" else
+             kind == mime or mime == "font/" and (kind.startswith(mime) or kind in _FONT_TYPES))
+    if not known or len(headers.get_all("Content-Type", [])) != 1:
+        raise Refused("That address gives a file of another kind, not an HTML page.")
+    if not identity:
+        raise Refused("The site insists on compressing the page, which this can't read. Save the page and give its path.")
+    if mime in _GRANTED_FONTS and headers.get_all("Access-Control-Allow-Origin") != ["*"]:
+        raise Refused("That font is not publicly available across sites.")
+    return kind
+
+
 def _remote(home, *, deadline=None):
     endpoint = None
     tls = ssl.create_default_context()
@@ -239,17 +286,7 @@ def _remote(home, *, deadline=None):
                     path = dest.path + ("?" + dest.query if dest.query else "")
                     client.request("GET", path, headers={"Connection": "close"})
                     with client.getresponse() as response:
-                        kind = response.headers.get_content_type()
-                        known = (kind in _IMAGE_TYPES if mime == "image/" else
-                                 kind == mime or mime == "font/" and (kind.startswith(mime) or kind in _FONT_TYPES))
-                        if 300 <= response.status < 400:
-                            raise Refused("That address leads on to another one. Open it in a browser and give the address that shows there.")
-                        if response.status != 200:
-                            raise Refused(f"The site answered with error {response.status} instead of a page.")
-                        if not known:
-                            raise Refused("That address gives a file of another kind, not an HTML page.")
-                        if response.getheader("Content-Encoding", "identity") != "identity":
-                            raise Refused("The site insists on compressing the page, which this can't read. Save the page and give its path.")
+                        kind = _response_type(url, mime, response.status, response.headers)
                         data = response.read(limit + 1)
                         if mime == "image/" and (not data.startswith(_IMAGE_TYPES[kind])
                                                  or kind == "image/webp" and not data.startswith(b"WEBP", 8)):
@@ -543,6 +580,11 @@ def _svg_size(data, remaining=_IMAGE_AREA):
     return start + "/>", 0
 
 
+def _grant_font(dest, host):
+    if dest.netloc != host and dest.path.lower().endswith((".ttf", ".woff2")):
+        return "font/" + dest.path.rsplit(".", 1)[1].lower()
+
+
 class _AssetReader:
     """Freeze each requested grant, including failures, for every static visit of this source."""
     def __init__(self, source, urls, read):
@@ -550,17 +592,22 @@ class _AssetReader:
         self.host = _https(page).netloc
         self.kinds = dict.fromkeys(urls)
         self.svgs = {url for url in urls if urlsplit(url).path.lower().endswith(".svg")}
+        self.fonts = {url: mime for url in urls if (mime := _grant_font(urlsplit(url), self.host))}
+        self.font_origins = sorted({"https://" + urlsplit(url).netloc for url in self.fonts})
         # An @import can first appear inside a linked sheet. CSP lets those requests
         # reach the offline route; only the exact grant and matching MIME can supply one.
-        hosts = {urlsplit(url).netloc for url in urls if url not in self.svgs}
+        hosts = {urlsplit(url).netloc for url in urls if url not in self.svgs and url not in self.fonts}
         self.origins = sorted("https://" + host for host in hosts if host != self.host)
         self.read = read
-        self.cache, self.digests, self.images = {}, {}, {}
+        self.cache, self.digests, self.images, self.redirects = {}, {}, {}, {}
         self.decoded = set()
         self.remaining = 64_000_000
         self.css_left = _GRANTED_CSS_TOTAL
+        self.font_left = _GRANTED_FONT_TOTAL
 
     def accepts(self, url, kind):
+        if url in self.fonts:
+            return kind == "font"
         return (url in self.kinds and self.kinds[url] in (None, kind)
                 and (kind == "image" or kind == "stylesheet" and url not in self.svgs))
 
@@ -569,9 +616,12 @@ class _AssetReader:
             if _https(url).netloc != self.host:
                 raise ValueError("Unapproved resource")
             return self.base(url, mime, limit)
-        kind = "stylesheet" if mime == "text/css" else "image"
-        if not self.accepts(url, kind) or kind == "image" and mime != ("image/svg+xml" if url in self.svgs else "image/"):
+        kind = "stylesheet" if mime == "text/css" else "font" if mime in _GRANTED_FONTS else "image"
+        if (not self.accepts(url, kind) or kind == "font" and mime != self.fonts[url]
+                or kind == "image" and mime != ("image/svg+xml" if url in self.svgs else "image/")):
             raise ValueError("Unapproved resource")
+        if url in self.redirects:
+            raise _StyleRedirect(self.redirects[url])
         if url not in self.cache:
             self.kinds[url] = kind
             self.cache[url] = None
@@ -579,12 +629,30 @@ class _AssetReader:
                 limit = min(limit, self.css_left)
                 if not limit:
                     raise ValueError("Stylesheet budget exhausted")
-            data = self.read(url, mime, limit)
+            elif kind == "font":
+                limit = min(limit, _FONT_LIMIT, self.font_left)
+                if not limit:
+                    raise ValueError("Font budget exhausted")
+            try:
+                data = self.read(url, mime, limit)
+            except _StyleRedirect as redirect:
+                if kind != "stylesheet":
+                    raise ValueError("Only stylesheets may redirect") from None
+                self.redirects[url] = redirect.target
+                raise
             if kind == "stylesheet":
                 self.css_left -= min(limit, len(data))
+            elif kind == "font":
+                self.font_left -= min(limit, len(data))
             if len(data) <= limit:
                 body = data
-                if kind == "image":
+                if kind == "font":
+                    if not data.startswith(_GRANTED_FONTS[mime]):
+                        raise ValueError("Font does not match its media type")
+                    if mime == "font/woff2" and (int.from_bytes(data[8:12], "big") != len(data)
+                                                or not 0 < int.from_bytes(data[16:20], "big") <= _FONT_LIMIT):
+                        raise ValueError("Invalid or oversized WOFF2 font")
+                elif kind == "image":
                     if mime == "image/svg+xml":
                         body, pixels = _svg_size(data, self.remaining)
                     else:
@@ -738,6 +806,42 @@ def limits(targets, *, touch=False):
     return shared | dict(target_px=policy.target_minimum(targets, touch=touch), screens=_SCREENS)
 
 
+def _inside_pixels(rect, dpr):
+    """Only device pixels wholly inside the unobstructed strip."""
+    from math import ceil, floor
+
+    x, y = ceil(rect["x"] * dpr), ceil(rect["y"] * dpr)
+    return dict(x=x, y=y, w=floor((rect["x"] + rect["w"]) * dpr) - x,
+                h=floor((rect["y"] + rect["h"]) * dpr) - y)
+
+
+def _partial_failure(row):
+    return (_direct_pixel(row) and row["mode"] == "bg_sample" and row["samples_n"] > 0
+            and row["min_ratio"] < row["limit"])
+
+
+def _visible_ink(row, rect, css, original, hidden, masks):
+    """Anchor the measured minimum in a fully responding stroke of the original ink."""
+    if original[:2] != hidden[:2]:
+        return False
+    stride = 3 * hidden[0]
+    start = rect["y"] * stride + 3 * rect["x"]
+    rows = range(start, start + rect["h"] * stride, stride)
+    ink, backing = bytes.fromhex(row["foreground"][1:]), bytes.fromhex(row["worst_bg"][1:])
+    black, white = masks
+    if not any(black[2].startswith(b"\0\0\0", i) and white[2].startswith(b"\xff\xff\xff", i)
+               and original[2].startswith(ink, i) and hidden[2].startswith(backing, i)
+               for offset in rows for i in range(offset, offset + 3 * rect["w"], 3)):
+        return False
+    row["partial"] = True
+    # A matching worst pixel alone cannot establish the original CSS layer.
+    if css == [row["worst_bg"]]:
+        scan = backing * rect["w"]
+        if all(hidden[2].startswith(scan, offset) for offset in rows):
+            row["css_background"] = css
+    return True
+
+
 async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
     """Sample rendered pixels behind text boxes whose backgrounds couldn't be resolved statically."""
     cands = screen.pop("pixel_candidates", None) or []
@@ -751,7 +855,7 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
     # Real foreground differences are review-only. For known ink, two contrasting
     # fills locate the actual glyphs even where the original ink was invisible.
     try:
-        fg = await screenshot() if any(c["needs_fg_diff"] for c in cands) else None
+        fg = await screenshot() if any(c["needs_fg_diff"] or c.get("partial") for c in cands) else None
         hidden = await evaluate("samplePage.ink('#00000000')")
         if not hidden["active"]:
             return []
@@ -775,10 +879,15 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
     for cand, stable in zip(cands, frame["valid"]):
         if not stable or (ink_imgs is None and not cand["needs_fg_diff"]):
             continue
+        partial = cand.get("partial")
+        if partial and (unstyled or cand["needs_fg_diff"] or cand.get("review") is not None):
+            continue
         worst = None
         for rect in cand["fragments"]:
+            if partial:
+                rect = _inside_pixels(rect, dpr)
             res = pixelcheck.sample_box_contrast(
-                bg_img, cand["foreground"], rect, dpr=dpr,
+                bg_img, cand["foreground"], rect, dpr=1 if partial else dpr,
                 fg_img=fg_img if cand["needs_fg_diff"] else None,
                 ink_imgs=None if cand["needs_fg_diff"] else ink_imgs,
             )
@@ -790,7 +899,7 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
         if worst is None:
             continue
         floor = pixelcheck.contrast_floor(cand["text_px"], cand["weight"], bounds)
-        resolved.append({
+        row = {
             "id": cand["id"],
             "where": cand["where"],
             "scheme": scheme,
@@ -802,9 +911,14 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
             "needs_fg_diff": cand["needs_fg_diff"],
             "unstyled": unstyled,
             **worst,
-        })
-    if resolved:
-        screen["pixel_ids"] = [row["id"] for row in resolved]
+        }
+        if partial and (not _partial_failure(row) or
+                        not _visible_ink(row, rect, cand.get("css_background"), fg_img, bg_img, ink_imgs)):
+            continue
+        resolved.append(row)
+    # A demonstrated fault in part of the ink never settles the covered part.
+    if ids := [row["id"] for row in resolved if not row.get("partial")]:
+        screen["pixel_ids"] = ids
     return resolved
 
 
@@ -834,9 +948,14 @@ def merge_pixel_runs(report, pixel_runs, bounds):
 
     dedup = {}
     for row in pixel_runs:
+        # A stylesheet can be reported missing after the screenshots.
+        if row.get("partial") and not _partial_failure(row):
+            continue
         key = row["scheme"], row["id"]
         if key not in dedup or priority(row) < priority(dedup[key]):
             dedup[key] = row
+    if not dedup:
+        return
     report["observations"]["pixel_runs"] = list(dedup.values())
     for row in dedup.values():
         if row["min_ratio"] >= row["limit"]:
@@ -846,14 +965,17 @@ def merge_pixel_runs(report, pixel_runs, bounds):
         shown = pixelcheck.shown_ratio(row["min_ratio"], bounds)
         med = pixelcheck.shown_ratio(row["median_ratio"], bounds)
         prefix = "dark scheme: " if row["scheme"] == "dark" else ""
+        scope = "minimum on the visible portion only" if row.get("partial") else "worst-case pixel"
         report["findings"].append({
             "status": status,
             "rule": "color-contrast",
             "audit": "pixel-contrast",
             **({"review": review} if review else {}),
+            **({"partial": True, "mode": row["mode"], "samples_n": row["samples_n"]} if row.get("partial") else {}),
+            **({"css_background": row["css_background"]} if "css_background" in row else {}),
             "where": row["id"],
             "scheme": row["scheme"],
-            "observed": f"{prefix}worst-case pixel {shown} (median {med} over {row['samples_n']} px)",
+            "observed": f"{prefix}{scope} {shown} (median {med} over {row['samples_n']} px)",
             "expected": f"at least {row['limit']:g}:1",
             "next": _PIXEL_NEXT[review],
             "min_ratio": row["min_ratio"],
@@ -867,13 +989,17 @@ def merge_pixel_runs(report, pixel_runs, bounds):
 
 
 async def _decodes(frame, data, mime):
-    """A successful transfer alone says nothing about a CSS image's decodability. No URL is opened."""
+    """Ask Chrome to decode the bytes without opening a URL or installing a face."""
     from playwright.async_api import Error
 
     try:
         return await frame.evaluate("""async ([encoded, type]) => {
             const binary = atob(encoded), bytes = new Uint8Array(binary.length);
             for (let n = 0; n < binary.length; ++n) bytes[n] = binary.charCodeAt(n);
+            if (type.startsWith('font/')) {
+                await new FontFace('probe', bytes).load();
+                return true;
+            }
             const image = await createImageBitmap(new Blob([bytes], {type}));
             image.close();
             return true;
@@ -885,16 +1011,17 @@ async def _decodes(frame, data, mime):
 class _AssetPlan:
     """Private, bounded observations only. Never resolve a name or turn a candidate into a grant."""
 
-    def __init__(self):
-        self.candidates = {"stylesheet": {}, "image": {}}
-        self.failed_grants = {"stylesheet": {}, "image": {}}
+    def __init__(self, page):
+        self.host = urlsplit(page).netloc
+        self.candidates = {"stylesheet": {}, "font": {}, "image": {}}
+        self.failed_grants = {kind: {} for kind in self.candidates}
 
-    def missing(self, kind, url, *, granted):
+    def missing(self, kind, url, *, granted, redirect=False):
         if kind not in self.candidates:
             return
         group = (self.failed_grants if granted else self.candidates)[kind]
         # One extra per kind detects truncation without retaining the whole request log.
-        if url in group or len(group) > _ASSET_LIMIT:
+        if url in group and not redirect or len(group) > _ASSET_LIMIT:
             return
         try:
             _asset_urls((url,))
@@ -904,18 +1031,23 @@ class _AssetPlan:
         host = dest.hostname.rstrip(".")
         if ("." not in host and ":" not in host) or (kind == "stylesheet" and dest.path.lower().endswith(".svg")):
             return
-        group[url] = None
+        if (kind == "font") != bool(_grant_font(dest, self.host)):
+            return
+        group[url] = redirect
 
     def result(self, resources):
         # A cancelled request can also have a successful copy. A new sheet can
         # reveal more dependencies, so reserve room for styles before pictures.
-        styles = [url for url in self.candidates["stylesheet"] if resources.get(("text/css", url)) is None]
+        styles = [url for url, redirect in self.candidates["stylesheet"].items()
+                  if redirect or resources.get(("text/css", url)) is None]
+        fonts = list(self.candidates["font"])
         images = list(self.candidates["image"])
-        truncated = len(styles) + len(images) > _ASSET_LIMIT
+        truncated = len(styles) + len(fonts) + len(images) > _ASSET_LIMIT
         if truncated:
             del styles[_ASSET_LIMIT:]
-            del images[_ASSET_LIMIT - len(styles):]
-        return dict(schema_version="asset-plan/1", candidates=dict(stylesheet=styles, image=images),
+            del fonts[_ASSET_LIMIT - len(styles):]
+            del images[_ASSET_LIMIT - len(styles) - len(fonts):]
+        return dict(schema_version="asset-plan/1", candidates=dict(stylesheet=styles, font=fonts, image=images),
                     failed_grants={kind: list(urls) for kind, urls in self.failed_grants.items()}, truncated=truncated)
 
 
@@ -926,7 +1058,8 @@ class _StaticCapture:
 
     def __init__(self, source, *, plan=False):
         _, self.body, self.read = source
-        self.plan = _AssetPlan() if plan else None
+        self.plan = _AssetPlan(source[0]) if plan else None
+        self.redirects = {}
         self.sources = [self.body]
         self.resources = {}
         self.gaps = set()
@@ -943,7 +1076,25 @@ class _StaticCapture:
         key = mime, url
         if key not in self.resources:
             self.resources[key] = None
-            data = self.read(url, mime, limit)
+            try:
+                data = self.read(url, mime, limit)
+            except _StyleRedirect as redirect:
+                target = _style_target(url, redirect.target)
+                if self.plan and (not self.assets or target not in self.assets.kinds):
+                    self.plan.missing("stylesheet", target, granted=False, redirect=True)
+                if (not self.assets or not self.assets.accepts(url, "stylesheet")
+                        or not self.assets.accepts(target, "stylesheet")):
+                    raise
+                # Read one physical response, never an already followed alias or a second hop.
+                if target not in self.assets.cache:
+                    used = self.used.get("stylesheet", 0)
+                    if used >= _LIMITS["stylesheet"][0]:
+                        raise ValueError("Stylesheet request limit reached")
+                    self.used["stylesheet"] = used + 1
+                self.redirects[url] = target
+                data = self.read(target, mime, limit)
+                if _REDIRECT_REFS.search(data):
+                    raise ValueError("Cannot rebase stylesheet dependencies")
             if len(data) <= limit:
                 if mime == "text/css":
                     data = data.decode("utf-8")
@@ -966,6 +1117,8 @@ class _StaticCapture:
         if request in self.pending:
             self.pending.remove(request)
             self.loaded.add(request.url)
+            if target := self.redirects.get(request.url):
+                self.loaded.add(target)
             if request.resource_type == "image" and request.url not in self.lost:
                 if request.url in self.assets.images:
                     self.available_images.add(request.url)
@@ -978,8 +1131,16 @@ class _StaticCapture:
         loaded = self.loaded - self.lost
         images = sum(self.assets.kinds[url] == "image" for url in loaded)
         painted = sum(url in self.assets.images for url in loaded)
-        return dict(granted=len(self.assets.kinds), stylesheets=len(loaded) - images, images=painted, sized=images - painted,
-                    failed=len(self.lost), unused=len(self.assets.kinds) - len(loaded) - len(self.lost))
+        fonts = sum(self.assets.kinds[url] == "font" for url in loaded)
+        redirects = len({target for url, target in self.redirects.items() if url in loaded and target in loaded})
+        counts = dict(granted=len(self.assets.kinds), stylesheets=len(loaded) - images - fonts - redirects,
+                      images=painted, sized=images - painted, failed=len(self.lost),
+                      unused=len(self.assets.kinds) - len(loaded) - len(self.lost))
+        if fonts:
+            counts["fonts"] = fonts
+        if redirects:
+            counts["redirects"] = redirects
+        return counts
 
     def asset_digest(self):
         if not self.assets:
@@ -987,14 +1148,16 @@ class _StaticCapture:
         # Bind exact permissions, returned bytes and availability, without publishing any URL.
         rows = [(url, kind, self.assets.digests.get(url), url in self.loaded, url in self.lost)
                 for url, kind in self.assets.kinds.items()]
+        rows.extend((url, "redirect", target) for url, target in sorted(self.assets.redirects.items()))
         return sha256(json.dumps(rows, separators=(",", ":")).encode("ascii")).hexdigest()
 
     def lost_asset(self, kind, url):
         self.available_images.discard(url)
         self.sized_images.discard(url)
-        self.lost.add(url)
-        if self.plan:
-            self.plan.missing(kind, url, granted=True)
+        for grant in (url, self.redirects[url]) if url in self.redirects else (url,):
+            self.lost.add(grant)
+            if self.plan:
+                self.plan.missing(kind, grant, granted=True)
 
     # The page's own policy can stop requests before serve sees them.
     def failed(self, request):
@@ -1013,8 +1176,9 @@ class _StaticCapture:
         if not self.sent and request.resource_type == "document":
             self.sent = True
             extra = "".join(" " + origin for origin in self.assets.origins) if self.assets else ""
+            fonts = "".join(" " + origin for origin in self.assets.font_origins) if self.assets else ""
             csp = ("sandbox allow-same-origin; default-src 'none'; base-uri 'none'; "
-                   f"form-action 'none'; style-src 'self' 'unsafe-inline'{extra}; font-src 'self' data:; img-src http: https:")
+                   f"form-action 'none'; style-src 'self' 'unsafe-inline'{extra}; font-src 'self' data:{fonts}; img-src http: https:")
             await route.fulfill(body=self.body, content_type="text/html; charset=utf-8",
                                 headers={"Content-Security-Policy": csp, "X-DNS-Prefetch-Control": "off"})
             return
@@ -1025,7 +1189,9 @@ class _StaticCapture:
             mime, limit = ("image/svg+xml", _SVG_LIMIT) if request.url in self.assets.svgs else ("image/", _IMAGE_LIMIT)
         else:
             count, mime, limit = _LIMITS.get(kind, (0, "", 0))
-            if approved:
+            if approved and kind == "font":
+                mime = self.assets.fonts[request.url]
+            elif approved:
                 limit = _GRANTED_CSS_LIMIT
         if request.method == "GET" and self.used.get(kind, 0) < count:
             self.used[kind] = self.used.get(kind, 0) + 1
@@ -1034,7 +1200,7 @@ class _StaticCapture:
             try:
                 if kind != "image":
                     data = self._style_or_font(request.url, mime, limit)
-                    content_type = "text/css; charset=utf-8" if kind == "stylesheet" else "font/woff2"
+                    content_type = "text/css; charset=utf-8" if kind == "stylesheet" else mime if approved else "font/woff2"
                 elif mime == "image/svg+xml":
                     data = self.read(request.url, mime, limit)
                     if request.url not in self.assets.images:
@@ -1043,15 +1209,20 @@ class _StaticCapture:
                 else:
                     data = self.read(request.url, mime, limit)
                     content_type = self.assets.images[request.url]
-                    if request.url not in self.assets.decoded:
-                        if await _decodes(request.frame, data, content_type):
-                            self.assets.decoded.add(request.url)
-                        else:
-                            self.assets.cache[request.url] = data = None
+                if (approved and data is not None and (kind == "font" or mime == "image/")
+                        and request.url not in self.assets.decoded):
+                    if await _decodes(request.frame, data, content_type):
+                        self.assets.decoded.add(request.url)
+                    else:
+                        self.assets.cache[request.url] = data = None
+                        if kind == "font":
+                            self.resources[mime, request.url] = None
             except _READ_ERRORS:
                 data = None
             if data is not None:
-                await route.fulfill(body=data, content_type=content_type)
+                # Only replay the wildcard that was required on the approved response.
+                headers = {"Access-Control-Allow-Origin": "*"} if approved and kind == "font" else None
+                await route.fulfill(body=data, content_type=content_type, headers=headers)
                 return
         self.failed(request)
         if kind == "image":
@@ -1362,6 +1533,56 @@ async def _screenshot(send, evaluate, shots, scheme, *, full_page=False, max_sho
     return shot
 
 
+# Exclude ordinary two- and three-letter typographic ligatures. Longer strings
+# outside this narrow token grammar remain possible symbols, not proven icons.
+ICON_TOKEN_LENGTH = range(4, 65)
+
+
+async def _icon_ligatures(send, evaluate, world, runs, candidates, seen):
+    """Ask about the sampled Text objects, not their parents or a fresh selector match."""
+    from playwright.async_api import Error
+
+    indices = [i for i in candidates if runs[i]["id"] not in seen]
+    if not indices:
+        return
+    drawn = {}
+    try:
+        if not seen:
+            await send("DOM.enable")
+            await send("CSS.enable")
+            await send("DOM.getDocument", {"depth": 0})
+        seen.update(runs[i]["id"] for i in indices)
+        # Keep node handles in one short-lived group. No DOM tree, text or
+        # declared family needs to be serialized to identify these nodes.
+        nodes = await send("Runtime.evaluate", dict(
+            contextId=world, objectGroup="icons",
+            expression=f"{json.dumps(indices)}.map(i => samplePage.ligatures.probes.get(i).node)"))
+        try:
+            props = await send("Runtime.getProperties", dict(objectId=nodes["result"]["objectId"], ownProperties=True))
+            for prop in props["result"]:
+                value = prop["value"]
+                if value.get("subtype") != "node":
+                    continue
+                node = await send("DOM.requestNode", {"objectId": value["objectId"]})
+                if not node["nodeId"]:
+                    continue
+                faces = (await send("CSS.getPlatformFontsForNode", node))["fonts"]
+                if len(faces) == 1 and faces[0]["isCustomFont"] and faces[0]["glyphCount"] == 1:
+                    drawn[indices[int(prop["name"])]] = faces[0]["familyName"]
+        finally:
+            await send("Runtime.releaseObjectGroup", {"objectGroup": "icons"})
+    except Error:
+        # A detached node or unavailable protocol method cannot settle a symbol.
+        return
+    if drawn:
+        facts = await evaluate(f"Object.entries({json.dumps(drawn)}).map(([i, family]) => "
+                               "[+i, samplePage.ligatures.probes.get(+i).read(family)])")
+        for i, fact in facts:
+            if fact:
+                runs[i]["icon_beside_text"] = fact.pop("beside")
+                runs[i]["icon_ligature"] = dict(glyphs=1, custom=True, **fact)
+
+
 async def _observe(
     context,
     source,
@@ -1543,7 +1764,8 @@ async def _observe(
         await page.goto(url, timeout=0)
         frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
         world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
-        await evaluate("\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in _SCRIPTS))
+        await evaluate("\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in _SCRIPTS) +
+                       f"\nsamplePage.ligatures = {{min:{ICON_TOKEN_LENGTH.start}, max:{ICON_TOKEN_LENGTH.stop - 1}, probes:new Map()}};")
         await apply_patches()
         await settle(opening=True)
         if pictures:
@@ -1574,12 +1796,16 @@ async def _observe(
 
     async def screens(scheme="light", **options):
         found, late, pixel_runs = [], ["document", "fonts"], []
+        seen_icons = set()
         while True:
             shot = await sample(floor=bounds["target_px"], pixels=pixels, **options)
             # Measuring can lay out more text, whose font only starts to load then. Look again, unless one can't be had at all.
             if late in shot["missing"] and not any(late in screen["missing"] for screen in found):
                 await settle()
                 shot = await sample(floor=bounds["target_px"], pixels=pixels, **options)
+            candidates = shot.pop("icon_candidates", None)
+            if candidates and "styles" not in capture.gaps and ["document", "styles"] not in shot["missing"]:
+                await _icon_ligatures(send, evaluate, world, shot["runs"], candidates, seen_icons)
             if pixels:
                 pixel_runs.extend(await capture_pixel_runs(send, evaluate_await, shot, scheme, bounds, "styles" in capture.gaps))
             found.append(shot)
@@ -1739,7 +1965,8 @@ def _recheck(samples, report, bounds, *, identical_dark=None, symbol_ink=None):
 
     def criteria(run):
         floor = pixelcheck.contrast_floor(run["text_px"], run["weight"], bounds)
-        return run["foreground"], run["background"], floor, None if "styles" in gaps else run.get("review")
+        role = None if "styles" in gaps else (run.get("review"), run.get("icon_ligature"), run.get("icon_beside_text"))
+        return run["foreground"], run["background"], floor, role
 
     for scheme in ("light", "dark"):
         runs = {}
@@ -1891,8 +2118,13 @@ async def _inspect(
         if assets := report.get("asset_counts"):
             omitted = ""
             pixel_note += (f" Of {assets['granted']} explicitly allowed assets, {assets['stylesheets']} stylesheets and "
-                           f"{assets['images']} pictures loaded; {assets['sized']} SVGs supplied size only, "
-                           f"{assets['failed']} failed and {assets['unused']} were unused. Other pictures were omitted.")
+                           f"{assets['images']} pictures loaded; ")
+            if "redirects" in assets:
+                pixel_note += f"{assets['redirects']} stylesheet redirect destinations supplied CSS; "
+            if "fonts" in assets:
+                pixel_note += f"{assets['fonts']} font files decoded; "
+            pixel_note += (f"{assets['sized']} SVGs supplied size only, {assets['failed']} failed and "
+                           f"{assets['unused']} were unused. Other pictures were omitted.")
         else:
             pixel_note += " Images were not loaded."
     ax_note = ""

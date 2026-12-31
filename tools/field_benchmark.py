@@ -35,6 +35,11 @@ _ELEMENTS = {
 _COUNTS = tuple(k for k in field_capture._COUNT_KEYS if k != "complete")
 _STATUSES = ("FAIL", "CLEAR", "REVIEW", "UNKNOWN")
 _LABELS = ("fault", "clear", "exempt", "review", "unknown")
+_READING = {"method", "match", "reason", "dv", "disposition"}
+_MEASURED = _READING | {"background", "foreground", "text_px", "weight", "ratio", "limit"}
+_PARTIAL = {"partial", "samples_n", "css_background"}
+_READING_FIELDS = {"none": _READING | {"nonrendered_text"}, "css": _MEASURED | {"icon_ligature"},
+                   "pixel": _MEASURED | {"mode"} | _PARTIAL}
 
 
 def _digest(value):
@@ -65,11 +70,13 @@ def _check_visit(sid, visit):
         raise ValueError(f"{sid}: missing or invalid capture coverage")
     if "asset_digest" in visit or "asset_counts" in visit:
         assets = visit.get("asset_counts")
-        outcomes = ("stylesheets", "images", "sized", "failed", "unused")
+        required = {"granted", "stylesheets", "images", "sized", "failed", "unused"}
+        optional = {"fonts", "redirects"}
         if (not nonblank(visit.get("asset_digest")) or not re.fullmatch("[0-9a-f]{64}", visit["asset_digest"])
-                or not isinstance(assets, dict) or assets.keys() != {"granted", *outcomes}
-                or any(type(v) is not int or v < 0 for v in assets.values())
-                or assets["granted"] != sum(assets[k] for k in outcomes)):
+                or not isinstance(assets, dict) or not required <= assets.keys() <= required | optional
+                or any(type(v) is not int or v < 0 or k in optional and not v for k, v in assets.items())
+                or assets.get("redirects", 0) > assets["stylesheets"]
+                or assets["granted"] != sum(v for k, v in assets.items() if k != "granted")):
             raise ValueError(f"{sid}: invalid asset provenance")
 
 
@@ -78,11 +85,17 @@ def _check_reading(case, sample, reading, decision, gaps):
         raise ValueError(f"{case}: missing contrast evidence")
     status = _text_status(decision["dv"], decision["disposition"])
     method, ratio, limit = reading.get("method"), reading.get("ratio"), reading.get("limit")
-    if not nonblank(reading.get("reason")) or method not in ("none", "css", "pixel"):
-        raise ValueError(f"{case}: invalid contrast method or reason")
+    if (not nonblank(reading.get("reason")) or method not in ("none", "css", "pixel")
+            or not reading.keys() <= _READING_FIELDS[method]
+            or reading is not decision and ("dv" in reading or "disposition" in reading)):
+        raise ValueError(f"{case}: invalid contrast method or evidence")
     if method == "none":
-        if status in ("FAIL", "CLEAR") or ratio is not None or limit is not None:
+        if status in ("FAIL", "CLEAR"):
             raise ValueError(f"{case}: decision without a measurement")
+        if "nonrendered_text" in reading and (
+                status != "REVIEW" or reading["reason"] != "skipped" or "styles" in gaps
+                or not field_capture._nonrendered(reading["nonrendered_text"], sample["where"])):
+            raise ValueError(f"{case}: conflicting nonrendered text evidence")
     else:
         layers = reading.get("background")
         if (not isinstance(layers, list) or not layers
@@ -93,17 +106,24 @@ def _check_reading(case, sample, reading, decision, gaps):
                 or limit is not None and number(limit, "limit") <= 0
                 or status in ("FAIL", "CLEAR") and (limit is None or (status == "FAIL") != (ratio < limit))):
             raise ValueError(f"{case}: invalid contrast measurement")
-        if status in ("FAIL", "CLEAR"):
+        if not _PARTIAL.isdisjoint(reading) and (status != "FAIL" or not field_capture._partial_ink(reading, layers)):
+            raise ValueError(f"{case}: conflicting partial pixel evidence")
+        glyph = "icon_ligature" in reading
+        if glyph and (status != "REVIEW" or reading["reason"] != "symbol"
+                      or not field_capture._icon_ligature(reading["icon_ligature"])):
+            raise ValueError(f"{case}: conflicting custom glyph evidence")
+        if status in ("FAIL", "CLEAR") or glyph:
             # Recheck the recorded paint and typography, never the blind flat pair.
             # Allow JS arithmetic drift, but not a change of side at the threshold.
             actual = measure.item_contrast(reading)
-            floor = measure.contrast_floor(reading, case)
-            if ("styles" in gaps or reading["reason"] != ("below-limit" if status == "FAIL" else "meets-limit")
-                    or method == "pixel" and (reading.get("mode") != "bg_sample" or len(layers) != 1)
-                    or method == "css" and "mode" in reading
-                    or limit != floor or not isclose(ratio, actual, rel_tol=1e-9)
-                    or (status == "FAIL") != (actual < floor)):
-                raise ValueError(f"{case}: conflicting direct contrast evidence")
+            text_floor = measure.contrast_floor(reading, case)
+            floor = policy.LIMITS["ui_ratio"] if glyph else text_floor
+            if ("styles" in gaps or limit != floor or not isclose(ratio, actual, rel_tol=1e-9)
+                    or (ratio < floor) != (actual < floor)
+                    or glyph and (ratio >= text_floor or actual >= text_floor)
+                    or not glyph and reading["reason"] != ("below-limit" if status == "FAIL" else "meets-limit")
+                    or method == "pixel" and (reading.get("mode") != "bg_sample" or len(layers) != 1)):
+                raise ValueError(f"{case}: conflicting direct contrast or glyph evidence")
     if reading.get("match") != field_capture._match(sample, reading):
         raise ValueError(f"{case}: stale flat-pair comparison")
 
@@ -156,8 +176,15 @@ def _blind_site(site, obs):
             specimen["control"] = s["control"]
         clean.append(specimen)
     for key, visit in (("reading", obs), ("assisted", obs["assisted"])):
-        if sum(s[key]["method"] != "none" for s in samples.values()) > visit["counts"]["text_runs"]:
+        counts = visit["counts"]
+        if sum(s[key]["method"] != "none" for s in samples.values()) > counts["text_runs"]:
             raise ValueError(f"{sid}: more contrast measurements than measured runs")
+        # One grouped REVIEW can account for several hidden text nodes.
+        hidden = sum("nonrendered_text" in s[key] for s in samples.values())
+        if (hidden > counts["text_skipped"]
+                or sum("icon_ligature" in s[key] for s in samples.values()) + bool(hidden) > counts["REVIEW"]
+                or sum("partial" in s[key] for s in samples.values()) > counts["FAIL"]):
+            raise ValueError(f"{sid}: more contrast evidence than captured runs or findings")
     # Commit to the complete capture (including provenance and results), but never show
     # the reviewer findings, dispositions, coverage, ratios or detector-selected subsets.
     return {"id": sid, "evidence_sha256": _digest([site, obs]),
@@ -248,6 +275,9 @@ def _outcomes(obs, replay=None, *, assisted=False):
             reading = s["assisted"] if assisted else s["reading"]
         else:
             decision = reading = readings[paths[s["id"]]]
+            # Replay must recover the specimen's own CSS, not a partial field witness.
+            if reading["method"] == "pixel":
+                raise ValueError(f"{case}: pixel measurement in the offline specimen")
             # A hidden label can yield the same REVIEW as measured ambiguous text.
             if reading["method"] == "none" and s["context"] != "disabled":
                 raise ValueError(f"{case}: offline specimen lost its text measurement")
@@ -351,6 +381,8 @@ def _score(labels, results):
 def _assisted_misses(ids, cases):
     """Partition scored misses only; different paint or typography cannot rescue a flat label."""
     rendered = {k: [] for k in ("pixel_low", "pixel_clear", "changed_css_low", "changed_css_clear")}
+    nonrendered = {"display_none": [], "zero_font_size": []}
+    glyph = {"below_ui": [], "at_or_above_ui": []}
     incomplete = {k: [] for k in ("missing_styles", "missing_media", "overlap", "other")}
     decisions = {"clear": [], "exempt": []}
     for case in ids:
@@ -362,6 +394,10 @@ def _assisted_misses(ids, cases):
         elif reading.get("match") in ("pixel", "style") and status in ("FAIL", "CLEAR"):
             method = "pixel" if reading["method"] == "pixel" else "changed_css"
             rendered[method + ("_low" if status == "FAIL" else "_clear")].append(case)
+        elif status == "REVIEW" and "nonrendered_text" in reading:
+            nonrendered[reading["nonrendered_text"]["reason"].replace("-", "_")].append(case)
+        elif status == "REVIEW" and "icon_ligature" in reading:
+            glyph["below_ui" if reading["ratio"] < reading["limit"] else "at_or_above_ui"].append(case)
         elif status in ("REVIEW", "UNKNOWN") and reason == "styles":
             incomplete["missing_styles"].append(case)
         elif status == "UNKNOWN" and reason in ("media", "overlap"):
@@ -369,8 +405,8 @@ def _assisted_misses(ids, cases):
         else:
             incomplete["other"].append(case)
     return {name: {"count": sum(map(len, groups.values())), "ids": groups}
-            for name, groups in (("different_rendering", rendered), ("incomplete", incomplete),
-                                 ("other_decisions", decisions))}
+            for name, groups in (("different_rendering", rendered), ("nonrendered", nonrendered),
+                                 ("custom_glyph", glyph), ("incomplete", incomplete), ("other_decisions", decisions))}
 
 
 def _capture_coverage(observations, *, assisted=False):
@@ -474,6 +510,8 @@ def _summary(report):
             if ids:
                 print(f'  {name}:', ", ".join(ids) if len(ids) <= 10 else f"{len(ids)} cases (see --json)")
     print("Assisted misses (different paint or typography earns no flat-pair credit; IDs in --json):")
+    print('  Nonrendered text and custom glyphs are not text detections. Glyphs are compared with '
+          f'{policy.LIMITS["ui_ratio"]}:1; their role still needs review.')
     for name, group in report["assisted_misses"].items():
         counts = ", ".join(f'{key.replace("_", " ")}={len(ids)}' for key, ids in group["ids"].items())
         print(f'  {name.replace("_", " ")}={group["count"]}: {counts}')

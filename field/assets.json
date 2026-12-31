@@ -105,7 +105,8 @@
     "https://fonts.googleapis.com/css?family=Material+Icons|Material+Icons+Outlined|Material+Icons+Two+Tone",
     "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined",
     "https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.0.1/dist/cookieconsent.css",
-    "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/10.5.0/styles/atom-one-light.min.css"
+    "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/10.5.0/styles/atom-one-light.min.css",
+    "https://fonts.gstatic.com/s/materialicons/v145/flUhRq6tzZclQEJ-Vdg-IuiaDsNZ.ttf"
   ],
   "abebooks": [
     "https://assets.brightspot.abebooks.a2z.com/resource/00000179-3cdd-d40f-a779-bedf7f820000/styleguide/All.min.c25157ffadcf2ec82f81102390f3724d.css"
@@ -122,7 +123,8 @@
     "https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap"
   ],
   "go": [
-    "https://fonts.googleapis.com/css?family=Material+Icons"
+    "https://fonts.googleapis.com/css?family=Material+Icons",
+    "https://fonts.gstatic.com/s/materialicons/v145/flUhRq6tzZclQEJ-Vdg-IuiaDsNZ.ttf"
   ],
   "cancer": [
     "https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600;1,700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=Roboto+Mono:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap"
@@ -196,6 +198,11 @@
   ],
   "uk-ticket": [
     "https://tfw.wales/sites/default/files/css/css_6Voqe902ANFqPwn4tgMgD3Olj7lHEopwDH7NtwsnxMo.css?delta=1&language=en&theme=one_domain&include=eJxNjVEKAyEMRC9k1yNJ1OCmZI1NYqm3b5eytF_DmwczRRRj1TmAN7jDKzAsmZ4qWZEn6orSsQiHT6QqB1CPjSUD38wXU2-n-YpEBzTq6OnhHv8hnVNKFS0MUGgKY7fr9tdss4-ZmWzHGmyZ4xEzGL4BLwxBgA"
+  ],
+  "india-uni": [
+    "https://fonts.googleapis.com/css?family=Poppins&display=swap",
+    "https://unpkg.com/aos@next/dist/aos.css",
+    "https://unpkg.com/aos@3.0.0-beta.6/dist/aos.css"
   ],
   "emergency": [
     "https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,700,700i|Roboto:300,400,400i,700,700i,900,900i&subset=latin-ext"

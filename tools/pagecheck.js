@@ -2435,6 +2435,26 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         if (framed && !intersects(frame(parent), screen)) continue;
         trackPicture(picture, null);
     }
+    // A missing range alone doesn't distinguish a closed menu from deferred layout.
+    // Keep the computed display through the ancestor chain only in a stable static state.
+    const stableDisplay = once(el => {
+        const s = getComputedStyle(el);
+        if (s.contentVisibility !== 'visible' || s.visibility !== 'visible' || s.opacity !== '1' ||
+            transformed(s) || Element.prototype.getAnimations.call(el).length || s.containerType.includes('scroll-state')) return;
+        if (el === root) return s.display;
+        const above = stableDisplay(parentOf(el));
+        return !above || above === 'none' ? above : s.display;
+    });
+    function nonrenderedText(el, lines) {
+        if (!first || live || lines.some(line => line.width > 0 && line.height > 0)) return;
+        const display = stableDisplay(el);
+        if (!display) return;
+        if (display === 'none' && !lines.length)
+            return {reason: 'display-none', display, rects: 0, positive_rects: 0};
+        // A link's box and its other children can still have positive area.
+        if (lines.length && getComputedStyle(el).fontSize === '0px' && !clipped(el))
+            return {reason: 'zero-font-size', text_px: 0, positive_rects: 0};
+    }
     const walker = treeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     for (let node = walker.currentNode; node; node = walker.nextNode()) {
         // Past this many on one screen, only count the rest.
@@ -2449,7 +2469,10 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             const lines = linesOf(node, el), rect = lines.find(onscreen);
             if (!rect && !first || interest && !lines.some(line => intersects(line, interest)) || closest(el, wordless)) continue;
             // Record every other piece of text that isn't sampled, and why.
-            const skip = code => unread.push([textId(el, node), code]);
+            const skip = code => {
+                const id = textId(el, node), proof = code === 'hidden' && nonrenderedText(el, lines);
+                unread.push(proof ? [id, code, proof] : [id, code]);
+            };
             const closed = matches(el, 'details:not([open])');
             if (closed || !visible(el)) {
                 const s = getComputedStyle(el);
@@ -2655,6 +2678,85 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         try { return beneath(box, line, el); }
         finally { sheets.pop(); }
     }
+    // One supplied foreground picture can leave a provably separate strip of
+    // text above it. A Range alone doesn't prove there's a glyph in that strip.
+    function abovePicture(box, node, el, line, layer) {
+        const img = box.el, rgb = /^rgb\(\d+, \d+, \d+\)$/;
+        if (!(img instanceof win.HTMLImageElement) || !loadedPhoto(img) || shadowOf(img) || ancestorReason(img) ||
+            !covers(box.rect, rectOf(img)) || !rgb.test(getComputedStyle(el).color)) return;
+        const label = common(line, rectOf(el)), crossing = common(label, box.rect);
+        const strip = plain({x: label.x, y: label.y, width: label.width, height: crossing.top - label.top});
+        // Use the entire rectangles, not the middle-of-line overlap heuristic.
+        if (strip.height <= 0 || crossing.width <= 0 || crossing.height <= 0 ||
+            boxes.some(b => b !== box && b.node !== node && intersects(b.rect, line) &&
+                (b.extra || b.ink || !contains(b.el, el)))) return;
+        for (const item of [img, el]) for (let at = item; at; at = parentOf(at)) {
+            const s = getComputedStyle(at);
+            if (!still(s) || s.offsetPath !== 'none' || s.perspective !== 'none' || s.transformStyle !== 'flat' ||
+                s.visibility !== 'visible' || s.clip !== 'auto' || s.writingMode !== 'horizontal-tb' ||
+                s.webkitBoxReflect !== 'none' || s.boxShadow !== 'none' || s.outlineStyle !== 'none' ||
+                s.borderImageSource !== 'none' || s.textDecorationLine !== 'none' || s.textEmphasisStyle !== 'none' ||
+                s.backgroundImage !== 'none' || s.backgroundBlendMode !== 'normal' || contained(at) ||
+                (at === img ? !clips(s, 'X') || !clips(s, 'Y') : s.overflow !== 'visible') ||
+                Element.prototype.getAnimations.call(at).length) return;
+        }
+        const src = img.currentSrc, bg = getComputedStyle(layer.backing).backgroundColor;
+        function stable() {
+            const now = boxOf(img), stack = stackAt(crossing);
+            return img.isConnected && decoded(img) && img.currentSrc === src && fonts.status === 'loaded' &&
+                covers(box.rect, now) && covers(now, box.rect) && stack[0] === img && stack.includes(el) &&
+                stackAt(strip)[0] === el && getComputedStyle(layer.backing).backgroundColor === bg;
+        }
+        if (!stable()) return;
+        const css = layer.background.length === 1 && rgb.test(bg) ? layer.background : undefined;
+        return {fragment: {x: strip.x, y: strip.y, w: strip.width, h: strip.height}, css, stable};
+    }
+    // Only the isolated static capture can ask Chrome which face drew this
+    // exact node. Keep its binding private and check it again after the query.
+    const ligatures = samplePage.ligatures;
+    if (ligatures) ligatures.probes.clear();
+    function besideText(el, rect) {
+        for (const direction of ['previousSibling', 'nextSibling']) {
+            const next = own(Node, direction);
+            let other = next(el);
+            while (other?.nodeType === Node.TEXT_NODE && !/\S/.test(other.data)) other = next(other);
+            if (other?.nodeType === Node.ELEMENT_NODE && nodesOf(other).length === 1) other = nodesOf(other)[0];
+            if (other?.nodeType !== Node.TEXT_NODE || !wordy(other.data)) continue;
+            const id = textId(parentOf(other), other);
+            if (runs.some(r => r.id === id && !r.review && r.y < rect.bottom + scrollY && r.y + r.h > rect.top + scrollY))
+                return true;
+        }
+        return false;
+    }
+    function probeIcon(node, el, rect, s) {
+        const text = node.data;
+        if (text.length < ligatures.min || text.length > ligatures.max || !/^[a-z]+(?:_[a-z]+)*$/.test(text) ||
+            nodesOf(el).length !== 1 || !covers(screen, rect) || !covers(frame(el), rect) || extras(el).length ||
+            clear(s.color) || s.textTransform !== 'none' || s.webkitTextSecurity !== 'none' || fonts.status !== 'loaded') return;
+        const name = family => family.trim().replace(/^(['"])(.*)\1$/, '$2').toLowerCase();
+        const family = name(s.fontFamily.split(',')[0]);
+        if (!/\b(?:icons?|symbols?|font ?awesome|icomoon)\b/.test(family)) return;
+        let face;
+        for (const f of fonts) if (name(f.family) === family) {
+            if (face || f.status !== 'loaded') return;
+            face = f;
+        }
+        if (!face) return;
+        const {font, fontFamily, fontFeatureSettings, fontVariantLigatures, color} = s;
+        const hidden = () => !!closest(el, '[aria-hidden=true i]'), aria_hidden = hidden();
+        function read(actual) {
+            if (actual.toLowerCase() !== family || !node.isConnected || node.data !== text || parentOf(node) !== el ||
+                nodesOf(el).length !== 1 || !visible(el) || hidden() !== aria_hidden || !fonts.has(face) ||
+                fonts.status !== 'loaded' || face.status !== 'loaded' || s.fontFamily !== fontFamily || s.font !== font ||
+                s.fontFeatureSettings !== fontFeatureSettings || s.fontVariantLigatures !== fontVariantLigatures ||
+                s.textTransform !== 'none' || s.webkitTextSecurity !== 'none' || s.color !== color || s.webkitTextFillColor !== color)
+                return null;
+            const now = linesOf(node, el);
+            if (now.length !== 1 || !covers(rect, now[0]) || !covers(now[0], rect)) return null;
+            return {token_length: text.length, aria_hidden, beside: besideText(el, rect)};
+        }
+        ligatures.probes.set(runs.length, {node, read});
+    }
     const ink = [];
     for (const {node, el, rect, lines, control, use, lexical, single, caption} of samples) {
         const id = textId(el, node);
@@ -2663,7 +2765,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const readable = foreground && text_px > 0 && weight >= 1 && weight <= 1000 && !parseFloat(s.webkitTextStrokeWidth) &&
             s.fontSizeAdjust === 'none' && !s.fontVariationSettings.includes('"wght"');
         const styled = s.textShadow !== 'none' || s.webkitTextFillColor !== s.color;
-        let reason, background, needsDiff = styled, blocked = false;
+        let reason, background, partial, needsDiff = styled, blocked = false;
         for (const line of lines) {
             if (!onscreen(line)) continue;
             const stack = stackOver(el, line), index = stack.indexOf(el);
@@ -2690,7 +2792,11 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                     !meets(b, line) || !b.extra && beneath(b, line, layer.backing)) continue;
                 reason ||= b.extra ? 'generated' : 'overlap';
                 if (!pixels || needsDiff || !behindInk(b, el, line)) {
-                    blocked = true;
+                    // Only a single, otherwise flat, script-free run. Never crop
+                    // a live state comparison or ignore a second obstacle.
+                    if (pixels && !live && !contrastOnly && !needsDiff && lexical && lines.length === 1 &&
+                        layer.background && !b.extra && !b.ink) partial = abovePicture(b, node, el, line, layer);
+                    blocked = !partial;
                     break;
                 }
             }
@@ -2716,10 +2822,16 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 : !Array.prototype.some.call(nodesOf(el), n => n.nodeType === Node.TEXT_NODE && wordy(n.data))) ? 'symbol'
             : use !== 'active' && closest(el, '[aria-hidden=true i]') ? 'decoration' : null;
         if (reason) {
-            const fragments = lines.filter(r => r.width > 0 && r.height > 0).map(r => ({x: r.x, y: r.y, w: r.width, h: r.height}));
-            pixelCandidates.push({id, where: where(el), fragments, foreground, text_px, weight, review: doubt, needs_fg_diff: needsDiff});
-            ink.push({node, el, lines, text: node.data});
-        } else runs.push({id, ...placed(rect), foreground, background, text_px, weight, ...doubt && {review: doubt}});
+            if (partial && doubt) continue;
+            const fragments = partial ? [partial.fragment] : lines.filter(r => r.width > 0 && r.height > 0)
+                .map(r => ({x: r.x, y: r.y, w: r.width, h: r.height}));
+            pixelCandidates.push({id, where: where(el), fragments, foreground, text_px, weight, review: doubt, needs_fg_diff: needsDiff,
+                ...partial && {partial: true, css_background: partial.css}});
+            ink.push({node, el, lines, text: node.data, partial});
+        } else {
+            if (ligatures && doubt === 'symbol' && lines.length === 1) probeIcon(node, el, rect, s);
+            runs.push({id, ...placed(rect), foreground, background, text_px, weight, ...doubt && {review: doubt}});
+        }
     }
     let clip;
     if (ink.length) {
@@ -2750,7 +2862,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 valid[i] = node.isConnected && parentOf(node) === el && node.data === text && hex(s.color) === cand.foreground &&
                     parseFloat(s.fontSize) === cand.text_px && Number(s.fontWeight) === cand.weight &&
                     hex(s.webkitTextFillColor) === fill && s.textShadow === 'none' && lines.length === now.length &&
-                    lines.every((r, j) => covers(r, now[j]) && covers(now[j], r));
+                    lines.every((r, j) => covers(r, now[j]) && covers(now[j], r)) && (!ink[i].partial || ink[i].partial.stable());
             }
         }
         let previous;
@@ -2808,6 +2920,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         zoom_locked: knownZoom ? userZoom === 'no' || Number(userZoom) === 0 || Number(phone['maximum-scale']) < 2 : null
     }};
     if (overlaps.length) out.searchInsets = searchInsets;
+    if (ligatures?.probes.size) out.icon_candidates = [...ligatures.probes.keys()];
     if (pixels) out.pixel_candidates = pixelCandidates;
     return out;
 }

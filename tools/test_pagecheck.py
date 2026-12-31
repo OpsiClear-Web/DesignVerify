@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from email.message import Message
 import importlib.util
 import json
 import os
@@ -158,6 +159,93 @@ class PageSourceTests(LocalPage):
             self.assertNotIn("private", str(failure.exception))
         with self.assertRaises(ValueError):
             pagecheck._asset_urls([f"https://cdn.invalid/{n}" for n in range(33)])
+
+    def test_only_a_single_same_site_location_on_a_css_redirect_is_a_candidate(self):
+        url = "https://cdn.invalid/css/main.css"
+        headers = Message()
+        headers["Location"] = "../v2/main.css?key=private-canary"
+        for status in (301, 302, 303, 307, 308):
+            with self.subTest(status), self.assertRaises(pagecheck._StyleRedirect) as moved:
+                pagecheck._response_type(url, "text/css", status, headers)
+            self.assertEqual(moved.exception.target, "https://cdn.invalid/v2/main.css?key=private-canary")
+            self.assertNotIn("private-canary", str(moved.exception))
+        for mime, status in (("text/html", 302), ("font/ttf", 307), ("image/", 301), ("text/css", 304)):
+            with self.subTest(mime=mime, status=status), self.assertRaises(pagecheck.Refused) as failure:
+                pagecheck._response_type(url, mime, status, headers)
+            self.assertNotIsInstance(failure.exception, pagecheck._StyleRedirect)
+        for destinations in ((), ("/one", "/two"), (url,), ("//other.invalid/private",),
+                             ("http://cdn.invalid/private",), ("https://private@cdn.invalid/style",),
+                             ("https://cdn.invalid:8443/style",), ("///other.invalid/private",),
+                             ("https:///other.invalid/private",), ("v2//private",),
+                             ("/style#private",), ("\\private",), ("/bad\nprivate",)):
+            headers = Message()
+            for target in destinations:
+                headers["Location"] = target
+            with self.subTest(destinations), self.assertRaises(pagecheck.Refused) as failure:
+                pagecheck._response_type(url, "text/css", 302, headers)
+            self.assertNotIsInstance(failure.exception, pagecheck._StyleRedirect)
+            self.assertNotIn("private", str(failure.exception))
+
+    def test_redirected_sheets_cannot_change_the_base_of_a_dependency_or_follow_a_chain(self):
+        sheet, target, other = (f"https://cdn.invalid/{name}" for name in ("main", "v2/style.css", "v3/style.css"))
+        for body in (b'@IMPORT "more.css";', b'p{background:URL(p.png)}', br'p{background:u\72l(p.png)}',
+                     b'p{background:-webkit-image-set("a.png" 1x)}', b'p{background:src("a.png")}', None):
+            asked = []
+
+            def read(url, mime, limit):
+                asked.append(url)
+                if url == sheet or body is None:
+                    raise pagecheck._StyleRedirect(target if url == sheet else other)
+                return body
+
+            source = pagecheck._with_assets(("https://page.invalid/", "", read), [sheet, target, other], read=read)
+            for _ in range(2):
+                capture = pagecheck._StaticCapture(source)
+                with self.subTest(body=body), self.assertRaises(ValueError):
+                    capture._style_or_font(sheet, "text/css", pagecheck._GRANTED_CSS_LIMIT)
+            self.assertEqual(asked, [sheet, target])
+
+    def test_granted_fonts_require_a_public_matching_uncompressed_response(self):
+        url = "https://cdn.invalid/font.ttf"
+        headers = Message()
+        headers["Content-Type"] = "font/ttf"
+        headers["Access-Control-Allow-Origin"] = "*"
+        self.assertEqual(pagecheck._response_type(url, "font/ttf", 200, headers), "font/ttf")
+        for status, mime, encoding, origins in (
+                (206, "font/ttf", "identity", ["*"]), (200, "font/woff2", "identity", ["*"]),
+                (200, "application/octet-stream", "identity", ["*"]), (200, "font/ttf", "gzip", ["*"]),
+                (200, "font/ttf", "identity", []), (200, "font/ttf", "identity", ["https://page.invalid"]),
+                (200, "font/ttf", "identity", ["*", "*"])):
+            headers = Message()
+            headers["Content-Type"] = mime
+            headers["Content-Encoding"] = encoding
+            for origin in origins:
+                headers["Access-Control-Allow-Origin"] = origin
+            with self.subTest(status=status, headers=headers.items()), self.assertRaises(pagecheck.Refused):
+                pagecheck._response_type(url, "font/ttf", status, headers)
+
+    def test_granted_font_limits_and_signatures_apply_before_decoding_without_retry(self):
+        good, wrong, huge, last = (f"https://cdn.invalid/{name}" for name in ("a.woff2", "b.ttf", "c.woff2", "d.ttf"))
+        face = (ROOT / "fonts" / "roboto-mono-latin-400-normal.woff2").read_bytes()
+        oversized = face[:16] + (pagecheck._FONT_LIMIT + 1).to_bytes(4, "big") + face[20:]
+        asked = []
+
+        def read(url, mime, limit):
+            asked.append((url, limit))
+            return (oversized if url == huge else face)[:limit + 1]
+
+        source = ("https://page.invalid/", "", read)
+        _, _, approved = pagecheck._with_assets(source, [good, wrong, huge, last], read=read)
+        approved.font_left = 3 * len(face)
+        for url, mime in ((good + "?other", "font/woff2"), (good, "font/ttf"), (wrong, "font/")):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                approved(url, mime, pagecheck._FONT_LIMIT)
+        for _ in range(2):
+            self.assertEqual(approved(good, "font/woff2", pagecheck._FONT_LIMIT), face)
+            for url, mime in ((wrong, "font/ttf"), (huge, "font/woff2"), (last, "font/ttf")):
+                with self.subTest(url=url), self.assertRaises(ValueError):
+                    approved(url, mime, pagecheck._FONT_LIMIT)
+        self.assertEqual(asked, [(good, 3 * len(face)), (wrong, 2 * len(face)), (huge, len(face))])
 
     def test_granted_sheet_budget_binds_the_entire_source_before_reading(self):
         urls = [f"https://page.invalid/{n}.css" for n in range(4)]
@@ -896,7 +984,8 @@ AUDIT = """async html => {
     frame.id = 'frame';
     frame.style.cssText = 'position:absolute;top:0;left:0;width:1280px;height:800px;border:0';
     const report = await AuditFrame.inspect(frame, html), {below, review, missed, facts, counts} = AuditFindings.group(report);
-    return {findings: report.findings, counts: report.counts, page: report.observations.page, shown: {below, review, missed, facts, counts}};
+    return {findings: report.findings, counts: report.counts, page: report.observations.page,
+            nonrendered_text: report.observations.nonrendered_text, shown: {below, review, missed, facts, counts}};
 }"""
 
 
@@ -996,6 +1085,63 @@ class PageObservationTests(LocalPage):
         self.assertEqual([r["where"] for r in report["findings"] if r["status"] == "FAIL"], [dark["where"]])
         self.assertGreater(report["counts"]["UNKNOWN"], 0)
 
+    def test_nonrendered_text_is_evidence_for_exact_children_not_a_contrast_decision(self):
+        html = page("""
+            .wrap {display:block;height:48px;font-size:0;transition:all .2s}
+            .wrap span {font-size:16px} nav {display:none}
+            """, '<a class="wrap" href="?private">private<span>Visible</span>private</a>'
+                 '<nav><a href="?private">private</a></nav><p style="opacity:0">private</p>')
+        report = self.check(html)
+        body = "html > :nth-child(2)"
+        wrapper = body + " > :nth-child(1)"
+        collapsed = body + " > :nth-child(2) > :nth-child(1) [childNodes[0]]"
+        expected = [dict(where=f"{wrapper} [childNodes[{i}]]", scheme="light", reason="zero-font-size",
+                         text_px=0, positive_rects=0) for i in (0, 2)]
+        expected.append(dict(where=collapsed, scheme="light", reason="display-none", display="none", rects=0, positive_rects=0))
+        self.assertEqual(report["observations"]["nonrendered_text"], expected)
+        self.assertEqual(self.wait(self.tab().evaluate(AUDIT, html))["nonrendered_text"], expected)
+        self.assertNotIn("private", json.dumps(report))
+        skipped, = [row for row in self.found(report, "color-contrast", "REVIEW") if row.get("reason") == "skipped"]
+        self.assertEqual((report["counts"]["text_skipped"], skipped["count"], skipped["disposition"]), (4, 3, "unresolved"))
+        self.assertEqual(skipped["places"], [row["where"] for row in expected] + [body + " > :nth-child(3) [childNodes[0]]"])
+        self.assertEqual([row["where"] for row in report["observations"]["text_runs"]],
+                         [wrapper + " > :nth-child(1) [childNodes[0]]"])
+
+    def test_uncertain_or_later_visible_skips_are_not_proof_of_nonrendered_text(self):
+        html = page("""
+            .off {position:absolute;left:-900px} .clip {height:1px;width:1px;overflow:hidden}
+            .zero {font-size:0} .gone {display:none}
+            @keyframes grow {from {font-size:0} to {font-size:16px}}
+            .changing {animation:grow 30s steps(1,end) infinite}
+            @media (prefers-color-scheme:dark) {.night {display:block}}
+            """, """<p>Visible</p><p class="off">Off page</p><p class="clip">Clipped</p>
+            <p style="visibility:hidden">Invisible</p><p style="opacity:0" class="zero">Transparent</p>
+            <div style="content-visibility:auto"><p class="gone">Deferred</p></div>
+            <p class="zero changing">Changing</p><p class="gone night">Night only</p>
+            <details><summary>More</summary>Folded</details>
+            <input class="gone" placeholder="Name"><textarea class="gone">Value</textarea>""")
+        report = self.check(html)
+        self.assertIn("dark", {row["scheme"] for row in report["observations"]["text_runs"]})
+        self.assertNotIn("nonrendered_text", report["observations"])
+        unstyled = self.check('<link rel="stylesheet" href="absent.css"><p>Visible</p><p style="display:none">Hidden</p>')
+        self.assertNotIn("nonrendered_text", unstyled["observations"])
+
+    def test_another_hidden_state_invalidates_the_first_screen_witness(self):
+        before, after = self.wait(self.tab().evaluate("""limits => {
+            const text = document.createElement('p');
+            text.textContent = 'Details';
+            text.hidden = true;
+            document.body.replaceChildren(text);
+            const first = samplePage(window, {floor: 24});
+            text.hidden = false;
+            text.style.visibility = 'hidden';
+            const second = samplePage(window, {floor: 24});
+            const judge = light => judgePage({light, reflow: {overflow: 0, wide: [], cut: [], gone: []}}, limits).observations;
+            return [judge([first]), judge([first, second])];
+        }""", pagecheck.limits(None)))
+        self.assertEqual([row["reason"] for row in before["nonrendered_text"]], ["display-none"])
+        self.assertNotIn("nonrendered_text", after)
+
     def test_first_legend_input_and_explanation_survive_disabled_fieldset(self):
         report = self.check("""
             <style>html {background:white} p {color:#777}</style>
@@ -1059,6 +1205,74 @@ class PageObservationTests(LocalPage):
                          [run["where"] for run in (label, first, last, mixed, paragraph)])
         self.assertEqual(report["counts"]["targets"], 5)
         self.assertNotIn("private", json.dumps(report, allow_nan=False))
+
+    def test_only_a_painted_icon_ligature_adds_evidence_without_deciding_its_role(self):
+        from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+        from fontTools.fontBuilder import FontBuilder
+        from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+        # A triangle with a named ligature and a typographic one. Give the same
+        # substitutions to an ordinary face under a misleading CSS alias.
+        pen = TTGlyphPen(None)
+        pen.moveTo((0, 0))
+        pen.lineTo((0, 700))
+        pen.lineTo((600, 350))
+        pen.closePath()
+        chars = {ord(c): c for c in "gotfi"} | {ord("_"): "underscore"}
+        glyphs = [".notdef", *chars.values(), "marker"]
+        font = FontBuilder(1000, isTTF=True)
+        font.setupGlyphOrder(glyphs)
+        font.setupCharacterMap(chars)
+        font.setupGlyf(dict.fromkeys(glyphs, pen.glyph()))
+        font.setupHorizontalMetrics(dict.fromkeys(glyphs, (600, 0)))
+        font.setupHorizontalHeader(ascent=800, descent=-200)
+        font.setupOS2(sTypoAscender=800, sTypoDescender=-200, usWinAscent=800, usWinDescent=200)
+        font.setupPost()
+        addOpenTypeFeaturesFromString(font.font, "feature liga { sub g o underscore t o by marker; sub f f i by marker; } liga;")
+        for file, family in (("mark.ttf", "Private Icons"), ("body.ttf", "Private Serif")):
+            font.setupNameTable(dict(familyName=family, styleName="Regular", fullName=family,
+                                     psName=family.replace(" ", "") + "-Regular"))
+            font.save(self.site / file)
+
+        css = """
+            @font-face {font-family:'Private Icons';src:url(mark.ttf)}
+            @font-face {font-family:'Alias Icons';src:url(body.ttf)}
+            i {display:inline-block;font:16px/24px 'Private Icons';color:#aaa}
+            .mid {color:#888} .clear {color:black} .fallback {font-family:'Missing Icons',serif}
+            .alias {font-family:'Alias Icons'} .clip {overflow:hidden;width:6px}
+            @media (prefers-color-scheme:dark) {.swap {font-feature-settings:'liga' 0}}
+        """
+        body = """
+            <p>Continue <i class="swap" aria-hidden="true">go_to</i></p>
+            <p><i class="mid">go_to</i><span>Next</span></p>
+            <p><i class="clear">go_to</i></p>
+            <p><i class="fallback" aria-hidden="true">go_to</i></p>
+            <p><i class="alias">go_to</i></p>
+            <p><i>ffi</i></p><p><i>gogo</i></p>
+            <p><i>go_to<b hidden>extra</b></i></p><p><i class="clip">go_to</i></p>
+        """
+        report = self.check(page(css, body))
+        runs = report["observations"]["text_runs"]
+        icons = [run for run in runs if "icon_ligature" in run]
+        self.assertEqual([run["icon_ligature"] for run in icons],
+                         [dict(glyphs=1, custom=True, token_length=5, aria_hidden=hidden) for hidden in (True, False, False)])
+        self.assertTrue(all(run["criterion"] == "unclassified" and run["minimum_ratio"] is None for run in icons))
+        self.assertEqual([run["foreground"] for run in icons], ["#aaaaaa", "#888888", "#000000"])
+        rows = [row for row in self.found(report, "color-contrast") if "ratio" in row]
+        self.assertEqual([(row["where"], row["ratio"]) for row in rows[:2]], [(run["where"], run["ratio"]) for run in icons[:2]])
+        self.assertEqual({(row["status"], row["review"], row["disposition"], row["limit"], row["text_limit"]) for row in rows},
+                         {("REVIEW", "symbol", "unresolved", 3, 4.5)})
+        self.assertIn("aria-hidden", rows[0]["observed"])
+        self.assertIn("below 3:1", rows[0]["observed"])
+        self.assertIn("at or above 3:1", rows[1]["observed"])
+        for row in rows[:2]:
+            self.assertIn("text alongside", row["observed"])
+            self.assertIn("decoration", row["next"])
+        self.assertEqual((rows[-1]["scheme"], rows[-1]["where"]), ("dark", icons[0]["where"]))
+        self.assertTrue(all("possible symbol" in row["observed"] for row in rows[2:]))
+        self.assertNotRegex(json.dumps(report), "go_to|Private Icons|Private Serif|Alias Icons")
+        missing = self.check(page(css, body, '<title>Sample</title><link rel="stylesheet" href="missing.css">'))
+        self.assertFalse(any("icon_ligature" in run for run in missing["observations"]["text_runs"]))
 
     def test_active_captions_shared_labels_and_instructions_keep_their_contrast_floor(self):
         solid = PAGES["labels with more than one purpose"]
@@ -1230,17 +1444,19 @@ class PageObservationTests(LocalPage):
         self.assertIn(("UNKNOWN", "color-contrast"), [(r["status"], r["rule"]) for r in report["findings"]])
         self.assertNotIn("private", json.dumps(report))
 
-    def _granted(self, html, grants, files):
+    def _granted(self, html, grants, files, *, redirects=None, plan=None):
         requested = []
 
         def read(url, mime, limit):
             requested.append((url, mime))
+            if redirects and url in redirects:
+                raise pagecheck._StyleRedirect(redirects[url])
             if url not in files:
                 raise ValueError("Unavailable")
             return files[url][:limit + 1]
 
         source = pagecheck._with_assets(("https://page.invalid/", html, read), grants, read=read)
-        report = self.wait(pagecheck._inspect(self.browser, source, pagecheck.limits(TARGETS), pixels=True))
+        report = self.wait(pagecheck._inspect(self.browser, source, pagecheck.limits(TARGETS), pixels=True, asset_plan=plan))
         return report, requested
 
     def test_exact_assets_recover_only_the_linked_sheet_and_loaded_picture(self):
@@ -1284,6 +1500,71 @@ class PageObservationTests(LocalPage):
         self.assertCountEqual(requested, [(sheet, "text/css"), (nested, "text/css")])
         self.assertEqual(report["asset_counts"]["stylesheets"], 2)
         self.assertEqual(self.rows(report, "color-contrast", "FAIL"), ["2.85:1"])
+
+    def test_stylesheet_redirect_requires_both_grants_and_binds_the_final_response(self):
+        sheet = "https://page.invalid/theme.css"
+        target = "https://page.invalid/v2/theme.css?key=private-canary"
+        html = page("", "<p>Read</p>", '<title>Example</title><link rel="stylesheet" href="/theme.css">')
+        css = b"p{color:#999;background:white}@media(prefers-color-scheme:dark){body{margin:0}}"
+        for grants, missing in (([], [sheet, target]), ([sheet], [target]), ([target], [sheet])):
+            plan = {}
+            report, asked = self._granted(html, grants, {target: css}, redirects={sheet: target}, plan=plan)
+            self.assertEqual(asked, [(sheet, "text/css")])
+            self.assertCountEqual(plan["candidates"]["stylesheet"], missing)
+            self.assertEqual(plan["failed_grants"]["stylesheet"], [sheet] if sheet in grants else [])
+            self.assertIn("styles", {row.get("reason") for row in report["findings"]})
+            self.assertNotIn("private-canary", json.dumps(report))
+        grants = [sheet, target]
+        report, asked = self._granted(html, grants, {target: css}, redirects={sheet: target})
+        self.assertEqual(asked, [(sheet, "text/css"), (target, "text/css")])
+        self.assertEqual(report["asset_counts"], dict(granted=2, stylesheets=1, redirects=1, images=0,
+                                                      sized=0, failed=0, unused=0))
+        self.assertEqual(self.rows(report, "color-contrast", "FAIL"), ["2.85:1"])
+        self.assertNotIn("private-canary", json.dumps(report))
+        changed, _ = self._granted(html, grants, {target: b"p{color:#222}"}, redirects={sheet: target})
+        self.assertNotEqual(report["asset_digest"], changed["asset_digest"])
+        plan = {}
+        failed, _ = self._granted(html, grants, {}, redirects={sheet: target}, plan=plan)
+        self.assertCountEqual(plan["failed_grants"]["stylesheet"], grants)
+        self.assertEqual(failed["asset_counts"]["failed"], 2)
+        self.assertNotIn("redirects", failed["asset_counts"])
+
+    def test_a_different_redirect_is_not_the_same_input_even_when_both_targets_load_identical_css(self):
+        sheet, first, second = (f"https://cdn.invalid/{name}.css" for name in ("base", "one", "two"))
+        grants = [sheet, first, second]
+        html = page("", "<p>Text</p>", '<title>Check</title>' + "".join(
+            f'<link rel="stylesheet" href="{url}">' for url in grants))
+        files = {first: b"p{color:black}", second: b"p{color:black}"}
+        one, asked = self._granted(html, grants, files, redirects={sheet: first})
+        two, _ = self._granted(html, grants, files, redirects={sheet: second})
+        self.assertCountEqual(asked, [(url, "text/css") for url in grants])
+        self.assertEqual(one["asset_counts"], two["asset_counts"])
+        self.assertNotEqual(one["asset_digest"], two["asset_digest"])
+
+    def test_only_an_exact_decodable_public_font_changes_the_rendering(self):
+        url = "https://fonts.invalid/a.woff2?key=private-canary"
+        other = url + "2"
+        face = (ROOT / "fonts" / "roboto-mono-latin-400-normal.woff2").read_bytes()
+        css = (f'@font-face{{font-family:Probe;src:url("{other}"),url("{url}")}}'
+               'p{margin:0}.sample{font:20px/24px Probe,serif;width:150px;word-break:break-all}')
+        html = page(css, '<p class="sample">iiiiiiiiiiiiiiiiiiii</p><p>After</p>')
+        plan = {}
+        report, asked = self._granted(html, [url], {url: face, other: face}, plan=plan)
+        self.assertEqual(asked, [(url, "font/woff2")])
+        self.assertEqual(plan["candidates"]["font"], [other])
+        self.assertEqual(report["asset_counts"], dict(granted=1, fonts=1, stylesheets=0, images=0,
+                                                      sized=0, failed=0, unused=0))
+        # At 12px per glyph the probe wraps to two lines. The narrow fallback would fit on one.
+        self.assertGreaterEqual(report["observations"]["text_runs"][-1]["y"], 60)
+        self.assertNotIn("private-canary", json.dumps(report))
+        broken = "https://fonts.invalid/b.ttf"
+        plan = {}
+        bad, asked = self._granted(html.replace(url, broken), [broken], {broken: b"\x00\x01\x00\x00" + bytes(48)}, plan=plan)
+        self.assertEqual(asked, [(broken, "font/ttf")])
+        self.assertEqual(plan["failed_grants"]["font"], [broken])
+        self.assertNotIn("fonts", bad["asset_counts"])
+        self.assertEqual(bad["asset_counts"]["failed"], 1)
+        self.assertFalse(bad["counts"]["complete"])
 
     def test_granted_css_cannot_authorize_imports_fonts_or_other_images(self):
         sheet = "https://styles.invalid/theme"
@@ -1754,6 +2035,8 @@ class PageObservationTests(LocalPage):
             rows = [r for r in self.found(report, "color-contrast") if "ratio" in r]
             self.assertEqual([(r["scheme"], r["status"]) for r in rows],
                              [("light", "REVIEW"), ("light", "FAIL")] + [("dark", "FAIL")] * 4)
+            self.assertIn("possible symbol", rows[0]["observed"])
+            self.assertIn("at or above 3:1", rows[0]["observed"])
             self.assertEqual([r["scheme"] for r in report["findings"] if r.get("audit") == "chromostereopsis-pair"], ["dark"])
             self.assertEqual((report["counts"]["text_runs"], report["counts"]["text_skipped"]), (5, 0))
 
@@ -2600,6 +2883,65 @@ class PageObservationTests(LocalPage):
         self.assertEqual(report["counts"]["text_unmeasured"], 6)
         self.assertFalse(self.found(report, "color-contrast", "FAIL"))
 
+    def test_pixel_contrast_proves_only_visible_ink_above_a_loaded_picture(self):
+        url = "https://cdn.invalid/rule.svg"
+        graphic = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 20">'
+                   b'<path fill="#aaa" d="M0 0H300V20H0Z"/></svg>')
+        html = page("""
+            section {position:relative; background:white; height:72px}
+            h3 {margin:0; font:700 48px/64px Arial; color:#bbb}
+            img {position:absolute; left:0; top:40.5px; width:300px; height:20px}
+            .layer h3 {background:#fff8}
+            .pass h3 {color:black}
+            .covered img {top:0; height:64px}
+            .blank img {top:12px; height:52px}
+            """, "".join(f'<section class="{name}"><h3>gypsy</h3><img alt="" src="{url}"></section>'
+                         for name in ("flat", "layer", "pass", "covered", "blank")))
+        report, _ = self._granted(html, [url], {url: graphic})
+        flat, layered = report["observations"]["pixel_runs"]
+        self.assertEqual(flat["css_background"], ["#ffffff"])
+        self.assertNotIn("css_background", layered)  # Same pixels, not a single CSS layer.
+        failures = self.found(report, "color-contrast", "FAIL")
+        self.assertEqual([f["where"] for f in failures], [flat["id"], layered["id"]])
+        for run, fault in zip((flat, layered), failures):
+            self.assertTrue(run["partial"] and fault["partial"])
+            self.assertEqual((run["mode"], run["worst_bg"]), ("bg_sample", "#ffffff"))
+            self.assertGreater(run["samples_n"], 0)
+            self.assertEqual((fault["mode"], fault["samples_n"]), (run["mode"], run["samples_n"]))
+            self.assertEqual(fault["min_ratio"], run["min_ratio"])
+            self.assertLess(fault["min_ratio"], fault["limit"])
+        self.assertEqual((report["counts"]["text_runs"], report["counts"]["text_unmeasured"]), (0, 5))
+        self.assertFalse(report["counts"]["complete"])
+        overlap, = [f for f in self.found(report, "color-contrast", "UNKNOWN") if f.get("reason") == "overlap"]
+        self.assertIn(flat["id"], overlap["places"])
+
+    def test_pixel_contrast_rejects_uncertain_ink_above_a_picture(self):
+        url = "https://cdn.invalid/rule.png"
+        css = """
+            section {position:relative; background:white; height:72px}
+            p {margin:0; font:700 48px/64px Arial; color:#bbb}
+            img {position:absolute; left:0; top:40px; width:300px; height:20px}
+            .shadow img {box-shadow:0 -5px black}
+            .shift img {transform:translateY(-1px)}
+            .move img {animation:slide 10s infinite}
+            @keyframes slide {to {left:2px}}
+            .extra i {position:absolute; top:10px; left:1px; width:5px; height:5px; background:black; pointer-events:none}
+            .clip p {overflow:hidden; height:44px}
+        """
+        parts = [f'<section class="{name}"><p>Heading</p><i></i><img alt="" src="{url}"></section>'
+                 for name in ("shadow", "shift", "move", "extra", "clip")]
+        parts += [f'<section><p aria-hidden="true">Heading</p><img alt="" src="{url}"></section>',
+                  '<section><p>Heading</p><img alt="" src="missing.png"></section>']
+        files = {url: make_png(1, 1, [(0, 0, 0)])}
+        report, _ = self._granted(page(css, "".join(parts)), [url], files)
+        self.assertFalse(report["observations"].get("pixel_runs"))
+        self.assertEqual(report["counts"]["text_unmeasured"], len(parts))
+        unstyled = page(css, f'<section><p>Heading</p><img alt="" src="{url}"></section>',
+                        '<title>Sample</title><link rel="stylesheet" href="missing.css">')
+        report, _ = self._granted(unstyled, [url], files)
+        self.assertFalse(report["observations"].get("pixel_runs"))
+        self.assertEqual(report["counts"]["text_unmeasured"], 1)
+
     def test_pixel_contrast_checks_every_line_and_preserves_current_color(self):
         html = page("""
             p {margin:0; white-space:pre-line; color:white; background:linear-gradient(black 24px, white 24px)}
@@ -3105,7 +3447,8 @@ class AssetPlanTests(unittest.TestCase):
         self.assertEqual(asked, {*files, absent, home + "missing.css"})
         self.assertCountEqual(plan["candidates"]["stylesheet"], [blocked, nested, home + "missing.css", home + "large.css"])
         self.assertCountEqual(plan["candidates"]["image"], [home + "mark.svg", "https://cdn.invalid/art.webp"])
-        self.assertEqual(plan["failed_grants"], {"stylesheet": [absent], "image": [corrupt]})
+        self.assertEqual(plan["candidates"]["font"], ["https://fonts.invalid/a.woff2"])
+        self.assertEqual(plan["failed_grants"], {"stylesheet": [absent], "font": [], "image": [corrupt]})
         self.assertFalse(plan["truncated"])
         self.assertNotIn("private-canary", json.dumps(report))
         self.assertIn("styles", {row.get("reason") for row in report["findings"]})
@@ -3113,8 +3456,10 @@ class AssetPlanTests(unittest.TestCase):
 
     def test_many_omitted_images_do_not_hide_an_import_or_trigger_extra_reads(self):
         home, nested = "https://page.invalid/", "https://blocked.invalid/nested.css"
-        html = page("", "".join(f'<img alt="" src="{n}.jpg">' for n in range(40)) +
-                    f'<style>@import "{nested}";</style>')
+        font = "https://assets.invalid/a.ttf"
+        html = page(f'@font-face{{font-family:Probe;src:url("{font}")}}p{{font-family:Probe}}',
+                    "".join(f'<img alt="" src="{n}.jpg">' for n in range(40)) +
+                    f'<style>@import "{nested}";</style><p>Contents</p>')
         wait, browser = shared_chrome()
         plan = {}
         asked = []
@@ -3128,5 +3473,6 @@ class AssetPlanTests(unittest.TestCase):
         self.assertTrue(plan["truncated"])
         candidates = plan["candidates"]
         self.assertEqual(candidates["stylesheet"], [nested])
-        urls = candidates["stylesheet"] + candidates["image"]
+        self.assertEqual(candidates["font"], [font])
+        urls = candidates["stylesheet"] + candidates["font"] + candidates["image"]
         self.assertEqual(len(pagecheck._asset_urls(urls)), pagecheck._ASSET_LIMIT)

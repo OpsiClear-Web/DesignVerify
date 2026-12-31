@@ -95,12 +95,19 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
     function merge(screens) {
         const runs = new Map(), targets = new Map(), unread = new Map(), missing = new Map();
         const unseen = new Set(), concealed = new Set(), overlaps = new Map();
+        let nonrendered;
         for (const screen of screens) {
             // A pixel measurement settles the same text ID, but Python judges its contrast.
             for (const run of screen.runs) if (!runs.get(run.id)) runs.set(run.id, run);
             if (screen.pixel_ids) for (const id of screen.pixel_ids) if (!runs.has(id)) runs.set(id, null);
             for (const target of screen.targets) if (!targets.get(target.where)?.hit) targets.set(target.where, target);
-            for (const [id, code] of screen.unread) if (code !== 'outside' || !unread.has(id)) unread.set(id, code);
+            for (const [id, code, proof] of screen.unread) {
+                // Only the first screen inspects every hidden node. Any later encounter
+                // invalidates that witness, even if the aggregate reason stays 'hidden'.
+                if (proof && screen === screens[0]) (nonrendered ??= new Map()).set(id, proof);
+                else nonrendered?.delete(id);
+                if (code !== 'outside' || !unread.has(id)) unread.set(id, code);
+            }
             for (const [where, code] of screen.missing) {
                 if (!missing.has(code)) missing.set(code, new Set());
                 missing.get(code).add(where);
@@ -118,7 +125,7 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
             unseen.delete(where);
             concealed.delete(where);
         }
-        return {runs, targets, unread, unseen, missing, concealed, overlaps, page: screens[0].page, markup: screens[0].markup || []};
+        return {runs, targets, unread, nonrendered, unseen, missing, concealed, overlaps, page: screens[0].page, markup: screens[0].markup || []};
     }
 
     // Never round a ratio up to a limit that it misses.
@@ -151,7 +158,10 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
     function judgeText(run, scheme, previous) {
         const {id: where, x, y, w, h, foreground, background, text_px, weight} = run;
         const floor = contrastFloor(run, limits), review = unstyled ? 'styles' : run.review;
-        const same = previous && previous.foreground === foreground && (unstyled || previous.review === review) &&
+        const icon = review === 'symbol' && run.icon_ligature;
+        const same = previous && previous.foreground === foreground && (unstyled || previous.review === review &&
+            previous.icon_ligature?.token_length === run.icon_ligature?.token_length &&
+            previous.icon_ligature?.aria_hidden === run.icon_ligature?.aria_hidden && previous.icon_beside_text === run.icon_beside_text) &&
             contrastFloor(previous, limits) === floor && previous.background.length === background.length &&
             background.every((layer, i) => previous.background[i] === layer);
         // A change of size can also trigger an optical review without changing the contrast floor.
@@ -168,6 +178,7 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         if (same) return;
         const ratio = (Math.max(fgL, bgL) + .05) / (Math.min(fgL, bgL) + .05);
         observations.text_runs.push({where, x, y, w, h, scheme, foreground, background, text_px, weight, ratio,
+            ...icon && {icon_ligature: icon},
             criterion: review ? 'unclassified' : floor === limits.ui_ratio ? 'large_text' : 'text', minimum_ratio: review ? null : floor});
         const isRedDominant = ([r, g, b]) => r > g * 1.4 && r > b * 1.4 && r >= 100;
         if (!review && ratio >= floor && (isRedDominant(fg) || isRedDominant(back))) {
@@ -182,7 +193,16 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
         if (!review)
             return add('FAIL', 'color-contrast', where, observed, `at least ${floor}:1`,
                 'Adjust the text or backing colour and remeasure this run in each state.', numbers);
-        const [seen, needed, next, reason] = doubts[review];
+        let [seen, needed, next, reason] = doubts[review];
+        if (review === 'symbol') {
+            if (icon) {
+                seen = `one custom icon-font glyph for ${icon.token_length} characters` +
+                    (icon.aria_hidden ? '; marked aria-hidden' : '') + (run.icon_beside_text ? '; text alongside' : '');
+                next = 'Verify whether the mark adds information or is decoration. Check any essential mark against adjacent colours in each state.';
+                reason = 'One rendered glyph does not establish whether people need the mark to understand or operate the interface.';
+            }
+            seen += `; ${ratio < limits.ui_ratio ? 'below' : 'at or above'} ${limits.ui_ratio}:1 for an essential symbol`;
+        }
         add('REVIEW', 'color-contrast', where, `${observed}; ${seen}`, needed(floor), next,
             {...numbers, review, ...review === 'symbol' && {limit: limits.ui_ratio, text_limit: floor}}, reason);
     }
@@ -406,6 +426,9 @@ function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, s
             if (code in unshown) {
                 // Hidden in one theme is not an extra skipped run if visible in the other.
                 if (other?.runs.has(id) || also && !(also in unshown)) continue;
+                const proof = !known && !unstyled && !shot.missing.has('unsettled') && shot.nonrendered?.get(id);
+                if (proof && (!other || other.nonrendered?.get(id)?.reason === proof.reason))
+                    (observations.nonrendered_text ??= []).push({where: id, scheme, ...proof});
                 if (!known || !also) text_skipped++;
             } else if (!known || !also || also in unshown) text_unmeasured++;
             record(code, id);

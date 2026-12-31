@@ -135,12 +135,15 @@ def _arguments(argv):
                              help="attach deductive, inductive, abductive and analogical diagnosis")
     check.add_argument("--asset", dest="assets", action="append", metavar="HTTPS_URL",
                        help="with --pixels on public HTTPS, allow one exact linked or imported stylesheet "
-                            "(4 MiB each, 8 MiB granted CSS total), static PNG/JPEG/WebP or simple path SVG "
+                            "(4 MiB each, 8 MiB granted CSS total; for one same-host redirect to dependency-free CSS, "
+                            "approve both URLs), cross-origin .ttf or .woff2 font with wildcard CORS "
+                            "(2 MiB each, 8 MiB granted fonts total), static PNG/JPEG/WebP or simple path SVG "
                             "(other supported SVGs: size only); repeat for each URL "
                             "(up to 32, no credentials, ports, fragments or wildcards)")
     check.add_argument("--asset-plan", metavar="FILE.json",
-                       help="with --pixels on public HTTPS, write missing stylesheet and image URLs to a new local file; "
-                            "keep query strings private, review before using --asset. Grants nothing.")
+                       help="with --pixels on public HTTPS, write missing stylesheet, font and image URLs including "
+                            "observed stylesheet destinations to a new local file; keep query strings private, "
+                            "review before using --asset. Grants nothing.")
     check.add_argument("--no-observations", action="store_true",
                        help="omit raw `observations` from --json output")
     check.add_argument("--summary", action="store_true",

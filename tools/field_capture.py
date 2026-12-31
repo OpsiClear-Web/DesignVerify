@@ -30,6 +30,32 @@ _COUNT_KEYS = ("text_runs", "text_unmeasured", "text_skipped", "targets", "targe
                "FAIL", "REVIEW", "UNKNOWN", "complete")
 
 
+def _nonrendered(row, where):
+    keys = {"where", "scheme", "reason", "positive_rects"}
+    if (not isinstance(row, dict) or row.get("where") != where or row.get("scheme") != "light"
+            or type(row.get("positive_rects")) is not int or row["positive_rects"] != 0):
+        return False
+    if row.get("reason") == "display-none":
+        return (row.keys() == keys | {"display", "rects"} and row["display"] == "none"
+                and type(row["rects"]) is int and row["rects"] == 0)
+    return (row.get("reason") == "zero-font-size" and row.keys() == keys | {"text_px"}
+            and type(row["text_px"]) in (int, float) and row["text_px"] == 0)
+
+
+def _icon_ligature(row):
+    return (isinstance(row, dict) and row.keys() == {"glyphs", "custom", "token_length", "aria_hidden"}
+            and type(row["glyphs"]) is int and row["glyphs"] == 1 and row["custom"] is True
+            and type(row["token_length"]) is int and row["token_length"] in pagecheck.ICON_TOKEN_LENGTH
+            and type(row["aria_hidden"]) is bool)
+
+
+def _partial_ink(row, background):
+    return (row.get("partial") is True and row.get("mode") == "bg_sample"
+            and type(row.get("samples_n")) is int and row["samples_n"] > 0
+            and len(background) == 1 and nonblank(background[0]) and re.fullmatch("#[a-f0-9]{6}", background[0])
+            and ("css_background" not in row or row["css_background"] == background))
+
+
 def _reading(run, pixel, finding, unstyled):
     """Keep the detector's own reading even when it isn't a reading of the labelled pair."""
     if not run and not pixel:
@@ -41,16 +67,36 @@ def _reading(run, pixel, finding, unstyled):
     if pixel:
         run = pixel
         ratio, limit = run["min_ratio"], run["limit"]
-        direct = pagecheck._direct_pixel(run) and run["mode"] == "bg_sample"
-        reason = "styles" if run["unstyled"] else run.get("review") or "effect"
+        direct = not unstyled and pagecheck._direct_pixel(run) and run["mode"] == "bg_sample"
+        reason = "styles" if unstyled or run["unstyled"] else run.get("review") or "effect"
         evidence = dict(method="pixel", mode=run["mode"], background=[run["worst_bg"]])
+        if any(k in run or k in finding for k in ("partial", "css_background")):
+            # The masked portion witnesses a failure only. Neither a passing
+            # pixel nor a finding for a different sample can certify the run.
+            if (not direct or ratio >= limit or finding.get("status") != "FAIL"
+                    or finding.get("disposition") != "violation" or finding.get("review") is not None
+                    or not _partial_ink(run, evidence["background"]) or not _partial_ink(finding, evidence["background"])
+                    or any(finding.get(k) != run.get(k) for k in
+                           ("samples_n", "foreground", "worst_bg", "min_ratio", "limit", "css_background"))):
+                raise ValueError("Conflicting partial pixel evidence")
+            evidence.update(partial=True, samples_n=run["samples_n"])
+            if "css_background" in run:
+                evidence["css_background"] = run["css_background"]
     else:
         ratio, limit = run["ratio"], run["minimum_ratio"]
-        direct = limit is not None
+        direct = not unstyled and limit is not None
         reason = "styles" if unstyled else finding.get("review", "unclassified")
         if not direct:
             limit = finding.get("limit")
         evidence = dict(method="css", background=run["background"])
+        if "icon_ligature" in run and not unstyled:
+            if direct:
+                raise ValueError("Custom glyph classified as text")
+            if reason == "symbol" and finding.get("status") == "REVIEW":
+                if (finding.get("disposition") != "unresolved" or not _icon_ligature(run["icon_ligature"])
+                        or any(finding.get(k) != run[k] for k in ("foreground", "background", "ratio"))):
+                    raise ValueError("Conflicting custom glyph evidence")
+                evidence["icon_ligature"] = run["icon_ligature"]
     evidence.update(foreground=run["foreground"], text_px=run["text_px"], weight=run["weight"],
                     ratio=ratio, limit=limit)
     if direct and ratio >= limit:
@@ -61,12 +107,12 @@ def _reading(run, pixel, finding, unstyled):
     return dict(evidence, dv="UNKNOWN", disposition=None, reason="no-finding" if direct else reason)
 
 
-def _readings(report, paths):
+def _readings(report, paths, *, unstyled=False):
     """Index exact light-theme text nodes, not parent elements, dark runs or grouped page errors."""
     observations = report["observations"]
     flat = {r["where"]: r for r in observations["text_runs"] if r["scheme"] == "light" and r["where"] in paths}
     pixels = {r["id"]: r for r in observations.get("pixel_runs", ()) if r["scheme"] == "light" and r["id"] in paths}
-    findings, unstyled = {}, False
+    findings = {}
     for row in report["findings"]:
         if row["rule"] != "color-contrast" or row.get("scheme") != "light":
             continue
@@ -81,7 +127,19 @@ def _readings(report, paths):
         elif row["where"] in paths and ("ratio" in row or row.get("audit") == "pixel-contrast"):
             if (row["where"] in pixels) == (row.get("audit") == "pixel-contrast"):
                 findings[row["where"]] = row
-    return {p: _reading(flat.get(p), pixels.get(p), findings.get(p, {}), unstyled) for p in paths}
+    readings = {p: _reading(flat.get(p), pixels.get(p), findings.get(p, {}), unstyled) for p in paths}
+    if not unstyled:
+        for row in observations.get("nonrendered_text", ()):
+            path = row["where"]
+            if row["scheme"] != "light" or path not in paths:
+                continue
+            reading = readings[path]
+            if (reading["method"] == "none" and reading["dv"] == "REVIEW"
+                    and reading["disposition"] == "unresolved" and reading["reason"] == "skipped"):
+                if "nonrendered_text" in reading or not _nonrendered(row, path):
+                    raise ValueError("Conflicting nonrendered text evidence")
+                reading["nonrendered_text"] = row
+    return readings
 
 
 def _match(sample, reading):
@@ -89,12 +147,17 @@ def _match(sample, reading):
     # context. CSS may change the pair or typography, never those DOM attributes.
     if reading["method"] == "none":
         return "unmeasured"
-    if reading["method"] == "pixel":
-        return "pixel"  # Even a matching worst pixel does not establish a flat backing.
+    # Only a counterexample on independently established CSS can match.
+    # Even an identical worst pixel by itself does not establish a flat backing.
+    if reading["method"] == "pixel" and not (
+            "css_background" in reading and _partial_ink(reading, reading["background"])
+            and reading.get("dv") == "FAIL" and reading.get("disposition") == "violation"
+            and reading["reason"] == "below-limit" and reading["ratio"] < reading["limit"]):
+        return "pixel"
     if (reading["foreground"] == sample["fg"].lower() and reading["background"] == [sample["bg"].lower()]
             and reading["text_px"] == sample["px"] and reading["weight"] == sample["weight"]):
         return "exact"
-    return "style"
+    return "pixel" if reading["method"] == "pixel" else "style"
 
 
 _DOCUMENT = {
@@ -320,7 +383,9 @@ async def _frame(browser, inputs):
 
 async def _measure(browser, source, bounds, samples, gaps, *, pixels):
     report = await pagecheck._inspect(browser, source, bounds, pixels=pixels)
-    readings = _readings(report, {sample["where"] for sample in samples})
+    gaps.update(f["reason"] for f in report["findings"]
+                if f["rule"] == "color-contrast" and f["status"] == "UNKNOWN" and "reason" in f)
+    readings = _readings(report, {sample["where"] for sample in samples}, unstyled="styles" in gaps)
     for i, sample in enumerate(samples, 1):
         reading = readings[sample["where"]]
         reading["match"] = _match(sample, reading)
@@ -328,8 +393,6 @@ async def _measure(browser, source, bounds, samples, gaps, *, pixels):
             sample["assisted"] = reading
         else:
             sample.update(id=f"t{i:02d}", dv=reading.pop("dv"), disposition=reading.pop("disposition"), reading=reading)
-    gaps.update(f["reason"] for f in report["findings"]
-                if f["rule"] == "color-contrast" and f["status"] == "UNKNOWN" and "reason" in f)
     return dict(counts={k: report["counts"][k] for k in _COUNT_KEYS}, gaps=sorted(gaps),
                 document_dv={k: document_status(report, k) for k in _DOCUMENT},
                 **{k: report[k] for k in ("asset_digest", "asset_counts") if k in report})
